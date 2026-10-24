@@ -626,3 +626,182 @@
 625	Solta inimigos pequenos sem parar pelo caminho
 626	Elite ·
 627	Nova ameaça ·
+628	Modos de míssil liberados: foque alvos resistentes ou divida o fogo entre as ameaças
+629	Fenda selada: a chuva de meteoros cai de 10 para 4
+630	Última luz · a defesa se recupera para 50%
+631	Fenda
+632	Fenda destruída · 4 meteoros
+633	Clique na fenda para concentrar o fogo
+634	Segure a mira aqui para interromper
+635	A fenda está prestes a abrir
+636	Interrupção usada · destrua-a para enfraquecê-la
+637	Pausa
+638	Combate e contadores pausados
+639	Continuar
+640	Salvar e sair do jogo
+641	Fundos ×10
+642	Textos de combate: Ligado
+643	Textos de combate: Desligado
+644	Modo desenvolvedor: Ligado  [~]
+645	Modo desenvolvedor: Desligado  [~]
+646	Ataque original · As melhorias globais continuam valendo
+647	Modo de disparo desta instalação
+648	Só esta instalação muda. Cada disparo mantém dano e efeitos; os tiros da rajada saem a cada 0,12 s. Vale a partir da próxima salva.
+649	Cidade · ATIVA
+650	Focado: um alvo. Dividido: até três alvos, 1/3 da carga cada. Durante o combate, a mudança vale na próxima onda.
+651	Salva base
+652	Intervalo de ataque
+653	Focado
+654	Dividido
+655	Dano base por disparo
+656	Disparos por salva
+657	Dano base por salva
+658	Cobertura por disparo
+659	Disparo único
+660	Rajada tripla
+661	Cobertura
+662	Nível do apocalipse
+663	Quanto maior o nível, mais duras as regras e mais brilho residual você ganha. Cada vitória libera o próximo.
+664	Apocalipse %d
+665	Padrão
+666	Brilho ×%.2f
+667	As regras se acumulam: um nível inclui todas as regras abaixo dele.
+668	Escolha de protocolo
+669	Início da campanha: leve um protocolo para esta partida
+670	Onda 5: escolha um protocolo. O combate está pausado.
+671	Ameaça colossal destruída: escolha um protocolo para a próxima linha
+672	Escolha um protocolo. O combate está pausado.
+673	Sortear de novo (restam %d)
+674	×%d em mãos, efeitos acumulam
+675	Pegar
+676	Protocolo ativo ·
+677	Nenhum protocolo ainda
+678	Em mãos (%d):
+679	Brilho +%d · %d no total
+680	Brilho da partida +%d   ·   %d guardado
+681	Apocalipse %d liberado
+682	Voltar  [Esc]
+683	CARTA ESTELAR
+684	Acenda estrelas permanentes com brilho residual · ameaças colossais dão brilho
+685	BRILHO  %d
+686	%d vitórias · apocalipse liberado até %d
+687	PODER DE FOGO
+688	ECONOMIA
+689	PROTOCOLOS
+690	SUPREMO
+691	Acesa
+692	Clique para acender · %d de brilho
+693	Precisa de %d de brilho
+694	Acenda primeiro uma estrela conectada
+695	✦ ESTRELAS  %d
+696	COMUM
+697	RARO
+698	LENDÁRIO
+699	Alto explosivo
+700	Dano +20%
+701	Recarga rápida
+702	Cadência +15%
+703	Calibragem da mira
+704	Chance crítica +8%
+705	Títulos de guerra
+706	Fundos ganhos +20%
+707	Compra em lote
+708	Preço das melhorias -12%
+709	Perfurante
+710	Dano contra ameaças colossais +30%
+711	Célula de carga
+712	O supremo carrega 25% mais rápido
+713	Reforçado
+714	A defesa sofre 25% menos dano
+715	Rede de torretas
+716	Cada torreta soma mais 2% ao poder de fogo total
+717	Ressonância celeste
+718	Corpos convertidos disparam 40% mais forte
+719	Espoleta ampla
+720	Cobertura +25%
+721	Juros compostos
+722	Cada onda paga 4% de juros sobre seus fundos (no máximo o dobro da renda da onda)
+723	Reação em cadeia
+724	Abates têm 25% de chance de detonar e atingir ameaças próximas
+725	Arco
+726	Críticos têm 30% de chance de saltar para o próximo alvo (50% de dano)
+727	Execução
+728	Ameaças colossais abaixo de 20% sofrem dano dobrado
+729	Recompensa
+730	Elites pagam o triplo
+731	Salva de abertura
+732	Quando uma ameaça colossal aparece, seu supremo ganha 50% de carga
+733	Canhão de vidro
+734	Dano +50%, a defesa sofre 50% mais dano
+735	Overclock
+736	Cadência +35%, preço das melhorias +15%
+737	Fio letal
+738	Dano crítico +100%
+739	Dilatação temporal
+740	Ameaças colossais levam 25% mais tempo para atingir
+741	Bolada
+742	Ganhe na hora 1,5 vez a renda total desta onda
+743	Matriz de protocolos
+744	Dano +6% para cada protocolo em mãos
+745	Supernova
+746	Todo abate detona, e a explosão atinge com o dobro da força
+747	Singularidade
+748	Cada supremo devolve 40% da carga
+749	Uma vez por capítulo, uma invasão é contida e a defesa se recupera para 50%
+750	Era de ouro
+751	Fundos ganhos ×2, preço das melhorias +30%
+752	Lente gravitacional
+753	Chance crítica +20%, dano crítico +100%
+754	Núcleo de brasa
+755	Onde toda luz começa
+756	Poder de fogo I
+757	Dano +10%
+758	Balística
+759	Chance crítica +5%
+760	Poder de fogo II
+761	Dano +15%
+762	Ogivas armadas
+763	Comece com Dano da ogiva Lv.5
+764	Poder de fogo III
+765	Dano +25%
+766	Fundos iniciais
+767	Comece cada campanha com $120
+768	Automação precoce
+769	A defesa automática abre a partir da onda 3
+770	Economia de guerra
+771	Fundos ganhos +10%
+772	Torretas herdadas
+773	Comece com 4 torretas
+774	Rede de suprimentos
+775	Preço das melhorias -8%
+776	Sortear de novo
+777	Um novo sorteio de protocolo por capítulo
+778	Sinal raro
+779	Protocolos raros e lendários aparecem com mais frequência
+780	Protocolos lendários
+781	Libera os seis protocolos lendários
+782	Protocolo inicial
+783	Escolha um protocolo no início da campanha
+784	Quarta opção
+785	Cada escolha oferece uma carta a mais
+786	Carga I
+787	O supremo carrega 15% mais rápido
+788	Calor residual
+789	Cada capítulo começa com 30% de carga do supremo
+790	Janela de interceptação
+791	Ameaças colossais levam 10% mais tempo para atingir
+792	Carga II
+793	Colheita de brilho
+794	Brilho ganho +15%
+795	Brilho estelar
+796	Brilho ganho +25%
+797	Vida das ameaças +30%
+798	Ameaças colossais atingem 15% mais cedo
+799	Fundos ganhos -15%
+800	A defesa sofre 40% mais dano
+801	Vida das ameaças colossais +50%
+802	Sem escolha de protocolo na onda 5
+803	Vida das ameaças mais +40%
+804	Preço das melhorias +20%
+805	Ameaças colossais usam habilidades com mais frequência
+806	Vida de ameaças e ameaças colossais mais +60%

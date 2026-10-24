@@ -92,6 +92,19 @@ func refresh() -> void:
 		style.content_margin_bottom = 4
 		achievements.add_theme_stylebox_override(state,style)
 	canvas.add_child(achievements)
+	# Star chart: permanent afterglow upgrades (Last Light Protocol).
+	game.protocol_ui.ensure_meta()
+	var chart: Button = game.button(words("✦ 星图  %d","✦ STARS  %d") % game.protocol_ui.meta.afterglow,game.open_star_chart)
+	chart.position = Vector2(1040,30)
+	chart.size = Vector2(180,36)
+	chart.custom_minimum_size.y = 36
+	chart.add_theme_color_override("font_color",Color("ffc94d"))
+	for state in ["normal","hover","pressed","disabled"]:
+		var style = chart.get_theme_stylebox(state).duplicate()
+		style.content_margin_top = 4
+		style.content_margin_bottom = 4
+		chart.add_theme_stylebox_override(state,style)
+	canvas.add_child(chart)
 	text("—  T H E  L A S T  L I G H T  O F  C I V I L I Z A T I O N",Vector2(128,219),660,10,Color("b4b4b4"))
 	text("S K Y G U A R D",Vector2(122,249),780,68)
 	text(words("天 穹 防 线","LAST LIGHT"),Vector2(128,337),500,18,Color("b4b4b4"))

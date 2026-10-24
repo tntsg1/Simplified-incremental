@@ -1,5 +1,12 @@
 extends RefCounted
 const BodyFireModes = preload("res://scripts/body_fire_modes.gd")
+const Protocol = preload("res://scripts/protocol.gd")
+# Last Light Protocol: cards held this run, star chart, doom level (see docs/LAST_LIGHT_PROTOCOL.md).
+var proto = Protocol.new()
+# Chain reactions and arcs from protocol cards, resolved next frame with a budget.
+var pending_strikes: Array[Dictionary] = []
+signal draft_ready(reason: String)
+signal afterglow_gained(amount: int, reason: String)
 var body_modes = BodyFireModes.new()
 const CityBoss = preload("res://scripts/city_boss.gd")
 var city_aim_point: Vector2 = Vector2.INF
@@ -373,10 +380,11 @@ func start_wave() -> void:
 
 func hp_scale(at_wave: int = -1) -> float:
 	var w: int = wave if at_wave < 0 else at_wave
-	return float(stage_data().hp_base_scale) * pow(float(stage_data().hp_growth), w - 1)
+	return float(stage_data().hp_base_scale) * pow(float(stage_data().hp_growth), w - 1) * proto.mult("hp")
 
 func reward_scale() -> float:
-	return pow(hp_scale(), REWARD_HP_EXPONENT)
+	# Doom HP must not raise income, so rewards follow the base curve; cards scale cash.
+	return pow(hp_scale() / proto.mult("hp"), REWARD_HP_EXPONENT) * proto.mult("cash")
 
 func wave_seconds() -> float:
 	if stage > 0:
@@ -721,7 +729,7 @@ func update_boss_skill(delta: float) -> void:
 
 func end_skill() -> void:
 	skill = {}
-	skill_clock = rng.randf_range(8.0, 11.0) * (.7 if enraged else 1.0)
+	skill_clock = rng.randf_range(8.0, 11.0) * (.7 if enraged else 1.0) * proto.mult("skillcd")
 
 func fire_boss_skill(kind: String, boss: Dictionary) -> void:
 	match kind:
@@ -758,7 +766,7 @@ func fire_boss_skill(kind: String, boss: Dictionary) -> void:
 
 func breach_damage(e: Dictionary) -> float:
 	var fraction: float = float(e.members) / maxi(1, int(e.initial_members))
-	return maxf(1.0, (25.0 if int(e.initial_members) > 1 or bool(e.elite) else 10.0) * fraction)
+	return maxf(1.0, (25.0 if int(e.initial_members) > 1 or bool(e.elite) else 10.0) * fraction) * proto.mult("breach")
 
 func update_escorts(delta: float) -> void:
 	if boss_actor().is_empty():
@@ -1114,7 +1122,7 @@ func arsenal_rate(value: Callable) -> float:
 	return total
 
 func turret_shot_damage() -> float:
-	return 0.05 * int(levels.get("turrets", 0)) * arsenal_rate(shot_damage) * TURRET_PERIOD / maxi(1, turret_count())
+	return (0.05 + proto.fx("turret")) * int(levels.get("turrets", 0)) * arsenal_rate(shot_damage) * TURRET_PERIOD / maxi(1, turret_count())
 
 func turret_coverage() -> int:
 	return maxi(1, int(0.05 * int(levels.get("turrets", 0)) * arsenal_rate(coverage) * TURRET_PERIOD / maxi(1, turret_count())))
@@ -1203,7 +1211,7 @@ func body_position_at(body_stage: int, slot: int, view_stage: int) -> Vector2:
 	return defense_position_at(view_stage) + Vector2.from_angle(a) * body_orbit_radius(view_stage)
 
 func body_shot_damage() -> float:
-	return BODY_SHARE * arsenal_rate(shot_damage) * BODY_PERIOD
+	return BODY_SHARE * proto.mult("body") * arsenal_rate(shot_damage) * BODY_PERIOD
 
 func body_coverage() -> int:
 	return maxi(1, int(BODY_SHARE * arsenal_rate(coverage) * BODY_PERIOD))
@@ -1541,7 +1549,7 @@ func fire_ultimate(point: Vector2 = Vector2.INF) -> bool:
 		point = defense_position()
 	elif point == Vector2.INF:
 		point = densest_point()
-	ult_charge = 1.0 if ult_unlimited else 0.0
+	ult_charge = 1.0 if ult_unlimited else clampf(proto.fx("ultrefund"), 0.0, 0.95)
 	ult = {"kind": kind, "age": 0.0, "point": point, "step": 0, "boss_hit": false}
 	match kind:
 		"photoid":
@@ -1627,7 +1635,7 @@ func crossed(at: float, delta: float) -> bool:
 func update_ultimate(delta: float) -> void:
 	if mode in ["wave", "boss"] and ult.is_empty():
 		var from_kills: float = minf(ult_deaths * ULT_PER_KILL, ULT_KILL_RATE_CAP * delta)
-		ult_charge = minf(1.0, ult_charge + delta / ULT_TIME + from_kills)
+		ult_charge = minf(1.0, ult_charge + (delta / ULT_TIME + from_kills) * proto.mult("ult"))
 	ult_deaths = 0
 	update_wells(delta)
 	if ult.is_empty():
@@ -1934,6 +1942,9 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			amount = CityBoss.damage(self, e, amount)
 		if not skill.is_empty() and str(skill.kind) == "tidal_shield" and str(skill.phase) == "active":
 			amount *= .3
+		amount *= proto.mult("bossdmg")
+		if proto.fx("execute") > 0.0 and float(e.hp) < boss_max_hp() * 0.2:
+			amount *= 1.0 + proto.fx("execute")
 		var used: float = minf(float(e.hp), amount)
 		e.hp = maxf(0.0, float(e.hp) - amount)
 		e["flash"]=.09
@@ -1951,6 +1962,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			deferred_kill = false
 		return used
 	event_mat = str(e.get("mat", "metal" if str(e.kind).contains("ship") else "rock"))
+	if critical and proto.fx("chain") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and rng.randf() < proto.fx("chain"):
+		pending_strikes.append({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * 0.5, "weapon": weapon_index})
 	var shield: float = float(e.get("shield", 0.0))
 	if shield > 0.0:
 		var absorbed: float = minf(shield, amount)
@@ -1988,7 +2001,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		e.hp = 0.0
 		e.dead = true
 		ult_deaths += 1
-	var reward: float = removed * member_reward() * (2.0 if bool(e.elite) else 1.0) * (FRAGMENT_REWARD if bool(e.get("fragment", false)) else 1.0) * (CHILD_REWARD if bool(e.get("child", false)) else 1.0)
+	var reward: float = removed * member_reward() * (2.0 * (1.0 + proto.fx("elite")) if bool(e.elite) else 1.0) * (FRAGMENT_REWARD if bool(e.get("fragment", false)) else 1.0) * (CHILD_REWARD if bool(e.get("child", false)) else 1.0)
 	if bool(e.get("flood", false)):
 		# Flood groups pay until they have matched the wave's own budget once.
 		reward = minf(reward, maxf(0.0, wave_total * member_reward() - flood_paid))
@@ -2002,6 +2015,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if removed>1 and not bool(e.dead):members_removed.emit(e.pos,weapon_index,removed,str(e.kind))
 	wave_killed += removed
 	weapon_damage[weapon_index] += minf(initial_budget, consumed)
+	if bool(e.dead) and proto.fx("burst") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and rng.randf() < proto.fx("burst"):
+		pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index})
 	if bool(e.dead):
 		if str(e.get("arch", "")) == "splitter" and not defer_reward and not bool(e.get("child", false)):
 			# Copy what the pieces need: the dead entity is recycled before they spawn.
@@ -2044,6 +2059,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 		refill += delta
 	spawn_hold = maxf(0.0, spawn_hold - delta)
 	update_ultimate(delta)
+	resolve_strikes()
 	if mode not in ["wave", "boss"]:
 		return
 	if mode == "boss":
@@ -2299,7 +2315,69 @@ func finish_boss() -> void:
 	Campaign.finish_boss(self)
 
 func fail_stage() -> void:
+	# Last Light card: once per chapter the breach is stopped and the defense recovers.
+	if proto.fx("phoenix") > 0.0 and not proto.phoenix_used and mode in ["wave", "boss"]:
+		proto.phoenix_used = true
+		health = 50.0
+		add_effect(defense_position(), "boss_burst", 120.0, stage)
+		notice.emit(TranslationServer.translate("最后的光 · 防线恢复到 50%"))
+		checkpoint.emit()
+		return
 	Campaign.fail_stage(self)
+
+# --- Last Light Protocol ---
+
+func resolve_strikes() -> void:
+	# Arcs and chain reactions from protocol cards. Each strike may queue more,
+	# so the queue is drained with a per-frame budget instead of recursing.
+	var budget: int = 24
+	while not pending_strikes.is_empty() and budget > 0:
+		budget -= 1
+		var strike: Dictionary = pending_strikes.pop_front()
+		var origin: Vector2 = strike.from
+		var reach: float = 230.0 if str(strike.kind) == "arc" else 95.0
+		var hits: int = 1 if str(strike.kind) == "arc" else 4
+		var victims: Array[Dictionary] = []
+		for e in enemies:
+			if bool(e.dead) or bool(e.boss) or int(e.id) == int(strike.id):
+				continue
+			if Vector2(e.pos).distance_squared_to(origin) <= reach * reach:
+				victims.append(e)
+		victims.sort_custom(func(a, b): return Vector2(a.pos).distance_squared_to(origin) < Vector2(b.pos).distance_squared_to(origin))
+		for i in range(mini(hits, victims.size())):
+			var target: Dictionary = victims[i]
+			if str(strike.kind) == "arc":
+				pierced.emit(origin, target.pos, int(strike.weapon))
+			apply_damage(target, float(strike.amount), 1 << 20, int(strike.weapon))
+		if str(strike.kind) == "burst":
+			shell_burst.emit(origin, 70.0, -1, false)
+
+func take_card(id: String) -> bool:
+	if not proto.take(id):
+		return false
+	var windfall: float = float(Protocol.CARDS[id].fx.get("windfall", 0.0))
+	if windfall > 0.0:
+		money += windfall * maxi(1, wave_total) * member_reward()
+	checkpoint.emit()
+	return true
+
+func draft(reason: String) -> void:
+	# Offers a protocol draft; the UI pauses the battle until a card is taken.
+	# Each chapter drafts once per reason, so retrying a wave never deals extra cards.
+	var key: String = "open" if reason == "open" else "%d:%s" % [stage, reason]
+	if key in proto.drafted:
+		return
+	proto.drafted.append(key)
+	proto.draw(rng)
+	if not proto.offer.is_empty():
+		draft_ready.emit(reason)
+
+func wave_interest() -> void:
+	var rate: float = proto.fx("interest")
+	if rate <= 0.0:
+		return
+	var income: float = maxi(1, wave_total) * member_reward()
+	money += minf(money * rate, income * 2.0)
 
 func retry() -> void:
 	Campaign.retry(self)
@@ -2335,7 +2413,7 @@ func snapshot() -> Dictionary:
 		actors.append(encode_entity(e))
 	for p in shots:
 		projectiles.append(encode_entity(p))
-	return {"body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "enemies": actors, "shots": projectiles}
+	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "enemies": actors, "shots": projectiles}
 
 # Version 2: ten chapters. Version 1 saves (six chapters) are migrated on load.
 const SAVE_VERSION: int = 2
@@ -2426,6 +2504,8 @@ func restore(data: Dictionary) -> bool:
 	if data.has("body_fire_modes") and not body_modes.accepts(self,saved_modes,int(data.stage),float(data.get("elapsed",0))): return false
 	var saved_skill: Variant = data.get("boss_skill_state", {})
 	if not saved_skill is Dictionary: return false
+	var saved_protocol: Variant = data.get("protocol", {})
+	proto.restore(saved_protocol if saved_protocol is Dictionary else {})
 	if not saved_skill.is_empty():
 		if str(saved_skill.get("kind", "")) not in SKILL_WINDUP or str(saved_skill.get("phase", "")) not in ["windup", "active"]: return false
 		for key in ["age", "hp"]:
@@ -2553,4 +2633,4 @@ func restore(data: Dictionary) -> bool:
 	return true
 
 func boss_max_hp() -> float:
-	return float(stage_data().boss_hp) * hp_scale(10)
+	return float(stage_data().boss_hp) * hp_scale(10) * proto.mult("bosshp")

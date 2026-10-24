@@ -626,3 +626,182 @@
 625	Setzt unterwegs ständig kleine Gegner frei
 626	Elite ·
 627	Neue Bedrohung ·
+628	Raketenmodi freigeschaltet: Fokus auf zähe Ziele oder Feuer auf mehrere Bedrohungen aufteilen
+629	Riss versiegelt: Meteorregen von 10 auf 4 reduziert
+630	Letztes Licht · Verteidigung erholt sich auf 50 %
+631	Riss
+632	Riss zerstört · 4 Meteore
+633	Riss anklicken, um das Feuer zu bündeln
+634	Hier gedrückt halten, um zu unterbrechen
+635	Riss öffnet sich gleich
+636	Unterbrechung verbraucht · zerstören schwächt ihn
+637	Pause
+638	Kampf und Timer pausiert
+639	Weiter
+640	Speichern und Spiel beenden
+641	Geld ×10
+642	Kampftexte: An
+643	Kampftexte: Aus
+644	Entwicklermodus: An  [~]
+645	Entwicklermodus: Aus  [~]
+646	Ursprünglicher Angriff · Globale Upgrades wirken weiter
+647	Feuermodus dieser Anlage
+648	Nur diese Anlage ändert sich. Jeder Schuss behält Schaden und Effekte; Salvenschüsse folgen im Abstand von 0,12 s. Gilt ab der nächsten Salve.
+649	Stadt · AKTIV
+650	Fokus: ein Ziel. Aufgeteilt: bis zu drei Ziele, je 1/3 der Ladung. Im Kampf gilt die Änderung ab der nächsten Welle.
+651	Grundsalve
+652	Angriffsintervall
+653	Fokus
+654	Aufgeteilt
+655	Grundschaden pro Schuss
+656	Schüsse pro Salve
+657	Grundschaden pro Salve
+658	Abdeckung pro Schuss
+659	Einzelschuss
+660	Dreierfeuerstoß
+661	Abdeckung
+662	Untergangsstufe
+663	Höhere Stufen bringen härtere Regeln und mehr Nachglühen. Jeder Sieg schaltet die nächste frei.
+664	Untergang %d
+665	Standard
+666	Nachglühen ×%.2f
+667	Regeln stapeln sich: Eine Stufe enthält alle Regeln darunter.
+668	Protokollwahl
+669	Kampagnenstart: Nimm ein Protokoll mit in diesen Durchlauf
+670	Welle 5: Wähle ein Protokoll. Der Kampf ist pausiert.
+671	Kolossale Bedrohung zerstört: Wähle ein Protokoll für die nächste Linie
+672	Wähle ein Protokoll. Der Kampf ist pausiert.
+673	Neu ziehen (%d übrig)
+674	×%d gehalten, Effekte stapeln sich
+675	Nehmen
+676	Protokoll aktiv ·
+677	Noch keine Protokolle
+678	Gehalten (%d):
+679	Nachglühen +%d · insgesamt %d
+680	Nachglühen in diesem Lauf +%d   ·   %d gespeichert
+681	Untergang %d freigeschaltet
+682	Zurück  [Esc]
+683	STERNKARTE
+684	Entzünde dauerhafte Sterne mit Nachglühen · kolossale Bedrohungen geben Nachglühen
+685	NACHGLÜHEN  %d
+686	%d Siege · Untergang bis %d freigeschaltet
+687	FEUERKRAFT
+688	WIRTSCHAFT
+689	PROTOKOLLE
+690	ULTIMATE
+691	Entzündet
+692	Klicken zum Entzünden · %d Nachglühen
+693	Benötigt %d Nachglühen
+694	Erst einen verbundenen Stern entzünden
+695	✦ STERNE  %d
+696	GEWÖHNLICH
+697	SELTEN
+698	LEGENDÄR
+699	Hochexplosiv
+700	Schaden +20 %
+701	Schnellladung
+702	Feuerrate +15 %
+703	Visierjustierung
+704	Kritische Chance +8 %
+705	Kriegsanleihen
+706	Verdientes Geld +20 %
+707	Sammelbestellung
+708	Upgrade-Preise -12 %
+709	Panzerbrecher
+710	Schaden gegen kolossale Bedrohungen +30 %
+711	Ladezelle
+712	Ultimate lädt 25 % schneller
+713	Verstärkt
+714	Verteidigung nimmt 25 % weniger Schaden
+715	Geschütznetz
+716	Jedes Geschütz gibt weitere 2 % Gesamtfeuerkraft
+717	Himmelsresonanz
+718	Umgebaute Körper feuern 40 % stärker
+719	Weitzünder
+720	Abdeckung +25 %
+721	Zinseszins
+722	Jede Welle bringt 4 % Zinsen auf dein Geld (höchstens das Doppelte des Welleneinkommens)
+723	Kettenreaktion
+724	Abschüsse explodieren mit 25 % Chance und treffen nahe Bedrohungen
+725	Lichtbogen
+726	Kritische Treffer springen mit 30 % Chance auf das nächste Ziel über (50 % Schaden)
+727	Hinrichtung
+728	Kolossale Bedrohungen unter 20 % nehmen doppelten Schaden
+729	Kopfgeld
+730	Eliten zahlen dreimal so viel
+731	Eröffnungssalve
+732	Erscheint eine kolossale Bedrohung, erhält dein Ultimate 50 % Ladung
+733	Glaskanone
+734	Schaden +50 %, Verteidigung nimmt 50 % mehr Schaden
+735	Übertakten
+736	Feuerrate +35 %, Upgrade-Preise +15 %
+737	Tödliche Schneide
+738	Kritischer Schaden +100 %
+739	Zeitdehnung
+740	Kolossale Bedrohungen brauchen 25 % länger bis zum Einschlag
+741	Glücksfall
+742	Erhalte sofort das 1,5-Fache des gesamten Welleneinkommens
+743	Protokollmatrix
+744	Schaden +6 % für jedes gehaltene Protokoll
+745	Supernova
+746	Jeder Abschuss explodiert, und die Explosion trifft doppelt so hart
+747	Singularität
+748	Jedes Ultimate erstattet 40 % seiner Ladung
+749	Einmal pro Kapitel wird ein Durchbruch gestoppt und die Verteidigung erholt sich auf 50 %
+750	Goldenes Zeitalter
+751	Verdientes Geld ×2, Upgrade-Preise +30 %
+752	Gravitationslinse
+753	Kritische Chance +20 %, kritischer Schaden +100 %
+754	Glutkern
+755	Wo jedes Licht beginnt
+756	Feuerkraft I
+757	Schaden +10 %
+758	Ballistik
+759	Kritische Chance +5 %
+760	Feuerkraft II
+761	Schaden +15 %
+762	Scharfe Sprengköpfe
+763	Starte mit Sprengkopf-Schaden Lv.5
+764	Feuerkraft III
+765	Schaden +25 %
+766	Startkapital
+767	Starte jede Kampagne mit 120 $
+768	Frühe Automatik
+769	Auto-Verteidigung ab Welle 3
+770	Kriegswirtschaft
+771	Verdientes Geld +10 %
+772	Erbgeschütze
+773	Starte mit 4 Geschützen
+774	Versorgungsnetz
+775	Upgrade-Preise -8 %
+776	Neu ziehen
+777	Ein Protokoll-Neuzug pro Kapitel
+778	Seltenes Signal
+779	Seltene und legendäre Protokolle erscheinen häufiger
+780	Legendäre Protokolle
+781	Schaltet die sechs legendären Protokolle frei
+782	Eröffnungsprotokoll
+783	Wähle zu Kampagnenbeginn ein Protokoll
+784	Vierte Option
+785	Jede Wahl bietet eine Karte mehr
+786	Ladung I
+787	Ultimate lädt 15 % schneller
+788	Nachwärme
+789	Jedes Kapitel beginnt mit 30 % Ultimate-Ladung
+790	Abfangfenster
+791	Kolossale Bedrohungen brauchen 10 % länger bis zum Einschlag
+792	Ladung II
+793	Nachglühen-Ernte
+794	Verdientes Nachglühen +15 %
+795	Stellares Nachglühen
+796	Verdientes Nachglühen +25 %
+797	HP der Bedrohungen +30 %
+798	Kolossale Bedrohungen schlagen 15 % früher ein
+799	Verdientes Geld -15 %
+800	Verteidigung nimmt 40 % mehr Schaden
+801	HP kolossaler Bedrohungen +50 %
+802	Keine Protokollwahl in Welle 5
+803	HP der Bedrohungen weitere +40 %
+804	Upgrade-Preise +20 %
+805	Kolossale Bedrohungen nutzen Fähigkeiten öfter
+806	HP von Bedrohungen und kolossalen Bedrohungen weitere +60 %

@@ -6,7 +6,7 @@ static func damage_multiplier(ctx: RefCounted) -> float:
 	for threshold in [10, 25, 50, 75, 100, 125, 150]:
 		if l >= threshold:
 			bonuses += 1
-	return pow(1.15, l) * pow(2.0, bonuses)
+	return pow(1.15, l) * pow(2.0, bonuses) * ctx.proto.mult("dmg")
 
 
 static func launcher_count(ctx: RefCounted) -> int:
@@ -20,7 +20,7 @@ const BEAM_GAP: float = 0.6
 
 
 static func theoretical_interval(ctx: RefCounted, index: int) -> float:
-	return float(ctx.catalog.weapons[index].interval) / pow(1.1, int(ctx.levels.reload))
+	return float(ctx.catalog.weapons[index].interval) / pow(1.1, int(ctx.levels.reload)) / ctx.proto.mult("rate")
 
 
 static func volley_gap(ctx: RefCounted, index: int) -> float:
@@ -58,17 +58,17 @@ static func coverage(ctx: RefCounted, index: int) -> int:
 		value *= 1.25 if int(ctx.levels.area)>=25 else 1.0
 	value *= 1.0 + int(ctx.levels.pierce) * 0.25 + int(ctx.levels.targets) * 0.3
 	# Coverage is the secondary stat; damage vs. rising HP is the main wall.
-	value *= 12.0
+	value *= 12.0 * ctx.proto.mult("cover")
 	return maxi(1, int(value))
 
 
 static func crit_chance(ctx: RefCounted) -> float:
-	return int(ctx.levels.crit) * 0.02
+	return int(ctx.levels.crit) * 0.02 + ctx.proto.fx("crit")
 
 
 static func crit_multiplier(ctx: RefCounted) -> float:
 	# Each percentage point above guaranteed crit adds three points of crit damage.
-	return 2.0 + int(ctx.levels.crit) / 25 + maxf(0.0, crit_chance(ctx) - 1.0) * 3.0
+	return 2.0 + int(ctx.levels.crit) / 25 + maxf(0.0, crit_chance(ctx) - 1.0) * 3.0 + ctx.proto.fx("critx")
 
 
 static func nominal_dps(ctx: RefCounted) -> float:
@@ -77,7 +77,7 @@ static func nominal_dps(ctx: RefCounted) -> float:
 		if ctx.owned[i]:
 			total += ctx.shot_damage(i) / ctx.shot_interval(i)
 	# Turrets together add 5% of the arsenal per turret bought.
-	total *= 1.0 + 0.05 * int(ctx.levels.get("turrets", 0)) + ctx.BODY_SHARE * ctx.total_bodies()
+	total *= 1.0 + (0.05 + ctx.proto.fx("turret")) * int(ctx.levels.get("turrets", 0)) + ctx.BODY_SHARE * ctx.proto.mult("body") * ctx.total_bodies()
 	return total * (1.0 + minf(1.0, ctx.crit_chance()) * (ctx.crit_multiplier() - 1.0))
 
 
@@ -85,7 +85,7 @@ static func upgrade_cost(ctx: RefCounted, index: int, count: int = 1) -> float:
 	var u: Resource = ctx.catalog.upgrades[index]
 	var level: int = int(ctx.levels[u.key])
 	var g: float = float(u.cost_growth)
-	return float(u.base_cost) * pow(g, level) * (pow(g, count) - 1.0) / (g - 1.0)
+	return float(u.base_cost) * pow(g, level) * (pow(g, count) - 1.0) / (g - 1.0) * ctx.proto.mult("cost")
 
 
 static func buy_upgrade(ctx: RefCounted, index: int, requested: int = 1) -> int:
@@ -115,7 +115,7 @@ static func buy_upgrade(ctx: RefCounted, index: int, requested: int = 1) -> int:
 
 
 static func automation_available(ctx: RefCounted) -> bool:
-	return not ctx.automation and (ctx.stage > 0 or ctx.wave >= 6)
+	return not ctx.automation and (ctx.stage > 0 or ctx.wave >= (3 if ctx.proto.fx("early_auto") > 0.0 else 6))
 
 
 static func buy_automation(ctx: RefCounted) -> bool:

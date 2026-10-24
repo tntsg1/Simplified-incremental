@@ -29,7 +29,16 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 	ctx.boss_spawned = 0
 	ctx.serial = 0
 	ctx.rng.seed = seed_value
+	# A new campaign drops last run's cards but keeps the star chart and doom it was given.
+	ctx.proto.reset(ctx.proto.nodes.duplicate(), ctx.proto.doom)
+	# Star chart head starts (the protocol was reset with this run's nodes and doom).
+	ctx.money += ctx.proto.fx("start_cash")
+	ctx.levels.damage = int(ctx.proto.fx("start_damage"))
+	ctx.levels.turrets = int(ctx.proto.fx("start_turrets"))
+	ctx.ult_charge = ctx.proto.fx("warm_ult")
 	ctx.start_wave()
+	if ctx.proto.fx("open_draft") > 0.0:
+		ctx.draft("open")
 
 static func advance_phase(ctx: RefCounted) -> bool:
 	if ctx.mode=="intermission":
@@ -37,6 +46,9 @@ static func advance_phase(ctx: RefCounted) -> bool:
 			if ctx.wave<10:
 				ctx.wave+=1
 				ctx.start_wave()
+				ctx.wave_interest()
+				if ctx.wave == 5 and ctx.proto.fx("no_mid_draft") <= 0.0:
+					ctx.draft("wave")
 			else:
 				ctx.start_boss()
 		return true
@@ -46,7 +58,10 @@ static func advance_phase(ctx: RefCounted) -> bool:
 			ctx.wave=1
 			ctx.start_wave()
 			ctx.grace = ctx.STAGE_GRACE
+			ctx.proto.new_chapter()
+			ctx.ult_charge = maxf(ctx.ult_charge, ctx.proto.fx("warm_ult"))
 			ctx.stage_entered.emit()
+			ctx.draft("boss")
 		return true
 	return false
 
@@ -81,7 +96,10 @@ static func next_wave(ctx: RefCounted) -> void:
 	ctx.flood_paid = 0.0
 	ctx.wave_killed = 0
 	ctx.spawn_clock = 0.0
+	ctx.wave_interest()
 	ctx.checkpoint.emit()
+	if ctx.wave == 5 and ctx.proto.fx("no_mid_draft") <= 0.0:
+		ctx.draft("wave")
 
 
 static func start_boss(ctx: RefCounted) -> void:
@@ -92,7 +110,8 @@ static func start_boss(ctx: RefCounted) -> void:
 	ctx.mode_time = 0.0
 	ctx.wave_elapsed = 0.0
 	ctx.boss_spawned += 1
-	ctx.boss_remaining = float(ctx.stage_data().boss_window)
+	ctx.boss_remaining = float(ctx.stage_data().boss_window) * ctx.proto.mult("bosstime")
+	ctx.ult_charge = minf(1.0, ctx.ult_charge + ctx.proto.fx("ultboss"))
 	ctx.boss_penalty = 0.0
 	ctx.escort_clock = -99.0
 	ctx.skill = {}
@@ -104,7 +123,7 @@ static func start_boss(ctx: RefCounted) -> void:
 	var hp: float = ctx.boss_max_hp()
 	var origin := Vector2(500.0, 52.0)
 	var end: Vector2 = Vector2(500.0, 525.0) if ctx.stage == 0 else Vector2(500.0, 225.0)
-	e.merge({"id": ctx.serial, "pos": origin, "start": origin, "end": end, "age": 0.0, "lifetime": float(ctx.stage_data().boss_window), "members": 1, "initial_members": 1, "unit_hp": hp, "hp": hp, "kind": ctx.stage_data().boss_kind, "elite": true, "seed": 995 + ctx.stage * 17, "reserved": 0.0, "radius": 68.0 + ctx.stage * 4.0, "boss": true, "dead": false})
+	e.merge({"id": ctx.serial, "pos": origin, "start": origin, "end": end, "age": 0.0, "lifetime": float(ctx.stage_data().boss_window) * ctx.proto.mult("bosstime"), "members": 1, "initial_members": 1, "unit_hp": hp, "hp": hp, "kind": ctx.stage_data().boss_kind, "elite": true, "seed": 995 + ctx.stage * 17, "reserved": 0.0, "radius": 68.0 + ctx.stage * 4.0, "boss": true, "dead": false})
 	if ctx.stage == 0: ctx.CityBoss.setup(e, hp)
 	ctx.enemies.append(e)
 	ctx.enemies_by_id[int(e.id)] = e
@@ -117,11 +136,13 @@ static func finish_boss(ctx: RefCounted) -> void:
 		ctx.money += float(ctx.stage_data().boss_reward) * ctx.reward_scale()
 	ctx.boss_reward_queued = false
 	ctx.stage_bosses += 1
+	ctx.afterglow_gained.emit(ctx.proto.afterglow_for_boss(ctx.stage), "boss")
 	ctx.clear_battle()
 	ctx.health = 100.0
 	ctx.mode_time = 0.0
 	if ctx.stage == ctx.LAST_STAGE:
 		ctx.mode = "victory"
+		ctx.afterglow_gained.emit(ctx.proto.afterglow_for_victory(), "victory")
 		ctx.notice.emit(TranslationServer.translate("灾变核心已消散 · 天穹防线完成"))
 	else:
 		ctx.transition_from = ctx.stage

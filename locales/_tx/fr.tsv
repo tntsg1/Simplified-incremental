@@ -626,3 +626,182 @@
 625	Libère sans cesse de petits ennemis en chemin
 626	Élite ·
 627	Nouvelle menace ·
+628	Modes de missiles débloqués : concentrez-vous sur les cibles coriaces ou répartissez le tir entre les menaces
+629	Fissure scellée : la pluie de météores passe de 10 à 4
+630	Dernière lumière · la défense remonte à 50 %
+631	Fissure
+632	Fissure détruite · 4 météores
+633	Cliquez la fissure pour concentrer le tir
+634	Maintenez la visée ici pour interrompre
+635	La fissure va s'ouvrir
+636	Interruption utilisée · détruisez-la pour l'affaiblir
+637	Pause
+638	Combat et minuteurs en pause
+639	Continuer
+640	Sauvegarder et quitter le jeu
+641	Fonds ×10
+642	Textes de combat : Oui
+643	Textes de combat : Non
+644	Mode développeur : Oui  [~]
+645	Mode développeur : Non  [~]
+646	Attaque d'origine · Les améliorations globales s'appliquent
+647	Mode de tir de cette installation
+648	Seule cette installation change. Chaque tir garde ses dégâts et ses effets ; les tirs en rafale sont espacés de 0,12 s. S'applique dès la prochaine salve.
+649	Ville · ACTIF
+650	Concentré : une cible. Réparti : jusqu'à trois cibles, 1/3 de la charge chacune. En combat, le changement s'applique à la vague suivante.
+651	Salve de base
+652	Intervalle d'attaque
+653	Concentré
+654	Réparti
+655	Dégâts de base par tir
+656	Tirs par salve
+657	Dégâts de base par salve
+658	Couverture par tir
+659	Tir unique
+660	Rafale de trois
+661	Couverture
+662	Niveau d'apocalypse
+663	Plus le niveau est élevé, plus les règles sont dures et plus la rémanence rapporte. Chaque victoire débloque le niveau suivant.
+664	Apocalypse %d
+665	Standard
+666	Rémanence ×%.2f
+667	Les règles s'additionnent : un niveau inclut toutes les règles inférieures.
+668	Choix de protocole
+669	Début de campagne : emportez un protocole dans cette partie
+670	Vague 5 : choisissez un protocole. Le combat est en pause.
+671	Menace colossale détruite : choisissez un protocole pour la ligne suivante
+672	Choisissez un protocole. Le combat est en pause.
+673	Retirer (%d restant)
+674	×%d possédé, effets cumulés
+675	Prendre
+676	Protocole actif ·
+677	Aucun protocole pour l'instant
+678	Possédés (%d) :
+679	Rémanence +%d · %d au total
+680	Rémanence de la partie +%d   ·   %d en réserve
+681	Apocalypse %d débloquée
+682	Retour  [Échap]
+683	CARTE STELLAIRE
+684	Allumez des étoiles permanentes avec la rémanence · les menaces colossales rapportent de la rémanence
+685	RÉMANENCE  %d
+686	%d victoires · apocalypse débloquée jusqu'à %d
+687	PUISSANCE
+688	ÉCONOMIE
+689	PROTOCOLES
+690	ULTIME
+691	Allumée
+692	Cliquer pour allumer · %d de rémanence
+693	Il faut %d de rémanence
+694	Allumez d'abord une étoile reliée
+695	✦ ÉTOILES  %d
+696	COMMUN
+697	RARE
+698	LÉGENDAIRE
+699	Explosif puissant
+700	Dégâts +20 %
+701	Chargement rapide
+702	Cadence +15 %
+703	Calibrage de visée
+704	Chance critique +8 %
+705	Bons de guerre
+706	Fonds gagnés +20 %
+707	Commande groupée
+708	Prix des améliorations -12 %
+709	Perforant
+710	Dégâts contre les menaces colossales +30 %
+711	Cellule de charge
+712	L'ultime se charge 25 % plus vite
+713	Renforcé
+714	La défense subit 25 % de dégâts en moins
+715	Réseau de tourelles
+716	Chaque tourelle ajoute encore 2 % à la puissance totale
+717	Résonance céleste
+718	Les corps convertis tirent 40 % plus fort
+719	Fusée large
+720	Couverture +25 %
+721	Intérêts composés
+722	Chaque vague rapporte 4 % d'intérêts sur vos fonds (au plus deux fois le revenu de la vague)
+723	Réaction en chaîne
+724	Les éliminations ont 25 % de chances d'exploser et de toucher les menaces proches
+725	Arc
+726	Les coups critiques ont 30 % de chances de sauter vers la cible suivante (50 % des dégâts)
+727	Exécution
+728	Les menaces colossales sous 20 % subissent des dégâts doublés
+729	Prime
+730	Les élites rapportent trois fois plus
+731	Salve d'ouverture
+732	Quand une menace colossale apparaît, votre ultime gagne 50 % de charge
+733	Canon de verre
+734	Dégâts +50 %, la défense subit 50 % de dégâts en plus
+735	Surcadençage
+736	Cadence +35 %, prix des améliorations +15 %
+737	Tranchant mortel
+738	Dégâts critiques +100 %
+739	Dilatation du temps
+740	Les menaces colossales mettent 25 % plus de temps à frapper
+741	Aubaine
+742	Gagnez immédiatement 1,5 fois le revenu total de cette vague
+743	Matrice de protocoles
+744	Dégâts +6 % par protocole possédé
+745	Supernova
+746	Chaque élimination explose, et l'explosion frappe deux fois plus fort
+747	Singularité
+748	Chaque ultime rend 40 % de sa charge
+749	Une fois par chapitre, une percée est stoppée et la défense remonte à 50 %
+750	Âge d'or
+751	Fonds gagnés ×2, prix des améliorations +30 %
+752	Lentille gravitationnelle
+753	Chance critique +20 %, dégâts critiques +100 %
+754	Noyau de braise
+755	Là où commence toute lumière
+756	Puissance I
+757	Dégâts +10 %
+758	Balistique
+759	Chance critique +5 %
+760	Puissance II
+761	Dégâts +15 %
+762	Ogives amorcées
+763	Commencez avec Dégâts d'ogive Lv.5
+764	Puissance III
+765	Dégâts +25 %
+766	Fonds de départ
+767	Commencez chaque campagne avec 120 $
+768	Automatisation précoce
+769	La défense auto s'ouvre dès la vague 3
+770	Économie de guerre
+771	Fonds gagnés +10 %
+772	Tourelles héritées
+773	Commencez avec 4 tourelles
+774	Réseau d'approvisionnement
+775	Prix des améliorations -8 %
+776	Retirage
+777	Un retirage de protocole par chapitre
+778	Signal rare
+779	Les protocoles rares et légendaires apparaissent plus souvent
+780	Protocoles légendaires
+781	Débloque les six protocoles légendaires
+782	Protocole d'ouverture
+783	Choisissez un protocole au début de la campagne
+784	Quatrième option
+785	Chaque choix propose une carte de plus
+786	Charge I
+787	L'ultime se charge 15 % plus vite
+788	Chaleur résiduelle
+789	Chaque chapitre commence avec 30 % de charge d'ultime
+790	Fenêtre d'interception
+791	Les menaces colossales mettent 10 % plus de temps à frapper
+792	Charge II
+793	Récolte de rémanence
+794	Rémanence gagnée +15 %
+795	Rémanence stellaire
+796	Rémanence gagnée +25 %
+797	PV des menaces +30 %
+798	Les menaces colossales frappent 15 % plus tôt
+799	Fonds gagnés -15 %
+800	La défense subit 40 % de dégâts en plus
+801	PV des menaces colossales +50 %
+802	Plus de choix de protocole à la vague 5
+803	PV des menaces encore +40 %
+804	Prix des améliorations +20 %
+805	Les menaces colossales utilisent leurs compétences plus souvent
+806	PV des menaces et des menaces colossales encore +60 %

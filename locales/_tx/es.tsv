@@ -626,3 +626,182 @@
 625	Suelta enemigos pequeños sin parar por el camino
 626	Élite ·
 627	Nueva amenaza ·
+628	Modos de misiles desbloqueados: céntrate en objetivos duros o reparte el fuego entre las amenazas
+629	Grieta sellada: la lluvia de meteoros pasa de 10 a 4
+630	Última luz · la defensa se recupera al 50 %
+631	Grieta
+632	Grieta destruida · 4 meteoros
+633	Haz clic en la grieta para concentrar el fuego
+634	Mantén la mira aquí para interrumpir
+635	La grieta está a punto de abrirse
+636	Interrupción usada · destrúyela para debilitarla
+637	Pausa
+638	Combate y temporizadores en pausa
+639	Continuar
+640	Guardar y salir del juego
+641	Fondos ×10
+642	Textos de combate: Sí
+643	Textos de combate: No
+644	Modo desarrollador: Sí  [~]
+645	Modo desarrollador: No  [~]
+646	Ataque original · Las mejoras globales se aplican
+647	Modo de disparo de esta instalación
+648	Solo cambia esta instalación. Cada disparo conserva su daño y efectos; los disparos en ráfaga van separados 0,12 s. Se aplica desde la siguiente salva.
+649	Ciudad · ACTIVA
+650	Concentrado: un objetivo. Repartido: hasta tres objetivos, 1/3 de la carga cada uno. En combate, el cambio se aplica en la siguiente oleada.
+651	Salva base
+652	Intervalo de ataque
+653	Concentrado
+654	Repartido
+655	Daño base por disparo
+656	Disparos por salva
+657	Daño base por salva
+658	Cobertura por disparo
+659	Disparo único
+660	Ráfaga de tres
+661	Cobertura
+662	Nivel de apocalipsis
+663	Cuanto más alto el nivel, más duras las reglas y más resplandor ganas. Cada victoria desbloquea el siguiente.
+664	Apocalipsis %d
+665	Estándar
+666	Resplandor ×%.2f
+667	Las reglas se acumulan: un nivel incluye todas las reglas inferiores.
+668	Elección de protocolo
+669	Inicio de campaña: lleva un protocolo a esta partida
+670	Oleada 5: elige un protocolo. El combate está en pausa.
+671	Amenaza colosal destruida: elige un protocolo para la siguiente línea
+672	Elige un protocolo. El combate está en pausa.
+673	Volver a sacar (quedan %d)
+674	×%d en posesión, efectos acumulados
+675	Tomar
+676	Protocolo activo ·
+677	Aún no tienes protocolos
+678	En posesión (%d):
+679	Resplandor +%d · %d en total
+680	Resplandor de la partida +%d   ·   %d guardado
+681	Apocalipsis %d desbloqueado
+682	Volver  [Esc]
+683	CARTA ESTELAR
+684	Enciende estrellas permanentes con resplandor · las amenazas colosales dan resplandor
+685	RESPLANDOR  %d
+686	%d victorias · apocalipsis desbloqueado hasta %d
+687	POTENCIA
+688	ECONOMÍA
+689	PROTOCOLOS
+690	DEFINITIVA
+691	Encendida
+692	Clic para encender · %d de resplandor
+693	Necesitas %d de resplandor
+694	Primero enciende una estrella conectada
+695	✦ ESTRELLAS  %d
+696	COMÚN
+697	RARO
+698	LEGENDARIO
+699	Alto explosivo
+700	Daño +20 %
+701	Carga rápida
+702	Cadencia +15 %
+703	Calibración de mira
+704	Probabilidad de crítico +8 %
+705	Bonos de guerra
+706	Fondos obtenidos +20 %
+707	Pedido al por mayor
+708	Precio de mejoras -12 %
+709	Perforante
+710	Daño a amenazas colosales +30 %
+711	Célula de carga
+712	La definitiva se carga un 25 % más rápido
+713	Reforzado
+714	La defensa recibe un 25 % menos de daño
+715	Red de torretas
+716	Cada torreta añade otro 2 % a la potencia total
+717	Resonancia celeste
+718	Los cuerpos convertidos disparan un 40 % más fuerte
+719	Espoleta amplia
+720	Cobertura +25 %
+721	Interés compuesto
+722	Cada oleada paga un 4 % de interés sobre tus fondos (como máximo el doble del ingreso de la oleada)
+723	Reacción en cadena
+724	Las bajas tienen un 25 % de probabilidad de detonar y golpear amenazas cercanas
+725	Arco
+726	Los críticos tienen un 30 % de probabilidad de saltar al siguiente objetivo (50 % de daño)
+727	Ejecución
+728	Las amenazas colosales por debajo del 20 % reciben el doble de daño
+729	Recompensa
+730	Las élites pagan el triple
+731	Salva inicial
+732	Cuando aparece una amenaza colosal, tu definitiva gana un 50 % de carga
+733	Cañón de cristal
+734	Daño +50 %, la defensa recibe un 50 % más de daño
+735	Overclock
+736	Cadencia +35 %, precio de mejoras +15 %
+737	Filo letal
+738	Daño crítico +100 %
+739	Dilatación temporal
+740	Las amenazas colosales tardan un 25 % más en impactar
+741	Golpe de suerte
+742	Gana al instante 1,5 veces el ingreso total de esta oleada
+743	Matriz de protocolos
+744	Daño +6 % por cada protocolo en tu poder
+745	Supernova
+746	Cada baja detona y la explosión golpea el doble de fuerte
+747	Singularidad
+748	Cada definitiva devuelve el 40 % de su carga
+749	Una vez por capítulo, una brecha se detiene y la defensa se recupera al 50 %
+750	Edad de oro
+751	Fondos obtenidos ×2, precio de mejoras +30 %
+752	Lente gravitacional
+753	Probabilidad de crítico +20 %, daño crítico +100 %
+754	Núcleo de brasa
+755	Donde empieza toda luz
+756	Potencia I
+757	Daño +10 %
+758	Balística
+759	Probabilidad de crítico +5 %
+760	Potencia II
+761	Daño +15 %
+762	Ojivas cebadas
+763	Empieza con Daño de ojiva Lv.5
+764	Potencia III
+765	Daño +25 %
+766	Fondos iniciales
+767	Empieza cada campaña con 120 $
+768	Automatización temprana
+769	La defensa automática se abre desde la oleada 3
+770	Economía de guerra
+771	Fondos obtenidos +10 %
+772	Torretas heredadas
+773	Empieza con 4 torretas
+774	Red de suministros
+775	Precio de mejoras -8 %
+776	Volver a sacar
+777	Una nueva tirada de protocolo por capítulo
+778	Señal rara
+779	Los protocolos raros y legendarios aparecen más a menudo
+780	Protocolos legendarios
+781	Desbloquea los seis protocolos legendarios
+782	Protocolo inicial
+783	Elige un protocolo al empezar la campaña
+784	Cuarta opción
+785	Cada elección ofrece una carta más
+786	Carga I
+787	La definitiva se carga un 15 % más rápido
+788	Calor residual
+789	Cada capítulo empieza con un 30 % de carga de definitiva
+790	Ventana de intercepción
+791	Las amenazas colosales tardan un 10 % más en impactar
+792	Carga II
+793	Cosecha de resplandor
+794	Resplandor obtenido +15 %
+795	Resplandor estelar
+796	Resplandor obtenido +25 %
+797	Vida de las amenazas +30 %
+798	Las amenazas colosales impactan un 15 % antes
+799	Fondos obtenidos -15 %
+800	La defensa recibe un 40 % más de daño
+801	Vida de las amenazas colosales +50 %
+802	Sin elección de protocolo en la oleada 5
+803	Vida de las amenazas otro +40 %
+804	Precio de mejoras +20 %
+805	Las amenazas colosales usan habilidades más a menudo
+806	Vida de amenazas y amenazas colosales otro +60 %

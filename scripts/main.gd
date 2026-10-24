@@ -103,6 +103,7 @@ var save_timer: float = 0
 var ui_timer: float = 0
 var purchase_count: int = 1
 var menu: String = ""
+var protocol_ui: Node
 var cards: Array[Dictionary] = []
 var auto_button: Button
 var hud_auto_button: Button
@@ -332,6 +333,11 @@ func _ready() -> void:
 	sim.notice.connect(show_notice)
 	sim.checkpoint.connect(func(): store.save_game_async(sim,settings_payload()))
 	sim.stage_entered.connect(func(): show_notice(sim.stage_data().briefing))
+	protocol_ui = preload("res://scripts/protocol_ui.gd").new()
+	protocol_ui.setup(self)
+	add_child(protocol_ui)
+	sim.draft_ready.connect(func(reason): protocol_ui.call_deferred("open_draft", reason))
+	sim.afterglow_gained.connect(func(amount, reason): protocol_ui.on_afterglow(amount, reason))
 	audio=AudioDirector.new()
 	add_child(audio)
 	audio.set_enabled(false)
@@ -800,6 +806,12 @@ func show_classic_title() -> void:
 	v.add_child(language_button)
 	v.add_child(label(TranslationServer.translate("鼠标优先  ·  U 升级  ·  Esc 暂停  ·  F11 全屏"),13,Color("7f7f7f")))
 
+func open_star_chart() -> void:
+	var chart = preload("res://scripts/star_chart.gd").new()
+	add_child(chart)
+	chart.setup(self, protocol_ui)
+	audio.ui("ui_open")
+
 func confirm_new() -> void:
 	var v: VBoxContainer = new_modal(540,TranslationServer.translate("开始新的防线？"),TranslationServer.translate("新战役会覆盖当前进度。"))
 	var start: Button = button(TranslationServer.translate("开始新战役"),start_game,true)
@@ -807,8 +819,12 @@ func confirm_new() -> void:
 	start.grab_focus()
 	v.add_child(button(TranslationServer.translate("返回"),show_title))
 
-func start_game() -> void:
+func start_game(doom: int = -1) -> void:
+	if doom < 0 and protocol_ui.wants_doom_choice():
+		protocol_ui.open_doom_picker()
+		return
 	close_modal()
+	protocol_ui.begin_run(maxi(doom, 0))
 	sim.start_new()
 	field.reset_growth()
 	show_notice(TranslationServer.translate("点击或按住来袭目标发射导弹 · 升级面板暂停战斗"))
@@ -831,6 +847,8 @@ func continue_game() -> void:
 		close_modal()
 		play_resume()
 		show_notice(TranslationServer.translate("战役已恢复 · 没有离线时间结算"))
+		if not sim.proto.offer.is_empty():
+			protocol_ui.call_deferred("open_draft", "resume")
 	else:
 		show_notice(TranslationServer.translate("存档无法读取，请开始新战役"))
 
@@ -1071,6 +1089,7 @@ func show_result() -> void:
 	result_text.custom_minimum_size.x = 620
 	v.add_child(result_text)
 	v.add_child(label(TranslationServer.translate("防御时间 %.1f 分钟   ·   击毁 %s   ·   重试 %d") %[sim.elapsed/60,Catalog.number(sim.kills),sim.attempts],16,Color("d5d5d5")))
+	protocol_ui.result_lines(v, victory)
 	if victory:
 		v.add_child(button(TranslationServer.translate("重播 · 宇宙的新生"),play_ending))
 		v.add_child(button(TranslationServer.translate("返回主菜单"),func():saved=store.read_game();show_title(),true))
@@ -1950,6 +1969,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode in [KEY_U,KEY_ESCAPE] and sim.mode!="title" and menu!="title":
 			if event.keycode==KEY_ESCAPE and menu=="city_general":
 				city_tactics.open_pause_root()
+			elif menu in ["draft","doom"]:
+				pass
 			elif menu!="":
 				close_modal()
 			elif event.keycode==KEY_U:

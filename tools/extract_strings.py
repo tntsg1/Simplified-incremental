@@ -22,6 +22,11 @@ for name in sorted(os.listdir(os.path.join(ROOT, "scripts"))):
         code = open(os.path.join(ROOT, "scripts", name), encoding="utf-8").read()
         for zh, en in PAIR.findall(code):
             source.setdefault(unescape(zh), unescape(en))
+# Last Light Protocol data: cards, star chart and doom rules written as ["中文", "English"] pairs.
+PROTOCOL_PAIR = re.compile(r'\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\]')
+for zh, en in PROTOCOL_PAIR.findall(open(os.path.join(ROOT, "scripts", "protocol.gd"), encoding="utf-8").read()):
+    if re.search(r"[一-鿿]", zh):
+        source.setdefault(unescape(zh), unescape(en))
 for item in json.load(open(os.path.join(ROOT, "assets", "achievements", "catalog.json"), encoding="utf-8")):
     source.setdefault(item["name_zh"], item["name_en"])
     source.setdefault(item["description_zh"], item["description_en"])
