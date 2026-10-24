@@ -805,5 +805,7 @@
  "敌群生命再 +40%": "Threat HP another +40%",
  "升级价格 +20%": "Upgrade prices +20%",
  "巨型威胁技能更频繁": "Colossal threats use skills more often",
- "敌群与巨型威胁生命再 +60%": "Threat and colossal threat HP another +60%"
+ "敌群与巨型威胁生命再 +60%": "Threat and colossal threat HP another +60%",
+ "余晖": "AFTERGLOW",
+ "已点亮 %d / %d": "%d / %d lit"
 }

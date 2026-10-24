@@ -43,8 +43,8 @@ static func update_aim(ctx: RefCounted, boss: Dictionary, delta: float) -> bool:
 
 static func words(zh: String, en: String) -> String:
 	if TranslationServer.get_locale().begins_with("zh"): return TranslationServer.translate(zh)
-	var translated: String=TranslationServer.translate(zh)
-	return en if translated==zh else translated
+	var catalogue: Translation=TranslationServer.get_translation_object(TranslationServer.get_locale())
+	return TranslationServer.translate(zh) if catalogue!=null and catalogue.get_message(zh)!="" else en
 
 static func charging(ctx: RefCounted) -> bool:
 	return not ctx.skill.is_empty() and str(ctx.skill.kind) == "meteor_rain" and str(ctx.skill.phase) == "windup"

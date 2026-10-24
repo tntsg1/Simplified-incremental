@@ -1576,8 +1576,10 @@ func words(zh: String, en: String) -> String:
 		return zh
 	if language == "en":
 		return en
-	var translated: String = TranslationServer.translate(zh)
-	return en if translated == zh else translated
+	# Japanese and Traditional Chinese often write a word exactly as the source does, so ask the
+	# catalogue whether it has the message instead of comparing the result with the key.
+	var catalogue: Translation = TranslationServer.get_translation_object(TranslationServer.get_locale())
+	return TranslationServer.translate(zh) if catalogue != null and catalogue.get_message(zh) != "" else en
 
 func toggle_language() -> void:
 	var langs: Array[String] = available_languages()

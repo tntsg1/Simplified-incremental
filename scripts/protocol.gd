@@ -230,5 +230,5 @@ static func text(pair: Array, language: String) -> String:
 		return str(pair[0])
 	if language == "en":
 		return str(pair[1])
-	var translated: String = TranslationServer.translate(str(pair[0]))
-	return str(pair[1]) if translated == str(pair[0]) else translated
+	var catalogue: Translation = TranslationServer.get_translation_object(TranslationServer.get_locale())
+	return TranslationServer.translate(str(pair[0])) if catalogue != null and catalogue.get_message(str(pair[0])) != "" else str(pair[1])
