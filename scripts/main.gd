@@ -20,6 +20,7 @@ const Battlefield = preload("res://scripts/battlefield.gd")
 const UiFx = preload("res://scripts/ui_fx.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
 const Catalog = preload("res://scripts/catalog.gd")
+const Growth = preload("res://scripts/growth.gd")
 const AudioDirector=preload("res://scripts/audio_director.gd")
 var audio: Node
 var steam_features: Node
@@ -973,8 +974,12 @@ func open_shop() -> void:
 				update_shop()
 			else:
 				play_tone("deny"),true)
+		var note := label("",12,Color("ffc94d"))
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = card_width-40
+		card.add_child(note)
 		card.add_child(buy)
-		cards.append({"index":i,"title":title,"button":buy})
+		cards.append({"index":i,"title":title,"button":buy,"note":note})
 	var milestones := label("",13,Color("969696"))
 	milestones.name="Milestones"
 	v.add_child(milestones)
@@ -1007,6 +1012,8 @@ func update_shop() -> void:
 	for c in cards:
 		var spec: Resource = sim.catalog.upgrades[int(c.index)]
 		c.title.text = TranslationServer.translate(spec.title)+"  Lv."+str(sim.levels[spec.key])
+		c.note.text = upgrade_note(int(c.index))
+		c.note.visible = c.note.text != ""
 		# Long upgrade names (German, Russian...) shrink to the card instead of widening the shop.
 		var title_room: float = (c.title.get_parent().get_parent() as Control).custom_minimum_size.x-28
 		var title_px := 19
@@ -1025,6 +1032,28 @@ func update_shop() -> void:
 		auto_button.disabled = sim.money<200
 	if is_instance_valid(weapon_button):
 		weapon_button.disabled = sim.money<float(sim.stage_data().weapon_price)
+
+func upgrade_note(index: int) -> String:
+	# What this upgrade does for the run's builds, and the surcharge for running it far ahead.
+	var key: String = str(sim.catalog.upgrades[index].key)
+	var lines: Array[String] = []
+	var p = sim.proto
+	match key:
+		"damage":
+			if p.fx("burn") > 0.0: lines.append(words("燃烧：灼烧随单发伤害成长", "Burn: burns grow with each hit"))
+		"crit":
+			if p.fx("zap") > 0.0: lines.append(words("雷电：电弧概率 +%.1f%%", "Shock: arc chance +%.1f%%") % (sim.crit_arc_bonus() * 100.0))
+			if p.fx("cull") > 0.0: lines.append(words("处决：斩杀线 +%.1f%%", "Cull: cull line +%.1f%%") % (sim.cull_crit_bonus() * 100.0))
+		"area":
+			if p.fx("burst") > 0.0: lines.append(words("爆破：爆炸范围 +%d%%", "Blast: blast radius +%d%%") % int(round(sim.blast_area_bonus() * 100.0)))
+		"targets":
+			if p.fx("chill") > 0.0: lines.append(words("冰霜：冻结所需层数 -%d（每 10 级 -1）", "Frost: %d fewer stacks to freeze (one per 10 levels)") % sim.target_hops())
+			if p.fx("zap") > 0.0: lines.append(words("雷电：电弧多跳 %d 次（每 10 级 +1）", "Shock: arcs hop %d more (one per 10 levels)") % sim.target_hops())
+	var excess: int = Growth.stack_excess(sim, index)
+	if excess > 0:
+		lines.append(words("领先其他核心升级太多：价格 +%d%%", "Far ahead of your other core upgrades: price +%d%%") % int(round((pow(Growth.STACK_TAX, excess) - 1.0) * 100.0)))
+	return "
+".join(lines)
 
 func open_pause(general: bool=false) -> void:
 	if sim.mode=="title":

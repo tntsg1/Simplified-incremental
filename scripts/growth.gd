@@ -81,11 +81,32 @@ static func nominal_dps(ctx: RefCounted) -> float:
 	return total * (1.0 + minf(1.0, ctx.crit_chance()) * (ctx.crit_multiplier() - 1.0))
 
 
+# Core upgrades are compared with each other: running one far ahead of the rest costs more,
+# so the shop rewards a rounded defense (and the build's own stats) over pure warhead stacking.
+const CORE_UPGRADES: Array[String] = ["damage", "reload", "crit", "area", "pierce", "targets"]
+const STACK_FREE: int = 20
+const STACK_TAX: float = 1.035
+
+static func stack_excess(ctx: RefCounted, index: int) -> int:
+	var u: Resource = ctx.catalog.upgrades[index]
+	if not str(u.key) in CORE_UPGRADES:
+		return 0
+	var total: float = 0.0
+	var count: int = 0
+	for other in ctx.catalog.upgrades:
+		if other == u or not str(other.key) in CORE_UPGRADES or ctx.stage < int(other.unlock_stage) or bool(other.retired):
+			continue
+		total += int(ctx.levels[other.key])
+		count += 1
+	if count == 0:
+		return 0
+	return maxi(0, int(ctx.levels[u.key]) - int(total / count) - STACK_FREE)
+
 static func upgrade_cost(ctx: RefCounted, index: int, count: int = 1) -> float:
 	var u: Resource = ctx.catalog.upgrades[index]
 	var level: int = int(ctx.levels[u.key])
 	var g: float = float(u.cost_growth)
-	return float(u.base_cost) * pow(g, level) * (pow(g, count) - 1.0) / (g - 1.0) * ctx.proto.mult("cost")
+	return float(u.base_cost) * pow(g, level) * (pow(g, count) - 1.0) / (g - 1.0) * ctx.proto.mult("cost") * pow(STACK_TAX, stack_excess(ctx, index))
 
 
 static func buy_upgrade(ctx: RefCounted, index: int, requested: int = 1) -> int:

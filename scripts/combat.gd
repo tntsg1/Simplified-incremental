@@ -2505,7 +2505,7 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 		else:
 			e.chill = minf(float(FREEZE_STACKS), float(e.get("chill", 0.0)) + 1.0)
 			e.chill_t = CHILL_HOLD
-			if not bool(e.boss) and float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat")):
+			if not bool(e.boss) and float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat") - target_hops()):
 				freeze(e, FREEZE_TIME + proto.fx("freezetime"))
 			elif bool(e.boss) and float(e.chill) >= FREEZE_STACKS and proto.fx("shatter") > 0.0 and float(e.get("crack_cd", 0.0)) <= 0.0:
 				# Ice Spikes on a colossal threat: a full set of marks cracks off in one heavy hit.
@@ -2515,8 +2515,8 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 				status_tick = true
 				apply_damage(e, dealt * 4.0 * (1.0 + proto.fx("vsfrozen")), 1 << 20, weapon_index)
 				status_tick = false
-	if proto.fx("zap") > 0.0 and pending_strikes.size() < 40 and rng.randf() < proto.fx("zap"):
-		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(proto.fx("hops")))
+	if proto.fx("zap") > 0.0 and pending_strikes.size() < 40 and rng.randf() < proto.fx("zap") + crit_arc_bonus():
+		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(proto.fx("hops")) + target_hops())
 
 func freeze(e: Dictionary, seconds: float) -> void:
 	e.frozen_t = seconds
@@ -2571,8 +2571,23 @@ func on_status_kill(e: Dictionary, weapon_index: int) -> void:
 	if float(e.get("frozen_t", 0.0)) > 0.0 and proto.fx("shatter") > 0.0:
 		pending_strikes.append({"kind": "shatter", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 1.2 * (1.0 + proto.fx("vsfrozen")), "weapon": weapon_index})
 
+# Builds lean on the shop: crit feeds arcs and the cull line, area feeds blasts, targets feed hops and freezes.
+func crit_arc_bonus() -> float:
+	return minf(0.15, int(levels.crit) * 0.002)
+
+func cull_crit_bonus() -> float:
+	return minf(0.08, int(levels.crit) * 0.001)
+
+func blast_area_bonus() -> float:
+	return minf(1.0, int(levels.area) * 0.02)
+
+func target_hops() -> int:
+	return mini(3, int(levels.targets) / 10)
+
 func cull_threshold(critical: bool) -> float:
 	var line: float = proto.fx("cull")
+	if line > 0.0:
+		line += cull_crit_bonus()
 	if critical and proto.fx("critcull") > 0.0:
 		line *= 2.0
 	return minf(0.5, line)
@@ -2619,7 +2634,7 @@ func resolve_strikes() -> void:
 		var strike: Dictionary = pending_strikes.pop_front()
 		var origin: Vector2 = strike.from
 		var kind: String = str(strike.kind)
-		var reach: float = {"arc": 230.0, "spread": 160.0, "shatter": 110.0}.get(kind, 95.0 * (1.0 + proto.fx("burstrad")))
+		var reach: float = {"arc": 230.0, "spread": 160.0, "shatter": 110.0}.get(kind, 95.0 * (1.0 + proto.fx("burstrad") + blast_area_bonus()))
 		var hits: int = {"arc": 1, "spread": int(strike.get("hops", 1)), "shatter": 5}.get(kind, 4)
 		var victims: Array[Dictionary] = []
 		for e in enemies:

@@ -119,6 +119,7 @@ const REACTIONS: Dictionary = {
 	"pulse": {"pair": ["blast", "shock"], "n": ["电磁脉冲", "EMP"], "d": ["爆炸 + 雷：带电的敌人和周围一起僵直 0.8 秒", "Blast + Volt: charged threats and their neighbours are stunned for 0.8 s"]},
 }
 
+const RESONANCE: float = 0.015  # damage per card held
 const EVOLVE_AT: int = 3  # the third copy evolves a card: it counts as four and leaves the pool
 const SYNERGY_WEIGHT: float = 0.3  # each held copy of a build makes that build's cards this much likelier
 const GENERAL_WEIGHT: float = 0.6  # general support cards come up less than build cards
@@ -244,6 +245,8 @@ func rebuild() -> void:
 	var per_card: float = float(cache.get("per_card", 0.0))
 	if per_card > 0.0:
 		cache["dmg_x"] = float(cache.get("dmg_x", 1.0)) * (1.0 + per_card * held.size())
+	# Resonance: each card held adds a little firepower, so more of a run's strength is chosen, not bought.
+	cache["dmg_x"] = float(cache.get("dmg_x", 1.0)) * (1.0 + RESONANCE * held.size())
 	# A marker keeps the table non-empty, so a run with no cards is not rebuilt on every lookup.
 	cache["#"] = 1.0
 	# Hot-path switch: without any of these, hits skip the status work entirely.

@@ -47,7 +47,7 @@ func run() -> void:
 	# Card effects fold into the formulas.
 	c.proto.offer.assign(["high_explosive", "quick_load", "bulk_order"])
 	check(c.take_card("high_explosive"), "take an offered card")
-	check(is_equal_approx(c.damage_multiplier(), base_damage * 1.2), "High Explosive: damage x1.2")
+	check(is_equal_approx(c.damage_multiplier(), base_damage * 1.2 * (1.0 + Protocol.RESONANCE)), "High Explosive: damage x1.2, plus one card of resonance")
 	check(not c.take_card("quick_load"), "offer closes after a pick")
 	var interval: float = c.shot_interval(0)
 	c.proto.offer.assign(["quick_load"])
@@ -59,7 +59,7 @@ func run() -> void:
 	check(is_equal_approx(c.upgrade_cost(0), cost * 0.88), "Bulk Order: upgrades -12%")
 	c.proto.offer.assign(["high_explosive"])
 	c.take_card("high_explosive")
-	check(is_equal_approx(c.damage_multiplier(), base_damage * 1.44), "copies stack multiplicatively")
+	check(is_equal_approx(c.damage_multiplier(), base_damage * 1.44 * (1.0 + Protocol.RESONANCE * c.proto.held.size())), "copies stack multiplicatively, resonance grows with every card")
 	var crit: float = c.crit_chance()
 	c.proto.offer.assign(["calibration"])
 	c.take_card("calibration")
@@ -484,6 +484,27 @@ func run() -> void:
 	small.arch = "dart"
 	lk.note_leak(small)
 	check(str(lk.leak_report().kind) == "elite", "the review names what did the most damage")
+
+	# Shop: one core upgrade far ahead of the rest costs more; builds read the shop's stats.
+	var shop = fresh()
+	shop.start_new()
+	shop.stage = 3
+	shop.levels.damage = 60
+	shop.levels.reload = 20
+	shop.levels.crit = 20
+	shop.levels.area = 20
+	shop.levels.pierce = 20
+	shop.levels.targets = 20
+	var growth_rate: float = float(shop.catalog.upgrades[0].cost_growth)
+	var plain: float = float(shop.catalog.upgrades[0].base_cost) * pow(growth_rate, 60)
+	check(shop.Growth.stack_excess(shop, 0) == 20 and shop.upgrade_cost(0) > plain * 1.9, "warheads 40 levels ahead cost more")
+	shop.levels.damage = 35
+	check(shop.Growth.stack_excess(shop, 0) == 0, "a modest lead is free")
+	shop.proto.held.assign(["conductor"])
+	shop.proto.cache.clear()
+	shop.levels.crit = 50
+	shop.levels.targets = 25
+	check(is_equal_approx(shop.crit_arc_bonus(), 0.1) and shop.target_hops() == 2, "crit raises arc chance, targets add hops")
 
 	# Meta file: buying needs the path and the afterglow; nothing is written when disabled.
 	var m = Meta.new()

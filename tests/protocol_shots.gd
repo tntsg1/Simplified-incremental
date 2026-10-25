@@ -69,6 +69,18 @@ func run() -> void:
 	await frames(30)
 	await shot("hud")
 	game.sim.paused = false
+	game.sim.proto.held.assign(["conductor", "ignite", "timed_fuse", "chill_wave"])
+	game.sim.proto.cache.clear()
+	for key in ["damage", "reload", "crit", "area", "pierce", "targets"]:
+		game.sim.levels[key] = 20
+	game.sim.levels.damage = 70
+	game.sim.levels.crit = 40
+	game.sim.levels.targets = 25
+	game.sim.money = 1e30
+	game.open_shop()
+	await frames(40)
+	await shot("shop")
+	game.close_modal()
 	game.sim.stage = 9
 	game.sim.mode = "victory"
 	ui.run_glow = 151
