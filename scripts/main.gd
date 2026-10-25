@@ -764,7 +764,7 @@ func show_title() -> void:
 	title_screen.show()
 
 func persist_preferences() -> void:
-	if OS.has_feature("web") or not store.enabled: return
+	if OS.has_feature("web") or not store.enabled or SaveStore.protected(preferences_path): return
 	var config := ConfigFile.new()
 	for key in settings_payload(): config.set_value("ui",key,settings_payload()[key])
 	config.save(preferences_path)
@@ -1615,7 +1615,7 @@ func apply_language(value: String, rebuild: bool = true) -> void:
 	TranslationServer.set_locale(language)
 	if is_instance_valid(language_button):
 		language_button.text = str(LANGUAGE_NAMES.get(language, language)) + "  ▸"
-	if rebuild and store.enabled and not OS.has_feature("web"):
+	if rebuild and store.enabled and not OS.has_feature("web") and not SaveStore.protected(preferences_path):
 		var preferences := ConfigFile.new()
 		preferences.load(preferences_path)
 		preferences.set_value("ui", "language", language)

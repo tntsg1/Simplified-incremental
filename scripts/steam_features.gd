@@ -79,7 +79,7 @@ func load_progress() -> void:
 		return
 
 func persist() -> void:
-	if not enabled: return
+	if not enabled or preload("res://scripts/save_store.gd").protected(progress_path.replace(":///", "://")): return
 	var file := FileAccess.open(progress_path+".tmp",FileAccess.WRITE)
 	if file == null: return
 	file.store_string(JSON.stringify({"version":1,"unlocked":unlocked,"pending":pending}))

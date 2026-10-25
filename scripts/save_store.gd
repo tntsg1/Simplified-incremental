@@ -8,6 +8,17 @@ var enabled: bool = true
 
 var task_id: int = -1
 
+# Scripted test runs (godot --script / -s) must never write the player's real files,
+# whatever a test sets enabled or path to: the real save, preferences and star chart.
+const REAL_FILES: Array[String] = ["user://skyguard_save_v1.json", "user://skyguard_preferences.cfg", "user://skyguard_meta_v1.json", "user://skyguard_achievements_v1.json"]
+
+static func test_run() -> bool:
+	var args: PackedStringArray = OS.get_cmdline_args()
+	return args.has("--script") or args.has("-s")
+
+static func protected(file_path: String) -> bool:
+	return test_run() and (file_path in REAL_FILES or file_path.begins_with("user://steam"))
+
 func save_game(sim: RefCounted, settings: Dictionary) -> bool:
 	if not enabled or sim.mode == "title":
 		return false
@@ -38,6 +49,8 @@ func build(sim: RefCounted, settings: Dictionary) -> Dictionary:
 	return payload
 
 func write(payload: Dictionary) -> bool:
+	if protected(path):
+		return false
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return false

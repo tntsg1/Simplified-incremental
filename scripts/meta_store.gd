@@ -45,7 +45,7 @@ func payload() -> Dictionary:
 	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs}
 
 func save(enabled: bool) -> bool:
-	if not enabled or path == "":
+	if not enabled or path == "" or preload("res://scripts/save_store.gd").protected(path):
 		return false
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
