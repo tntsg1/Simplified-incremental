@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sfx_recipes import RECIPES  # noqa: E402
 from sfx_specs import SPECS  # noqa: E402
 from sfx_named import NAMED  # noqa: E402
+from sfx_ai_prompts import FLAGGED, PROMPTS  # noqa: E402
 
 SLICES = json.load(open("G:/audio_library/sonniss/slices.json", encoding="utf-8"))
 SYNTH_NAMES = {"kick": "次低频冲击", "noise": "气流/噪声", "zap": "能量音", "beat": "驻波拍频", "crackle": "电弧噼啪"}
@@ -55,7 +56,7 @@ def describe(spec):
 
 # Game cadence for the "burst" button: seconds between repeats, like the in-game limiter.
 CADENCE = {"turret": .12, "hit_rock": .14, "hit_ship": .14, "kill": .12, "coin": .06, "ui_hover": .08}
-GROUPS = [("named", "新天体武器", "这次新做的 24 个：21 个天体炮台改成按名字设计的新攻击，每种一个专属音效，另有晶体碎裂、类星体喷流、时间回弹三个第二段的声音。按章节顺序排列。"),
+GROUPS = [("named", "新天体武器 · 待重做", "现在这 24 个是合成器做的，要换成 AI 生成或真实录音。每行下面是给 AI 音效生成器用的英文提示词和建议时长，点「复制」直接粘贴。标「你说不行」的 9 个优先。"),
           ("ult", "大招", "每个大招分「蓄力/发射」和「命中」两段，游戏里由真实的命中事件衔接，任何加速倍率下都和画面同步。另有大招过程中的逐个事件音：水滴碎裂、一向箔压平、傅里叶音符（游戏里沿五声音阶逐个升高）、质数节拍。"),
           ("boss", "Boss", "登场警报、倒计时、技能蓄力、七种技能、技能被打断、狂暴、被摧毁、放出护卫、磁星偏转子弹。"),
           ("flow", "流程", "通关、失守、跃迁到下一章。"),
@@ -68,7 +69,9 @@ items = []
 for key, info in manifest.items():
     cadence = CADENCE.get(key, .11 if key.startswith("w6") else .34 if key.endswith("_fire") or key.endswith("_hit") else .5)
     items.append({"key": key, "title": info["title"], "group": "named" if key in NAMED else info["group"], "files": info["files"], "cadence": cadence,
-                  "spec": SPECS.get(key, ""), "now": describe(RECIPES[key]) if key in RECIPES else ""})
+                  "spec": SPECS.get(key, ""), "now": describe(RECIPES[key]) if key in RECIPES else "",
+                  "prompt": PROMPTS[key][1] if key in PROMPTS else "", "secs": PROMPTS[key][0] if key in PROMPTS else 0,
+                  "flagged": key in FLAGGED})
 ORDER = list(NAMED)
 items.sort(key=lambda x: (ORDER.index(x["key"]) if x["key"] in NAMED else len(ORDER), x["key"]))
 cand_path = os.path.join(ROOT, "candidates.json")
@@ -121,6 +124,10 @@ button.on{background:var(--amber);color:var(--bg);border-color:var(--amber)}
 .opt{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
 .opt .L{font:700 15px var(--mono);color:var(--amber)}
 .opt .d{font-size:13px;color:var(--dim);min-width:0}
+.prompt{display:grid;gap:6px;padding:10px 12px;border:1px dashed var(--amber-dim);border-radius:3px}
+.prompt .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.prompt q{font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--ink);quotes:none;user-select:all;overflow-wrap:anywhere}
+.flag{font:600 11px var(--mono);color:var(--bg);background:var(--amber);padding:1px 6px;border-radius:2px;margin-left:8px}
 .note{font-size:13px;color:var(--dim);border-left:2px solid var(--amber-dim);padding-left:12px;max-width:66ch}
 @media (max-width:560px){.row{grid-template-columns:1fr}.pads{justify-content:flex-start}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -134,7 +141,7 @@ button.on{background:var(--amber);color:var(--bg);border-color:var(--amber)}
     <div class="vol"><label for="vol">音量</label><input id="vol" type="range" min="0" max="100" value="70"></div>
     <button id="stop" type="button">全部停止</button>
   </div>
-  <p class="note">最上面是这次新做的 24 个新天体武器音效。听完把不满意的写下来就行，比如「body_tide 太闷」「猎犬太尖」，用每行下面的编号就能对上。</p>
+  <p class="note">最上面是 24 个新天体武器音效，每个都附了 AI 生成提示词。生成好的文件按「编号_序号」命名（例如 body_tide_0.wav、body_tide_1.wav）放进 G:/audio_library/ai_sfx/，我来裁剪、对齐响度、装进游戏。</p>
 </header>
 <section id="pick" class="pick"></section>
 <div id="list"></div>
@@ -206,6 +213,7 @@ else{
     pick.appendChild(box);
   }
 }
+function selectText(el){ const r=document.createRange(); r.selectNodeContents(el); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
 const list = document.getElementById('list');
 list.style.display='grid'; list.style.gap='36px';
 for(const [gid, gname, gnote] of GROUPS){
@@ -226,10 +234,24 @@ for(const [gid, gname, gnote] of GROUPS){
     const bb = document.createElement('button'); bb.type='button'; bb.className='burst'; bb.textContent='连发'; bb.dataset.burst=item.key;
     bb.addEventListener('click', ()=>burst(item, bb)); pads.appendChild(bb);
     row.append(name, pads);
-    if(item.spec || item.now){
+    if(item.flagged){ const f=document.createElement('span'); f.className='flag'; f.textContent='你说不行'; name.querySelector('b').appendChild(f); }
+    if(item.spec || item.now || item.prompt){
       const info = document.createElement('div'); info.className='info';
       if(item.spec){ const p=document.createElement('p'); p.innerHTML='<span class="tag">应有效果</span>'; p.append(item.spec); info.appendChild(p); }
       if(item.now){ const p=document.createElement('p'); p.className='now'; p.innerHTML='<span class="tag">当前做法</span>'; p.append(item.now); info.appendChild(p); }
+      if(item.prompt){
+        const box=document.createElement('div'); box.className='prompt';
+        const head=document.createElement('div'); head.className='head';
+        const t=document.createElement('span'); t.className='tag'; t.textContent='AI 提示词 · 时长 '+item.secs+' 秒';
+        const c=document.createElement('button'); c.type='button'; c.textContent='复制';
+        const q=document.createElement('q'); q.textContent=item.prompt;
+        c.addEventListener('click',()=>{
+          const done=()=>{c.textContent='已复制';setTimeout(()=>c.textContent='复制',1400);};
+          try{ navigator.clipboard.writeText(item.prompt).then(done,()=>{selectText(q);c.textContent='已选中，按 Ctrl+C';}); }
+          catch(e){ selectText(q); c.textContent='已选中，按 Ctrl+C'; }
+        });
+        head.append(t,c); box.append(head,q); info.appendChild(box);
+      }
       row.appendChild(info);
     }
     sec.appendChild(row);
