@@ -51,12 +51,12 @@ const CARDS: Dictionary = {
 	"deep_freeze": {"t": "frost", "needs": ["chill_wave"], "r": 0, "n": ["深冻", "Deep Freeze"], "d": ["冻结时间 +1 秒", "Freezes last 1 s longer"], "fx": {"freezetime": 1.0}},
 	"brittle": {"t": "frost", "needs": ["chill_wave"], "r": 0, "n": ["脆化", "Brittle"], "d": ["对冻结的敌人伤害 +40%", "Damage to frozen threats +40%"], "fx": {"vsfrozen": 0.4}},
 	"permafrost": {"t": "frost", "needs": ["chill_wave"], "r": 1, "n": ["永冻层", "Permafrost"], "d": ["每层减速 +6%，冻结所需层数 -1", "Each stack slows 6% more; one stack fewer to freeze"], "fx": {"chillpow": 0.06, "freezeat": -1}},
-	"shatter": {"t": "frost", "needs": ["chill_wave"], "r": 1, "n": ["碎冰", "Shatter"], "d": ["冻结的敌人被击毁时碎裂，冰片伤及附近 5 个敌人", "Frozen threats shatter on death, shards hit 5 neighbours"], "fx": {"shatter": 1.0}},
+	"shatter": {"t": "frost", "needs": ["chill_wave"], "r": 1, "n": ["冰棱", "Ice Spikes"], "d": ["冻结的敌人被击毁时迸出冰棱，伤及附近 5 个敌人", "Frozen threats burst into ice spikes on death, hitting 5 neighbours"], "fx": {"shatter": 1.0}},
 	# Shock: hits throw arcs that hop between threats; shocked threats take more.
 	"conductor": {"t": "shock", "key": true, "r": 0, "n": ["导电", "Conductor"], "d": ["命中 20% 概率放出电弧，在敌人间跳跃 2 次（60% 伤害）", "Hits have a 20% chance to throw an arc that hops twice between threats (60% damage)"], "fx": {"zap": 0.2}},
 	"high_voltage": {"t": "shock", "needs": ["conductor", "arc"], "r": 0, "n": ["高压", "High Voltage"], "d": ["电弧伤害 +50%", "Arc damage +50%"], "fx": {"arcdmg": 0.5}},
 	"relay": {"t": "shock", "needs": ["conductor", "arc"], "r": 0, "n": ["跃迁导线", "Relay Coil"], "d": ["电弧多跳 2 次", "Arcs hop 2 more times"], "fx": {"hops": 2}},
-	"static_field": {"t": "shock", "needs": ["conductor", "arc"], "r": 1, "n": ["感电", "Static Field"], "d": ["被电弧击中的敌人 3 秒内受到伤害 +25%", "Threats struck by an arc take 25% more damage for 3 s"], "fx": {"shocked": 0.25}},
+	"static_field": {"t": "shock", "needs": ["conductor", "arc"], "r": 1, "n": ["静电场", "Static Field"], "d": ["被电弧击中的敌人 3 秒内受到伤害 +25%", "Threats struck by an arc take 25% more damage for 3 s"], "fx": {"shocked": 0.25}},
 	# Blast: kills detonate.
 	"timed_fuse": {"t": "blast", "key": true, "r": 0, "n": ["定时引信", "Timed Fuse"], "d": ["击毁敌人 20% 概率引爆，波及附近 4 个敌人", "Kills have a 20% chance to detonate and hit 4 neighbours"], "fx": {"burst": 0.2}},
 	"blast_cap": {"t": "blast", "needs": ["timed_fuse", "chain_reaction", "supernova"], "r": 0, "n": ["高能炸药", "Blasting Cap"], "d": ["爆炸伤害 +50%", "Blast damage +50%"], "fx": {"burstdmg": 0.5}},
@@ -65,9 +65,9 @@ const CARDS: Dictionary = {
 	"cull_line": {"t": "cull", "key": true, "r": 0, "n": ["斩杀线", "Cull Line"], "d": ["敌人生命低于 10% 时直接击毁（巨型威胁除外）", "Threats below 10% HP are destroyed outright (not colossal threats)"], "fx": {"cull": 0.1}},
 	"headhunter": {"t": "cull", "needs": ["cull_line"], "r": 1, "n": ["赏金斩首", "Headhunter"], "d": ["每次斩杀额外获得一份击毁资金", "Every cull pays one more kill's worth of funds"], "fx": {"cullcash": 1.0}},
 	# Reactions: two elements on one threat react. These cards strengthen a reaction.
-	"thermal_shock": {"t": "frost", "needs_all": ["ignite", "chill_wave"], "r": 1, "n": ["热冲击", "Thermal Shock"], "d": ["汽化伤害 ×2（需要引燃 + 寒流）", "Vaporize deals double (needs Ignite + Cold Front)"], "fx": {"vapor": 1.0}},
-	"overload_core": {"t": "shock", "needs_all": ["ignite", "conductor"], "r": 1, "n": ["过载核心", "Overload Core"], "d": ["超载爆炸伤害 +80%，击退更远（需要引燃 + 导电）", "Overload blasts deal 80% more and knock back further (needs Ignite + Conductor)"], "fx": {"overload": 0.8}},
-	"superconductor": {"t": "shock", "needs_all": ["chill_wave", "conductor"], "r": 1, "n": ["超导体", "Superconductor"], "d": ["超导脆化再 +40%，范围扩大（需要寒流 + 导电）", "Superconduct makes threats 40% more brittle over a wider area (needs Cold Front + Conductor)"], "fx": {"supercon": 0.4}},
+	"thermal_shock": {"t": "frost", "needs_all": ["ignite", "chill_wave"], "r": 1, "n": ["相变引擎", "Phase Engine"], "d": ["相变伤害 ×2（需要引燃 + 寒流）", "Phase Shift deals double (needs Ignite + Cold Front)"], "fx": {"vapor": 1.0}},
+	"overload_core": {"t": "shock", "needs_all": ["ignite", "conductor"], "r": 1, "n": ["等离子核心", "Plasma Core"], "d": ["等离子爆伤害 +80%，击退更远（需要引燃 + 导电）", "Plasma Burst deals 80% more and knocks back further (needs Ignite + Conductor)"], "fx": {"overload": 0.8}},
+	"superconductor": {"t": "shock", "needs_all": ["chill_wave", "conductor"], "r": 1, "n": ["低温线圈", "Cryo Coil"], "d": ["晶格崩解的易伤再 +40%，范围扩大（需要寒流 + 导电）", "Lattice Break leaves threats 40% more exposed over a wider area (needs Cold Front + Conductor)"], "fx": {"supercon": 0.4}},
 	"catalyst": {"t": "", "needs": ["ignite", "chill_wave", "conductor"], "r": 1, "n": ["催化剂", "Catalyst"], "d": ["所有元素反应伤害 +50%", "Every elemental reaction deals 50% more"], "fx": {"react": 0.5}},
 	"magma_core": {"t": "burn", "needs_all": ["ignite", "timed_fuse"], "r": 1, "n": ["熔核", "Magma Core"], "d": ["被烧死的敌人必定爆燃（需要引燃 + 定时引信）", "Threats that burn to death always explode (needs Ignite + Timed Fuse)"], "fx": {"burnblast": 1.0, "burstdmg": 0.3}},
 	# Archetype legendaries.
@@ -92,7 +92,7 @@ const TAGS: Dictionary = {
 		{"at": 9, "d": ["灼烧伤害 ×2", "Burn damage ×2"], "fx": {"burnpow": 1.0}}]},
 	"frost": {"n": ["冰霜", "FROST"], "tiers": [
 		{"at": 3, "d": ["冻结时间 +0.5 秒，每层减速 +3%", "Freezes last 0.5 s longer, each stack slows 3% more"], "fx": {"freezetime": 0.5, "chillpow": 0.03}},
-		{"at": 6, "d": ["冻结的敌人被击毁时碎裂，冰片伤及附近", "Frozen threats shatter on death and hit their neighbours"], "fx": {"shatter": 1.0}},
+		{"at": 6, "d": ["冻结的敌人被击毁时迸出冰棱，伤及附近", "Frozen threats burst into ice spikes on death and hit their neighbours"], "fx": {"shatter": 1.0}},
 		{"at": 9, "d": ["对冻结敌人伤害再 +100%", "Damage to frozen threats another +100%"], "fx": {"vsfrozen": 1.0}}]},
 	"shock": {"n": ["雷电", "SHOCK"], "tiers": [
 		{"at": 3, "d": ["电弧概率 +10%", "Arc chance +10%"], "fx": {"zap": 0.1}},
@@ -111,11 +111,11 @@ const TAGS: Dictionary = {
 # Fire comes from Ignite, ice from Cold Front, charge from arcs. Explosions react with each of them too.
 const ELEMENTS: Dictionary = {"burn": ["火", "Fire"], "frost": ["冰", "Ice"], "shock": ["雷", "Volt"]}
 const REACTIONS: Dictionary = {
-	"vaporize": {"pair": ["burn", "frost"], "n": ["汽化", "VAPORIZE"], "d": ["火 + 冰：引爆剩余灼烧，单体造成约 3 倍伤害", "Fire + Ice: the remaining burn erupts at once, about triple damage to one threat"]},
-	"overload": {"pair": ["burn", "shock"], "n": ["超载", "OVERLOAD"], "d": ["火 + 雷：原地爆炸伤及周围，并把敌人击退", "Fire + Volt: a blast hits the area and knocks threats back"]},
-	"superconduct": {"pair": ["frost", "shock"], "n": ["超导", "SUPERCONDUCT"], "d": ["冰 + 雷：目标和周围敌人脆化，4 秒内受到伤害 +40%", "Ice + Volt: the threat and its neighbours turn brittle, taking 40% more damage for 4 s"]},
+	"vaporize": {"pair": ["burn", "frost"], "n": ["相变", "PHASE SHIFT"], "d": ["火 + 冰：骤冷骤热，剩余灼烧一次爆发，单体约 3 倍伤害", "Fire + Ice: sudden heat on frozen matter, the remaining burn erupts for about triple damage"]},
+	"overload": {"pair": ["burn", "shock"], "n": ["等离子爆", "PLASMA BURST"], "d": ["火 + 雷：电离成等离子体炸开，伤及周围并把敌人击退", "Fire + Volt: the threat ionises and bursts, hitting the area and knocking threats back"]},
+	"superconduct": {"pair": ["frost", "shock"], "n": ["晶格崩解", "LATTICE BREAK"], "d": ["冰 + 雷：冻结的晶格被电流击穿，目标和周围敌人 4 秒内受到伤害 +40%", "Ice + Volt: current cracks the frozen lattice; the threat and its neighbours take 40% more damage for 4 s"]},
 	"flashfire": {"pair": ["blast", "burn"], "n": ["爆燃", "FLASHFIRE"], "d": ["爆炸 + 火：点燃被波及的敌人，爆炸伤害 +50%", "Blast + Fire: the blast ignites what it hits and deals 50% more"]},
-	"fracture": {"pair": ["blast", "frost"], "n": ["碎裂", "FRACTURE"], "d": ["爆炸 + 冰：冻住或减速的敌人受到双倍爆炸伤害", "Blast + Ice: chilled or frozen threats take double blast damage"]},
+	"fracture": {"pair": ["blast", "frost"], "n": ["冰爆", "CRYO BLAST"], "d": ["爆炸 + 冰：冻住或减速的敌人受到双倍爆炸伤害", "Blast + Ice: chilled or frozen threats take double blast damage"]},
 	"pulse": {"pair": ["blast", "shock"], "n": ["电磁脉冲", "EMP"], "d": ["爆炸 + 雷：带电的敌人和周围一起僵直 0.8 秒", "Blast + Volt: charged threats and their neighbours are stunned for 0.8 s"]},
 }
 

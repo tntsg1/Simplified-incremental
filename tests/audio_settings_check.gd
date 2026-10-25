@@ -27,10 +27,11 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.start_game()
+	game.sound_on=true
 	game.audio.set_enabled(true)
 	AudioServer.set_bus_volume_db(0,-80)
-	game.open_pause()
-	await process_frame
+	game.open_pause(true)
+	await create_timer(.8).timeout
 	var controls: Array[HSlider]=[]
 	sliders(game.modal,controls)
 	check(controls.size()==2,"separate music and effects controls")
@@ -42,7 +43,8 @@ func run() -> void:
 		check(slider.value==0,"mouse can mute channel "+str(i))
 		var bus: int=AudioServer.get_bus_index("Skyguard Music" if i==0 else "Skyguard SFX")
 		check(AudioServer.is_bus_mute(bus),"zero level mutes whole bus "+str(i))
-		await click(rect.get_center())
+		# The settings page scrolls to keep the focused slider in view: aim at where it is now.
+		await click(slider.get_global_rect().get_center())
 		check(slider.value>0 and not AudioServer.is_bus_mute(bus),"mouse restores channel "+str(i))
 	game.sound_on=false
 	game.audio.set_enabled(false)

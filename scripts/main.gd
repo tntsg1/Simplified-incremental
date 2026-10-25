@@ -712,7 +712,7 @@ func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 	return v
 
 func current_menu_staggers() -> bool:
-	return menu in ["title","pause","result"]
+	return menu in ["title","pause","city_pause","result"]
 
 func center_modal() -> void:
 	# Wrapped labels settle their minimum height after container layout.
@@ -1028,29 +1028,26 @@ func update_shop() -> void:
 func open_pause(general: bool=false) -> void:
 	if sim.mode=="title":
 		return
-	if sim.stage==0 and not general:
+	# Every chapter pauses to the same three choices; this page is Defense Settings.
+	if not general:
 		city_tactics.open_pause_root()
 		return
-	menu = "city_general" if sim.stage==0 else "pause"
+	menu = "city_general"
 	sim.paused = true
 	sim.manual_held = false
 	sim.manual_queued = false
-	var v: VBoxContainer = new_modal(510,words("设置","Settings") if sim.stage==0 else TranslationServer.translate("防线暂停"),TranslationServer.translate("所有模拟与计时已停止 · 进度已保存"))
+	var v: VBoxContainer = new_modal(510,words("防御设置","Defense Settings"),TranslationServer.translate("所有模拟与计时已停止 · 进度已保存"))
 	var settings_root: VBoxContainer=v
-	if sim.stage==0:
-		v.add_theme_constant_override("separation",10)
-		var scroll:=ScrollContainer.new()
-		scroll.custom_minimum_size=Vector2(0,minf(400,size.y-280))
-		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-		v.add_child(scroll)
-		var content:=VBoxContainer.new()
-		content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		content.add_theme_constant_override("separation",10)
-		scroll.add_child(content)
-		v=content
-	if sim.stage!=0:
-		v.add_child(button(TranslationServer.translate("继续防御"),close_modal,true))
-		v.add_child(button(TranslationServer.translate("升级防线"),open_shop))
+	v.add_theme_constant_override("separation",10)
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(0,minf(400,size.y-280))
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var content:=VBoxContainer.new()
+	content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation",10)
+	scroll.add_child(content)
+	v=content
 	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▸", toggle_language)
 	v.add_child(language_button)
 	var audio_toggle := button(TranslationServer.translate("声音：开启") if sound_on else TranslationServer.translate("声音：关闭"),func():
@@ -1085,15 +1082,14 @@ func open_pause(general: bool=false) -> void:
 	v.add_child(button(TranslationServer.translate("特效：柔和") if reduced_effects else TranslationServer.translate("特效：标准"),func():reduced_effects=not reduced_effects;open_pause(sim.stage==0);save_game()))
 	v.add_child(button(TranslationServer.translate("UI 动态效果：开启") if ui_motion else TranslationServer.translate("UI 动态效果：关闭"),func():ui_motion=not ui_motion;open_pause(sim.stage==0);save_game()))
 	v.add_child(button(words("镜头运动：关闭", "Camera motion: Off") if camera_comfort else words("镜头运动：开启", "Camera motion: On"),func():camera_comfort=not camera_comfort;open_pause(sim.stage==0);save_game()))
-	if sim.stage!=0:
-		v.add_child(button(TranslationServer.translate("保存并返回主菜单"),func():
-			save_game()
-			saved = store.read_game()
-			show_title()))
-	else:
-		settings_root.add_child(button(words("返回","Back"),open_pause))
+	settings_root.add_child(button(words("返回","Back"),open_pause))
 	v.add_child(label(TranslationServer.translate("累计防御 %.1f 分钟  ·  击毁 %s 个目标") %[sim.elapsed/60,Catalog.number(sim.kills)],14,Color("969696")))
 	save_game()
+
+func save_and_exit_to_title() -> void:
+	save_game()
+	saved = store.read_game()
+	show_title()
 
 func show_result() -> void:
 	if menu in ["result","shop"]:
@@ -1726,7 +1722,7 @@ func toggle_dev_mode(refresh_menu: bool=true) -> void:
 		if game_speed not in allowed_speeds():
 			game_speed = allowed_speeds().back()
 			refresh_speed_button()
-	if refresh_menu and sim.stage==0 and menu in ["city_pause","city_general"]: city_tactics.open_pause_root()
+	if refresh_menu and menu in ["city_pause","city_general"]: city_tactics.open_pause_root()
 	show_notice(TranslationServer.translate("开发者模式：") + (TranslationServer.translate("开启 · 加速可到 ×32") if dev_mode else TranslationServer.translate("关闭")))
 
 func dev_money() -> void:

@@ -40,7 +40,7 @@ func run() -> void:
 	await key(KEY_ESCAPE); await create_timer(.7).timeout
 	var buttons: Array[Button]=primary(game)
 	check(game.menu=="city_pause" and game.sim.paused, "Esc opens first pause page")
-	check(buttons.size()==3 and buttons[0].text=="继续" and buttons[1].text=="设置" and buttons[2].text=="退出", "Exactly Continue, Settings, Quit")
+	check(buttons.size()==3 and buttons[0].text=="继续" and buttons[1].text=="防御设置" and buttons[2].text=="回到主菜单", "Exactly Continue, Defense Settings, Main Menu")
 	check(not all_text(game.modal).contains("导弹发射井") and not all_text(game.modal).contains("摩天楼"), "No weapons in pause menu")
 	var time: float=game.sim.elapsed; await create_timer(.1).timeout
 	check(is_equal_approx(game.sim.elapsed,time), "Battle time is paused")
@@ -110,9 +110,9 @@ func run() -> void:
 	game.sim.paused=true
 	game.open_pause(); game.apply_language("en"); await create_timer(.7).timeout
 	buttons=primary(game)
-	check(buttons.size()==3 and buttons[0].text=="Continue" and buttons[1].text=="Settings" and buttons[2].text=="Quit", "Hierarchy persists across language switch")
+	check(buttons.size()==3 and buttons[0].text=="Continue" and buttons[1].text=="Defense Settings" and buttons[2].text=="Main Menu", "Hierarchy persists across language switch")
 	game.close_modal(); game.sim.stage=1; game.sim.start_wave(); game.sim.paused=true
-	game.open_pause(); check(game.menu=="pause", "Other chapters retain the existing pause flow")
+	game.open_pause(); check(game.menu=="city_pause", "Every chapter pauses to the same three choices")
 	game.queue_free(); await process_frame
 	print("CORRECT_ENTRIES checks=",checks," failures=",failures)
 	quit(1 if failures else 0)
