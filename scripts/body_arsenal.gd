@@ -32,7 +32,7 @@ static func around(sim, at: Vector2, radius: float, limit: int) -> Array[Diction
 	return out
 
 static func hold(e: Dictionary, rate: float, time: float) -> void:
-	# Movement rate for a while: 0 stops, below 1 slows, negative sends it back. Bosses ignore it.
+	# Movement rate for a while (below 1 slows); combat.enemy_rate floors it at PACE_FLOOR. Bosses ignore it.
 	if bool(e.boss) or bool(e.dead):
 		return
 	if e.has("ar_t") and float(e.ar_rate) < rate and float(e.ar_t) > 0.05:
@@ -271,8 +271,8 @@ static func tide(sim, a: Dictionary) -> void:
 			if first:
 				a.struck = true
 			hit(sim, e, float(a.amount) * (1.0 if first else .3), a, first and bool(a.crit))
-			if not bool(e.boss):
-				e.age = maxf(0.0, float(e.age) - float(e.lifetime) * .012)
+			if not bool(e.boss) and not sim.push_back(e, float(e.lifetime) * .012):
+				hold(e, .6, .3)
 
 static func kessler(sim, a: Dictionary) -> void:
 	# A debris ring keeps circling the spot; whatever crosses the band is shredded.

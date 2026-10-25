@@ -303,7 +303,7 @@ func run() -> void:
 	check(m2.enemy_rate(cold) < 1.0 and m2.enemy_rate(cold) > 0.0, "Cold Front slows")
 	for i in range(4):
 		m2.apply_damage(cold, 10.0, 1, 0)
-	check(float(cold.get("frozen_t", 0.0)) > 0.0 and m2.enemy_rate(cold) == 0.0, "five chill stacks freeze a threat in place")
+	check(float(cold.get("frozen_t", 0.0)) > 0.0 and is_equal_approx(m2.enemy_rate(cold), m2.PACE_FLOOR), "five chill stacks freeze a threat down to the pace floor")
 	for i in range(20):
 		m2.tick_status(cold, 0.1)
 	m2.apply_damage(cold, 10.0, 1, 0)

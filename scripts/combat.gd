@@ -1294,8 +1294,10 @@ func fold_space(index: int, target: Dictionary, origin: Vector2, amount: float, 
 		if bool(e.boss):
 			source_damage.main += apply_damage(e, amount * 1.5, cap, index, critical)
 			continue
-		e.age = maxf(0.0, float(e.age) - float(e.lifetime) * FOLD_BACK)
-		e.pos = enemy_point(e, clampf(float(e.age) / float(e.lifetime), 0.0, 1.0))
+		if push_back(e, float(e.lifetime) * FOLD_BACK):
+			e.pos = enemy_point(e, clampf(float(e.age) / float(e.lifetime), 0.0, 1.0))
+		else:
+			BodyArsenal.hold(e, PACE_FLOOR, 3.0)
 		sent.append(e.pos)
 		source_damage.main += apply_damage(e, amount * FOLD_SHARE, cap, index, critical)
 	if not bool(target.dead) and not points.has(Vector2(target.pos)):
@@ -1507,7 +1509,8 @@ func land_special(p: Dictionary, target: Dictionary, visuals: bool) -> float:
 				points.append(e.pos)
 				dealt += apply_damage(e, float(p.damage) * WELL_SHARE, int(p.coverage), index)
 				if not bool(e.dead) and not bool(e.boss):
-					e.age = maxf(0.0, float(e.age) - WELL_PUSH)
+					if not push_back(e, WELL_PUSH):
+						BodyArsenal.hold(e, .5, 1.0)
 			if visuals:
 				weapon_strike.emit("well", index, p.from, at, points, bool(p.crit))
 		"resonance":
@@ -2593,11 +2596,10 @@ func advance(delta: float, visuals: bool = true) -> void:
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
-		var held: float = 1.0
+		var pace: float = enemy_rate(e)
 		if e.has("ar_t"):
-			# Named body weapons stop, slow or reverse a threat for a moment.
+			# Named body weapons slow a threat for a moment (never below PACE_FLOOR).
 			e.ar_t = float(e.ar_t) - delta
-			held = float(e.ar_rate)
 			if float(e.ar_t) <= 0.0:
 				e.erase("ar_t")
 				e.erase("ar_rate")
@@ -2605,7 +2607,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			e.amp_t = float(e.amp_t) - delta
 			if float(e.amp_t) <= 0.0:
 				e.erase("amp_t")
-		e.age = maxf(0.0, float(e.age) + delta * enemy_rate(e) * held * (lens_slow(e) if not lenses.is_empty() else 1.0) * (frost_field_slow(e) if not frost_fields.is_empty() else 1.0))
+		e.age = maxf(0.0, float(e.age) + delta * pace)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
 		if str(e.get("arch", "")) == "mother" and int(e.get("launched", 0)) < MOTHER_LAUNCHES and ratio < .85:
@@ -2867,6 +2869,7 @@ const CHILL_SLOW := 0.12  # per stack
 const CHILL_HOLD := 2.5
 const FREEZE_STACKS := 5
 const FREEZE_TIME := 1.5
+const PACE_FLOOR := 0.35  # slowest a threat can be made to move by any stack of control
 const THAW_GUARD := 1.5  # after a freeze ends, chill cannot build for this long
 const SHOCK_TIME := 3.0
 const ZAP_SHARE := 0.6
@@ -2919,8 +2922,8 @@ func react(e: Dictionary, a: String, b: String, dealt: float, weapon_index: int)
 		for other in enemies:
 			if bool(other.dead) or Vector2(other.pos).distance_squared_to(e.pos) > 120.0 * 120.0:
 				continue
-			if not bool(other.boss):
-				other.age = maxf(0.0, float(other.age) - push)
+			if not bool(other.boss) and not push_back(other, push):
+				BodyArsenal.hold(other, .5, 1.0)
 			damage_tag = "reaction"
 			apply_damage(other, blast, 1 << 20, weapon_index)
 			damage_tag = ""
@@ -2955,17 +2958,32 @@ func status_amp(e: Dictionary) -> float:
 		k *= 1.4 + proto.fx("supercon")
 	return k
 
+func push_back(e: Dictionary, seconds: float) -> bool:
+	# A threat can be knocked back along its path once; after that, control only slows it.
+	if bool(e.boss) or bool(e.get("pushed", false)):
+		return false
+	e.pushed = true
+	e.age = maxf(0.0, float(e.age) - seconds)
+	return true
+
 func enemy_rate(e: Dictionary) -> float:
-	# Frozen threats stand still; chilled ones crawl.
-	var rate: float = enemy_time_rate()
-	if bool(e.boss):
-		return rate
-	if float(e.get("frozen_t", 0.0)) > 0.0:
-		return 0.0
-	var chill: float = float(e.get("chill", 0.0))
-	if chill > 0.0:
-		rate *= 1.0 - minf(0.7, chill * (CHILL_SLOW + proto.fx("chillpow")))
-	return rate
+	# Control only slows: frozen, held, chilled, lensed and frost-fielded threats all
+	# keep advancing at PACE_FLOOR or faster. Ultimates' time stops are separate.
+	var pace: float = 1.0
+	if not bool(e.boss):
+		if float(e.get("frozen_t", 0.0)) > 0.0:
+			pace = 0.0
+		else:
+			var chill: float = float(e.get("chill", 0.0))
+			if chill > 0.0:
+				pace *= 1.0 - minf(0.7, chill * (CHILL_SLOW + proto.fx("chillpow")))
+		if e.has("ar_t"):
+			pace *= float(e.ar_rate)
+	if not lenses.is_empty():
+		pace *= lens_slow(e)
+	if not frost_fields.is_empty():
+		pace *= frost_field_slow(e)
+	return enemy_time_rate() * maxf(PACE_FLOOR, pace)
 
 func elements_on(e: Dictionary) -> Array[String]:
 	var on: Array[String] = []
