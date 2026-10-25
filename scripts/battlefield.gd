@@ -413,7 +413,7 @@ func mandel_orbit(point: Vector2) -> Dictionary:
 	return {"points": points, "escaped": escaped}
 
 func add_feedback(kind: String, point: Vector2, index: int, size: float, duration: float, destination: Vector2 = Vector2.ZERO) -> void:
-	if feedback.size() >= 140:
+	if feedback.size() >= [140, 90, 55][perf_level]:
 		return
 	var fx: Dictionary = feedback_pool.pop_back() if not feedback_pool.is_empty() else {}
 	fx.clear()
@@ -604,7 +604,8 @@ func on_status_fx(kind: String, origin: Vector2, destination: Vector2) -> void:
 		if other == "st_" + kind or (reacting and other.begins_with("st_react_")):
 			live += 1
 	# Reactions share one budget across all six; strikes are capped per kind.
-	if live >= (8 if reacting else (12 if kind in ["zap", "spread"] else 10)):
+	var room: int = [1.0, 0.6, 0.35][perf_level] * (8 if reacting else (12 if kind in ["zap", "spread"] else 10))
+	if live >= maxi(2, room):
 		return
 	add_feedback("st_" + kind, origin, 0, 1.0, build_fx.life_of(kind), destination)
 	build_fx.on_event(kind, origin, destination)
@@ -761,7 +762,36 @@ func style_boss_sparks(kind: String, radius: float, heading: float) -> void:
 			s.radial_accel_max = 80.0
 			s.lifetime = 2.2
 
+# Frame-time governor for build visuals: a slow machine or a packed field drops fine detail
+# (0 full, 1 lighter, 2 essentials only) and climbs back once frames are fast again.
+var perf_level: int = 0
+var art_left: int = 1 << 30  # full monster drawings still allowed this frame
+var frame_avg: float = 1.0 / 60.0
+var perf_slow: float = 0.0
+var perf_fast: float = 0.0
+
+func govern(real_delta: float) -> void:
+	if real_delta <= 0.0 or real_delta > 0.25:
+		return
+	frame_avg = lerpf(frame_avg, real_delta, 0.05)
+	if frame_avg > 1.0 / 45.0:
+		perf_slow += real_delta
+		perf_fast = 0.0
+		if perf_slow > 1.5 and perf_level < 2:
+			perf_level += 1
+			perf_slow = 0.0
+	elif frame_avg < 1.0 / 57.0:
+		perf_fast += real_delta
+		perf_slow = 0.0
+		if perf_fast > 4.0 and perf_level > 0:
+			perf_level -= 1
+			perf_fast = 0.0
+	else:
+		perf_slow = 0.0
+		perf_fast = 0.0
+
 func animate(delta: float, real_delta: float = -1.0) -> void:
+	govern(real_delta)
 	update_boss_fx(delta)
 	intro_t = maxf(0.0, intro_t - (real_delta if real_delta >= 0.0 else delta))
 	if not skill_pop.is_empty():
@@ -2545,6 +2575,14 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 	var arch: String = str(e.get("arch", "swarm"))
 	var launch_open: float = clampf(1.0 - float(e.get("launch_t", 3.0)), 0.0, 1.0) if arch == "mother" and int(e.get("launched", 0)) < sim.MOTHER_LAUNCHES else 0.0
 	var key: String = str(e.get("art", ""))
+	# Each named threat's full drawing is costly; under the frame governor only the first
+	# few per frame get it (bosses and the focused target always do).
+	var featured: bool = bool(e.boss) or int(e.id) == sim.priority_id
+	if key != "" and not featured:
+		if art_left <= 0:
+			key = ""
+		else:
+			art_left -= 1
 	if key != "":
 		var head_dir := Vector2.from_angle(heading)
 		if arch == "dart":
@@ -2700,13 +2738,21 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 				_:
 					shape_squash(p, size, 4 if int(e.seed) % 2 == 0 else 5, spin, fill, along, across, heading)
 
+func enemy_glyph(e: Dictionary) -> void:
+	var p: Vector2 = Vector2(e.pos)
+	var ship: bool = str(e.kind).contains("ship")
+	var fill: Color = MAT_FILL.get(str(e.get("mat", "metal" if ship else "rock")), GREY)
+	shape(p, float(e.radius) * .6, 3 if ship else 4, clock * .6 + int(e.seed), Color(fill, .75), Color(INK, .8), 1.0)
+	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("volt_t"):
+		build_fx.draw_marks(e, p, float(e.radius) * .8)
+
 func enemy(e: Dictionary) -> void:
 	var lead_ratio: float = clampf((float(e.age) + render_lead * sim.enemy_rate(e)) / float(e.lifetime), 0.0, 1.0)
 	var p: Vector2 = sim.enemy_point(e, lead_ratio) if not sim.paused else Vector2(e.pos)
 	var radius: float = float(e.radius)
 	var boss: bool = bool(e.boss)
 	var focused: bool = int(e.id) == sim.priority_id or hover.distance_to(p) < radius + 13
-	var dense: bool = sim.enemies.size() > 70
+	var dense: bool = sim.enemies.size() > (70 if perf_level == 0 else 25)
 	var arch_name: String = str(e.get("arch", "swarm"))
 	if dense and not boss and not focused and arch_name == "swarm":
 		radius *= .75
@@ -2783,8 +2829,12 @@ func enemy(e: Dictionary) -> void:
 			var er: float = size * (1.95 + .08 * sin(clock * 3.0 + int(e.seed)))
 			for j in range(4):
 				var a0: float = clock * 1.1 + j * PI * .5
-				draw_arc(p, er, a0, a0 + .75, 8, Color(ACCENT, .85 * fill.a), 1.6, true)
-				draw_circle(p + Vector2.from_angle(a0 + .375) * (er + 4.0), 1.2, Color(ACCENT, .7 * fill.a))
+				if batching:
+					arc_segments(p, er, a0, a0 + .75, Color(ACCENT, .85 * fill.a))
+				else:
+					draw_arc(p, er, a0, a0 + .75, 8, Color(ACCENT, .85 * fill.a), 1.6, true)
+				if not dense:
+					draw_circle(p + Vector2.from_angle(a0 + .375) * (er + 4.0), 1.2, Color(ACCENT, .7 * fill.a))
 		if int(e.id) == intro_id and intro_t > 0.0:
 			# First of a new archetype: a pulsing ring and its name.
 			var k: float = fposmod(clock * 1.6, 1.0)
@@ -2916,8 +2966,19 @@ func _draw_field() -> void:
 		profile_add("bodies", prof)
 		prof = Time.get_ticks_usec()
 		begin_batch()
+		# Far level of detail: under the frame governor, threats past the first 110 are drawn
+		# as one filled glyph each (elites, bosses and the focused target always in full).
+		var detailed: int = 0
+		var full_limit: int = 1 << 30 if perf_level == 0 else 110
+		art_left = [1 << 30, 14, 6][perf_level]
 		for e in sim.enemies:
-			if not bool(e.dead):
+			if bool(e.dead):
+				continue
+			var plain: bool = detailed >= full_limit or (perf_level >= 2 and art_left <= 0)
+			if plain and not bool(e.boss) and not bool(e.elite) and int(e.id) != sim.priority_id and not e.has("escort"):
+				enemy_glyph(e)
+			else:
+				detailed += 1
 				enemy(e)
 		flush_batch()
 		profile_add("enemies", prof)
@@ -2944,6 +3005,7 @@ func _draw_field() -> void:
 		draw_ultimate()
 		profile_add("ultimate", prof)
 		var rewards_left: int = 16
+		prof = Time.get_ticks_usec()
 		begin_batch()
 		for fx in sim.effects:
 			var t: float = float(fx.age) / float(fx.duration)
@@ -2955,9 +3017,13 @@ func _draw_field() -> void:
 				var r: float = 4 + float(fx.amount) * (t + .1)
 				ring(fx.pos, r, Color(ACCENT if fx.kind == "breach" else GREY, (1 - t) * .7), 1.4)
 		flush_batch()
+		profile_add("effects", prof)
+	var prof2: int = Time.get_ticks_usec()
 	begin_batch()
 	draw_feedback()
 	flush_batch()
+	profile_add("feedback", prof2)
+	prof2 = Time.get_ticks_usec()
 	if sim.mode != "transition":
 		var center: Vector2 = sim.defense_position()
 		for g in growth:
@@ -2981,6 +3047,8 @@ func _draw_field() -> void:
 		line.draw_outline(get_canvas_item(), top, 5, Color(BG, .9 * alpha))
 		line.draw(get_canvas_item(), top, Color(n.color, alpha))
 	draw_set_transform(Vector2.ZERO)
+	profile_add("numbers", prof2)
+	prof2 = Time.get_ticks_usec()
 	begin_batch()
 	for c in coins:
 		if float(c.age) >= 0:
@@ -2999,6 +3067,7 @@ func _draw_field() -> void:
 			else:
 				shape(point, 3.2, 4, clock * 6, INK)
 	flush_batch()
+	profile_add("coins", prof2)
 	if sim.mode != "transition":
 		draw_staging()
 	if ult_flash > 0.001:

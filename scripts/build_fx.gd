@@ -12,6 +12,8 @@ const VOLT_HOT := Color(0.92, 0.90, 1.0)
 const PLASMA := Color(1.0, 0.30, 0.80)
 const GOLD := Color(1.0, 0.79, 0.30)
 const MAX_PARTICLES := 450
+const HALO_BUDGET := 90
+const HALO_MAX := 34.0
 const REACTION_COLOR := {"vaporize": GOLD, "overload": PLASMA, "superconduct": ICE, "flashfire": FIRE, "fracture": ICE, "pulse": VOLT}
 const EVENT_LIFE := {"zap": .26, "bolt": .55, "spread": .4, "shatter": .6, "freeze": .45, "cull": .45}
 
@@ -29,8 +31,11 @@ func life_of(kind: String) -> float:
 # --- particles ---
 
 func emit(kind: String, at: Vector2, count: int, speed: Vector2, color: Color, size: float, life: Vector2, up: float = 0.0) -> void:
-	if bool(field.reduced_effects):
+	var level: int = int(field.perf_level)
+	if bool(field.reduced_effects) or level == 1:
 		count = (count + 1) / 2
+	elif level >= 2:
+		count = mini(count, 2)
 	for i in range(count):
 		if particles.size() >= MAX_PARTICLES:
 			return
@@ -90,14 +95,15 @@ func advance(delta: float) -> void:
 		q.p = Vector2(q.p) + Vector2(q.v) * delta
 		q.rot = float(q.rot) + float(q.spin) * delta
 	# Living statuses shed a little: embers off fire, glints off ice, sparks off charge.
-	if field.sim == null or bool(field.reduced_effects):
+	if field.sim == null or bool(field.reduced_effects) or int(field.perf_level) >= 1:
 		return
+	var crowded: bool = field.sim.enemies.size() > 120
 	for e in field.sim.enemies:
 		if bool(e.dead):
 			continue
 		if e.has("burn_t") and rng.randf() < delta * (1.5 + 1.0 * int(e.get("burn_s", 1))):
 			emit("ember", Vector2(e.pos) + Vector2(rng.randf_range(-1, 1) * float(e.radius), 0), 1, Vector2(5, 30), FIRE_HOT if rng.randf() < .4 else FIRE, 3.0, Vector2(.5, .9), 45.0)
-		if float(e.get("frozen_t", 0.0)) > 0.0 and rng.randf() < delta * 2.0:
+		if float(e.get("frozen_t", 0.0)) > 0.0 and crowded == false and rng.randf() < delta * 2.0:
 			emit("glint", Vector2(e.pos) + Vector2.from_angle(rng.randf() * TAU) * float(e.radius) * 1.3, 1, Vector2(0, 8), ICE_HOT, 4.0, Vector2(.25, .45))
 		if float(e.get("volt_t", 0.0)) > 0.0 and rng.randf() < delta * 3.0:
 			emit("spark", Vector2(e.pos), 1, Vector2(60, 150), VOLT_HOT, 2.5, Vector2(.12, .25))
@@ -119,7 +125,7 @@ func draw_marks(e: Dictionary, p: Vector2, radius: float) -> void:
 	var clock: float = float(field.clock)
 	var seed_value: float = float(e.seed)
 	# Level of detail: a packed field keeps the colour cues and drops the fine work.
-	var busy: bool = field.sim.enemies.size() > 140
+	var busy: bool = field.sim.enemies.size() > 140 or int(field.perf_level) >= 1
 	if e.has("burn_t"):
 		var stacks: int = int(e.get("burn_s", 1))
 		var tongues: int = 2 if busy else 3 + stacks
@@ -134,7 +140,7 @@ func draw_marks(e: Dictionary, p: Vector2, radius: float) -> void:
 		field.ring(p, radius * 1.12, Color(FIRE, .55 + .2 * sin(clock * 9.0 + seed_value)), 1.4)
 	if float(e.get("frozen_t", 0.0)) > 0.0:
 		var spin: float = .26 + sin(seed_value) * .2
-		field.shape(p, radius * 1.55, 6, spin, Color(ICE, .2), Color(ICE_HOT, .95), 1.6)
+		field.shape(p, radius * 1.55, 6, spin, Color(ICE, .12), Color(ICE_HOT, .9), 1.6)
 		for j in range(0, 0 if busy else 6, 2):
 			var corner: Vector2 = p + Vector2.from_angle(spin + j * TAU / 6) * radius * 1.55
 			field.stroke(p, corner, Color(ICE, .55), 1.0)
@@ -285,6 +291,8 @@ func glow_at(glow: Node2D, p: Vector2, r: float, color: Color) -> void:
 func draw_glow(glow: Node2D) -> void:
 	var clock: float = float(field.clock)
 	var crowd: int = field.sim.enemies.size()
+	var halos: int = 0
+	var budget: int = [HALO_BUDGET, 40, 0][int(field.perf_level)]
 	for e in field.sim.enemies:
 		if bool(e.dead):
 			continue
@@ -303,19 +311,21 @@ func draw_glow(glow: Node2D) -> void:
 			tint += Color(FIRE, 1.0) * (.22 + .05 * stacks) * flick
 			size = maxf(size, 2.2 + .3 * stacks)
 		if float(e.get("frozen_t", 0.0)) > 0.0:
-			tint += Color(ICE, 1.0) * .38
-			size = maxf(size, 2.6)
+			tint += Color(ICE, 1.0) * .2
+			size = maxf(size, 2.3)
 		elif float(e.get("chill", 0.0)) > 0.0 and crowd < 120:
-			tint += Color(ICE, 1.0) * (.08 + .04 * float(e.chill))
+			tint += Color(ICE, 1.0) * (.05 + .02 * float(e.chill))
 			size = maxf(size, 2.0)
 		if float(e.get("volt_t", 0.0)) > 0.0:
-			tint += Color(VOLT, 1.0) * .3 * (.6 + .4 * sin(clock * 31.0 + seed_value))
+			tint += Color(VOLT, 1.0) * .22 * (.6 + .4 * sin(clock * 31.0 + seed_value))
 			size = maxf(size, 2.2)
 		if float(e.get("brittle_t", 0.0)) > 0.0:
 			tint += Color(ICE_HOT, 1.0) * .12
 			size = maxf(size, 1.8)
-		if size > 0.0:
-			glow_at(glow, p, r * size, Color(tint.r, tint.g, tint.b, 1.0))
+		if size > 0.0 and halos < budget:
+			# Capped size and count: overlapping cyan adds up to white and fills the GPU.
+			halos += 1
+			glow_at(glow, p, minf(r * size, HALO_MAX), Color(tint.r, tint.g, tint.b, 1.0))
 	for q in particles:
 		var k: float = float(q.age) / float(q.life)
 		var c: Color = q.c
@@ -352,12 +362,12 @@ func draw_glow(glow: Node2D) -> void:
 			"spread":
 				glow_at(glow, Vector2(p2).lerp(fx.end, minf(1.0, t * 1.8)), 16.0, Color(FIRE, .6 * fade))
 			"shatter", "freeze":
-				glow_at(glow, p2, 50.0 * (.6 + t), Color(ICE, .45 * fade))
+				glow_at(glow, p2, 26.0 * (.6 + t), Color(ICE, .3 * fade))
 			"cull":
 				glow_at(glow, p2, 36.0, Color(GOLD, .5 * fade))
 			_:
 				if kind.begins_with("react_"):
 					var tint: Color = REACTION_COLOR.get(kind.substr(6), GOLD)
 					var flash: float = maxf(0.0, 1.0 - t * 3.0)
-					glow_at(glow, p2, 60.0 + 120.0 * (1.0 - pow(1.0 - t, 3)), Color(tint, .5 * fade))
-					glow_at(glow, p2, 40.0, Color(1, 1, 1, .7 * flash))
+					glow_at(glow, p2, 40.0 + 80.0 * (1.0 - pow(1.0 - t, 3)), Color(tint, .35 * fade))
+					glow_at(glow, p2, 30.0, Color(1, 1, 1, .45 * flash))

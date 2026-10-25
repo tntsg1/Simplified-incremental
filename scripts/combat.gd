@@ -2474,17 +2474,17 @@ func elements_on(e: Dictionary) -> Array[String]:
 func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
 	if dealt <= 0.0 or bool(e.dead):
 		return
-	var carried: Array[String] = elements_on(e)
-	var incoming: Array[String] = []
-	if proto.fx("burn") > 0.0:
-		incoming.append("burn")
-	if proto.fx("chill") > 0.0:
-		incoming.append("frost")
-	if float(e.get("react_cd", 0.0)) <= 0.0:
-		for old in carried:
-			for new in incoming:
-				if old != new and react(e, old, new, dealt, weapon_index):
-					return
+	# Plain flags, not arrays: this runs on every hit of a build.
+	var in_fire: bool = proto.fx("burn") > 0.0
+	var in_ice: bool = proto.fx("chill") > 0.0
+	if (in_fire or in_ice) and float(e.get("react_cd", 0.0)) <= 0.0:
+		var has_fire: bool = e.has("burn_t")
+		var has_ice: bool = float(e.get("chill", 0.0)) > 0.0 or float(e.get("frozen_t", 0.0)) > 0.0
+		var has_volt: bool = float(e.get("volt_t", 0.0)) > 0.0
+		if in_fire and (has_ice or has_volt) and react(e, "frost" if has_ice else "shock", "burn", dealt, weapon_index):
+			return
+		if in_ice and (has_fire or has_volt) and react(e, "burn" if has_fire else "shock", "frost", dealt, weapon_index):
+			return
 	if proto.fx("burn") > 0.0:
 		var cap: int = BURN_STACKS + int(proto.fx("burnstack")) + (3 if bool(e.boss) else 0)
 		var old: int = int(e.get("burn_s", 0))
@@ -2634,17 +2634,42 @@ func resolve_strikes() -> void:
 		var strike: Dictionary = pending_strikes.pop_front()
 		var origin: Vector2 = strike.from
 		var kind: String = str(strike.kind)
-		var reach: float = {"arc": 230.0, "spread": 160.0, "shatter": 110.0}.get(kind, 95.0 * (1.0 + proto.fx("burstrad") + blast_area_bonus()))
-		var hits: int = {"arc": 1, "spread": int(strike.get("hops", 1)), "shatter": 5}.get(kind, 4)
+		var reach: float = 95.0 * (1.0 + proto.fx("burstrad") + blast_area_bonus())
+		var hits: int = 4
+		match kind:
+			"arc":
+				reach = 230.0
+				hits = 1
+			"spread":
+				reach = 160.0
+				hits = int(strike.get("hops", 1))
+			"shatter":
+				reach = 110.0
+				hits = 5
+		var reach_sq: float = reach * reach
+		var boss_ok: bool = kind == "arc" or (kind == "burst" and proto.fx("burstboss") > 0.0)
+		var skip_id: int = int(strike.id)
 		var victims: Array[Dictionary] = []
+		var nearest: Dictionary = {}
+		var nearest_d: float = INF
 		for e in enemies:
-			if bool(e.dead) or int(e.id) == int(strike.id):
+			if bool(e.dead) or int(e.id) == skip_id or (bool(e.boss) and not boss_ok):
 				continue
-			if bool(e.boss) and not (kind == "burst" and proto.fx("burstboss") > 0.0) and kind != "arc":
+			var d: float = Vector2(e.pos).distance_squared_to(origin)
+			if d > reach_sq:
 				continue
-			if Vector2(e.pos).distance_squared_to(origin) <= reach * reach:
+			if hits == 1:
+				# Arcs only need the nearest threat: no list, no sort.
+				if d < nearest_d:
+					nearest_d = d
+					nearest = e
+			else:
 				victims.append(e)
-		victims.sort_custom(func(a, b): return Vector2(a.pos).distance_squared_to(origin) < Vector2(b.pos).distance_squared_to(origin))
+		if hits == 1:
+			if not nearest.is_empty():
+				victims.append(nearest)
+		elif victims.size() > hits:
+			victims.sort_custom(func(a, b): return Vector2(a.pos).distance_squared_to(origin) < Vector2(b.pos).distance_squared_to(origin))
 		for i in range(mini(hits, victims.size())):
 			var target: Dictionary = victims[i]
 			var amount: float = float(strike.amount)

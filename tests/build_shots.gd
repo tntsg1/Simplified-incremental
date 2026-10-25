@@ -19,17 +19,30 @@ func wait_real(seconds: float) -> void:
 	var started: int = Time.get_ticks_msec()
 	game.field.profile.clear()
 	var sim_us: int = 0
+	var vp: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var gpu_sum: float = 0.0
+	var cpu_sum: float = 0.0
+	var calls_sum: float = 0.0
+	var prims_sum: float = 0.0
+	var process_sum: float = 0.0
 	while Time.get_ticks_msec() < until:
 		game.sim.health = 100.0
 		if game.get("pointer_frame") != null:
 			game.pointer_frame.visible = false
 		await process_frame
 		frames += 1
+		gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+		cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+		calls_sum += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		prims_sum += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		process_sum += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	print("RENDER gpu=%.2fms render_cpu=%.2fms process=%.2fms drawcalls=%.0f primitives=%.0f" % [gpu_sum / maxf(1, frames), cpu_sum / maxf(1, frames), process_sum / maxf(1, frames), calls_sum / maxf(1, frames), prims_sum / maxf(1, frames)])
 	var keys: Array = game.field.profile.keys()
 	var parts: Array[String] = []
 	for key in keys:
 		parts.append("%s=%.2fms" % [key, float(game.field.profile[key]) / 1000.0 / maxf(1, frames)])
-	print("BUILD_FPS %.1f particles %d  %s" % [frames * 1000.0 / maxf(1.0, Time.get_ticks_msec() - started), game.field.build_fx.particles.size(), " ".join(parts)])
+	print("BUILD_FPS %.1f level %d enemies %d particles %d  %s" % [frames * 1000.0 / maxf(1.0, Time.get_ticks_msec() - started), game.field.perf_level, game.sim.enemies.size(), game.field.build_fx.particles.size(), " ".join(parts)])
 
 func shot(path: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -69,12 +82,35 @@ func run() -> void:
 		"frost": ["chill_wave", "deep_freeze", "brittle", "shatter", "permafrost", "chill_wave"],
 		"shock": ["conductor", "relay", "high_voltage", "static_field", "conductor", "thunderstorm"],
 		"mixed": ["ignite", "chill_wave", "conductor", "cull_line", "thermal_shock", "superconductor"],
+		"cryovolt": ["chill_wave", "conductor", "permafrost", "relay", "superconductor", "static_field", "shatter", "chill_wave"],
 	}
+	if args.size() > 3:
+		# Only the named builds, e.g. -- out 2 fx cryovolt
+		var only: Dictionary = {}
+		for name in args.slice(3):
+			only[name] = builds[name]
+		builds = only
 	for name in builds:
+		if name == "cryovolt":
+			# A late, very strong chapter-3 run: the dense field from the player's report.
+			sim.levels.damage = 115
+			sim.levels.reload = 55
+			sim.levels.crit = 30
+			sim.levels.area = 25
+			sim.levels.pierce = 10
+			sim.levels.turrets = 48
 		sim.proto.held.assign(builds[name])
 		sim.proto.cache.clear()
 		game.close_modal()
 		sim.paused = false
+		var hide: String = OS.get_environment("SG_HIDE")
+		if hide == "ui":
+			game.ui.visible = false
+		elif hide == "field":
+			game.field.visible = false
+		elif hide == "both":
+			game.ui.visible = false
+			game.field.visible = false
 		await wait_real(5.0)
 		await shot("%s/%s.png" % [out, name])
 	# Close-up of every strike and reaction, fired at fixed spots on a paused field.
