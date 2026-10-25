@@ -62,10 +62,15 @@ func setup(owner_game: Control) -> void:
 	var cont: Button = game.button("", func(): continue_campaign(), true)
 	var replay: Button = game.button("", func(): replay_chapter())
 	var back: Button = game.button(game.words("返回  [Esc]", "Back  [Esc]"), close)
-	for b in [cont, replay, back]:
+	var fresh: Button = game.button(game.words("开始新战役（覆盖当前进度）", "New campaign (replaces current progress)"), func():
+		queue_free()
+		if is_instance_valid(game.title_screen):
+			game.title_screen.show()
+		game.confirm_new())
+	for b in [cont, replay, back, fresh]:
 		b.focus_mode = Control.FOCUS_NONE
 		add_child(b)
-	buttons = {"continue": cont, "replay": replay, "back": back}
+	buttons = {"continue": cont, "replay": replay, "back": back, "new": fresh}
 	resized.connect(arrange)
 	arrange()
 	if not motion():
@@ -86,6 +91,8 @@ func arrange() -> void:
 	buttons.continue.size = Vector2(430, 52) * s
 	buttons.replay.position = at(Vector2(96, 684))
 	buttons.replay.size = Vector2(430, 46) * s
+	buttons.new.position = at(Vector2(96, 738))
+	buttons.new.size = Vector2(430, 40) * s
 	buttons.back.position = at(Vector2(96, 790))
 	buttons.back.size = Vector2(200, 40) * s
 	if material_ != null:
@@ -218,6 +225,8 @@ func _process(delta: float) -> void:
 	buttons.replay.modulate.a = clampf((intro - .6) / .4, 0.0, 1.0)
 	if st == 0:
 		buttons.replay.visible = false
+	buttons.new.visible = target == 0 and campaign_stage >= 0
+	buttons.new.modulate.a = clampf((intro - .7) / .4, 0.0, 1.0)
 	overlay.queue_redraw()
 
 func draw_overlay() -> void:

@@ -7,8 +7,8 @@ var sheet: Control
 var new_button: Button
 var continue_button: Button
 const MENU_TOP := 410.0
-const MENU_STEP := 48.0
-const MENU_ROW := 42.0
+const MENU_STEP := 62.0
+const MENU_ROW := 54.0
 var dialog: Control
 var active_view := ""
 var clock := 0.0
@@ -68,29 +68,38 @@ func refresh() -> void:
 	text("S K Y G U A R D",Vector2(122,249),780,68)
 	text(words("天 穹 防 线","LAST LIGHT"),Vector2(128,337),500,18,Color("b4b4b4"))
 	text(words("从第一枚导弹，到宇宙最后的光。","From the first missile to the last light in the universe."),Vector2(128,378),570,14,Color("898989"))
-	new_button = row("01",words("新游戏","New campaign"),"NEW CAMPAIGN ↗",MENU_TOP,func():
-		if game.saved.is_empty(): game.start_game()
-		else: game.confirm_new(),true)
-	var chapter := words("暂无存档","NO CAMPAIGN")
-	if not game.saved.is_empty():
+	# Four doors and a line of small links: what players reach for most stands out.
+	var has_save: bool = not game.saved.is_empty()
+	var chapter := ""
+	if has_save:
 		var index: int = game.sim.saved_stage(game.saved)
 		chapter = TranslationServer.translate(game.sim.catalog.stages[index].title) + " · " + words("第 %d 波","WAVE %d") % int(game.saved.get("wave",1))
-	continue_button = row("02",words("继续战役","Continue campaign"),chapter,MENU_TOP + MENU_STEP,game.continue_game)
-	continue_button.disabled = game.saved.is_empty()
-	for child in continue_button.get_children():
-		if child is Label: child.modulate.a = .65 if continue_button.disabled else 1.0
-	row("03",words("选择关卡","Chapters"),"10 SCALES  ↗",MENU_TOP + MENU_STEP * 2,game.open_chapter_select)
-	var chart: Button = row("04",words("星图","Star chart"),"✦  %d" % game.protocol_ui.meta.afterglow,MENU_TOP + MENU_STEP * 3,game.open_star_chart)
+	new_button = row("01",words("继续战役","Continue campaign") if has_save else words("开始战役","Start campaign"),chapter if has_save else "NEW CAMPAIGN ↗",MENU_TOP,func():
+		if has_save: game.continue_game()
+		else: game.start_game(),true)
+	continue_button = new_button
+	row("02",words("选择关卡","Chapters"),"10 SCALES  ↗",MENU_TOP + MENU_STEP,game.open_chapter_select)
+	var chart: Button = row("03",words("星图","Star chart"),"✦  %d" % game.protocol_ui.meta.afterglow,MENU_TOP + MENU_STEP * 2,game.open_star_chart)
 	for child in chart.get_children():
 		if child is Label and child.text.begins_with("✦"): child.add_theme_color_override("font_color",Color("ffc94d"))
-	row("05",words("成就","Achievements"),"ACHIEVEMENTS",MENU_TOP + MENU_STEP * 4,func():open_view("achievements"))
-	row("06",words("设置","Settings"),"SETTINGS",MENU_TOP + MENU_STEP * 5,func():open_view("settings"))
-	row("07",words("操作指南","Field manual"),"FIELD MANUAL",MENU_TOP + MENU_STEP * 6,func():open_view("manual"))
-	var language: Button = row("08",words("语言","Language"),str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",MENU_TOP + MENU_STEP * 7,game.toggle_language)
-	for child in language.get_children():
-		if child is Label and child.text.ends_with("▸"): child.name = "LanguageTag"
-	row("09",words("退出","Exit"),"EXIT ↗",MENU_TOP + MENU_STEP * 8,func():game.get_tree().quit())
-	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 9 + 2),580,12,Color("898989"))
+	row("04",words("设置","Settings"),"SETTINGS",MENU_TOP + MENU_STEP * 3,func():open_view("settings"))
+	var lx: float = 128.0
+	for link in [[words("成就","Achievements"),func():open_view("achievements")],[words("操作指南","Field manual"),func():open_view("manual")],[words("退出","Exit"),func():game.get_tree().quit()]]:
+		var b: Button = game.button(str(link[0]),link[1])
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.name = "Link" + str(lx)
+		b.position = Vector2(lx,MENU_TOP + MENU_STEP * 4 + 10)
+		b.size = Vector2(100,34)
+		b.custom_minimum_size = Vector2(100,34)
+		b.add_theme_font_size_override("font_size",14)
+		b.add_theme_color_override("font_color",Color("9a9a9a"))
+		b.add_theme_color_override("font_hover_color",Color("ededed"))
+		for state in ["normal","hover","pressed","focus"]:
+			b.add_theme_stylebox_override(state,game.panel_style(Color(0,0,0,0),Color(1,1,1,.0 if state == "normal" else .25),0))
+		canvas.add_child(b)
+		lx += 112.0
+	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 4 + 64),580,12,Color("898989"))
 	text(words("点击 / 按住目标发射 · F 加速 · U 升级 · Esc 暂停 · F11 全屏","Click / hold to fire · F speed · U upgrades · Esc pause · F11 fullscreen"),Vector2(128,866),1000,12,Color("777777"))
 	text("O R B I T A L   D E F E N S E   N E T W O R K",Vector2(1250,760),350,9,Color("777777"))
 	text(words("最后的光，留给文明。","The last light belongs to civilization."),Vector2(1250,786),340,13,Color("a2a2a2"))
@@ -188,6 +197,9 @@ func open_view(view: String) -> void:
 		v.add_child(game.button(words("窗口 / 全屏  [F11]","Window / fullscreen  [F11]"),func():
 			var mode := DisplayServer.window_get_mode()
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)))
+		var language: Button = game.button(words("语言","Language") + "  ·  " + str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",game.toggle_language)
+		language.name = "LanguageTag"
+		v.add_child(language)
 		v.add_child(game.label(words("设置会保存在本机，下次启动继续生效。","Preferences are saved on this computer."),13,Color("969696")))
 	elif view == "achievements":
 		var features = game.steam_features
