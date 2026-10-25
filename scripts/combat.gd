@@ -892,10 +892,48 @@ func fire_weapon(index: int, target: Dictionary) -> void:
 	else:
 		fire_city_missile(index, target, 1.0)
 
+# --- overdrive ---
+# Fire rate is capped at one volley per VOLLEY_GAP; beyond that it used to fold silently into
+# damage. Now it also shows: each volley throws extra heavy rounds at other threats, more the
+# faster the gun. Total damage is unchanged; the rounds take a share of the volley.
+const OVERDRIVE_MAX := 8
+const OVERDRIVE_INHERITED := 1
+var volley_keep: float = 1.0  # share of a volley left to the weapon's own attack
+var overdrive_enabled: bool = true  # perf captures switch it off for A/B frame timings
+
+func overdrive_rounds(index: int) -> int:
+	if index == 0 or not overdrive_enabled:
+		return 0  # the city silo already widens its own barrage with fire rate
+	var packets: float = salvo_packets(index)
+	if packets <= 1.05:
+		return 0
+	var n: int = clampi(int(ceil(log(packets) / log(2.0) * 1.5)), 1, OVERDRIVE_MAX)
+	return n if index == stage else mini(n, OVERDRIVE_INHERITED)
+
+func overdrive_share(rounds: int) -> float:
+	return 0.0 if rounds <= 0 else minf(0.6, 0.2 + 0.035 * rounds)
+
+func fire_overdrive(index: int, target: Dictionary, rounds: int, share: float) -> void:
+	var lanes: Array[Dictionary] = turret_lanes()
+	if lanes.is_empty():
+		lanes = [target]
+	var each: float = shot_damage(index) * share / rounds
+	var cap: int = maxi(1, int(ceil(coverage(index) * share / rounds)))
+	var origin: Vector2 = weapon_origin(index)
+	var start: int = rng.randi() % lanes.size()
+	for j in range(rounds):
+		var aim: Dictionary = lanes[(start + j * 3) % lanes.size()]
+		var amount: float = each
+		var critical: bool = rng.randf() < crit_chance()
+		if critical:
+			amount *= crit_multiplier()
+		var from: Vector2 = origin + Vector2.from_angle(j * TAU / rounds + elapsed * 3.0) * 10.0
+		make_shot(aim, from, maxf(.12, from.distance_to(aim.pos) / (PROJECTILE_SPEED * 1.25)), amount, critical, cap, index, {"mode": "overdrive", "lane": j})
+
 func fire_city_missile(index: int, target: Dictionary, share: float) -> void:
 	var p: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 	p.clear()
-	var amount: float = shot_damage(index) * share
+	var amount: float = shot_damage(index) * share * volley_keep
 	var critical: bool = rng.randf() < crit_chance()
 	if critical:
 		amount *= crit_multiplier()
@@ -915,7 +953,7 @@ func fire_city_missile(index: int, target: Dictionary, share: float) -> void:
 	fired.emit(index,origin,destination,critical)
 
 func fire_special(mode: String, index: int, target: Dictionary) -> void:
-	var amount: float = shot_damage(index)
+	var amount: float = shot_damage(index) * volley_keep
 	var critical: bool = rng.randf() < crit_chance()
 	if critical:
 		amount *= crit_multiplier()
@@ -1575,16 +1613,25 @@ func body_position(body_stage: int, slot: int) -> Vector2:
 func body_orbit_radius(view_stage: int = -1) -> float:
 	return BODY_ORBIT_RADII[stage if view_stage < 0 else view_stage]
 
+# Chapters whose centre is still the Sun: the Dyson sphere stays wrapped round it there
+# instead of joining the inherited orbit.
+const SUN_CENTRED: Array[int] = [3, 4, 5]
+
+func body_on_sun(body_stage: int, slot: int, view_stage: int) -> bool:
+	return body_stage != view_stage and view_stage in SUN_CENTRED and str(BODIES[body_stage][slot].get("form", "")) == "dyson"
+
 func body_position_at(body_stage: int, slot: int, view_stage: int) -> Vector2:
 	if body_stage == view_stage:
 		return scene_body_position(body_stage, slot)
+	if body_on_sun(body_stage, slot, view_stage):
+		return defense_position_at(view_stage)
 	# Rank only the guns actually inherited. A fixed angular increment wrapped
 	# every nine slots and put later guns beside earlier ones, leaving large gaps.
 	var index: int = -1
 	var count: int = 0
 	for s in range(view_stage):
 		for k in range(BODIES[s].size()):
-			if not body_converted_at(s, k):
+			if not body_converted_at(s, k) or body_on_sun(s, k, view_stage):
 				continue
 			if s == body_stage and k == slot:
 				index = count
@@ -2567,7 +2614,14 @@ func advance(delta: float, visuals: bool = true) -> void:
 			if not target.is_empty() and pending_hp(target)<=0:
 				target={}
 			if not target.is_empty():
+				# Overdrive: past the volley cap, extra fire rate leaves as visible heavy rounds.
+				var extra: int = overdrive_rounds(i)
+				var share: float = overdrive_share(extra)
+				volley_keep = 1.0 - share
 				fire_weapon(i, target)
+				volley_keep = 1.0
+				if extra > 0:
+					fire_overdrive(i, target, extra, share)
 				cooldowns[i] = shot_interval(i)
 				manual_queued = false
 	body_modes.advance(self)

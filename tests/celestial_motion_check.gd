@@ -54,7 +54,8 @@ func run() -> void:
 		field.banner_wave = "%d-%d" % [stage, sim.wave]
 		sim.money = 1e35
 		sim.automation = true
-		sim.owned.assign([true, stage >= 1, stage >= 2, stage >= 3, stage >= 4, stage >= 5])
+		for i in range(sim.STAGE_COUNT):
+			sim.owned[i] = i <= stage
 		game.update_hud()
 		game.money_label.text = "动画验证场景"
 		sim.bodies[stage] = 0
@@ -68,10 +69,13 @@ func run() -> void:
 			check(sim.convert_body(slot), "convert stage=%d slot=%d" % [stage, slot])
 			var at: Vector2 = sim.body_position(stage, slot)
 			var direction: Vector2 = Vector2.from_angle(slot * 1.1 + .2)
+			var before: int = field.b_age.size()
 			field.on_body_fired(stage, slot, at, at + direction * 400, false)
 			check(absf(angle_difference(float(field.body_aim[stage * 16 + slot]), direction.angle())) < .0001, "individual body firing axis")
-			var i: int = field.b_age.size() - 1
-			check(absf((field.b_ctrl[i] - field.b_from[i]).normalized().cross(direction)) < .0001, "bullet launch tangent follows barrel")
+			# Named body weapons (body_arsenal.gd) draw their own effect instead of a bullet.
+			if field.b_age.size() > before:
+				var i: int = field.b_age.size() - 1
+				check(absf((field.b_ctrl[i] - field.b_from[i]).normalized().cross(direction)) < .0001, "bullet launch tangent follows barrel")
 		# Real render at assembly, latch and settled frames for every chapter.
 		field.clock = 0.0
 		for frame in range(90):

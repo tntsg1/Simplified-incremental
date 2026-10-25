@@ -107,6 +107,7 @@ func run() -> void:
 		await wait_real(4.0)
 		game.field.profile.clear()
 		sim.arsenal_usec = 0
+		sim.overdrive_enabled = OS.get_environment("SG_OVERDRIVE") != "0"
 		var proc_sum: float = 0.0
 		var cpu_sum: float = 0.0
 		var prims: float = 0.0

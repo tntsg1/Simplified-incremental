@@ -63,6 +63,7 @@ const GlowTexture = preload("res://assets/glow.svg")
 const COIN_CAP: int = 70
 const ULT_COIN_CAP: int = 720
 var glow: Node2D
+var shade: Node2D  # shader layer for the named body weapons (body_arsenal_fx.gd)
 var boss_fx: ColorRect
 var boss_sparks: CPUParticles2D
 const BOSS_FX_KIND: Dictionary = {"star": 0, "magnetar": 1, "asteroid": 3, "planet": 4, "dwarf": 5, "mothership": 6, "cigar": 7, "cathedral": 8, "rift": 9, "brane": 10}
@@ -180,6 +181,13 @@ func _ready() -> void:
 	glow.material = additive
 	add_child(glow)
 	glow.draw.connect(draw_glow)
+	# Shader light for the named body weapons: one shared material, one quad per effect.
+	shade = Node2D.new()
+	var shade_material := ShaderMaterial.new()
+	shade_material.shader = preload("res://assets/arsenal_fx.gdshader")
+	shade.material = shade_material
+	add_child(shade)
+	shade.draw.connect(func(): BodyArsenalFx.shade(self, shade))
 	build_fx = BuildFx.new(self)
 	# Threat art draws on canvases behind the battlefield's own layer, so build marks,
 	# reticles, rounds and effects stay on top as before.
@@ -903,6 +911,9 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		last_mode = sim.mode
 	if glow != null:
 		glow.queue_redraw()
+	if shade != null:
+		(shade.material as ShaderMaterial).set_shader_parameter("time", clock)
+		shade.queue_redraw()
 	# Rounds whose target died swerve onto the threat the sim retargeted their
 	# shot to (it still deals damage there), or fly off-screen if none is left.
 	var living: Dictionary = {}
@@ -1521,6 +1532,20 @@ func draw_glow_layer() -> void:
 		if randf() < .5:
 			build_fx.inflow(l.pos, sim.LENS_RADIUS)
 	BodyArsenalFx.glow(self, glow)
+	var overdrive_glow: int = 0
+	for p in sim.shots:
+		if str(p.get("mode", "")) == "overdrive":
+			overdrive_glow += 1
+			if overdrive_glow <= [60, 30, 12][perf_level]:
+				glow.draw_texture_rect(GlowTexture, Rect2(Vector2(p.pos) - Vector2.ONE * 14.0, Vector2.ONE * 28.0), false, Color(ACCENT, .5))
+			continue
+		if str(p.get("mode", "")) == "sling":
+			var gathered: float = minf(3.0, float(p.get("laps", 0.0)))
+			var travel: Vector2 = (Vector2(p.end) - Vector2(p.from)).normalized()
+			if p.has("ctrl"):
+				travel = sim.curve_tangent(p.from, p.ctrl, p.end, clampf(float(p.age) / float(p.duration), 0, 1))
+			glow.draw_texture_rect(GlowTexture, Rect2(Vector2(p.pos) - Vector2.ONE * (26.0 + gathered * 8.0), Vector2.ONE * (52.0 + gathered * 16.0)), false, Color(ACCENT, .7))
+			build_fx.flame_at(glow, Vector2(p.pos) - travel * 18.0, 16.0 + gathered * 4.0, Color(1, .8, .5, .45), travel.angle() - PI * .5)
 	if not sim.sling.is_empty():
 		var sling_halo: float = 20.0 + minf(3.0, sim.sling_laps()) * 10.0
 		glow.draw_texture_rect(GlowTexture, Rect2(sim.sling_point() - Vector2.ONE * sling_halo, Vector2.ONE * sling_halo * 2), false, Color(ACCENT, .6))
@@ -1925,6 +1950,8 @@ func on_body_converted(body_stage: int, slot: int) -> void:
 func body_visual_radius(body_stage: int, slot: int, view_stage: int = -1) -> float:
 	var original: float = (float(sim.BODIES[body_stage][slot].size) + 7.0) * 1.5
 	var viewed: int = sim.stage if view_stage < 0 else view_stage
+	if sim.body_on_sun(body_stage, slot, viewed):
+		return 60.0  # the Dyson sphere keeps enclosing the Sun at the centre
 	return original if body_stage == viewed else clampf(original * .45, 10.0, 18.0)
 
 func body_visual_scale(body_stage: int, slot: int, view_stage: int = -1) -> float:
@@ -3254,12 +3281,10 @@ func draw_kinetics() -> void:
 		var ang: float = laps * TAU - PI * .5
 		var trail := PackedVector2Array()
 		var span: float = .6 + minf(3.0, laps) * .45
-		for j in range(16):
-			trail.append(center + Vector2.from_angle(ang - span * j / 15.0) * sim.SLING_RADIUS)
-		draw_polyline(trail, Color(ACCENT, .5), 2.0 + full, true)
+		for j in range(14):
+			trail.append(center + Vector2.from_angle(ang - span * j / 13.0) * sim.SLING_RADIUS)
 		var at2: Vector2 = sim.sling_point()
-		draw_circle(at2, 5.0 + full * 1.6, Color.WHITE)
-		draw_arc(at2, 9.0 + full * 2.0, 0, TAU, 24, Color(ACCENT, .8), 1.4, true)
+		draw_sling_mass(at2, Vector2.from_angle(ang + PI * .5), laps, trail, false)
 		for j in range(sim.SLING_LAPS):
 			var pip: Vector2 = at2 + Vector2(-10.0 + j * 10.0, 18.0 + full * 2.0)
 			if j < full:
@@ -3268,6 +3293,61 @@ func draw_kinetics() -> void:
 				draw_arc(pip, 2.6, 0, TAU, 10, Color(ACCENT, .6), 1.0, true)
 		if laps >= 0.5:
 			ink(TranslationServer.translate("点击释放"), at2 + Vector2(14, -10), Color(ACCENT, .85), 11)
+
+func draw_sling_mass(at: Vector2, dir: Vector2, laps: float, wake: PackedVector2Array, thrown: bool) -> void:
+	# The slingshot's mass: a spinning, glowing core wrapped in captured debris, a tapered
+	# wake of heated gas along its real path, and a bow shock that sharpens with speed.
+	var gathered: float = minf(3.0, laps)
+	var n: Vector2 = dir.orthogonal()
+	var head_w: float = 5.0 + gathered * 2.2
+	# Wake: a filled ribbon that narrows to nothing, amber at the head fading to grey.
+	if wake.size() > 2:
+		var left := PackedVector2Array()
+		var right := PackedVector2Array()
+		var cols := PackedColorArray()
+		var count: int = wake.size()
+		for j in range(count):
+			var q: float = float(j) / (count - 1)
+			var along: Vector2 = (wake[maxi(0, j - 1)] - wake[mini(count - 1, j + 1)]).normalized()
+			var side: Vector2 = along.orthogonal() if along.length() > .01 else n
+			var w: float = head_w * (1.0 - q) * (1.0 + .18 * sin(clock * 30.0 + j * 1.3))
+			left.append(wake[j] + side * w)
+			right.append(wake[j] - side * w)
+		var ribbon := PackedVector2Array()
+		ribbon.append_array(left)
+		for j in range(count - 1, -1, -1):
+			ribbon.append(right[j])
+		for j in range(count):
+			cols.append(Color(ACCENT.lerp(GREY, float(j) / (count - 1)), .55 * (1.0 - float(j) / count)))
+		for j in range(count - 1, -1, -1):
+			cols.append(cols[j])
+		draw_polygon(ribbon, cols)
+		var core_line := PackedVector2Array()
+		for j in range(mini(count, 7)):
+			core_line.append(wake[j])
+		draw_polyline(core_line, Color(1, .95, .85, .85), 1.6 + gathered * .5, true)
+	# Bow shock: two swept arcs in front of the mass, opening backward.
+	if thrown or gathered >= 1.0:
+		var shock: float = head_w * 2.2 + 4.0
+		for side in [-1.0, 1.0]:
+			var arc := PackedVector2Array()
+			for j in range(7):
+				var q: float = j / 6.0
+				arc.append(at + dir * (head_w * .9) * (1.0 - q * q) - dir * shock * q * 1.2 + n * side * shock * q)
+			draw_polyline(arc, Color(1, 1, 1, .55 - .1 * absf(sin(clock * 25.0))), 1.2, true)
+	# The mass: hot core, a spinning faceted shell and three captured fragments.
+	var spin: float = clock * (6.0 + gathered * 3.0)
+	draw_circle(at, head_w + 3.0, Color(ACCENT, .25))
+	draw_circle(at, head_w, Color(1, .97, .9))
+	var shell := PackedVector2Array()
+	for j in range(7):
+		shell.append(at + Vector2.from_angle(spin + j * TAU / 6.0) * (head_w + 2.5))
+	draw_polyline(shell, Color(ACCENT, .9), 1.4, true)
+	for j in range(3):
+		var orbit: Vector2 = Vector2.from_angle(-spin * 1.6 + j * TAU / 3.0) * (head_w + 6.0 + j * 1.5)
+		draw_circle(at + orbit, 1.6 + gathered * .3, Color(INK, .85))
+	if thrown and randf() < .35:
+		build_fx.emit("ember", at - dir * head_w, 1, Vector2(30, 90), ACCENT, 2.6, Vector2(.2, .45))
 
 func draw_weapon_rounds() -> void:
 	# Projectiles of the chapter weapons, each with its own body.
@@ -3318,12 +3398,19 @@ func draw_weapon_rounds() -> void:
 				draw_line(at - dir * 14.0, at, Color(1, 1, 1, .95), 2.0, true)
 				draw_circle(at, 2.4, Color.WHITE)
 			"sling":
-				# The thrown mass: a comet whose tail grows with every lap it gathered.
+				# The thrown mass flies on along its own curve; the wake follows that curve.
 				var laps: float = float(p.get("laps", 0.0))
-				var tail_len: float = 60.0 + laps * 40.0
-				draw_line(at - dir * tail_len, at, Color(ACCENT, .25), 10.0 + laps * 2.0, false)
-				draw_line(at - dir * tail_len * .6, at, Color(ACCENT.lerp(Color.WHITE, .4), .8), 3.0 + laps, true)
-				draw_circle(at, 6.0 + laps * 1.5, Color.WHITE)
+				var wake := PackedVector2Array()
+				var reach_t: float = .12 + minf(3.0, laps) * .05
+				for j in range(14):
+					var u: float = maxf(0.0, t - reach_t * j / 13.0)
+					wake.append(sim.curve_point(p.from, p.ctrl, p.end, u) if p.has("ctrl") else at - dir * 140.0 * reach_t * j)
+				draw_sling_mass(at, dir, laps, wake, true)
+			"overdrive":
+				# Overdrive slug: a thick white-hot round in an amber sheath with a heat wake.
+				var len2: float = 34.0 + 8.0 * sin(clock * 40.0 + float(p.get("lane", 0)))
+				draw_line(at - dir * len2, at + dir * 4.0, Color(ACCENT if crit else GREY, .3), 6.0, false)
+				draw_line(at - dir * 10.0, at + dir * 4.0, Color(1, .95, .82), 4.0, false)
 			"jets":
 				# Accretion knot: a bright core in a tilted disc.
 				draw_set_transform(at, dir.angle(), Vector2(1.0, .35))
@@ -3579,9 +3666,10 @@ func draw_strikes() -> void:
 	flush_batch()
 
 func draw_strikes_batched() -> void:
+	var seen: Dictionary = {}
 	for st in strikes:
 		var t: float = float(st.age) / float(st.dur)
-		if t < 0 or t > 1:
+		if t < 0 or t > 1 or BodyArsenalFx.stacked(seen, str(st.kind), st.to):
 			continue
 		var a: Vector2 = st.from
 		var b: Vector2 = st.to

@@ -1054,6 +1054,10 @@ func upgrade_note(index: int) -> String:
 	match key:
 		"damage":
 			if p.fx("burn") > 0.0: lines.append(words("燃烧：灼烧随单发伤害成长", "Burn: burns grow with each hit"))
+		"reload":
+			var rounds: int = sim.overdrive_rounds(sim.stage)
+			if rounds > 0: lines.append(words("超频：每轮齐射额外 %d 发重弹", "Overdrive: %d extra heavy rounds per volley") % rounds)
+			elif sim.stage > 0: lines.append(words("射速到顶后进入超频，每轮额外发射重弹", "Past the fire-rate cap, volleys add heavy overdrive rounds"))
 		"crit":
 			if p.fx("zap") > 0.0: lines.append(words("雷电：电弧概率 +%.1f%%", "Shock: arc chance +%.1f%%") % (sim.crit_arc_bonus() * 100.0))
 			if p.fx("cull") > 0.0: lines.append(words("处决：斩杀线 +%.1f%%", "Cull: cull line +%.1f%%") % (sim.cull_crit_bonus() * 100.0))

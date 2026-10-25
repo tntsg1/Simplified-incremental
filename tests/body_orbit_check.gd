@@ -27,6 +27,10 @@ func verify_orbits(c: RefCounted) -> void:
 		for k in range(c.BODIES[s].size()):
 			if not c.body_converted_at(s,k): continue
 			var at: Vector2 = c.body_position(s,k)
+			if c.body_on_sun(s,k,c.stage):
+				# Where the Sun is still the centre, the Dyson sphere stays wrapped round it.
+				check(at == center, "the Dyson sphere stays on the Sun")
+				continue
 			points.append(at)
 			var relative: Vector2 = at - center
 			var radius: int = int(round(relative.length()))

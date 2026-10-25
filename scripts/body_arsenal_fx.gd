@@ -9,6 +9,44 @@ const ACCENT := Color("ffc94d")
 const BG := Color("141414")
 const ICE := Color(.70, .88, 1.0)
 const BURSTS: Array[String] = ["crystal_burst", "quasar_jet", "chrono_snap"]
+# Kinds drawn as shader light on the shade layer (assets/arsenal_fx.gdshader) instead of lines.
+const SHADED: Dictionary = {"loom": 1, "quasar": 2, "infall": 3}
+const STACK_CELL := 60.0  # effects of one kind closer than this count as stacked
+const STACK_MAX := 2      # stacked effects drawn per cell; the eye cannot count more
+static var white: ImageTexture
+
+static func stacked(seen: Dictionary, kind: String, at: Vector2) -> bool:
+	# Overlapping copies of one effect add cost, not detail: draw only the first few per cell.
+	var key: String = "%s:%d:%d" % [kind, int(floor(at.x / STACK_CELL)), int(floor(at.y / STACK_CELL))]
+	var n: int = int(seen.get(key, 0))
+	seen[key] = n + 1
+	return n >= STACK_MAX
+
+static func shade(f, node: Node2D) -> void:
+	var sim = f.sim
+	if sim == null or sim.arsenal.is_empty() or bool(f.reduced_effects):
+		return
+	if white == null:
+		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		white = ImageTexture.create_from_image(img)
+	var seen: Dictionary = {}
+	for a in sim.arsenal:
+		var kind: String = str(a.kind)
+		if not SHADED.has(kind) or stacked(seen, kind, a.pos):
+			continue
+		var t: float = clampf(float(a.age) / float(a.dur), 0.0, 1.0)
+		var half := Vector2(120, 120)
+		var rot: float = 0.0
+		match kind:
+			"quasar":
+				half = Vector2(240, 120)
+				rot = float(a.tilt)
+			"infall":
+				half = Vector2(250, 250)
+		node.draw_set_transform(a.pos, rot, Vector2.ONE)
+		node.draw_texture_rect(white, Rect2(-half, half * 2.0), false, Color(float(SHADED[kind]) / 255.0, t, fposmod(float(a.seed) * .1, TAU) / TAU, 1.0))
+	node.draw_set_transform(Vector2.ZERO)
 
 static func line(f, pts: Array, col: Color) -> void:
 	for j in range(pts.size() - 1):
@@ -34,8 +72,12 @@ static func draw(f) -> void:
 	if sim == null or sim.arsenal.is_empty():
 		return
 	var lod: int = int(f.perf_level)
+	var seen: Dictionary = {}
 	for a in sim.arsenal:
-		match str(a.kind):
+		var kind: String = str(a.kind)
+		if SHADED.has(kind) or (a.has("pos") and stacked(seen, kind, a.pos)):
+			continue
+		match kind:
 			"salvo": salvo(f, a, lod)
 			"tide": tide(f, a, lod)
 			"kessler": kessler(f, a, lod)
@@ -559,7 +601,7 @@ static func strike(f, st: Dictionary, t: float) -> bool:
 				var d := Vector2.from_angle(j * TAU / 12.0 + t * 8.0)
 				f.stroke(a + d * absf(r) * .8, a + d * absf(r), Color(ACCENT, fade))
 		"quasar_jet":
-			f.ring(a, 20.0 + 60.0 * t, Color(1, 1, 1, fade), 1.6)
+			pass  # the jets are shader light (arsenal_fx.gdshader)
 	return true
 
 # --- additive light ---
@@ -604,9 +646,8 @@ static func glow(f, glow: Node2D) -> void:
 			"magnify":
 				fx.ring_at(glow, a.pos, float(a.radius), Color(ACCENT, .16))
 			"quasar":
-				fx.glow_at(glow, a.pos, 34.0, Color(1, .9, .7, .5))
-				if t >= 1.0 and t < 1.5:
-					fx.flare_at(glow, a.pos, 120.0, Color(1, 1, 1, .8 * (1.0 - (t - 1.0) / .5)), float(a.tilt) - PI * .25)
+				if t >= 1.0 and t < 1.3:
+					fx.flare_at(glow, a.pos, 110.0, Color(1, 1, 1, .6 * (1.0 - (t - 1.0) / .3)), float(a.tilt) - PI * .25)
 			"darkmine":
 				if float(a.boom) >= 0.0:
 					var k2: float = clampf((t - float(a.boom)) / .55, 0.0, 1.0)

@@ -116,6 +116,7 @@ static func buy_upgrade(ctx: RefCounted, index: int, requested: int = 1) -> int:
 	if ctx.stage < int(u.unlock_stage) or bool(u.retired):
 		return 0
 	var bought: int = 0
+	var overdrive_before: int = ctx.overdrive_rounds(ctx.stage) if u.key == "reload" else 0
 	for i in range(mini(requested, 1000)):
 		var price: float = ctx.upgrade_cost(index)
 		if ctx.money + 0.00001 < price:
@@ -126,6 +127,8 @@ static func buy_upgrade(ctx: RefCounted, index: int, requested: int = 1) -> int:
 	if bought > 0:
 		if u.key == "reload" and int(ctx.levels.reload) / 10 > (int(ctx.levels.reload) - bought) / 10:
 			ctx.notice.emit(TranslationServer.translate("发射器进化 · 齐射规模翻倍"))
+		elif u.key == "reload" and ctx.overdrive_rounds(ctx.stage) > overdrive_before:
+			ctx.notice.emit(TranslationServer.translate("射速超频 · 每轮齐射 %d 发重弹") % ctx.overdrive_rounds(ctx.stage))
 		elif u.key == "damage":
 			for threshold in [150,125,100,75,50,25,10]:
 				if int(ctx.levels.damage)>=threshold and int(ctx.levels.damage)-bought<threshold:
