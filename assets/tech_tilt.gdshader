@@ -20,6 +20,7 @@ uniform vec2 focus = vec2(-9999.0); // camera focus on the canvas, base px
 uniform float dof = 0.0;            // 0..1: how far the camera has pushed in
 uniform float dof_near = 140.0;
 uniform float dof_far = 560.0;
+uniform float grain = 0.0;          // surveillance feed: scanlines, film grain, refresh bar
 
 varying float fade;
 
@@ -64,6 +65,13 @@ void fragment() {
 			col.rgb *= 1.0 - 0.45 * blur;
 		}
 		col.rgb *= 1.0 - dof * 0.4 * smoothstep(0.32, 0.75, length(UV - 0.5));
+		if (grain > 0.0) {
+			col.rgb *= 1.0 - grain * 0.07 * (0.5 + 0.5 * sin(FRAGCOORD.y * 3.14159));
+			float n = fract(sin(dot(FRAGCOORD.xy + vec2(TIME * 61.0, TIME * 37.0), vec2(12.9898, 78.233))) * 43758.5453);
+			col.rgb += (n - 0.5) * grain * 0.04 * col.a;
+			float bar = UV.y - fract(TIME * 0.11);
+			col.rgb *= 1.0 + grain * 0.08 * exp(-bar * bar * 900.0);
+		}
 		// Probe lamp: lifts what is already there (fine traces surface) plus a faint warm pool.
 		float g = exp(-r * r / (light_radius * light_radius)) * light;
 		col.rgb += col.rgb * g * 1.6 + light_color * g * 0.045 * col.a;

@@ -56,16 +56,20 @@ func run() -> void:
 		tree.mouse_override = target
 		var frames: Array[float] = await wait(1.6)
 		await shot("%s/%s_hover.png" % [out, lay])
-		tree.selected = "conductor"
-		tree.focus_on("conductor")
-		await wait(.3)
-		await shot("%s/%s_lock.png" % [out, lay])
+		# Survey: the cursor sweeps to the far corner, then the whole board, then full zoom.
+		tree.mouse_override = tree.at(Vector2(1000, 800))
+		await wait(1.2)
+		await shot("%s/%s_corner.png" % [out, lay])
+		tree.cam_goal = tree.CAM_MIN
+		await wait(1.0)
+		await shot("%s/%s_whole.png" % [out, lay])
+		tree.cam_goal = tree.CAM_MAX
+		tree.mouse_override = target
 		var zf: Array[float] = await wait(1.4)
 		await shot("%s/%s_zoom.png" % [out, lay])
 		zf.sort()
 		print("ZOOM %s p50=%.1fms p95=%.1fms view=%s" % [lay, zf[zf.size() / 2], zf[int(zf.size() * .95)], tree.view.size])
-		tree.pull_back()
-		await wait(1.2)
+		tree.cam_goal = tree.CAM_DEFAULT
 		frames.sort()
 		print("LAYOUT %s hover=%s p50=%.1fms p95=%.1fms canvas=%s zoom=%.2f" % [lay, tree.hover, frames[frames.size() / 2], frames[int(frames.size() * .95)], tree.canvas, tree.zoom])
 	quit()
