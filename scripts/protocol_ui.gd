@@ -304,6 +304,41 @@ func on_afterglow(amount: int, reason: String) -> void:
 	persist()
 	game.show_notice(game.words("余晖 +%d · 共 %d", "Afterglow +%d · %d total") % [amount, meta.afterglow])
 
+func review_lines(v: VBoxContainer) -> void:
+	# What went wrong, in numbers, and one change worth trying next time.
+	var sim = game.sim
+	var lines: Array[String] = []
+	var tip: String = ""
+	var boss: Dictionary = sim.boss_actor()
+	if sim.health > 0.0 and not boss.is_empty():
+		var left: float = clampf(float(boss.hp) / maxf(1.0, sim.boss_max_hp()), 0.0, 1.0)
+		var gap: float = 1.0 / maxf(0.05, 1.0 - left)
+		lines.append(game.words("巨型威胁还剩 %d%% 生命：伤害大约还差 %.1f 倍", "The colossal threat had %d%% HP left: about %.1f× more damage needed") % [int(round(left * 100.0)), gap])
+		tip = game.words("试试：把炮台换成单发、拿破甲弹或处决；冰霜叠层能拖慢撞击倒计时，能量流可以在它出现时直接放大招", "Try: single-shot installations, Armor Piercer or Cull; ice marks slow its countdown, and Energy cards let you open with the ultimate")
+	else:
+		var report: Dictionary = sim.leak_report()
+		var kind: String = str(report.kind)
+		var names: Dictionary = {"elite": game.words("精英", "elites"), "dart": game.words("高速飞镖", "darts"), "armored": game.words("重甲", "armored threats"), "splitter": game.words("分裂者", "splitters"), "shielded": game.words("护盾舰", "shielded threats"), "mother": game.words("母舰", "motherships"), "swarm": game.words("成群的敌人", "swarms")}
+		if kind != "":
+			lines.append(game.words("突破防线的主要是 %s（占 %d%%）", "Most of the breach came from %s (%d%%)") % [names.get(kind, kind), int(round(float(report.share) * 100.0))])
+		var tips: Dictionary = {
+			"elite": game.words("试试：点击精英集火，或走处决流在残血时直接斩杀", "Try: click elites to focus them, or a Cull build to finish them off"),
+			"dart": game.words("试试：冰霜减速、提高弹速或锁定，让它们在半路就被打下", "Try: Frost slows, more projectile speed or targets so they fall halfway in"),
+			"armored": game.words("试试：提高弹头伤害、炮台改单发，或用燃烧持续灼烧", "Try: more warhead damage, single-shot installations, or Burn to wear them down"),
+			"splitter": game.words("试试：范围覆盖、爆破或雷电连锁，一次清掉分裂出的碎块", "Try: coverage, Blast or Shock chains to clear the pieces at once"),
+			"shielded": game.words("试试：提高贯穿，或用三连发多次命中先打掉护盾", "Try: more pierce, or bursts that hit several times to strip shields"),
+			"mother": game.words("试试：优先集火母舰，别让它不断放出小怪", "Try: focus motherships first before they keep launching more"),
+			"swarm": game.words("试试：提高范围和装填，或用爆破、雷电清群", "Try: more coverage and reload, or Blast and Shock to clear groups"),
+		}
+		tip = tips.get(kind, tips.swarm)
+	for line in lines:
+		v.add_child(game.label(line, 16, AMBER))
+	if tip != "":
+		var hint: Label = game.label(tip, 14, Color("bdbdbd"))
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size.x = 620
+		v.add_child(hint)
+
 func result_lines(v: VBoxContainer, victory: bool) -> void:
 	ensure_meta()
 	var line: String = game.words("本局余晖 +%d   ·   现有 %d", "Afterglow this run +%d   ·   %d banked") % [run_glow, meta.afterglow]

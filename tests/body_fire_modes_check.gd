@@ -30,7 +30,7 @@ func run() -> void:
 	check(not c.set_body_shots(0,0,3) and not c.set_body_shots(-1,0,3) and not c.set_body_shots(0,1,2), "Unconverted, invalid and unsupported configurations are rejected")
 	var stats: Dictionary=c.body_weapon_stats(0,1)
 	check(stats.shots==3 and is_equal_approx(stats.damage,base.damage) and is_equal_approx(stats.interval,base.interval) and stats.coverage==base.coverage, "Each shot and original reload interval remain unchanged")
-	check(is_equal_approx(stats.volley_damage,base.damage*3), "Inspector shows actual triple payload")
+	check(is_equal_approx(stats.volley_damage,base.damage*3*c.body_modes.BURST_SHARE), "Inspector shows the split triple payload (90% of a single shot)")
 	var fired: Array[float]=[]
 	var observe: Callable=func(_s,_k,_o,_d,_crit):fired.append(c.elapsed)
 	c.body_fired.connect(observe)
@@ -40,7 +40,7 @@ func run() -> void:
 	check(fired.size()==1, "Second beam is not simultaneous")
 	for tick in range(12): c.advance(1.0/60.0,false)
 	check(fired.size()==3 and fired[1]>=.12 and fired[2]>=.24, "Real simulation emits three separated beams")
-	check(is_equal_approx(float(c.source_damage.body),float(base.damage)*3), "Three beams each deal their own full base damage")
+	check(is_equal_approx(float(c.source_damage.body),float(base.damage)*3*c.body_modes.BURST_SHARE), "Three beams split the damage: 30% each")
 	check(c.body_modes.pending.is_empty(), "Finished burst releases its queue entry")
 	c.body_fired.disconnect(observe)
 	# Mid-burst save and pause: no repeats, no lost third shot.

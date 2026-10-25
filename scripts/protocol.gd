@@ -41,13 +41,13 @@ const CARDS: Dictionary = {
 	"surge_core": {"t": "", "r": 1, "n": ["涌能核心", "Surge Core"], "d": ["大招充能速度 +40%，巨型威胁出现时充能 25%", "Ultimate charges 40% faster and gains 25% when a colossal threat appears"], "fx": {"ult": 0.4, "ultboss": 0.25}},
 	"counter_battery": {"t": "", "r": 1, "n": ["反击炮群", "Counter Battery"], "d": ["对巨型威胁伤害 +25%，防线所受伤害 -10%", "Damage to colossal threats +25%, defense takes 10% less damage"], "fx": {"bossdmg": 0.25, "breach": -0.1}},
 	# Burn: hits set threats on fire; the fire spreads, bursts and finally doubles.
-	"ignite": {"t": "burn", "key": true, "r": 0, "n": ["引燃", "Ignite"], "d": ["命中点燃敌人：3 秒内再造成本次伤害 45% 的灼烧，最多叠 3 层", "Hits set threats on fire: 45% of the hit again over 3 s, stacking 3 times"], "fx": {"burn": 1.0}},
+	"ignite": {"t": "burn", "key": true, "r": 0, "n": ["引燃", "Ignite"], "d": ["命中点燃敌人：3 秒内再造成本次伤害 45% 的灼烧，最多叠 3 层（巨型威胁可叠 6 层）", "Hits set threats on fire: 45% of the hit again over 3 s, stacking 3 times (6 on colossal threats)"], "fx": {"burn": 1.0}},
 	"fuel": {"t": "burn", "needs": ["ignite"], "r": 0, "n": ["助燃剂", "Accelerant"], "d": ["灼烧伤害 +40%", "Burn damage +40%"], "fx": {"burnpow": 0.4}},
 	"napalm": {"t": "burn", "needs": ["ignite"], "r": 0, "n": ["凝固汽油", "Napalm"], "d": ["灼烧时间 +50%，层数上限 +2", "Burns last 50% longer and stack 2 more times"], "fx": {"burntime": 0.5, "burnstack": 2}},
 	"wildfire": {"t": "burn", "needs": ["ignite"], "r": 1, "n": ["野火", "Wildfire"], "d": ["燃烧中的敌人死亡时，火焰蔓延到附近 2 个敌人", "Burning threats spread their fire to 2 neighbours when they die"], "fx": {"spread": 2}},
 	"searing": {"t": "burn", "needs": ["ignite"], "r": 1, "n": ["炽痕", "Searing"], "d": ["对燃烧中的敌人伤害 +30%", "Damage to burning threats +30%"], "fx": {"vsburn": 0.3}},
 	# Frost: hits slow, stacks freeze, frozen threats take more and can shatter.
-	"chill_wave": {"t": "frost", "key": true, "r": 0, "n": ["寒流", "Cold Front"], "d": ["命中使敌人减速 12%，叠到 5 层冻结 1.5 秒（巨型威胁免疫）", "Hits slow threats 12%; five stacks freeze them for 1.5 s (colossal threats are immune)"], "fx": {"chill": 1.0}},
+	"chill_wave": {"t": "frost", "key": true, "r": 0, "n": ["寒流", "Cold Front"], "d": ["命中使敌人减速 12%，叠到 5 层冻结 1.5 秒；巨型威胁不会冻结，但每层冰让它的撞击倒计时慢 8%", "Hits slow threats 12%; five stacks freeze them for 1.5 s. Colossal threats never freeze, but each ice mark slows their countdown by 8%"], "fx": {"chill": 1.0}},
 	"deep_freeze": {"t": "frost", "needs": ["chill_wave"], "r": 0, "n": ["深冻", "Deep Freeze"], "d": ["冻结时间 +1 秒", "Freezes last 1 s longer"], "fx": {"freezetime": 1.0}},
 	"brittle": {"t": "frost", "needs": ["chill_wave"], "r": 0, "n": ["脆化", "Brittle"], "d": ["对冻结的敌人伤害 +40%", "Damage to frozen threats +40%"], "fx": {"vsfrozen": 0.4}},
 	"permafrost": {"t": "frost", "needs": ["chill_wave"], "r": 1, "n": ["永冻层", "Permafrost"], "d": ["每层减速 +6%，冻结所需层数 -1", "Each stack slows 6% more; one stack fewer to freeze"], "fx": {"chillpow": 0.06, "freezeat": -1}},
@@ -92,20 +92,20 @@ const TAGS: Dictionary = {
 		{"at": 9, "d": ["灼烧伤害 ×2", "Burn damage ×2"], "fx": {"burnpow": 1.0}}]},
 	"frost": {"n": ["冰霜", "FROST"], "tiers": [
 		{"at": 3, "d": ["冻结时间 +0.5 秒，每层减速 +3%", "Freezes last 0.5 s longer, each stack slows 3% more"], "fx": {"freezetime": 0.5, "chillpow": 0.03}},
-		{"at": 6, "d": ["冻结的敌人被击毁时迸出冰棱，伤及附近", "Frozen threats burst into ice spikes on death and hit their neighbours"], "fx": {"shatter": 1.0}},
+		{"at": 6, "d": ["冻结的敌人死亡时迸出冰棱；巨型威胁叠满冰层时冰裂，受到一次重击", "Frozen threats burst into ice spikes; a colossal threat with full ice marks cracks for one heavy hit"], "fx": {"shatter": 1.0}},
 		{"at": 9, "d": ["对冻结敌人伤害再 +100%", "Damage to frozen threats another +100%"], "fx": {"vsfrozen": 1.0}}]},
 	"shock": {"n": ["雷电", "SHOCK"], "tiers": [
 		{"at": 3, "d": ["电弧概率 +10%", "Arc chance +10%"], "fx": {"zap": 0.1}},
 		{"at": 6, "d": ["被电弧击中的敌人 3 秒内受到伤害 +20%", "Threats struck by an arc take 20% more damage for 3 s"], "fx": {"shocked": 0.2}},
-		{"at": 9, "d": ["每 1.5 秒随机落下 2 道雷", "Every 1.5 s, 2 bolts strike at random"], "fx": {"storm": 2}}]},
+		{"at": 9, "d": ["每 1.5 秒落下 2 道雷，巨型威胁在场时一半劈向它", "Every 1.5 s, 2 bolts strike; with a colossal threat present, half of them hit it"], "fx": {"storm": 2}}]},
 	"blast": {"n": ["爆破", "BLAST"], "tiers": [
 		{"at": 3, "d": ["引爆概率 +10%", "Detonation chance +10%"], "fx": {"burst": 0.1}},
-		{"at": 6, "d": ["爆炸范围 +40%，爆炸伤害 +50%", "Blast radius +40%, blast damage +50%"], "fx": {"burstrad": 0.4, "burstdmg": 0.5}},
-		{"at": 9, "d": ["爆炸会波及巨型威胁，爆炸伤害再 +100%", "Blasts also hit colossal threats, blast damage another +100%"], "fx": {"burstboss": 1.0, "burstdmg": 1.0}}]},
+		{"at": 6, "d": ["爆炸范围 +40%、伤害 +50%，并会波及巨型威胁", "Blast radius +40%, damage +50%, and blasts also hit colossal threats"], "fx": {"burstrad": 0.4, "burstdmg": 0.5, "burstboss": 1.0}},
+		{"at": 9, "d": ["爆炸伤害再 +100%", "Blast damage another +100%"], "fx": {"burstdmg": 1.0}}]},
 	"cull": {"n": ["处决", "CULL"], "tiers": [
 		{"at": 3, "d": ["斩杀线 +5%", "Cull line +5%"], "fx": {"cull": 0.05}},
-		{"at": 6, "d": ["暴击时斩杀线翻倍", "Critical hits double the cull line"], "fx": {"critcull": 1.0}},
-		{"at": 9, "d": ["斩杀线再 +10%；巨型威胁低于 20% 时受到伤害 ×2", "Cull line another +10%; colossal threats below 20% take double damage"], "fx": {"cull": 0.1, "execute": 1.0}}]},
+		{"at": 6, "d": ["暴击时斩杀线翻倍；巨型威胁低于 20% 时受到伤害 +50%", "Critical hits double the cull line; colossal threats below 20% take 50% more"], "fx": {"critcull": 1.0, "execute": 0.5}},
+		{"at": 9, "d": ["斩杀线再 +10%；巨型威胁残血增伤再 +100%", "Cull line another +10%; colossal threats below 20% take another 100% more"], "fx": {"cull": 0.1, "execute": 1.0}}]},
 }
 # Elemental reactions: a threat carrying one element that is hit by another reacts, and both are spent.
 # Fire comes from Ignite, ice from Cold Front, charge from arcs. Explosions react with each of them too.

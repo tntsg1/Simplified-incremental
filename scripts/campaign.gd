@@ -71,6 +71,7 @@ static func start_wave(ctx: RefCounted) -> void:
 	ctx.mode = "wave"
 	ctx.mode_time = 0.0
 	ctx.wave_elapsed = 0.0
+	ctx.leaks.clear()
 	ctx.health = 100.0
 	ctx.wave_total = ctx.wave_size()
 	ctx.spawn_left = ctx.wave_total
@@ -90,6 +91,7 @@ static func next_wave(ctx: RefCounted) -> void:
 		ctx.notice.emit(TranslationServer.translate("导弹射击模式已开放：重点拦截打强敌，分路拦截应付多路来袭"))
 	ctx.health = 100.0
 	ctx.wave_elapsed = 0.0
+	ctx.leaks.clear()
 	ctx.wave_total = ctx.wave_size()
 	ctx.spawn_left = ctx.wave_total
 	ctx.flood_paid = 0.0
@@ -108,6 +110,7 @@ static func start_boss(ctx: RefCounted) -> void:
 	ctx.mode = "boss"
 	ctx.mode_time = 0.0
 	ctx.wave_elapsed = 0.0
+	ctx.leaks.clear()
 	ctx.boss_spawned += 1
 	ctx.boss_remaining = float(ctx.stage_data().boss_window) * ctx.proto.mult("bosstime")
 	ctx.ult_charge = minf(1.0, ctx.ult_charge + ctx.proto.fx("ultboss"))

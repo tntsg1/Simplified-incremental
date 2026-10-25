@@ -429,6 +429,62 @@ func run() -> void:
 		react_names[id] = Protocol.REACTIONS[id].n
 	check(react_names.size() == 6, "six reactions are defined")
 
+	# Speed clear: an emptied field rushes the wave in and pays for the time saved.
+	var fast = fresh()
+	fast.start_new()
+	fast.stage = 2
+	fast.wave = 3
+	fast.Campaign.start_wave(fast)
+	fast.proto.fork.clear()
+	var money_before: float = fast.money
+	fast.wave_elapsed = fast.wave_seconds() * 0.4
+	fast.pay_speed_clear()
+	check(fast.money > money_before, "finishing a wave early pays a speed-clear bonus")
+	money_before = fast.money
+	fast.wave_elapsed = fast.wave_seconds() * 0.95
+	fast.pay_speed_clear()
+	check(is_equal_approx(fast.money, money_before), "a wave finished on time pays nothing extra")
+	# Builds keep working on colossal threats.
+	var cb = fresh()
+	cb.start_new()
+	cb.stage = 1
+	cb.start_boss()
+	var colossal: Dictionary = cb.boss_actor()
+	cb.proto.held.assign(["chill_wave"])
+	cb.proto.cache.clear()
+	for i in range(5):
+		cb.apply_damage(colossal, 1.0, 1, 0)
+	var remaining_before: float = cb.boss_remaining
+	var penalty_before: float = cb.boss_penalty
+	cb.advance(0.5)
+	check(cb.boss_penalty < penalty_before, "ice marks slow the colossal threat's countdown")
+	cb.proto.held.assign(["chill_wave", "shatter"])
+	cb.proto.cache.clear()
+	colossal.erase("react_cd")
+	var boss_hp: float = float(colossal.hp)
+	colossal.chill = 4.0
+	cb.apply_damage(colossal, 100.0, 1, 0)
+	check(boss_hp - float(colossal.hp) > 400.0, "Ice Spikes crack a fully marked colossal threat")
+	cb.proto.held.assign(["ignite"])
+	cb.proto.cache.clear()
+	for i in range(8):
+		cb.apply_damage(colossal, 10.0, 1, 0)
+	check(int(colossal.get("burn_s", 0)) == 6, "colossal threats hold six burn stacks")
+	# Failure review: the breach is attributed to what leaked.
+	var lk = fresh()
+	lk.start_new()
+	lk.stage = 2
+	lk.spawn_enemy(1)
+	var leaker: Dictionary = lk.enemies[0]
+	leaker.elite = true
+	lk.note_leak(leaker)
+	lk.spawn_enemy(1)
+	var small: Dictionary = lk.enemies[1]
+	small.elite = false
+	small.arch = "dart"
+	lk.note_leak(small)
+	check(str(lk.leak_report().kind) == "elite", "the review names what did the most damage")
+
 	# Meta file: buying needs the path and the afterglow; nothing is written when disabled.
 	var m = Meta.new()
 	m.apply({})

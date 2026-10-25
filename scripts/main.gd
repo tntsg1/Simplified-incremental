@@ -370,6 +370,7 @@ func _ready() -> void:
 	sim.members_removed.connect(field.on_members_removed)
 	sim.pierced.connect(field.on_pierced)
 	sim.status_fx.connect(field.on_status_fx)
+	sim.speed_clear.connect(func(bonus: float, saved: float): show_notice(words("速清 · 提前 %d%% · 奖励 $", "Speed clear · %d%% early · bonus $") % int(round(saved * 100)) + Catalog.number(bonus)))
 	field.reaction_label = func(id: String) -> String: return protocol_ui.t(protocol_ui.Protocol.REACTIONS[id].n) if protocol_ui.Protocol.REACTIONS.has(id) else id
 	sim.turret_fired.connect(field.on_turret_fired)
 	sim.body_fired.connect(field.on_body_fired)
@@ -1103,7 +1104,10 @@ func show_result() -> void:
 	var result_text := label(TranslationServer.translate("十道防线全部守住。\n你让城市的第一座发射井，一直战斗到宇宙之外。") if victory else advice,17,Color("c1c1c1"))
 	result_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_text.custom_minimum_size.x = 620
-	v.add_child(result_text)
+	if victory:
+		v.add_child(result_text)
+	else:
+		protocol_ui.review_lines(v)
 	v.add_child(label(TranslationServer.translate("防御时间 %.1f 分钟   ·   击毁 %s   ·   重试 %d") %[sim.elapsed/60,Catalog.number(sim.kills),sim.attempts],16,Color("d5d5d5")))
 	protocol_ui.result_lines(v, victory)
 	if victory:
@@ -1457,7 +1461,7 @@ func open_body_details(body_stage: int, slot: int) -> void:
 			choice.custom_minimum_size=Vector2(140,42)
 			modes.add_child(choice)
 			body_card_modes.append(choice)
-		var explanation := label(words("只修改这座炮台。每发保留原伤害和特效，三连发间隔 0.12 秒。下一轮攻击起生效。", "Only this installation changes. Each shot keeps its damage and effects; burst shots are 0.12 s apart. Applies from the next volley."),13,Color("b4b4b4"))
+		var explanation := label(words("只修改这座炮台。单发：一次打满伤害，适合打 Boss 和硬目标。三连发：每发 30% 伤害（合计 90%），但命中三次，更容易挂上燃烧、冰霜、电弧和暴击。下一轮攻击起生效。", "Only this installation changes. Single shot: full damage in one hit, best against bosses and tough targets. Burst: 30% per shot (90% in all) but three hits, so burn, frost, arcs and crits land more often. Applies from the next volley."),13,Color("b4b4b4"))
 		explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		explanation.custom_minimum_size.x=270
 		v.add_child(explanation)

@@ -1,6 +1,7 @@
 extends RefCounted
 # Per converted installation, never a global weapon or attack-type setting.
 const BURST_GAP := .12
+const BURST_SHARE := .3  # each burst shot carries this share of a single shot
 const MAX_PENDING := 100
 var triples: Array[int] = [0,0,0,0,0,0,0,0,0,0]
 var pending: Array[Dictionary] = []
@@ -14,6 +15,10 @@ func valid(ctx: RefCounted, chapter: int, slot: int) -> bool:
 
 func count(chapter: int, slot: int) -> int:
 	return 3 if (triples[chapter] & (1 << slot)) != 0 else 1
+
+func shot_share(chapter: int, slot: int) -> float:
+	# Split, not multiplied: three hits for build effects, a little less damage in all.
+	return BURST_SHARE if count(chapter, slot) == 3 else 1.0
 
 func configure(ctx: RefCounted, chapter: int, slot: int, shots: int) -> bool:
 	if not valid(ctx,chapter,slot) or shots not in [1,3]: return false

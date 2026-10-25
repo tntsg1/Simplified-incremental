@@ -7,6 +7,7 @@ var proto = Protocol.new()
 var pending_strikes: Array[Dictionary] = []
 signal draft_ready(reason: String)
 signal fork_ready
+signal speed_clear(bonus: float, saved: float)
 signal wave_event(id: String)
 signal status_fx(kind: String, from: Vector2, to: Vector2)
 signal afterglow_gained(amount: int, reason: String)
@@ -1230,7 +1231,7 @@ func body_weapon_stats(body_stage: int, slot: int) -> Dictionary:
 	var every: int = int(ATTACK_EVERY.get(attack, 1))
 	var stats: Dictionary = {"attack": attack, "damage": body_shot_damage() * every, "interval": BODY_PERIOD * every, "coverage": body_coverage()}
 	if stage==0 and body_stage==0:
-		stats.merge({"shots":body_modes.count(body_stage,slot),"volley_damage":body_shot_damage()*every*body_modes.count(body_stage,slot)})
+		stats.merge({"shots":body_modes.count(body_stage,slot),"volley_damage":body_shot_damage()*every*body_modes.count(body_stage,slot)*body_modes.shot_share(body_stage,slot)})
 	return stats
 
 func set_body_shots(body_stage: int, slot: int, count: int) -> bool:
@@ -1247,7 +1248,7 @@ func fire_body_once(body_stage: int, slot: int, target: Dictionary, lanes: Array
 		return
 	var p: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 	p.clear()
-	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1))
+	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1)) * body_modes.shot_share(body_stage, slot)
 	var critical: bool = rng.randf() < crit_chance()
 	if critical:
 		amount *= crit_multiplier()
@@ -1329,7 +1330,7 @@ func burst_at(here: Vector2, radius: float, share: float, p: Dictionary, skip: D
 	return dealt
 
 func fire_body_special(attack: String, body_stage: int, slot: int, target: Dictionary, lanes: Array[Dictionary], beat: int) -> void:
-	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1))
+	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1)) * body_modes.shot_share(body_stage, slot)
 	var critical: bool = rng.randf() < crit_chance()
 	if critical:
 		amount *= crit_multiplier()
@@ -2105,7 +2106,9 @@ func advance(delta: float, visuals: bool = true) -> void:
 			spawn_enemy(1 if (serial + 1) % elite_period() == 0 else group_size())
 			enemies.back()["flood"] = true
 	elif mode == "wave" and spawn_left > 0 and spawn_hold <= 0.0 and grace <= 0.0:
-		spawn_clock -= delta
+		# Speed clear: a field you have emptied brings the rest of the wave in faster.
+		var rushing: bool = living_count() <= (0 if stage == 0 else RUSH_ALIVE)
+		spawn_clock -= delta * (RUSH_RATE if rushing else 1.0)
 		var burst: int = 0
 		topup_clock -= delta
 		while spawn_left > 0 and burst < 6 and (spawn_clock <= 0.0 or (living_count() < ramped_min_alive() and topup_clock <= 0.0)):
@@ -2122,7 +2125,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 		if bool(e.dead):
 			continue
 		e["flash"]=maxf(0,float(e.get("flash",0))-delta)
-		if e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t") or e.has("volt_t") or e.has("brittle_t") or e.has("react_cd"):
+		if e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t") or e.has("volt_t") or e.has("brittle_t") or e.has("react_cd") or e.has("crack_cd"):
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
@@ -2277,6 +2280,10 @@ func advance(delta: float, visuals: bool = true) -> void:
 			shot_pool.append(p)
 			shots.remove_at(i)
 	if mode == "boss":
+		var chilled: Dictionary = boss_actor()
+		if not chilled.is_empty() and float(chilled.get("chill", 0.0)) > 0.0:
+			# Ice on a colossal threat slows its approach: up to 40% of the countdown is given back.
+			boss_penalty -= delta * minf(0.4, float(chilled.chill) * BOSS_CHILL_SLOW)
 		boss_remaining = maxf(0.0, float(stage_data().boss_window) - wave_elapsed - boss_penalty)
 		var defeated: bool = false
 		for e in enemies:
@@ -2298,6 +2305,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 						add_effect(e.pos, "impact", 8.0)
 					continue
 				health = maxf(0.0, health - breach_damage(e))
+				note_leak(e)
 				e.dead = true
 				if visuals:
 					add_effect(e.pos, "breach", 25.0)
@@ -2311,6 +2319,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			enemies.remove_at(i)
 	if mode == "wave" and spawn_left == 0 and wave < 10:
 		# No pause between waves: the next one keeps the flood going.
+		pay_speed_clear()
 		Campaign.next_wave(self)
 	elif mode == "wave" and spawn_left == 0 and enemies.is_empty():
 		mode = "intermission"
@@ -2474,7 +2483,7 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 				if old != new and react(e, old, new, dealt, weapon_index):
 					return
 	if proto.fx("burn") > 0.0:
-		var cap: int = BURN_STACKS + int(proto.fx("burnstack"))
+		var cap: int = BURN_STACKS + int(proto.fx("burnstack")) + (3 if bool(e.boss) else 0)
 		var old: int = int(e.get("burn_s", 0))
 		var stacks: int = cap if proto.fx("burnfull") > 0.0 else mini(cap, old + 1)
 		var per_stack: float = dealt * BURN_SHARE_PER_STACK * (1.0 + proto.fx("burnpow")) / BURN_TIME
@@ -2495,6 +2504,14 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 			e.chill_t = CHILL_HOLD
 			if not bool(e.boss) and float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat")):
 				freeze(e, FREEZE_TIME + proto.fx("freezetime"))
+			elif bool(e.boss) and float(e.chill) >= FREEZE_STACKS and proto.fx("shatter") > 0.0 and float(e.get("crack_cd", 0.0)) <= 0.0:
+				# Ice Spikes on a colossal threat: a full set of marks cracks off in one heavy hit.
+				e.crack_cd = 2.0
+				e.chill = 0.0
+				status_fx.emit("shatter", Vector2(e.pos), Vector2(e.pos))
+				status_tick = true
+				apply_damage(e, dealt * 4.0 * (1.0 + proto.fx("vsfrozen")), 1 << 20, weapon_index)
+				status_tick = false
 	if proto.fx("zap") > 0.0 and pending_strikes.size() < 40 and rng.randf() < proto.fx("zap"):
 		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(proto.fx("hops")))
 
@@ -2532,7 +2549,7 @@ func tick_status(e: Dictionary, delta: float) -> void:
 		if float(e.chill_t) <= 0.0:
 			e.erase("chill_t")
 			e.erase("chill")
-	for key in ["shock_t", "volt_t", "brittle_t", "react_cd"]:
+	for key in ["shock_t", "volt_t", "brittle_t", "react_cd", "crack_cd"]:
 		if e.has(key):
 			e[key] = float(e[key]) - delta
 			if float(e[key]) <= 0.0:
@@ -2566,8 +2583,9 @@ func update_storm(delta: float) -> void:
 		return
 	storm_clock = STORM_GAP
 	var damage: float = nominal_dps() * STORM_SHARE
+	var boss_target: Dictionary = boss_actor() if mode == "boss" else {}
 	for i in range(bolts):
-		var target: Dictionary = enemies[rng.randi() % enemies.size()]
+		var target: Dictionary = boss_target if not boss_target.is_empty() and i % 2 == 0 else enemies[rng.randi() % enemies.size()]
 		if bool(target.dead):
 			continue
 		status_fx.emit("bolt", Vector2(target.pos) + Vector2(0, -320), Vector2(target.pos))
@@ -2683,6 +2701,37 @@ func draft(reason: String, quality: String = "normal") -> void:
 		proto.rerolls_left += 1
 	if not proto.offer.is_empty():
 		draft_ready.emit(reason)
+
+const RUSH_ALIVE := 3  # space waves rush in when this few threats are left on the field
+const RUSH_RATE := 4.0
+const SPEED_CLEAR_SHARE := 0.3  # of the wave's income, scaled by the share of time saved
+
+func pay_speed_clear() -> void:
+	# Finishing a wave early pays for the time saved, so a strong build moves faster and earns more.
+	var planned: float = wave_seconds()
+	var saved: float = clampf(1.0 - wave_elapsed / maxf(1.0, planned), 0.0, 0.75)
+	if saved < 0.15:
+		return
+	var bonus: float = maxi(1, wave_total) * member_reward() * SPEED_CLEAR_SHARE * saved
+	money += bonus
+	speed_clear.emit(bonus, saved)
+
+const BOSS_CHILL_SLOW := 0.08  # per ice mark on a colossal threat
+var leaks: Dictionary = {}  # what broke through this wave, by kind, weighted by defense damage
+
+func note_leak(e: Dictionary) -> void:
+	var kind: String = "elite" if bool(e.elite) else str(e.get("arch", "swarm"))
+	leaks[kind] = float(leaks.get(kind, 0.0)) + breach_damage(e)
+
+func leak_report() -> Dictionary:
+	# The largest share of this wave's breaches, for the failure review.
+	var total: float = 0.0
+	var worst: String = ""
+	for kind in leaks:
+		total += float(leaks[kind])
+		if worst == "" or float(leaks[kind]) > float(leaks[worst]):
+			worst = kind
+	return {"kind": worst, "share": float(leaks.get(worst, 0.0)) / maxf(0.001, total)}
 
 func elite_period() -> int:
 	var period: int = int(proto.fx("elite_every"))
