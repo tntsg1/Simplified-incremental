@@ -783,29 +783,6 @@ func persist_preferences() -> void:
 	for key in settings_payload(): config.set_value("ui",key,settings_payload()[key])
 	config.save(preferences_path)
 
-func export_campaign() -> void:
-	if saved.is_empty(): return
-	var picker := FileDialog.new()
-	picker.file_mode = FileDialog.FILE_MODE_SAVE_FILE
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.filters = PackedStringArray(["*.json ; SKYGUARD campaign"])
-	picker.current_file = "skyguard-campaign.json"
-	picker.title = words("导出存档", "Export campaign")
-	add_child(picker)
-	picker.file_selected.connect(func(path: String):
-		var file := FileAccess.open(path,FileAccess.WRITE)
-		if file != null:
-			file.store_string(JSON.stringify(saved,"\t"))
-			file.close()
-		else:
-			var alert := AcceptDialog.new()
-			alert.dialog_text = words("无法写入文件，请选择其他位置。", "Could not write the file. Choose another location.")
-			add_child(alert)
-			alert.popup_centered()
-		picker.queue_free())
-	picker.canceled.connect(picker.queue_free)
-	picker.popup_centered(Vector2i(900,600))
-
 func show_classic_title() -> void:
 	if is_instance_valid(cinema):
 		cinema.skip_ending()

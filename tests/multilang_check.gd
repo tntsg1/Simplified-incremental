@@ -25,7 +25,7 @@ func leaks(text: String) -> bool:
 	return han.search(text) != null
 
 func scan(node: Node) -> void:
-	if (node is Label or node is Button) and node.visible and node != game.language_button:
+	if (node is Label or node is Button) and node.visible and node != game.language_button and node.name != "LanguageTag":
 		check(not leaks(node.text), "untranslated control: " + node.text.replace("\n", " ").left(60))
 	for child in node.get_children():
 		scan(child)

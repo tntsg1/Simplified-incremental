@@ -6,7 +6,9 @@ var canvas: Control
 var sheet: Control
 var new_button: Button
 var continue_button: Button
-var export_button: Button
+const MENU_TOP := 410.0
+const MENU_STEP := 52.0
+const MENU_ROW := 46.0
 var dialog: Control
 var active_view := ""
 var clock := 0.0
@@ -60,74 +62,35 @@ func refresh() -> void:
 	nav.add_theme_stylebox_override("panel",game.panel_style(Color(.035,.035,.035,.85),Color(1,1,1,.11),0))
 	canvas.add_child(nav)
 	text("✦  S K Y G U A R D",Vector2(52,35),350,14)
-	var language: Button = game.button(str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸", game.toggle_language)
-	language.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	language.position = Vector2(720,30)
-	language.size = Vector2(160,36)
-	language.custom_minimum_size.y = 36
-	for state in ["normal","hover","pressed","disabled"]:
-		var style = language.get_theme_stylebox(state).duplicate()
-		style.content_margin_top = 4
-		style.content_margin_bottom = 4
-		language.add_theme_stylebox_override(state,style)
-	canvas.add_child(language)
-	game.language_button = language
-	var exit: Button = game.button(words("退出  ↗","EXIT  ↗"),func():game.get_tree().quit())
-	exit.position = Vector2(1434,30)
-	exit.size = Vector2(112,36)
-	exit.custom_minimum_size.y = 36
-	for state in ["normal","hover","pressed","disabled"]:
-		var style = exit.get_theme_stylebox(state).duplicate()
-		style.content_margin_top = 4
-		style.content_margin_bottom = 4
-		exit.add_theme_stylebox_override(state,style)
-	canvas.add_child(exit)
-	var achievements: Button = game.button(words("成就","ACHIEVEMENTS"),func():open_view("achievements"))
-	achievements.position = Vector2(1240,30)
-	achievements.size = Vector2(165,36)
-	achievements.custom_minimum_size.y = 36
-	for state in ["normal","hover","pressed","disabled"]:
-		var style = achievements.get_theme_stylebox(state).duplicate()
-		style.content_margin_top = 4
-		style.content_margin_bottom = 4
-		achievements.add_theme_stylebox_override(state,style)
-	canvas.add_child(achievements)
-	# Star chart: permanent afterglow upgrades (Last Light Protocol).
+	# Star chart, achievements, language and exit live in the menu list below.
 	game.protocol_ui.ensure_meta()
-	var chart: Button = game.button(words("✦ 星图  %d","✦ STARS  %d") % game.protocol_ui.meta.afterglow,game.open_star_chart)
-	chart.position = Vector2(1040,30)
-	chart.size = Vector2(180,36)
-	chart.custom_minimum_size.y = 36
-	chart.add_theme_color_override("font_color",Color("ffc94d"))
-	for state in ["normal","hover","pressed","disabled"]:
-		var style = chart.get_theme_stylebox(state).duplicate()
-		style.content_margin_top = 4
-		style.content_margin_bottom = 4
-		chart.add_theme_stylebox_override(state,style)
-	canvas.add_child(chart)
 	text("—  T H E  L A S T  L I G H T  O F  C I V I L I Z A T I O N",Vector2(128,219),660,10,Color("b4b4b4"))
 	text("S K Y G U A R D",Vector2(122,249),780,68)
 	text(words("天 穹 防 线","LAST LIGHT"),Vector2(128,337),500,18,Color("b4b4b4"))
 	text(words("从第一枚导弹，到宇宙最后的光。","From the first missile to the last light in the universe."),Vector2(128,378),570,14,Color("898989"))
-	new_button = row("01",words("新游戏","New campaign"),"NEW CAMPAIGN ↗",425,func():
+	new_button = row("01",words("新游戏","New campaign"),"NEW CAMPAIGN ↗",MENU_TOP,func():
 		if game.saved.is_empty(): game.start_game()
 		else: game.confirm_new(),true)
 	var chapter := words("暂无存档","NO CAMPAIGN")
 	if not game.saved.is_empty():
 		var index: int = game.sim.saved_stage(game.saved)
 		chapter = TranslationServer.translate(game.sim.catalog.stages[index].title) + " · " + words("第 %d 波","WAVE %d") % int(game.saved.get("wave",1))
-	continue_button = row("02",words("继续战役","Continue campaign"),chapter,491,game.continue_game)
+	continue_button = row("02",words("继续战役","Continue campaign"),chapter,MENU_TOP + MENU_STEP,game.continue_game)
 	continue_button.disabled = game.saved.is_empty()
 	for child in continue_button.get_children():
 		if child is Label: child.modulate.a = .65 if continue_button.disabled else 1.0
-	row("03",words("设置","Settings"),"SETTINGS",557,func():open_view("settings"))
-	row("04",words("操作指南","Field manual"),"FIELD MANUAL",623,func():open_view("manual"))
-	export_button = row("05",words("导出存档","Export campaign"),"LOCAL BACKUP ↓",689,game.export_campaign)
-	export_button.disabled = game.saved.is_empty()
-	for child in export_button.get_children():
-		if child is Label: child.modulate.a = .65 if export_button.disabled else 1.0
-	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,765),580,12,Color("898989"))
-	text(words("点击 / 按住目标发射 · F 加速 · U 升级 · Esc 暂停 · F11 全屏","Click / hold to fire · F speed · U upgrades · Esc pause · F11 fullscreen"),Vector2(128,854),1000,12,Color("777777"))
+	var chart: Button = row("03",words("星图","Star chart"),"✦  %d" % game.protocol_ui.meta.afterglow,MENU_TOP + MENU_STEP * 2,game.open_star_chart)
+	for child in chart.get_children():
+		if child is Label and child.text.begins_with("✦"): child.add_theme_color_override("font_color",Color("ffc94d"))
+	row("04",words("成就","Achievements"),"ACHIEVEMENTS",MENU_TOP + MENU_STEP * 3,func():open_view("achievements"))
+	row("05",words("设置","Settings"),"SETTINGS",MENU_TOP + MENU_STEP * 4,func():open_view("settings"))
+	row("06",words("操作指南","Field manual"),"FIELD MANUAL",MENU_TOP + MENU_STEP * 5,func():open_view("manual"))
+	var language: Button = row("07",words("语言","Language"),str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",MENU_TOP + MENU_STEP * 6,game.toggle_language)
+	for child in language.get_children():
+		if child is Label and child.text.ends_with("▸"): child.name = "LanguageTag"
+	row("08",words("退出","Exit"),"EXIT ↗",MENU_TOP + MENU_STEP * 7,func():game.get_tree().quit())
+	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 8 + 4),580,12,Color("898989"))
+	text(words("点击 / 按住目标发射 · F 加速 · U 升级 · Esc 暂停 · F11 全屏","Click / hold to fire · F speed · U upgrades · Esc pause · F11 fullscreen"),Vector2(128,866),1000,12,Color("777777"))
 	text("O R B I T A L   D E F E N S E   N E T W O R K",Vector2(1250,760),350,9,Color("777777"))
 	text(words("最后的光，留给文明。","The last light belongs to civilization."),Vector2(1250,786),340,13,Color("a2a2a2"))
 	arrange()
@@ -142,8 +105,8 @@ func row(index: String, caption: String, tag: String, y: float, callback: Callab
 	var b: Button = game.button("",callback)
 	b.name = "Menu" + index
 	b.position = Vector2(128,y)
-	b.size = Vector2(440,56)
-	b.custom_minimum_size = Vector2(440,56)
+	b.size = Vector2(440,MENU_ROW)
+	b.custom_minimum_size = Vector2(440,MENU_ROW)
 	var ink := Color("0b0b0b") if primary else Color("ededed")
 	b.add_theme_stylebox_override("normal",game.panel_style(Color("ededed") if primary else Color(.045,.045,.045,.94),Color("ededed") if primary else Color("2a2a2a"),0))
 	b.add_theme_stylebox_override("hover",game.panel_style(Color("ffffff") if primary else Color("242424"),Color("ededed"),0))
@@ -154,7 +117,7 @@ func row(index: String, caption: String, tag: String, y: float, callback: Callab
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		l.text = str(data[0])
 		l.position = data[1]
-		l.size = Vector2(data[2],56)
+		l.size = Vector2(data[2],MENU_ROW)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		if data[0] == tag: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.add_child(l)
