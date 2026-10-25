@@ -70,6 +70,14 @@ func run() -> void:
 		zf.sort()
 		print("ZOOM %s p50=%.1fms p95=%.1fms view=%s" % [lay, zf[zf.size() / 2], zf[int(zf.size() * .95)], tree.view.size])
 		tree.cam_goal = tree.CAM_DEFAULT
+		tree.selected = "conductor"
+		tree.close_up("conductor")
+		var cf: Array[float] = await wait(1.6)
+		await shot("%s/%s_closeup.png" % [out, lay])
+		cf.sort()
+		print("CLOSE %s p50=%.1fms p95=%.1fms view=%s" % [lay, cf[cf.size() / 2], cf[int(cf.size() * .95)], tree.view.size])
+		tree.release_close()
+		await wait(.8)
 		frames.sort()
 		print("LAYOUT %s hover=%s p50=%.1fms p95=%.1fms canvas=%s zoom=%.2f" % [lay, tree.hover, frames[frames.size() / 2], frames[int(frames.size() * .95)], tree.canvas, tree.zoom])
 	quit()

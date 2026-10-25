@@ -41,6 +41,7 @@ const CAM_MIN := 1.0
 const CAM_MAX := 2.4
 const CAM_DEFAULT := 1.7   # the camera always looks through a zoom, centred on the cursor
 const RED := Color("ff5a4a")
+const CLOSE_ZOOM := 3.1    # clicking a chip cuts to a centred close-up this close
 static var last_layout: String = "wafer"
 static var last_zoom: float = CAM_DEFAULT
 
@@ -69,6 +70,11 @@ var key_anchor := Vector2(-1, -1)  # arrow keys park the camera here until the m
 var cam_shift := Vector2.ZERO
 var view_k: float = 1.0        # display zoom this frame (fit x opening x camera)
 var res_zoom: float = 0.0      # camera zoom the viewport resolution is sized for
+var close_id: String = ""      # chip in close-up ("" = surveying with the cursor)
+var close_u: float = 0.0       # eased 0..1 into the close-up
+var close_t: float = 0.0       # seconds in the current close-up
+var close_shift := Vector2.ZERO
+var punch: float = 0.0         # a purchase in close-up kicks the camera in a touch
 var track: String = ""         # chip the tracking HUD is locked on
 var track_t: float = 9.0       # seconds since that lock
 var shown_t: float = 0.0       # seconds the dossier has shown its chip (decrypt, typewriter)
@@ -214,6 +220,8 @@ func switch_layout(lay: String) -> void:
 		return
 	game.audio.ui("ui_click")
 	cam_zoom = 1.0
+	close_id = ""
+	close_u = 0.0
 	build(lay)
 	arrange()
 	intro = minf(intro, .35) if motion() else 3.0
@@ -760,7 +768,7 @@ func arrange() -> void:
 	buttons.back.size = Vector2(384, 40) * s
 	screen.position = at(BOARD.position)
 	screen.size = BOARD.size * s
-	q = clampf(s * zoom * 1.15 * maxf(1.0, res_zoom), .5, 3.4)
+	q = clampf(s * zoom * 1.15 * maxf(1.0, res_zoom), .5, 2.6)
 	view.size = Vector2i(maxi(64, int(canvas.x * q)), maxi(64, int(canvas.y * q)))
 	q = float(view.size.x) / canvas.x
 
@@ -880,9 +888,18 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				selected = hover
 				game.audio.ui("ui_click")
+			close_up(hover)
+			accept_event()
+		elif close_id != "" and BOARD.has_point(base_of(event.position)):
+			release_close()
 			accept_event()
 	elif event is InputEventMouseButton and event.pressed and BOARD.has_point(base_of(event.position)):
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if close_id != "":
+			# In a close-up only right click (or Esc / empty board) leaves it.
+			if event.button_index == MOUSE_BUTTON_RIGHT:
+				release_close()
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			set_zoom(cam_goal * 1.15)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -894,12 +911,33 @@ func _gui_input(event: InputEvent) -> void:
 			game.audio.ui("ui_click")
 			accept_event()
 
+func close_up(id: String) -> void:
+	# Cut to a close-up of the chip; already in one, the camera glides across to it.
+	if not rects.has(id) or not motion():
+		return
+	if close_id == "":
+		close_shift = project_with(rot, node_center(id)) + offset
+	if id != close_id:
+		close_t = 0.0
+		track_t = 0.0
+	close_id = id
+
+func release_close() -> void:
+	if close_id == "":
+		return
+	close_id = ""
+	game.audio.ui("ui_click")
+
 func set_zoom(z: float) -> void:
 	cam_goal = clampf(z, CAM_MIN, CAM_MAX)
 	last_zoom = cam_goal
 
 func _input(event: InputEvent) -> void:
 	if closing >= 0.0:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and close_id != "":
+		release_close()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		switch_layout(LAYOUTS[(LAYOUTS.find(layout_name) + 1) % LAYOUTS.size()])
@@ -934,6 +972,8 @@ func step(direction: Vector2) -> void:
 		selected = best
 		hover = ""
 		game.audio.ui("ui_click")
+		if close_id != "":
+			close_up(best)
 		# Park the camera over it (in overview terms, so it stays put on screen).
 		key_anchor = BOARD.get_center() + (project_with(plane_basis(float(VIEW[layout_name].pitch), 0.0), node_center(best)) + offset) * zoom
 
@@ -981,6 +1021,8 @@ func ignite(id: String, strength: float) -> void:
 	kick = maxf(kick, .5 * strength)
 	var c: Vector2 = node_center(id)
 	shocks.append({"p": c, "age": 0.0, "big": strength})
+	if id == close_id:
+		punch = 1.0
 	for i in range(int(18 * strength) + 6):
 		var a: float = rng.randf() * TAU
 		sparks.append({"p": c + Vector2.from_angle(a) * 10.0, "v": Vector2.from_angle(a) * rng.randf_range(80, 320), "life": rng.randf_range(.25, .6), "age": 0.0})
@@ -1083,14 +1125,28 @@ func _process(delta: float) -> void:
 	var opening: float = clampf((intro - .3) / .9, 0.0, 1.0)
 	opening = opening * opening * (3.0 - 2.0 * opening)
 	var want: float = lerpf(CAM_MIN, cam_goal, opening) if motion() else cam_goal
+	close_t += delta
+	punch = maxf(0.0, punch - delta * 2.5)
+	close_u = ease_to(close_u, 1.0 if close_id != "" else 0.0, 4.0, delta) if motion() else (1.0 if close_id != "" else 0.0)
+	var cs: float = close_u * close_u * (3.0 - 2.0 * close_u)
+	if close_id != "":
+		# A slow push while the shot holds, and a kick when the chip powers up.
+		want = CLOSE_ZOOM * (1.0 + .04 * minf(close_t / 5.0, 1.0))
+	want *= 1.0 + .06 * punch * punch
 	cam_zoom = ease_to(cam_zoom, want, 5.0, delta) if motion() else want
 	var cu: float = clampf((cam_zoom - 1.0) / (CAM_MAX - 1.0), 0.0, 1.0)
-	var calm: float = 1.0 - .5 * cu
+	var calm: float = (1.0 - .5 * cu) * (1.0 - .75 * cs)
 	rot = plane_basis(float(cfg.pitch) * (1.0 - .35 * cu) + rise * .55 - tilt.y * tv.y * calm, -tilt.x * tv.x * calm)
 	view_k = zoom * (1.0 - .08 * rise) * cam_zoom
 	cam_shift = (anchor - BOARD.get_center()) * (cam_zoom - 1.0) / view_k
-	if absf(res_zoom - cam_goal) > .15:
-		res_zoom = cam_goal
+	if close_id != "":
+		close_shift = close_shift.lerp(project_with(rot, node_center(close_id)) + offset, 1.0 - exp(-6.0 * delta))
+	if cs > 0.0:
+		# Close-up: the chip itself sits dead centre.
+		cam_shift = cam_shift.lerp(close_shift, cs)
+	var res_goal: float = CLOSE_ZOOM if close_id != "" else cam_goal
+	if absf(res_zoom - res_goal) > .15:
+		res_zoom = res_goal
 		arrange()
 	mouse_c = unproject(mouse) if on_board else Vector2(-9999, -9999)
 	if mouse.distance_to(last_mouse) > .5:
@@ -1110,13 +1166,16 @@ func _process(delta: float) -> void:
 	tilt_mat.set_shader_parameter("dist", float(cfg.dist))
 	tilt_mat.set_shader_parameter("zoom", view_k)
 	tilt_mat.set_shader_parameter("offset", offset - cam_shift)
-	tilt_mat.set_shader_parameter("focus", unproject(at(anchor)))
-	tilt_mat.set_shader_parameter("dof", cu * .65 if motion() else 0.0)
-	tilt_mat.set_shader_parameter("dof_near", BOARD.size.x * .34 / view_k)
-	tilt_mat.set_shader_parameter("dof_far", BOARD.size.x * .95 / view_k)
+	var focus_p: Vector2 = unproject(at(anchor))
+	if close_id != "":
+		focus_p = focus_p.lerp(node_center(close_id), cs)
+	tilt_mat.set_shader_parameter("focus", focus_p)
+	tilt_mat.set_shader_parameter("dof", maxf(cu * .65, cs * .95) if motion() else 0.0)
+	tilt_mat.set_shader_parameter("dof_near", BOARD.size.x * lerpf(.34, .16, cs) / view_k)
+	tilt_mat.set_shader_parameter("dof_far", BOARD.size.x * lerpf(.95, .5, cs) / view_k)
 	tilt_mat.set_shader_parameter("grain", 1.0 if motion() else 0.0)
 	# Tracking HUD: the chip under the cursor, else the nearest one close by.
-	var lock: String = hover
+	var lock: String = close_id if close_id != "" else hover
 	if lock == "" and mouse_c.x > -9000.0:
 		var best: float = 90.0
 		for id in order:
@@ -1129,13 +1188,13 @@ func _process(delta: float) -> void:
 	track_t += delta
 	shown_t += delta
 	tilt_mat.set_shader_parameter("mouse", lamp)
-	tilt_mat.set_shader_parameter("lens", float(cfg.lens) * lamp_a * (1.0 - .7 * cu) if motion() else 0.0)
+	tilt_mat.set_shader_parameter("lens", float(cfg.lens) * lamp_a * (1.0 - .7 * cu) * (1.0 - cs) if motion() else 0.0)
 	tilt_mat.set_shader_parameter("light", float(cfg.light) * lamp_a)
 	for id in order:
 		var goal: float = 1.0 if id == hover or id == selected else 0.0
 		lift[id] = ease_to(float(lift.get(id, 0.0)), goal * (1.0 if id == hover else .55), 14.0, delta)
 	lift["core"] = ease_to(float(lift.get("core", 0.0)), 1.0 if hover == "core" else 0.0, 14.0, delta)
-	var focus: String = hover if hover != "" else selected
+	var focus: String = close_id if close_id != "" else (hover if hover != "" else selected)
 	if focus != shown:
 		panel_t = maxf(0.0, panel_t - delta * 12.0)
 		if panel_t <= 0.0:
@@ -1320,7 +1379,7 @@ func dossier_code(id: String) -> String:
 	return "SG-%02d / %d%d-%03d" % [sim.stage + 1, t, maxi(0, Data.slot_of(id)) + 1, absi(hash(id)) % 1000]
 
 func hint_text() -> String:
-	return game.words("移动鼠标侦察  ·  滚轮缩放  ·  右键看全图  ·  单击选中，再点接通  ·  Tab 切换版式", "Move the mouse to survey  ·  wheel zooms  ·  right-click for the whole board  ·  click to select, again to power  ·  Tab switches layout")
+	return game.words("移动鼠标侦察  ·  滚轮缩放  ·  单击芯片特写，再点接通  ·  右键 / Esc 退出特写，或看全图  ·  Tab 切换版式", "Move the mouse to survey  ·  wheel zooms  ·  click a chip for a close-up, again to power  ·  right-click / Esc leaves it, or shows the whole board  ·  Tab switches layout")
 
 func visible_texts() -> Array[String]:
 	var out: Array[String] = [hint_text(), game.words("防线电路", "DEFENSE CIRCUIT"), game.words("战斗已暂停 · 主干升级 · 接通机制芯片 · 双线供电点亮反应芯片", "Battle paused · raise trunks · power mechanic chips · feed two lines to light a reaction")]
@@ -1824,6 +1883,7 @@ func glow_at(p: Vector2, r: float, color: Color) -> void:
 # --- flat light over the tilted board ---
 
 func draw_overlay() -> void:
+	draw_close_up()
 	draw_frame_hud()
 	draw_viewfinder()
 	draw_hologram()
@@ -1867,10 +1927,56 @@ func draw_viewfinder() -> void:
 	var st: int = state(track)
 	var mark: String = "TRACKING" if st >= 2 else "LOCKED"
 	var label: String = "%s  ·  %s" % [mark, decrypt(title_of(track), track_t, 24.0) if motion() else title_of(track)]
-	var top_y: float = minf(quad[0].y, quad[1].y) - spread - 8.0 * s
-	overlay.draw_string(game.font, Vector2(quad[0].x - spread, top_y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(RED if st < 2 else AMBER, .8 * a))
-	var cc: Vector2 = node_center(track)
-	overlay.draw_string(game.font, Vector2(quad[0].x - spread, maxf(quad[2].y, quad[3].y) + spread + 14.0 * s), "X %04d  Y %04d" % [int(cc.x), int(cc.y)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(9 * s), Color(AMBER, .45 * a * lock))
+	# In a close-up the caption names the subject; the small tags step aside.
+	var tags: float = a * (1.0 - close_u)
+	if tags > .01:
+		var top_y: float = minf(quad[0].y, quad[1].y) - spread - 8.0 * s
+		overlay.draw_string(game.font, Vector2(quad[0].x - spread, top_y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(RED if st < 2 else AMBER, .8 * tags))
+		var cc: Vector2 = node_center(track)
+		overlay.draw_string(game.font, Vector2(quad[0].x - spread, maxf(quad[2].y, quad[3].y) + spread + 14.0 * s), "X %04d  Y %04d" % [int(cc.x), int(cc.y)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(9 * s), Color(AMBER, .45 * tags * lock))
+
+func draw_close_up() -> void:
+	# The close-up as a film shot: letterbox bars slide in, a lower-third caption names
+	# the subject - file number, decrypting name, live status.
+	var cs: float = close_u * close_u * (3.0 - 2.0 * close_u)
+	if cs < .01:
+		return
+	var s: float = k()
+	var frame := Rect2(at(BOARD.position), BOARD.size * s)
+	var bar: float = 58.0 * s * cs
+	overlay.draw_rect(Rect2(frame.position, Vector2(frame.size.x, bar)), Color(0, 0, 0, .9))
+	overlay.draw_rect(Rect2(Vector2(frame.position.x, frame.end.y - bar), Vector2(frame.size.x, bar)), Color(0, 0, 0, .9))
+	var id: String = close_id if close_id != "" else track
+	if not rects.has(id):
+		return
+	var font: Font = game.font
+	var cam: String = "CAM-%02d  ·  CLOSE-UP  ·  %s" % [SECTORS.find(trunk_of(id)) + 2, dossier_code(id)]
+	var cw: float = font.get_string_size(cam, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s)).x
+	overlay.draw_string(font, Vector2(frame.get_center().x - cw * .5, frame.position.y + bar - 22.0 * s), cam, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(INK, .5 * cs))
+	var st: int = state(id)
+	var slide: float = (1.0 - cs) * 40.0 * s
+	var x: float = frame.position.x + 34.0 * s - slide
+	var y: float = frame.end.y - bar - 30.0 * s
+	var head: String = ("TARGET ACQUIRED" if st >= 2 else "TARGET LOCKED") + "   #" + dossier_code(id)
+	overlay.draw_string(font, Vector2(x, y - 64.0 * s), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(RED if st < 2 else AMBER, .85 * cs))
+	var rule: float = minf(1.0, close_t / .5) * 260.0 * s
+	overlay.draw_line(Vector2(x, y - 56.0 * s), Vector2(x + rule, y - 56.0 * s), Color(AMBER, .5 * cs), 1.0)
+	var caption: String = decrypt(title_of(id), close_t - .1, 16.0)
+	overlay.draw_string(font, Vector2(x + 2.0 * s, y - 20.0 * s + 2.0 * s), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(32 * s), Color(0, 0, 0, .7 * cs))
+	overlay.draw_string(font, Vector2(x, y - 20.0 * s), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(32 * s), Color(INK, cs))
+	var line: String
+	if st == 3:
+		line = game.words("已通电", "ONLINE") + (("   Lv.%d" % int(sim.levels.get(trunk_key(id), 0))) if id.begins_with("T:") else "")
+	elif st == 2:
+		line = game.words("可接通", "AVAILABLE") + "   $" + Catalog.number(price(id))
+	else:
+		line = game.words("封锁", "LOCKED")
+		var reqs: Array = requirement_lines(id)
+		for r in reqs:
+			if not bool(r[1]):
+				line += "   " + str(r[0])
+				break
+	overlay.draw_string(font, Vector2(x, y + 4.0 * s), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s), Color(AMBER if st >= 2 else RED, .9 * cs))
 
 func draw_frame_hud() -> void:
 	# Surveillance frame: corner marks, a recording timecode, zoom readout, the minimap.
@@ -1897,6 +2003,9 @@ func draw_frame_hud() -> void:
 	var zw: float = font.get_string_size(zoom_line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s)).x
 	overlay.draw_string(font, Vector2(frame.end.x - pad.x - zw, frame.position.y + pad.y), zoom_line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(AMBER, .6 * a))
 	# Minimap: every chip as a dot, the camera's view as a box.
+	a *= 1.0 - close_u
+	if a <= .01:
+		return
 	var mm := Rect2(frame.end - Vector2(196, 138) * s, Vector2(180, 122) * s)
 	overlay.draw_rect(mm, Color(.02, .02, .02, .78 * a))
 	overlay.draw_rect(mm, Color(AMBER, .3 * a), false, 1.0)
