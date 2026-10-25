@@ -1,6 +1,7 @@
 extends Node
 
 # Designed effects (tools/sfx_design.py): key -> number of variants.
+const BodyArsenal = preload("res://scripts/body_arsenal.gd")
 const SFX: Dictionary = preload("res://assets/audio/sfx/sfx_manifest.json").data
 # Per-role mix levels (dB on top of the files' own loudness targets).
 const LEVEL := {"ult": -5.0, "ult_event": -9.0, "boss": -5.0, "flow": -5.0, "body": -12.0, "fire": -9.0, "fire_side": -15.0, "turret": -17.0, "hit": -13.0, "kill": -10.0, "kill_big": -6.0, "coin": -11.0, "ui": -6.0, "reward": -6.0}
@@ -304,7 +305,9 @@ func deflected(_point: Vector2, _heading: Vector2, _turned: float) -> void:
 func body_strike(kind: String, _stage: int, _slot: int, _origin: Vector2, _end: Vector2, _points: PackedVector2Array, _critical: bool) -> void:
 	if limited("body",.12) or limited("body_"+kind,.3):
 		return
-	sfx("body_"+kind,LEVEL.body)
+	# Named body weapons borrow the closest existing voice, pitched so each still reads apart.
+	var voice: String = str(BodyArsenal.SOUND.get(kind, kind))
+	sfx("body_"+voice,LEVEL.body,1.0 if voice == kind else 0.82 + float(absi(hash(kind)) % 37) / 100.0)
 
 func shell_burst(_point: Vector2, _radius: float, _stage: int, _critical: bool) -> void:
 	if not limited("body_shell",.14):

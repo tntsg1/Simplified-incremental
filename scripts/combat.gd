@@ -1,6 +1,7 @@
 extends RefCounted
 const BodyFireModes = preload("res://scripts/body_fire_modes.gd")
 const Protocol = preload("res://scripts/protocol.gd")
+const BodyArsenal = preload("res://scripts/body_arsenal.gd")
 # Last Light Protocol: cards held this run, star chart, doom level (see docs/LAST_LIGHT_PROTOCOL.md).
 var proto = Protocol.new()
 var roguelite: bool = Protocol.ROGUELITE  # see Protocol.ROGUELITE
@@ -87,7 +88,7 @@ const BODY_SPLASH_SHARE: float = 0.6
 const BODY_SPLASH_LIMIT: int = 24
 # Every celestial cannon has its own way of attacking. Slow, heavy attacks fire
 # on fewer beats with the damage of the skipped beats folded in.
-const ATTACK_EVERY: Dictionary = {"shell": 1, "swarm": 2, "beam": 1, "rail": 2, "chain": 1, "cluster": 2, "gravity": 5, "ring": 3, "wave": 2, "quake": 3, "meteor": 3, "prism": 2}
+const ATTACK_EVERY: Dictionary = {"shell": 1, "swarm": 2, "beam": 1, "rail": 2, "chain": 1, "cluster": 2, "gravity": 5, "ring": 3, "wave": 2, "quake": 3, "meteor": 3, "prism": 2, "salvo": 2, "tide": 2, "kessler": 3, "induction": 2, "flare": 3, "crystal": 2, "vortex": 3, "bola": 2, "record": 2, "magnify": 3, "trisolar": 3, "hound": 2, "loom": 3, "pulsetrain": 2, "infall": 3, "darkmine": 3, "wall": 3, "quasar": 3, "chrono": 3, "ghost": 3, "goo": 3}
 const SWARM_SPEED: float = 620.0
 const SWARM_COUNT: int = 5
 # Doomsday weapons, one per scale. Charged by time and by kills, fired by hand.
@@ -162,16 +163,16 @@ const ULT_LOOT_FLIGHT: float = 1.8
 const STAGE_COUNT: int = 10
 const LAST_STAGE: int = STAGE_COUNT - 1
 const BODIES: Array = [
-	[{"name": "西区摩天楼", "attack": "swarm", "form": "twin", "style": 0, "weapon": "楼顶炮台", "at": Vector2(150, 470), "size": 12.0}, {"name": "中央塔", "attack": "beam", "form": "pods", "style": 0, "weapon": "塔顶导弹阵", "at": Vector2(330, 455), "size": 12.0}, {"name": "东区摩天楼", "attack": "quake", "form": "twin", "style": 1, "weapon": "楼顶炮台", "at": Vector2(860, 470), "size": 12.0}],
-	[{"name": "月球", "attack": "rail", "form": "crescent", "style": 1, "weapon": "月轨主炮", "orbit": 247.0, "angle": -0.13, "speed": 0.05, "size": 13.0}, {"name": "近地空间站", "attack": "prism", "form": "panels", "style": 1, "weapon": "轨道炮站", "orbit": 190.0, "angle": 2.1, "speed": 0.11, "size": 8.0}, {"name": "同步卫星", "attack": "chain", "form": "dish", "style": 3, "weapon": "激光卫星", "orbit": 190.0, "angle": 4.3, "speed": 0.11, "size": 8.0}],
-	[{"name": "水星", "attack": "cluster", "form": "tri", "style": 0, "weapon": "水星炮", "orbit": 70.0, "angle": 0.2, "speed": 0.03, "size": 6.0}, {"name": "金星", "attack": "wave", "form": "penta", "style": 2, "weapon": "金星炮", "orbit": 118.0, "angle": 1.92, "speed": 0.018, "size": 8.0}, {"name": "火星", "attack": "meteor", "form": "star4", "style": 4, "weapon": "火星炮", "orbit": 215.0, "angle": 3.64, "speed": 0.012, "size": 8.0}, {"name": "灶神星", "attack": "swarm", "form": "potato", "style": 1, "weapon": "小行星带阵列", "orbit": 272.0, "angle": 5.0, "speed": 0.008, "size": 7.0}, {"name": "太阳", "attack": "beam", "form": "dyson", "style": 3, "weapon": "戴森球", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 42.0, "disc": false}],
-	[{"name": "木星", "attack": "gravity", "form": "octa", "style": 1, "weapon": "木星巨炮", "orbit": 92.0, "angle": 5.36, "speed": 0.02, "size": 13.0}, {"name": "土星", "attack": "ring", "form": "ringed", "style": 2, "weapon": "土星环炮", "orbit": 148.0, "angle": 0.8, "speed": 0.014, "size": 11.0}, {"name": "天王星", "attack": "prism", "form": "tilted", "style": 5, "weapon": "天王星炮", "orbit": 205.0, "angle": 2.6, "speed": 0.009, "size": 9.0}, {"name": "海王星", "attack": "chain", "form": "trident", "style": 3, "weapon": "海王星炮", "orbit": 255.0, "angle": 4.1, "speed": 0.007, "size": 9.0}, {"name": "冥王星", "attack": "rail", "form": "binary", "style": 0, "weapon": "冥卫双星炮", "orbit": 296.0, "angle": 1.5, "speed": 0.005, "size": 6.0}],
-	[{"name": "旅行者一号", "note": "165 AU", "attack": "rail", "form": "probe", "style": 2, "weapon": "旅行者信标", "orbit": 150.0, "angle": -0.55, "speed": 0.004, "size": 7.0}, {"name": "塞德娜", "note": "937 AU", "attack": "quake", "form": "sedna", "style": 4, "weapon": "塞德娜冰炮", "orbit": 232.0, "angle": 3.9, "speed": 0.006, "size": 7.0}, {"name": "海尔-波普彗星", "note": "370 AU", "attack": "meteor", "form": "comet", "style": 1, "weapon": "彗尾炮", "orbit": 284.0, "angle": 0.6, "speed": 0.01, "size": 8.0}, {"name": "太阳引力透镜", "note": "550 AU", "attack": "beam", "form": "lens", "style": 3, "weapon": "引力透镜炮", "orbit": 182.0, "angle": 2.45, "speed": 0.003, "size": 9.0}, {"name": "奥尔特彗核群", "note": "~50,000 AU", "attack": "cluster", "form": "ice", "style": 5, "weapon": "彗核阵列", "orbit": 258.0, "angle": 5.3, "speed": 0.004, "size": 8.0}],
-	[{"name": "半人马座 α", "note": "4.37 ly", "attack": "chain", "form": "trinary", "style": 3, "weapon": "三体星炮", "orbit": 112.0, "angle": -0.7, "speed": 0.004, "size": 9.0}, {"name": "天狼星", "note": "8.6 ly", "attack": "rail", "form": "star5", "style": 3, "weapon": "天狼星炮", "orbit": 168.0, "angle": 2.2, "speed": 0.003, "size": 8.0}, {"name": "巴纳德星", "note": "5.96 ly", "attack": "swarm", "form": "star4", "style": 0, "weapon": "巴纳德星炮", "orbit": 138.0, "angle": 1.0, "speed": 0.0035, "size": 6.0}, {"name": "织女星", "note": "25 ly", "attack": "prism", "form": "star7", "style": 2, "weapon": "织女星炮", "orbit": 250.0, "angle": 4.2, "speed": 0.002, "size": 7.0}, {"name": "大角星", "note": "36.7 ly", "attack": "quake", "form": "star8", "style": 5, "weapon": "大角星炮", "orbit": 288.0, "angle": 3.1, "speed": 0.0018, "size": 8.0}],
-	[{"name": "参宿四", "note": "548 ly", "attack": "quake", "form": "star6", "style": 4, "weapon": "红巨星炮", "orbit": 230.0, "angle": 1.7, "speed": 0.015, "size": 9.0}, {"name": "蟹状星云脉冲星", "note": "6,500 ly", "attack": "beam", "form": "pulsar", "style": 2, "weapon": "蟹云脉冲炮", "orbit": 172.0, "angle": 3.6, "speed": 0.017, "size": 7.0}, {"name": "半人马座 ω", "note": "17,000 ly", "attack": "cluster", "form": "globular", "style": 1, "weapon": "球状星团炮", "orbit": 262.0, "angle": 5.4, "speed": 0.011, "size": 9.0}, {"name": "大麦哲伦云", "note": "160,000 ly", "attack": "meteor", "form": "spiral", "style": 3, "weapon": "麦哲伦阵列", "orbit": 305.0, "angle": 0.35, "speed": 0.006, "size": 14.0, "disc": false}, {"name": "小麦哲伦云", "note": "200,000 ly", "attack": "swarm", "form": "spiral", "style": 0, "weapon": "麦哲伦副阵", "orbit": 296.0, "angle": 0.95, "speed": 0.006, "size": 11.0, "disc": false}, {"name": "银心黑洞", "note": "26,000 ly", "attack": "gravity", "form": "hole", "style": 5, "weapon": "黑洞引擎", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 14.0}],
-	[{"name": "仙女座星系", "note": "2.5 Mly", "attack": "swarm", "form": "spiral", "style": 4, "weapon": "仙女座阵列", "at": Vector2(590, 410), "size": 16.0, "disc": false}, {"name": "三角座星系", "note": "2.7 Mly", "attack": "wave", "form": "spiral", "style": 2, "weapon": "三角座阵列", "at": Vector2(408, 420), "size": 13.0, "disc": false}, {"name": "室女座星系团", "note": "54 Mly", "attack": "prism", "form": "cluster", "style": 2, "weapon": "室女座引擎", "at": Vector2(305, 210), "size": 16.0, "disc": false}, {"name": "后发座星系团", "note": "320 Mly", "attack": "chain", "form": "cluster", "style": 5, "weapon": "后发座引擎", "at": Vector2(735, 170), "size": 16.0, "disc": false}, {"name": "巨引源", "note": "250 Mly", "attack": "gravity", "form": "attractor", "style": 4, "weapon": "巨引源引擎", "at": Vector2(205, 470), "size": 14.0, "disc": false}, {"name": "拉尼亚凯亚", "note": "520 Mly", "attack": "quake", "form": "node", "style": 5, "weapon": "超星系团引擎", "at": Vector2(800, 455), "size": 12.0, "disc": false}],
-	[{"name": "斯隆长城", "note": "1.4 Gly", "attack": "rail", "form": "wall", "style": 5, "weapon": "长城引擎", "node": 5, "size": 8.0, "disc": false}, {"name": "武仙-北冕座长城", "note": "10 Gly", "attack": "wave", "form": "wall", "style": 3, "weapon": "武仙长城引擎", "node": 9, "size": 8.0, "disc": false}, {"name": "最远类星体", "note": "13 Gly", "attack": "beam", "form": "quasar", "style": 2, "weapon": "类星体喷流", "node": 14, "size": 8.0, "disc": false}, {"name": "宇宙微波背景", "note": "46.5 Gly", "attack": "ring", "form": "cmb", "style": 4, "weapon": "背景辐射炮", "node": 20, "size": 9.0, "disc": false}, {"name": "CMB 冷斑", "note": "3 Gly", "attack": "gravity", "form": "void", "style": 5, "weapon": "冷斑引擎", "node": 26, "size": 9.0, "disc": false}, {"name": "牧夫座空洞", "note": "700 Mly", "attack": "meteor", "form": "void", "style": 1, "weapon": "空洞引擎", "node": 31, "size": 9.0, "disc": false}],
-	[{"name": "第五维", "attack": "rail", "form": "calabi", "style": 5, "weapon": "第五维共振器", "orbit": 236.0, "angle": 0.52, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第六维", "attack": "prism", "form": "calabi", "style": 2, "weapon": "第六维共振器", "orbit": 236.0, "angle": 1.57, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第七维", "attack": "chain", "form": "calabi", "style": 3, "weapon": "第七维共振器", "orbit": 236.0, "angle": 2.62, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第八维", "attack": "wave", "form": "calabi", "style": 4, "weapon": "第八维共振器", "orbit": 236.0, "angle": 3.67, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第九维", "attack": "gravity", "form": "calabi", "style": 1, "weapon": "第九维共振器", "orbit": 236.0, "angle": 4.71, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第十维", "attack": "ring", "form": "calabi", "style": 0, "weapon": "第十维共振器", "orbit": 236.0, "angle": 5.76, "speed": 0.01, "size": 10.0, "disc": false}],
+	[{"name": "西区摩天楼", "attack": "swarm", "form": "twin", "style": 0, "weapon": "楼顶炮台", "at": Vector2(150, 470), "size": 12.0}, {"name": "中央塔", "attack": "salvo", "form": "pods", "style": 0, "weapon": "塔顶导弹阵", "at": Vector2(330, 455), "size": 12.0}, {"name": "东区摩天楼", "attack": "quake", "form": "twin", "style": 1, "weapon": "楼顶炮台", "at": Vector2(860, 470), "size": 12.0}],
+	[{"name": "月球", "attack": "tide", "form": "crescent", "style": 1, "weapon": "月轨主炮", "orbit": 247.0, "angle": -0.13, "speed": 0.05, "size": 13.0}, {"name": "近地空间站", "attack": "kessler", "form": "panels", "style": 1, "weapon": "轨道炮站", "orbit": 190.0, "angle": 2.1, "speed": 0.11, "size": 8.0}, {"name": "同步卫星", "attack": "induction", "form": "dish", "style": 3, "weapon": "感应卫星", "orbit": 190.0, "angle": 4.3, "speed": 0.11, "size": 8.0}],
+	[{"name": "水星", "attack": "cluster", "form": "tri", "style": 0, "weapon": "水星炮", "orbit": 70.0, "angle": 0.2, "speed": 0.03, "size": 6.0}, {"name": "金星", "attack": "wave", "form": "penta", "style": 2, "weapon": "金星炮", "orbit": 118.0, "angle": 1.92, "speed": 0.018, "size": 8.0}, {"name": "火星", "attack": "meteor", "form": "star4", "style": 4, "weapon": "火星炮", "orbit": 215.0, "angle": 3.64, "speed": 0.012, "size": 8.0}, {"name": "灶神星", "attack": "swarm", "form": "potato", "style": 1, "weapon": "小行星带阵列", "orbit": 272.0, "angle": 5.0, "speed": 0.008, "size": 7.0}, {"name": "太阳", "attack": "flare", "form": "dyson", "style": 3, "weapon": "戴森球", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 42.0, "disc": false}],
+	[{"name": "木星", "attack": "gravity", "form": "octa", "style": 1, "weapon": "木星巨炮", "orbit": 92.0, "angle": 5.36, "speed": 0.02, "size": 13.0}, {"name": "土星", "attack": "ring", "form": "ringed", "style": 2, "weapon": "土星环炮", "orbit": 148.0, "angle": 0.8, "speed": 0.014, "size": 11.0}, {"name": "天王星", "attack": "crystal", "form": "tilted", "style": 5, "weapon": "天王星炮", "orbit": 205.0, "angle": 2.6, "speed": 0.009, "size": 9.0}, {"name": "海王星", "attack": "vortex", "form": "trident", "style": 3, "weapon": "海王星炮", "orbit": 255.0, "angle": 4.1, "speed": 0.007, "size": 9.0}, {"name": "冥王星", "attack": "bola", "form": "binary", "style": 0, "weapon": "冥卫双星炮", "orbit": 296.0, "angle": 1.5, "speed": 0.005, "size": 6.0}],
+	[{"name": "旅行者一号", "note": "165 AU", "attack": "record", "form": "probe", "style": 2, "weapon": "旅行者信标", "orbit": 150.0, "angle": -0.55, "speed": 0.004, "size": 7.0}, {"name": "塞德娜", "note": "937 AU", "attack": "quake", "form": "sedna", "style": 4, "weapon": "塞德娜冰炮", "orbit": 232.0, "angle": 3.9, "speed": 0.006, "size": 7.0}, {"name": "海尔-波普彗星", "note": "370 AU", "attack": "meteor", "form": "comet", "style": 1, "weapon": "彗尾炮", "orbit": 284.0, "angle": 0.6, "speed": 0.01, "size": 8.0}, {"name": "太阳引力透镜", "note": "550 AU", "attack": "magnify", "form": "lens", "style": 3, "weapon": "引力透镜炮", "orbit": 182.0, "angle": 2.45, "speed": 0.003, "size": 9.0}, {"name": "奥尔特彗核群", "note": "~50,000 AU", "attack": "cluster", "form": "ice", "style": 5, "weapon": "彗核阵列", "orbit": 258.0, "angle": 5.3, "speed": 0.004, "size": 8.0}],
+	[{"name": "半人马座 α", "note": "4.37 ly", "attack": "trisolar", "form": "trinary", "style": 3, "weapon": "三体星炮", "orbit": 112.0, "angle": -0.7, "speed": 0.004, "size": 9.0}, {"name": "天狼星", "note": "8.6 ly", "attack": "hound", "form": "star5", "style": 3, "weapon": "天狼星炮", "orbit": 168.0, "angle": 2.2, "speed": 0.003, "size": 8.0}, {"name": "巴纳德星", "note": "5.96 ly", "attack": "swarm", "form": "star4", "style": 0, "weapon": "巴纳德星炮", "orbit": 138.0, "angle": 1.0, "speed": 0.0035, "size": 6.0}, {"name": "织女星", "note": "25 ly", "attack": "loom", "form": "star7", "style": 2, "weapon": "织女星炮", "orbit": 250.0, "angle": 4.2, "speed": 0.002, "size": 7.0}, {"name": "大角星", "note": "36.7 ly", "attack": "quake", "form": "star8", "style": 5, "weapon": "大角星炮", "orbit": 288.0, "angle": 3.1, "speed": 0.0018, "size": 8.0}],
+	[{"name": "参宿四", "note": "548 ly", "attack": "quake", "form": "star6", "style": 4, "weapon": "红巨星炮", "orbit": 230.0, "angle": 1.7, "speed": 0.015, "size": 9.0}, {"name": "蟹状星云脉冲星", "note": "6,500 ly", "attack": "pulsetrain", "form": "pulsar", "style": 2, "weapon": "蟹云脉冲炮", "orbit": 172.0, "angle": 3.6, "speed": 0.017, "size": 7.0}, {"name": "半人马座 ω", "note": "17,000 ly", "attack": "cluster", "form": "globular", "style": 1, "weapon": "球状星团炮", "orbit": 262.0, "angle": 5.4, "speed": 0.011, "size": 9.0}, {"name": "大麦哲伦云", "note": "160,000 ly", "attack": "meteor", "form": "spiral", "style": 3, "weapon": "麦哲伦阵列", "orbit": 305.0, "angle": 0.35, "speed": 0.006, "size": 14.0, "disc": false}, {"name": "小麦哲伦云", "note": "200,000 ly", "attack": "swarm", "form": "spiral", "style": 0, "weapon": "麦哲伦副阵", "orbit": 296.0, "angle": 0.95, "speed": 0.006, "size": 11.0, "disc": false}, {"name": "银心黑洞", "note": "26,000 ly", "attack": "gravity", "form": "hole", "style": 5, "weapon": "黑洞引擎", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 14.0}],
+	[{"name": "仙女座星系", "note": "2.5 Mly", "attack": "swarm", "form": "spiral", "style": 4, "weapon": "仙女座阵列", "at": Vector2(590, 410), "size": 16.0, "disc": false}, {"name": "三角座星系", "note": "2.7 Mly", "attack": "wave", "form": "spiral", "style": 2, "weapon": "三角座阵列", "at": Vector2(408, 420), "size": 13.0, "disc": false}, {"name": "室女座星系团", "note": "54 Mly", "attack": "infall", "form": "cluster", "style": 2, "weapon": "室女座引擎", "at": Vector2(305, 210), "size": 16.0, "disc": false}, {"name": "后发座星系团", "note": "320 Mly", "attack": "darkmine", "form": "cluster", "style": 5, "weapon": "后发座引擎", "at": Vector2(735, 170), "size": 16.0, "disc": false}, {"name": "巨引源", "note": "250 Mly", "attack": "gravity", "form": "attractor", "style": 4, "weapon": "巨引源引擎", "at": Vector2(205, 470), "size": 14.0, "disc": false}, {"name": "拉尼亚凯亚", "note": "520 Mly", "attack": "quake", "form": "node", "style": 5, "weapon": "超星系团引擎", "at": Vector2(800, 455), "size": 12.0, "disc": false}],
+	[{"name": "斯隆长城", "note": "1.4 Gly", "attack": "wall", "form": "wall", "style": 5, "weapon": "长城引擎", "node": 5, "size": 8.0, "disc": false}, {"name": "武仙-北冕座长城", "note": "10 Gly", "attack": "wave", "form": "wall", "style": 3, "weapon": "武仙长城引擎", "node": 9, "size": 8.0, "disc": false}, {"name": "最远类星体", "note": "13 Gly", "attack": "quasar", "form": "quasar", "style": 2, "weapon": "类星体喷流", "node": 14, "size": 8.0, "disc": false}, {"name": "宇宙微波背景", "note": "46.5 Gly", "attack": "ring", "form": "cmb", "style": 4, "weapon": "背景辐射炮", "node": 20, "size": 9.0, "disc": false}, {"name": "CMB 冷斑", "note": "3 Gly", "attack": "gravity", "form": "void", "style": 5, "weapon": "冷斑引擎", "node": 26, "size": 9.0, "disc": false}, {"name": "牧夫座空洞", "note": "700 Mly", "attack": "meteor", "form": "void", "style": 1, "weapon": "空洞引擎", "node": 31, "size": 9.0, "disc": false}],
+	[{"name": "第五维", "attack": "chrono", "form": "calabi", "style": 5, "weapon": "第五维共振器", "orbit": 236.0, "angle": 0.52, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第六维", "attack": "ghost", "form": "calabi", "style": 2, "weapon": "第六维共振器", "orbit": 236.0, "angle": 1.57, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第七维", "attack": "goo", "form": "calabi", "style": 3, "weapon": "第七维共振器", "orbit": 236.0, "angle": 2.62, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第八维", "attack": "wave", "form": "calabi", "style": 4, "weapon": "第八维共振器", "orbit": 236.0, "angle": 3.67, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第九维", "attack": "gravity", "form": "calabi", "style": 1, "weapon": "第九维共振器", "orbit": 236.0, "angle": 4.71, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第十维", "attack": "ring", "form": "calabi", "style": 0, "weapon": "第十维共振器", "orbit": 236.0, "angle": 5.76, "speed": 0.01, "size": 10.0, "disc": false}],
 ]
 const WAVE_GROUPS: Array[int] = [32, 48, 64, 80, 104, 128, 160, 192, 224, 256]
 # Waves hold three times the threats at a third of the bounty each: a flood on
@@ -210,6 +211,8 @@ var spawn_clock: float = 0.0
 # Converted celestial bodies: one bitmask per scale.
 var bodies: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var wells: Array[Dictionary] = []
+var arsenal: Array[Dictionary] = []  # named body weapons in flight (body_arsenal.gd)
+var arsenal_usec: int = 0  # time spent advancing them (perf captures read it)
 var ult_charge: float = 0.0
 var ult_deaths: int = 0
 var ult: Dictionary = {}
@@ -381,6 +384,7 @@ func clear_battle() -> void:
 		shot_pool.append(p)
 	shots.clear()
 	wells.clear()
+	arsenal.clear()
 	sweeps.clear()
 	ult = {}
 	spawn_hold = 0.0
@@ -1718,6 +1722,9 @@ func fire_body_special(attack: String, body_stage: int, slot: int, target: Dicti
 	var origin: Vector2 = body_position(body_stage, slot)
 	var destination: Vector2 = target.pos
 	body_fired.emit(body_stage, slot, origin, destination, critical)
+	if BodyArsenal.handles(attack):
+		BodyArsenal.fire(self, attack, body_stage, slot, target, lanes, beat, amount, critical, cap, origin)
+		return
 	var points := PackedVector2Array()
 	var dealt: float = 0.0
 	match attack:
@@ -2326,6 +2333,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		amount *= 1.0 + FATIGUE_AMP * float(e.fatigue)
 	if e.has("mark_t"):
 		amount *= 1.5
+	if e.has("amp_t"):
+		amount *= BodyArsenal.AMP
 	if bool(e.boss):
 		if target_part:
 			amount = CityBoss.damage(self, e, amount)
@@ -2525,7 +2534,19 @@ func advance(delta: float, visuals: bool = true) -> void:
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
-		e.age = float(e.age) + delta * enemy_rate(e) * (lens_slow(e) if not lenses.is_empty() else 1.0) * (frost_field_slow(e) if not frost_fields.is_empty() else 1.0)
+		var held: float = 1.0
+		if e.has("ar_t"):
+			# Named body weapons stop, slow or reverse a threat for a moment.
+			e.ar_t = float(e.ar_t) - delta
+			held = float(e.ar_rate)
+			if float(e.ar_t) <= 0.0:
+				e.erase("ar_t")
+				e.erase("ar_rate")
+		if e.has("amp_t"):
+			e.amp_t = float(e.amp_t) - delta
+			if float(e.amp_t) <= 0.0:
+				e.erase("amp_t")
+		e.age = maxf(0.0, float(e.age) + delta * enemy_rate(e) * held * (lens_slow(e) if not lenses.is_empty() else 1.0) * (frost_field_slow(e) if not frost_fields.is_empty() else 1.0))
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
 		if str(e.get("arch", "")) == "mother" and int(e.get("launched", 0)) < MOTHER_LAUNCHES and ratio < .85:
@@ -2600,6 +2621,10 @@ func advance(delta: float, visuals: bool = true) -> void:
 	update_slugs(delta)
 	update_sling(delta)
 	update_lenses(delta)
+	if not arsenal.is_empty():
+		var arsenal_started: int = Time.get_ticks_usec()
+		BodyArsenal.update(self, delta)
+		arsenal_usec += Time.get_ticks_usec() - arsenal_started
 	update_echoes(delta)
 	update_skills(delta)
 	for i in range(shots.size() - 1, -1, -1):
@@ -2736,6 +2761,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			shot_pool.append(p)
 		shots.clear()
 		wells.clear()
+		arsenal.clear()
 		sweeps.clear()
 		health = 100.0
 		manual_held = false

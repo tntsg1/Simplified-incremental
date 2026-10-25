@@ -71,10 +71,20 @@ func run() -> void:
 			sim.owned[i] = i == stage
 		sim.levels.turrets = 0
 		sim.levels.damage = 2 + stage * 18
+	elif mode == "named":
+		# Only this chapter's named body weapons (body_arsenal.gd): no guns, no turrets.
+		sim.automation = false
+		sim.levels.turrets = 0
+		for s in range(sim.STAGE_COUNT):
+			sim.bodies[s] = 0
+		for k in range(sim.BODIES[stage].size()):
+			if sim.BodyArsenal.handles(sim.body_attack(stage, k)):
+				sim.bodies[stage] |= 1 << k
+		mode = "wave_named"
 	elif mode == "bodies":
 		for s in range(stage + 1):
 			sim.bodies[s] = (1 << sim.BODIES[s].size()) - 1
-	if mode not in ["bodies", "weapon"]:
+	if mode not in ["bodies", "weapon", "wave_named"]:
 		for s in range(stage):
 			sim.bodies[s] = (1 << sim.BODIES[s].size()) - 1
 		sim.bodies[stage] = 1
@@ -96,6 +106,7 @@ func run() -> void:
 				game.field.visible = false
 		await wait_real(4.0)
 		game.field.profile.clear()
+		sim.arsenal_usec = 0
 		var proc_sum: float = 0.0
 		var cpu_sum: float = 0.0
 		var prims: float = 0.0
@@ -125,6 +136,7 @@ func run() -> void:
 		print("PROFILE drawcalls=%.0f process=%.1fms prims=%.0f " % [proc_sum / maxi(1, frames.size()), cpu_sum / maxi(1, frames.size()), prims / maxi(1, frames.size())], " ".join(parts))
 		frames.sort()
 		draws.sort()
+		print("ARSENAL sim=%.2fms alive=%d" % [sim.arsenal_usec / 1000.0 / maxi(1, frames.size()), sim.arsenal.size()])
 		print("PERF stage=%d frames=%d enemies=%d p50=%.1fms p95=%.1fms max=%.1fms draw_p95=%.1fms" % [stage, frames.size(), sim.enemies.size(), frames[frames.size() / 2], frames[int(frames.size() * .95)], frames.back(), draws[int(draws.size() * .95)]])
 		quit()
 		return

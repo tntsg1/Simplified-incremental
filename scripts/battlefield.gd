@@ -13,6 +13,7 @@ const SHADE := Color("1c1c1c")
 const ACCENT := Color("ffc94d")
 const RESONANCE := Color("efe6d2")  # the Resonance Breaker: a warm white
 const BuildFx = preload("res://scripts/build_fx.gd")
+const BodyArsenalFx = preload("res://scripts/body_arsenal_fx.gd")
 var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
 
@@ -1519,6 +1520,7 @@ func draw_glow_layer() -> void:
 		build_fx.ring_at(glow, l.pos, sim.LENS_RADIUS * (.55 + .08 * sin(clock * 3.0)), Color(ACCENT, .22))
 		if randf() < .5:
 			build_fx.inflow(l.pos, sim.LENS_RADIUS)
+	BodyArsenalFx.glow(self, glow)
 	if not sim.sling.is_empty():
 		var sling_halo: float = 20.0 + minf(3.0, sim.sling_laps()) * 10.0
 		glow.draw_texture_rect(GlowTexture, Rect2(sim.sling_point() - Vector2.ONE * sling_halo, Vector2.ONE * sling_halo * 2), false, Color(ACCENT, .6))
@@ -3168,7 +3170,7 @@ func _draw_field() -> void:
 var strikes: Array[Dictionary] = []
 var prime_marks: Array[Dictionary] = []
 var ulam: PackedVector2Array = PackedVector2Array()
-const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3, "w_sling": .8, "w_resonance": .7, "w_lens_collapse": .7, "w_echo_replay": .5, "w_fold": .6, "w_lens": .3, "w_echo": .3}
+const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "crystal_burst": .45, "quasar_jet": .4, "chrono_snap": .6, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3, "w_sling": .8, "w_resonance": .7, "w_lens_collapse": .7, "w_echo_replay": .5, "w_fold": .6, "w_lens": .3, "w_echo": .3}
 
 func on_weapon_strike(kind: String, index: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
 	while strikes.size() > STRIKE_CAP[perf_level]:
@@ -3533,8 +3535,18 @@ func draw_weapon_strike(st: Dictionary, t: float) -> void:
 func on_body_strike(kind: String, body_stage: int, slot: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
 	while strikes.size() > STRIKE_CAP[perf_level]:
 		strikes.pop_front()
+	if BodyArsenalFx.Arsenal.handles(kind):
+		return  # the named weapon draws itself from sim.arsenal
 	strikes.append({"kind": kind, "age": 0.0, "dur": float(STRIKE_TIME.get(kind, .4)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": body_stage == sim.stage})
 	match kind:
+		"crystal_burst":
+			build_fx.emit("shard", origin, 10, Vector2(110, 280), BodyArsenalFx.ICE, 4.5, Vector2(.35, .7))
+		"quasar_jet":
+			add_feedback("flash", origin, 0, 40.0, .3)
+			trauma = maxf(trauma, .12)
+		"chrono_snap":
+			add_wave(origin, 26.0, 1.0)
+			add_feedback("flash", origin, 0, 30.0, .3)
 		"beam", "rail", "prism":
 			add_feedback("flash", destination, 0, 26.0 if kind != "rail" else 18.0, .28)
 		"ring":
@@ -3647,6 +3659,12 @@ func draw_strikes_batched() -> void:
 			_:
 				if str(st.kind).begins_with("w_"):
 					draw_weapon_strike(st, t)
+				else:
+					BodyArsenalFx.strike(self, st, t)
+	# Named body weapons (salvo, tide, debris rings...) are owned by the sim.
+	var arsenal_started: int = Time.get_ticks_usec()
+	BodyArsenalFx.draw(self)
+	profile_add("arsenal", arsenal_started)
 	# Gravity wells, quakes and meteors are owned by the sim; draw them from it.
 	for w in sim.wells:
 		var age: float = float(w.age)

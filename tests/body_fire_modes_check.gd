@@ -35,12 +35,15 @@ func run() -> void:
 	var observe: Callable=func(_s,_k,_o,_d,_crit):fired.append(c.elapsed)
 	c.body_fired.connect(observe)
 	c.fire_body(0,1,target)
-	check(fired.size()==1, "First beam fires immediately")
+	check(fired.size()==1, "First salvo fires immediately")
 	for tick in range(6): c.advance(1.0/60.0,false)
-	check(fired.size()==1, "Second beam is not simultaneous")
+	check(fired.size()==1, "Second salvo is not simultaneous")
 	for tick in range(12): c.advance(1.0/60.0,false)
-	check(fired.size()==3 and fired[1]>=.12 and fired[2]>=.24, "Real simulation emits three separated beams")
-	check(is_equal_approx(float(c.source_damage.body),float(base.damage)*3*c.body_modes.BURST_SHARE), "Three beams split the damage: 30% each")
+	check(fired.size()==3 and fired[1]>=.12 and fired[2]>=.24, "Real simulation emits three separated salvos")
+	# The tower fires a missile salvo (body_arsenal.gd): every volley carries its split payload in flight.
+	var payload: float=0.0
+	for m in c.arsenal: payload+=float(m.amount)
+	check(c.arsenal.size()==12 and is_equal_approx(payload,float(base.damage)*3*c.body_modes.BURST_SHARE*4*.45), "Three salvos split the damage: 30% each")
 	check(c.body_modes.pending.is_empty(), "Finished burst releases its queue entry")
 	c.body_fired.disconnect(observe)
 	# Mid-burst save and pause: no repeats, no lost third shot.
@@ -171,7 +174,7 @@ func run() -> void:
 	game.layout(); game.update_hud()
 	var actual_strikes: Array[int]=[0]
 	game.sim.body_strike.connect(func(kind,_s,_k,_o,_d,_points,_crit):
-		if kind=="beam": actual_strikes[0]+=1)
+		if kind=="salvo": actual_strikes[0]+=1)
 	game.sim.fire_body(0,1,live)
 	for frame in range(18):
 		game.sim.advance(1.0/60.0)
@@ -180,9 +183,9 @@ func run() -> void:
 		game.field.queue_redraw()
 		await process_frame
 		await RenderingServer.frame_post_draw
-		if frame in [0,7,14]: root.get_texture().get_image().save_png("res://build/body-fire-modes/beam-%d.png" % frame)
-	check(actual_strikes[0]==3, "Native field receives three independent beam effects")
-	# Short active city scene with the selected beam in burst mode.
+		if frame in [0,7,14]: root.get_texture().get_image().save_png("res://build/body-fire-modes/salvo-%d.png" % frame)
+	check(actual_strikes[0]==3, "Native field receives three independent missile salvos")
+	# Short active city scene with the tower salvo in burst mode.
 	for extra in range(80): game.sim.spawn_enemy(1)
 	check(game.sim.enemies.size()>70, "Native profile contains a real crowd")
 	var samples: Array[float]=[]
