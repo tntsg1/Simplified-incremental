@@ -899,6 +899,16 @@ func fire_weapon(index: int, target: Dictionary) -> void:
 const OVERDRIVE_MAX := 8
 const OVERDRIVE_INHERITED := 1
 var volley_keep: float = 1.0  # share of a volley left to the weapon's own attack
+var sim_profile: Dictionary = {}  # usec per advance() section, filled only while profiling
+var profiling: bool = false
+
+func sim_mark(key: String, since: int) -> int:
+	if not profiling:
+		return since
+	var now: int = Time.get_ticks_usec()
+	sim_profile[key] = int(sim_profile.get(key, 0)) + now - since
+	return now
+
 var challenge: int = -1  # chapter being replayed as a stand-alone challenge, -1 in the campaign
 var overdrive_enabled: bool = true  # perf captures switch it off for A/B frame timings
 
@@ -2564,6 +2574,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			spawn_left -= members
 			burst += 1
 			spawn_clock = maxf(spawn_clock, 0.0) + spawn_interval(members)
+	var pt: int = Time.get_ticks_usec()
 	var statuses: bool = proto.any_status()
 	for e in enemies:
 		if bool(e.dead):
@@ -2605,6 +2616,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 				pending_minions.append(e)
 	if not pending_splits.is_empty() or not pending_minions.is_empty():
 		process_offspring()
+	pt = sim_mark("move", pt)
 	# Ready heavy weapons reserve group damage first; fast legacy launchers fill gaps.
 	for i in range(LAST_STAGE, -1, -1):
 		cooldowns[i] -= delta
@@ -2625,6 +2637,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 					fire_overdrive(i, target, extra, share)
 				cooldowns[i] = shot_interval(i)
 				manual_queued = false
+	pt = sim_mark("weapons", pt)
 	body_modes.advance(self)
 	# Stateless staggered beat: turret k fires when its phase crosses a period
 	# boundary, so saves need no turret cooldowns and replay deterministically.
@@ -2650,6 +2663,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 				if not target.is_empty():
 					fire_turret(k, target)
 	# Converted bodies keep a staggered beat of their own, fanned like turrets.
+	pt = sim_mark("turrets", pt)
 	var body_total: int = total_bodies()
 	if body_total > 0:
 		var body_lanes: Array[Dictionary] = []
@@ -2672,6 +2686,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 						fire_body(s, k, focus, body_lanes, beat)
 					elif not body_lanes.is_empty():
 						fire_body(s, k, body_lanes[(beat * 3) % body_lanes.size()], body_lanes, beat)
+	pt = sim_mark("bodies", pt)
 	update_sweeps(delta)
 	update_slugs(delta)
 	update_sling(delta)
@@ -2682,6 +2697,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 		arsenal_usec += Time.get_ticks_usec() - arsenal_started
 	update_echoes(delta)
 	update_skills(delta)
+	pt = sim_mark("specials", pt)
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
 		if not bool(p.get("stray", false)) and not bool(p.beam):
@@ -2797,6 +2813,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 				if health <= 0.0:
 					fail_stage()
 					return
+	pt = sim_mark("shots", pt)
 	for i in range(enemies.size() - 1, -1, -1):
 		if bool(enemies[i].dead):
 			enemies_by_id.erase(int(enemies[i].id))

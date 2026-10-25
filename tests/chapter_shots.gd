@@ -107,9 +107,18 @@ func run() -> void:
 				game.field.art_layer.visible = false
 			elif part == "field":
 				game.field.visible = false
+			elif part == "shade":
+				game.field.shade.visible = false
+				game.field.shade_soft.visible = false
+			elif part == "glow":
+				game.field.glow.visible = false
+			elif part == "hud":
+				game.set_process(false)
 		await wait_real(4.0)
 		game.field.profile.clear()
 		sim.arsenal_usec = 0
+		sim.profiling = true
+		sim.sim_profile.clear()
 		sim.overdrive_enabled = OS.get_environment("SG_OVERDRIVE") != "0"
 		var proc_sum: float = 0.0
 		var cpu_sum: float = 0.0
@@ -141,6 +150,10 @@ func run() -> void:
 		frames.sort()
 		draws.sort()
 		print("ARSENAL sim=%.2fms alive=%d" % [sim.arsenal_usec / 1000.0 / maxi(1, frames.size()), sim.arsenal.size()])
+		var sim_parts: Array[String] = []
+		for key in sim.sim_profile:
+			sim_parts.append("%s=%.2f" % [key, float(sim.sim_profile[key]) / 1000.0 / maxi(1, frames.size())])
+		print("SIMPROF shots_alive=%d " % sim.shots.size(), " ".join(sim_parts))
 		print("PERF stage=%d frames=%d enemies=%d p50=%.1fms p95=%.1fms max=%.1fms draw_p95=%.1fms" % [stage, frames.size(), sim.enemies.size(), frames[frames.size() / 2], frames[int(frames.size() * .95)], frames.back(), draws[int(draws.size() * .95)]])
 		quit()
 		return
