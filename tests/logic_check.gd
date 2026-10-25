@@ -256,7 +256,8 @@ func run() -> void:
 		var target: Dictionary = m.enemies[0]
 		var hp_before: float = m.pending_hp(target) + float(target.reserved)
 		m.fire_weapon(w, target)
-		for i in range(90):
+		# The slingshot circles the star for its laps before it is thrown.
+		for i in range(360 if m.WEAPON_MODES[w] == "sling" else 90):
 			m.advance(1.0 / 60, false)
 			if m.find_enemy(int(target.id)).is_empty():
 				break

@@ -17,4 +17,4 @@ boss_kind="dwarf"
 weapon_price=570000.0
 boss_reward=307200.0
 wave_density=PackedInt32Array(1,1,1,2,2,4,4,8,12,16)
-briefing="小行星带被外星推进器搅动。行星炮的范围攻击可以清除密集群落。"
+briefing="小行星带被外星推进器搅动。质量投射器的重弹丸会穿透整条直线，瞄准排成一列的敌人。"

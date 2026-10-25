@@ -11,6 +11,7 @@ const DIM := Color("6a6a6a")
 const DARK := Color("2c2c2c")
 const SHADE := Color("1c1c1c")
 const ACCENT := Color("ffc94d")
+const RESONANCE := Color("c8b6ff")  # the Resonance Breaker's lavender
 const BuildFx = preload("res://scripts/build_fx.gd")
 var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
@@ -1498,6 +1499,19 @@ func draw_glow_layer() -> void:
 	var core_at: Vector2 = sim.defense_position()
 	var halo: float = core_outer * (2.2 + core_pulse * .6)
 	glow.draw_texture_rect(GlowTexture, Rect2(core_at - Vector2.ONE * halo, Vector2.ONE * halo * 2), false, Color(1, 1, 1, .16 + core_pulse * .12))
+	for s in sim.slugs:
+		glow.draw_texture_rect(GlowTexture, Rect2(Vector2(s.pos) - Vector2.ONE * 22, Vector2.ONE * 44), false, Color(ACCENT, .55))
+	var fatigued: int = 0
+	for e in sim.enemies:
+		if fatigued >= 40:
+			break
+		if not bool(e.dead) and e.has("fatigue"):
+			fatigued += 1
+			var hum: float = minf(46.0, float(e.radius) * (1.6 + float(e.fatigue) * .12))
+			glow.draw_texture_rect(GlowTexture, Rect2(Vector2(e.pos) - Vector2.ONE * hum, Vector2.ONE * hum * 2), false, Color(RESONANCE, .08 + .03 * float(e.fatigue)))
+	if not sim.sling.is_empty():
+		var sling_halo: float = 20.0 + minf(3.0, sim.sling_laps()) * 10.0
+		glow.draw_texture_rect(GlowTexture, Rect2(sim.sling_point() - Vector2.ONE * sling_halo, Vector2.ONE * sling_halo * 2), false, Color(ACCENT, .6))
 	var fx_started: int = Time.get_ticks_usec()
 	build_fx.draw_glow(glow)
 	profile_add("build_glow", fx_started)
@@ -2864,6 +2878,16 @@ func enemy(e: Dictionary) -> void:
 		ring(p, radius * (1.0 + born * 5.0), Color(INK, (1 - born / .35) * .6))
 	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("shock_t") or e.has("volt_t") or e.has("brittle_t"):
 		build_fx.draw_marks(e, p, radius)
+	if e.has("fatigue"):
+		# Structural fatigue from the Resonance Breaker: one thin ring per two stacks, cracks past six.
+		var stacks: int = int(e.fatigue)
+		var beat: float = .5 + .5 * sin(clock * 9.0 + float(e.seed))
+		for j in range((stacks + 1) / 2):
+			ring(p, radius * (1.2 + j * .22) + beat * 1.5, Color(RESONANCE, .6 + .08 * j), 1.6)
+		if stacks >= 6:
+			for j in range(stacks - 5):
+				var a5: float = float(e.seed) + j * 2.3
+				stroke(p + Vector2.from_angle(a5) * radius * .2, p + Vector2.from_angle(a5 + .3) * radius * 1.05, Color(1, 1, 1, .8), 1.1)
 	if danger > .7 and not boss:
 		if batching:
 			arc_segments(p, radius + 8, -PI * .5, -PI * .5 + TAU * danger, Color(ACCENT, .85))
@@ -2989,6 +3013,7 @@ func _draw_field() -> void:
 				draw_line(p.from, p.end, Color(INK, .85), 1.2 + int(p.weapon) * .2, true)
 		draw_bullets()
 		draw_weapon_rounds()
+		draw_kinetics()
 		profile_add("rounds", prof)
 		prof = Time.get_ticks_usec()
 		draw_sweeps()
@@ -3082,13 +3107,22 @@ func _draw_field() -> void:
 var strikes: Array[Dictionary] = []
 var prime_marks: Array[Dictionary] = []
 var ulam: PackedVector2Array = PackedVector2Array()
-const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3}
+const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3, "w_sling": .8, "w_resonance": .7}
 
 func on_weapon_strike(kind: String, index: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
 	if strikes.size() > 90:
 		strikes.pop_front()
 	strikes.append({"kind": "w_" + kind, "age": 0.0, "dur": float(STRIKE_TIME.get("w_" + kind, .5)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": true, "weapon": index})
 	match kind:
+		"sling":
+			add_wave(destination, 40.0, 1.3)
+			add_feedback("flash", destination, index, 90.0, .35)
+			trauma = maxf(trauma, .22)
+			build_fx.emit("ember", destination, 18, Vector2(140, 420), ACCENT, 3.5, Vector2(.3, .7), 20.0)
+		"resonance":
+			add_wave(origin, 22.0, 1.0)
+			trauma = maxf(trauma, .1)
+			build_fx.emit("shard", origin, 12, Vector2(90, 260), RESONANCE.lerp(Color.WHITE, .4), 4.5, Vector2(.4, .8))
 		"rod":
 			add_wave(destination, 26.0, 1.0)
 			add_feedback("flash", destination, index, 60.0, .3)
@@ -3101,6 +3135,41 @@ func on_weapon_strike(kind: String, index: int, origin: Vector2, destination: Ve
 			add_wave(destination, 16.0, .9)
 		"standing":
 			add_wave(sim.defense_position(), 12.0, .8)
+
+func draw_kinetics() -> void:
+	# Mass Driver slugs: a dense metal round, its heat trail and a shock cone behind it.
+	for s in sim.slugs:
+		var at: Vector2 = s.pos
+		var dir: Vector2 = s.dir
+		var n: Vector2 = dir.orthogonal()
+		var trail_len: float = minf(140.0, float(s.travelled))
+		draw_line(at - dir * trail_len, at, Color(ACCENT, .18), 7.0, false)
+		draw_line(at - dir * trail_len * .55, at, Color(ACCENT.lerp(Color.WHITE, .3), .75), 2.2, true)
+		for side in [-1.0, 1.0]:
+			draw_line(at - dir * 6.0, at - dir * 26.0 + n * side * 11.0, Color(1, 1, 1, .45), 1.2, true)
+		draw_colored_polygon(PackedVector2Array([at + dir * 13.0, at + n * 3.2, at - dir * 9.0, at - n * 3.2]), Color.WHITE)
+	# The Orbital Slingshot: a mass circling the star, faster and brighter every lap.
+	if not sim.sling.is_empty():
+		var laps: float = sim.sling_laps()
+		var full: int = mini(sim.SLING_LAPS, int(floor(laps)))
+		var center: Vector2 = sim.defense_position()
+		var ang: float = laps * TAU - PI * .5
+		var trail := PackedVector2Array()
+		var span: float = .6 + minf(3.0, laps) * .45
+		for j in range(16):
+			trail.append(center + Vector2.from_angle(ang - span * j / 15.0) * sim.SLING_RADIUS)
+		draw_polyline(trail, Color(ACCENT, .5), 2.0 + full, true)
+		var at2: Vector2 = sim.sling_point()
+		draw_circle(at2, 5.0 + full * 1.6, Color.WHITE)
+		draw_arc(at2, 9.0 + full * 2.0, 0, TAU, 24, Color(ACCENT, .8), 1.4, true)
+		for j in range(sim.SLING_LAPS):
+			var pip: Vector2 = at2 + Vector2(-10.0 + j * 10.0, 18.0 + full * 2.0)
+			if j < full:
+				draw_circle(pip, 2.6, ACCENT)
+			else:
+				draw_arc(pip, 2.6, 0, TAU, 10, Color(ACCENT, .6), 1.0, true)
+		if laps >= 0.5:
+			ink(TranslationServer.translate("点击释放"), at2 + Vector2(14, -10), Color(ACCENT, .85), 11)
 
 func draw_weapon_rounds() -> void:
 	# Projectiles of the chapter weapons, each with its own body.
@@ -3139,13 +3208,21 @@ func draw_weapon_rounds() -> void:
 				draw_line(at, at - dir * 30.0, Color(INK, .55), 1.4, true)
 				draw_line(at, at - (dir + n * .28).normalized() * 22.0, Color(INK, .25), 2.4, true)
 				draw_colored_polygon(PackedVector2Array([at + dir * 5.0, at + n * 2.4, at - dir * 3.0, at - n * 2.4]), col)
-			"pulse":
+			"pulse", "resonance":
 				# A pulsar tick: a short white-hot dash with a faint halo, nothing more.
 				if float(p.age) < 0.0:
 					continue
-				draw_line(at - dir * 18.0, at, Color(col, .25), 6.0, true)
+				var tick: Color = RESONANCE if str(p.mode) == "resonance" else col
+				draw_line(at - dir * 18.0, at, Color(tick, .35), 6.0, true)
 				draw_line(at - dir * 14.0, at, Color(1, 1, 1, .95), 2.0, true)
 				draw_circle(at, 2.4, Color.WHITE)
+			"sling":
+				# The thrown mass: a comet whose tail grows with every lap it gathered.
+				var laps: float = float(p.get("laps", 0.0))
+				var tail_len: float = 60.0 + laps * 40.0
+				draw_line(at - dir * tail_len, at, Color(ACCENT, .25), 10.0 + laps * 2.0, false)
+				draw_line(at - dir * tail_len * .6, at, Color(ACCENT.lerp(Color.WHITE, .4), .8), 3.0 + laps, true)
+				draw_circle(at, 6.0 + laps * 1.5, Color.WHITE)
 			"jets":
 				# Accretion knot: a bright core in a tilted disc.
 				draw_set_transform(at, dir.angle(), Vector2(1.0, .35))
@@ -3275,6 +3352,32 @@ func draw_weapon_strike(st: Dictionary, t: float) -> void:
 					draw_circle(pts[i + 1], 4.0 * fade + .5, Color(1, 1, 1, fade))
 					draw_arc(pts[i + 1], 6.0 + bloom * 16.0, 0, TAU, 20, Color(col if gen == 0.0 else INK, fade * (1.0 - bloom * .6)), 1.4, true)
 			draw_arc(b, 10.0 + t * 30.0, 0, TAU, 32, Color(col, fade), 2.0, true)
+		"w_sling":
+			# A heavy kinetic impact: a white flash, a double shock ring and thrown debris.
+			var ease_s: float = 1.0 - pow(1.0 - t, 3)
+			if t < .15:
+				draw_circle(b, 26.0 * (1.0 - t / .15), Color(1, 1, 1, 1.0 - t / .15))
+			draw_arc(b, 12.0 + ease_s * 120.0, 0, TAU, 56, Color(ACCENT, fade), 3.5 * fade + .5, true)
+			draw_arc(b, 8.0 + ease_s * 80.0, 0, TAU, 48, Color(1, 1, 1, fade * .7), 1.5, true)
+			for j in range(14):
+				var ray: float = j * TAU / 14 + int(st.seed)
+				draw_line(b + Vector2.from_angle(ray) * (16.0 + ease_s * 40.0), b + Vector2.from_angle(ray) * (24.0 + ease_s * 92.0), Color(ACCENT.lerp(Color.WHITE, .3), fade), 2.0, false)
+		"w_resonance":
+			# Structural failure: cracks run through the threat, then it shakes apart in rings.
+			var ease_r: float = 1.0 - pow(1.0 - t, 2)
+			for j in range(3):
+				var k: float = clampf(t * 1.4 - j * .15, 0.0, 1.0)
+				draw_arc(a, 10.0 + (1.0 - pow(1.0 - k, 3)) * (60.0 + j * 30.0), 0, TAU, 48, Color(RESONANCE, (1.0 - k) * fade), 2.0, true)
+			for j in range(9):
+				var ang: float = j * TAU / 9 + int(st.seed) * .1
+				var crack := PackedVector2Array([a])
+				var tip: Vector2 = a
+				for step in range(3):
+					tip += Vector2.from_angle(ang + sin(j * 3.1 + step) * .5) * (8.0 + ease_r * 14.0)
+					crack.append(tip)
+				draw_polyline(crack, Color(1, 1, 1, fade), 1.6, false)
+			for q in pts:
+				draw_arc(q, 6.0 + ease_r * 16.0, 0, TAU, 20, Color(RESONANCE, fade), 1.4, true)
 		"w_pulse":
 			# Each tick lands as a small sharp ring.
 			draw_arc(b, 4.0 + t * 22.0, 0, TAU, 20, Color(col, fade), 1.6 * fade + .4, true)

@@ -2037,6 +2037,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			sim.manual_held = false
 		elif menu=="" and sim.mode in ["wave","boss"]:
 			var point: Vector2 = field.to_local(event.position)
+			if sim.sling_point().distance_to(point) < 28.0 and sim.release_sling():
+				return
 			field.on_click(point)
 			var body: int = field.body_at(point)
 			if body >= 0:

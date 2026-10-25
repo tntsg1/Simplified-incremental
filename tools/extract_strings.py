@@ -36,11 +36,13 @@ source.setdefault("准备开始你的第一道防线。", "Your first line of de
 # Keep earlier strings at their old positions: locales/_tx/<code>.tsv files are numbered by them.
 path = os.path.join(ROOT, "locales", "_source.json")
 previous = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
-ordered = {key: source[key] for key in previous if key in source}
+# Strings no longer used keep their slot (and their old text): dropping one would shift every
+# later index and misalign every locales/_tx/<code>.tsv.
+ordered = {key: source.get(key, previous[key]) for key in previous}
 ordered.update({key: text for key, text in source.items() if key not in ordered})
-dropped = [key for key in previous if key not in source]
-if dropped:
-    print("DROPPED", len(dropped), "- renumber the .tsv files before building")
+stale = [key for key in previous if key not in source]
+if stale:
+    print("STALE", len(stale), "(kept in place)")
 source = ordered
 json.dump(source, open(os.path.join(ROOT, "locales", "_source.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("SOURCE_STRINGS", len(source))

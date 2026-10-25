@@ -15,7 +15,7 @@ const MAX_PARTICLES := 450
 const HALO_BUDGET := 90
 const HALO_MAX := 34.0
 const REACTION_COLOR := {"vaporize": GOLD, "overload": PLASMA, "superconduct": ICE, "flashfire": FIRE, "fracture": ICE, "pulse": VOLT}
-const EVENT_LIFE := {"zap": .26, "bolt": .55, "spread": .4, "shatter": .6, "freeze": .45, "cull": .45}
+const EVENT_LIFE := {"zap": .26, "bolt": .55, "spread": .4, "shatter": .6, "freeze": .45, "cull": .45, "slug": .2}
 
 var field: Node2D
 var particles: Array[Dictionary] = []
@@ -59,6 +59,13 @@ func on_event(kind: String, origin: Vector2, destination: Vector2) -> void:
 			emit("glint", origin, 5, Vector2(10, 40), ICE_HOT, 4.0, Vector2(.3, .6))
 		"cull":
 			emit("spark", origin, 9, Vector2(80, 240), GOLD, 3.0, Vector2(.18, .4))
+		"slug":
+			# Sparks thrown forward along the slug's line.
+			for i in range(5):
+				if particles.size() >= MAX_PARTICLES:
+					break
+				var spray: Vector2 = Vector2(destination).rotated(rng.randf_range(-.6, .6)) * rng.randf_range(120.0, 320.0)
+				particles.append({"kind": "spark", "p": origin, "v": spray, "age": 0.0, "life": rng.randf_range(.15, .3), "size": 2.6, "c": GOLD.lerp(Color.WHITE, .4), "spin": 0.0, "rot": 0.0})
 		"react_vaporize":
 			emit("steam", origin, 14, Vector2(20, 70), Color(1, .95, .85), 12.0, Vector2(.6, 1.1), 50.0)
 			emit("spark", origin, 12, Vector2(120, 340), GOLD, 3.5, Vector2(.25, .55))
@@ -210,6 +217,9 @@ func draw_event(fx: Dictionary, t: float, fade: float) -> void:
 			for j in range(7):
 				pts2.append(p + Vector2.from_angle(.26 + j * TAU / 6) * 16.0 * snap)
 			field.draw_polyline(pts2, Color(ICE_HOT, fade), 2.0, true)
+		"slug":
+			# A hard white hit where the slug punches through.
+			field.ring(p, 3.0 + grow * 14.0, Color(1, 1, 1, fade), 1.6)
 		"cull":
 			var dir: Vector2 = Vector2.from_angle(-.8 + float(seed_value % 7) * .05)
 			var span: float = 26.0 + grow * 10.0

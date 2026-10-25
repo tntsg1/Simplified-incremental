@@ -361,6 +361,8 @@ func buy_weapon() -> bool:
 
 func clear_battle() -> void:
 	body_modes.pending.clear()
+	slugs.clear()
+	sling = {}
 	city_aim_point = Vector2.INF
 	city_aim_held = false
 	pending_splits.clear()
@@ -821,7 +823,7 @@ func target_for_weapon() -> Dictionary:
 
 # Every chapter's main weapon attacks in its own way. The primary target always
 # takes the full volley; the geometry decides who else is caught and for how much.
-const WEAPON_MODES: Array[String] = ["missile", "rod", "sweep", "well", "shotgun", "lance", "pulse", "jets", "web", "standing"]
+const WEAPON_MODES: Array[String] = ["missile", "rod", "driver", "well", "shotgun", "sling", "resonance", "jets", "web", "standing"]
 const ROD_FALL: float = 0.34
 const SWEEP_ARC: float = 0.3
 const SWEEP_TIME: float = 0.22
@@ -947,10 +949,18 @@ func fire_special(mode: String, index: int, target: Dictionary) -> void:
 			# The planetary array slashes a short arc across the target and just past it.
 			sweeps.append({"origin": origin, "from": aim - SWEEP_ARC, "to": aim + SWEEP_ARC, "age": 0.0, "dur": SWEEP_TIME, "reach": origin.distance_to(destination) + 120.0, "beams": [0.0], "amount": amount, "share": SWEEP_SHARE, "cap": cap, "weapon": index, "primary": int(target.id), "hit": {}, "crit": critical, "kind": "sweep"})
 			return
-		"pulse":
+		"pulse", "resonance":
 			# Tick, tick, tick, tick: pulses leave a beat apart and race to the target.
 			for j in range(PULSE_COUNT):
-				make_shot(target, origin, origin.distance_to(destination) / (PROJECTILE_SPEED * 2.4), amount / PULSE_COUNT, critical, cap, index, {"mode": "pulse", "age": -j * PULSE_GAP, "pulse": j})
+				make_shot(target, origin, origin.distance_to(destination) / (PROJECTILE_SPEED * 2.4), amount / PULSE_COUNT, critical, cap, index, {"mode": "resonance" if mode == "resonance" else "pulse", "age": -j * PULSE_GAP, "pulse": j})
+			return
+		"driver":
+			fire_driver(index, target, origin, amount, critical, cap)
+			return
+		"sling":
+			if sling.is_empty():
+				start_sling(index, amount, critical, cap)
+				sling.target = int(target.id)
 			return
 		"lance":
 			var axis: Vector2 = (destination - origin).normalized()
@@ -1011,6 +1021,128 @@ func fire_special(mode: String, index: int, target: Dictionary) -> void:
 					count += 1
 			weapon_strike.emit("standing", index, origin, destination, PackedVector2Array([Vector2(phase, k)]) + points, critical)
 	source_damage.main += dealt
+
+# --- Mass Driver (chapter 3), Orbital Slingshot (chapter 6), Resonance Breaker (chapter 7) ---
+const DRIVER_SPEED := 1500.0
+const DRIVER_RANGE := 1700.0
+const DRIVER_WIDTH := 18.0
+const DRIVER_DECAY := 0.88  # each threat pierced leaves this share for the next
+const DRIVER_PIERCE := 16
+const SLING_LAPS := 3
+const SLING_GAIN := 0.35  # extra damage per lap completed
+const SLING_PERIOD := 1.2  # seconds per lap
+const SLING_RADIUS := 150.0
+const SLING_SPLASH := 110.0
+const SLING_SHARE := 0.5
+const FATIGUE_MAX := 10
+const FATIGUE_AMP := 0.04  # every hit on a fatigued threat, per stack
+const FATIGUE_TIME := 6.0
+const FATIGUE_BREAK := 5.0  # the break deals this many pulses' worth at once
+var slugs: Array[Dictionary] = []
+var sling: Dictionary = {}
+
+func fire_driver(index: int, target: Dictionary, origin: Vector2, amount: float, critical: bool, cap: int) -> void:
+	# A slug down the line through the target: whatever stands behind it on that line is pierced too.
+	var dir: Vector2 = (Vector2(target.pos) - origin).normalized()
+	slugs.append({"pos": origin, "from": origin, "dir": dir, "travelled": 0.0, "amount": amount, "cap": cap, "weapon": index, "crit": critical, "hit": {}, "pierced": 0})
+
+func update_slugs(delta: float) -> void:
+	for i in range(slugs.size() - 1, -1, -1):
+		var s: Dictionary = slugs[i]
+		var a: Vector2 = s.pos
+		var b: Vector2 = a + Vector2(s.dir) * DRIVER_SPEED * delta
+		for e in enemies:
+			if bool(e.dead) or s.hit.has(int(e.id)):
+				continue
+			var reach: float = DRIVER_WIDTH + float(e.radius)
+			var q: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(e.pos), a, b)
+			if q.distance_squared_to(e.pos) > reach * reach:
+				continue
+			s.hit[int(e.id)] = true
+			var share: float = pow(DRIVER_DECAY, int(s.pierced))
+			source_damage.main += apply_damage(e, float(s.amount) * share, int(s.cap), int(s.weapon), bool(s.crit) and int(s.pierced) == 0)
+			s.pierced = int(s.pierced) + 1
+			status_fx.emit("slug", Vector2(e.pos), Vector2(s.dir))
+			if int(s.pierced) >= DRIVER_PIERCE:
+				break
+		s.pos = b
+		s.travelled = float(s.travelled) + DRIVER_SPEED * delta
+		if float(s.travelled) >= DRIVER_RANGE or int(s.pierced) >= DRIVER_PIERCE:
+			slugs.remove_at(i)
+
+func start_sling(index: int, amount: float, critical: bool, cap: int) -> void:
+	# The mass banks one volley for every shot interval it spends in orbit, and each full lap adds speed.
+	sling = {"weapon": index, "amount": amount, "crit": critical, "cap": cap, "age": 0.0, "period": SLING_PERIOD, "release": false}
+
+func sling_laps() -> float:
+	return float(sling.age) / float(sling.period) if not sling.is_empty() else 0.0
+
+func sling_point() -> Vector2:
+	if sling.is_empty():
+		return Vector2.INF
+	# The mass circles the star at the heart of the defense, gathering speed every lap.
+	return defense_position() + Vector2.from_angle(sling_laps() * TAU - PI * .5) * SLING_RADIUS
+
+func release_sling() -> bool:
+	# Released early by the player: it flies with whatever it has gathered.
+	if sling.is_empty() or sling_laps() < 0.5:
+		return false
+	sling.release = true
+	return true
+
+func update_sling(delta: float) -> void:
+	if sling.is_empty():
+		return
+	sling.age = float(sling.age) + delta
+	if sling_laps() < SLING_LAPS and not bool(sling.release):
+		return
+	# Thrown at what it locked on to; failing that the boss, the focus, or the threat closest to breaking through.
+	var target: Dictionary = find_enemy(int(sling.get("target", -1)))
+	if target.is_empty():
+		target = boss_actor() if mode == "boss" else find_enemy(priority_id)
+	if target.is_empty():
+		var worst: float = -1.0
+		for e in enemies:
+			if bool(e.dead):
+				continue
+			var near: float = float(e.age) / maxf(0.01, float(e.lifetime))
+			if near > worst:
+				worst = near
+				target = e
+	if target.is_empty():
+		return
+	var laps: float = minf(float(SLING_LAPS), floor(sling_laps()))
+	var volleys: float = maxf(1.0, float(sling.age) / shot_interval(int(sling.weapon)))
+	var amount: float = float(sling.amount) * volleys * (1.0 + SLING_GAIN * laps)
+	var from: Vector2 = sling_point()
+	make_shot(target, from, from.distance_to(target.pos) / (PROJECTILE_SPEED * 1.6), amount, bool(sling.crit), int(sling.cap), int(sling.weapon), {"mode": "sling", "laps": laps})
+	fired.emit(int(sling.weapon), from, target.pos, bool(sling.crit))
+	sling = {}
+
+func add_fatigue(e: Dictionary, amount: float, cap: int, index: int, critical: bool, visuals: bool) -> float:
+	# Each pulse lands, then adds a stack of structural fatigue; a full set breaks the threat apart.
+	var dealt: float = 0.0
+	if bool(e.dead):
+		return 0.0
+	e.fatigue = mini(FATIGUE_MAX, int(e.get("fatigue", 0)) + 1)
+	e.fatigue_t = FATIGUE_TIME
+	if int(e.fatigue) < FATIGUE_MAX:
+		return 0.0
+	e.erase("fatigue")
+	e.erase("fatigue_t")
+	var at: Vector2 = e.pos
+	var points := PackedVector2Array()
+	dealt += apply_damage(e, amount * FATIGUE_BREAK, 1 << 20, index, critical)
+	for other in enemies:
+		if points.size() >= 10:
+			break
+		if other == e or bool(other.dead) or Vector2(other.pos).distance_to(at) > 120.0:
+			continue
+		points.append(other.pos)
+		dealt += apply_damage(other, amount * FATIGUE_BREAK * 0.4, cap, index)
+	if visuals:
+		weapon_strike.emit("resonance", index, at, at, points, critical)
+	return dealt
 
 func update_sweeps(delta: float) -> void:
 	for i in range(sweeps.size() - 1, -1, -1):
@@ -1084,6 +1216,19 @@ func land_special(p: Dictionary, target: Dictionary, visuals: bool) -> float:
 				dealt += apply_damage(e, float(p.damage) * PULSE_SHARE, int(p.coverage), index)
 			if visuals:
 				weapon_strike.emit("pulse", index, p.from, at, points, bool(p.crit))
+		"resonance":
+			dealt += add_fatigue(target, float(p.damage), int(p.coverage), index, bool(p.crit), visuals)
+		"sling":
+			# The slung mass lands: the target takes it all, the area takes half.
+			for e in enemies:
+				if points.size() >= 14:
+					break
+				if e == target or bool(e.dead) or Vector2(e.pos).distance_to(at) > SLING_SPLASH:
+					continue
+				points.append(e.pos)
+				dealt += apply_damage(e, float(p.damage) * SLING_SHARE, int(p.coverage), index)
+			if visuals:
+				weapon_strike.emit("sling", index, p.from, at, points, bool(p.crit))
 		"jets":
 			var axis: Vector2 = (at - Vector2(p.from)).normalized().orthogonal()
 			for side in [-1.0, 1.0]:
@@ -1943,6 +2088,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if bool(e.dead):
 		return 0.0
 	amount *= status_amp(e)
+	if e.has("fatigue"):
+		amount *= 1.0 + FATIGUE_AMP * float(e.fatigue)
 	if bool(e.boss):
 		if target_part:
 			amount = CityBoss.damage(self, e, amount)
@@ -2126,6 +2273,11 @@ func advance(delta: float, visuals: bool = true) -> void:
 		if bool(e.dead):
 			continue
 		e["flash"]=maxf(0,float(e.get("flash",0))-delta)
+		if e.has("fatigue_t"):
+			e.fatigue_t = float(e.fatigue_t) - delta
+			if float(e.fatigue_t) <= 0.0:
+				e.erase("fatigue_t")
+				e.erase("fatigue")
 		if statuses and (e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t") or e.has("volt_t") or e.has("brittle_t") or e.has("react_cd") or e.has("crack_cd")):
 			tick_status(e, delta)
 			if bool(e.dead):
@@ -2202,6 +2354,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 					elif not body_lanes.is_empty():
 						fire_body(s, k, body_lanes[(beat * 3) % body_lanes.size()], body_lanes, beat)
 	update_sweeps(delta)
+	update_slugs(delta)
+	update_sling(delta)
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
 		if not bool(p.get("stray", false)) and not bool(p.beam):
