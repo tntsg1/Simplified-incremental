@@ -817,6 +817,7 @@ func draw_fx() -> void:
 	var s: float = k()
 	fx.draw_set_transform(at(Vector2.ZERO), 0.0, Vector2.ONE * s)
 	var flow: float = fmod(clock * 70.0, DASH_GAP)
+	var dashes := PackedVector2Array()  # every flowing packet, drawn in one call
 	for id in order:
 		var st: int = state(id)
 		var b: float = boot(id)
@@ -831,11 +832,14 @@ func draw_fx() -> void:
 				fx.draw_polyline(seg if total >= float(lens[i]) else part_of(seg, 0.0, total), Color(AMBER, .09), 7.0, true)
 				var d: float = flow
 				while d < total:
-					fx.draw_polyline(part_of(seg, d, minf(total, d + 9.0)), Color(1, .88, .6, .55), 2.4, true)
+					dashes.append(point_on(seg, d))
+					dashes.append(point_on(seg, minf(total, d + 9.0)))
 					d += DASH_GAP
 			elif charge.has(id):
 				glow_at(point_on(seg, total), 9.0, Color(1, 1, 1, .7))
 			i += 1
+	if dashes.size() > 1:
+		fx.draw_multiline(dashes, Color(1, .88, .6, .55), 2.4)
 	# Lit dies glow; fresh ones bloom.
 	for id in order:
 		if state(id) != 3 or boot(id) < 1.0:

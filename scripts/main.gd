@@ -924,6 +924,7 @@ func close_modal() -> void:
 	if is_instance_valid(tech_tree):
 		tech_tree.close()
 		tech_tree = null
+		field.visible = true
 		audio.ui("ui_close")
 	if is_instance_valid(title_screen): title_screen.hide()
 	if is_instance_valid(modal):
@@ -968,6 +969,9 @@ func open_shop() -> void:
 	tech_tree = TechTree.new()
 	add_child(tech_tree)
 	tech_tree.setup(self)
+	# The circuit covers the whole screen and the battle is paused: stop drawing the field.
+	field.visible = false
+	ui.hide()
 	audio.ui("ui_open")
 
 func open_classic_shop() -> void:

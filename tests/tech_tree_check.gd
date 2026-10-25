@@ -80,5 +80,6 @@ func run() -> void:
 	await wait(.4)
 	check(not is_instance_valid(game.tech_tree) or game.tech_tree == null, "closing returns to the battle")
 	check(not sim.paused and game.menu == "", "the battle resumes")
+	check(game.field.visible and game.ui.visible, "the field and HUD come back after the circuit closes")
 	print("TECH_TREE checks=", checks, " failures=", failures)
 	quit()
