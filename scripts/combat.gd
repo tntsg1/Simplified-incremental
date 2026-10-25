@@ -1074,6 +1074,14 @@ func start_sling(index: int, amount: float, critical: bool, cap: int) -> void:
 	# The mass banks one volley for every shot interval it spends in orbit, and each full lap adds speed.
 	sling = {"weapon": index, "amount": amount, "crit": critical, "cap": cap, "age": 0.0, "period": SLING_PERIOD, "release": false}
 
+static func curve_point(a: Vector2, c: Vector2, b: Vector2, t: float) -> Vector2:
+	var u: float = 1.0 - t
+	return a * u * u + c * 2.0 * u * t + b * t * t
+
+static func curve_tangent(a: Vector2, c: Vector2, b: Vector2, t: float) -> Vector2:
+	var d: Vector2 = (c - a) * 2.0 * (1.0 - t) + (b - c) * 2.0 * t
+	return d.normalized() if d.length() > .001 else (b - a).normalized()
+
 func sling_laps() -> float:
 	return float(sling.age) / float(sling.period) if not sling.is_empty() else 0.0
 
@@ -1115,7 +1123,13 @@ func update_sling(delta: float) -> void:
 	var volleys: float = maxf(1.0, float(sling.age) / shot_interval(int(sling.weapon)))
 	var amount: float = float(sling.amount) * volleys * (1.0 + SLING_GAIN * laps)
 	var from: Vector2 = sling_point()
-	make_shot(target, from, from.distance_to(target.pos) / (PROJECTILE_SPEED * 1.6), amount, bool(sling.crit), int(sling.cap), int(sling.weapon), {"mode": "sling", "laps": laps})
+	# It leaves along the direction it was circling (the orbit's tangent), then curves in.
+	var orbit_angle: float = sling_laps() * TAU - PI * .5
+	var tangent: Vector2 = Vector2.from_angle(orbit_angle + PI * .5)
+	var reach: float = from.distance_to(target.pos)
+	var ctrl: Vector2 = from + tangent * maxf(140.0, reach * .7)
+	var arc_len: float = reach * 1.35
+	make_shot(target, from, arc_len / (PROJECTILE_SPEED * 1.6), amount, bool(sling.crit), int(sling.cap), int(sling.weapon), {"mode": "sling", "laps": laps, "ctrl": ctrl})
 	fired.emit(int(sling.weapon), from, target.pos, bool(sling.crit))
 	sling = {}
 
@@ -2380,7 +2394,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 				make_stray(p)
 				continue
 		if not target.is_empty():
-			if not bool(p.beam) and not Guidance.within(Vector2(target.pos) - Vector2(p.from), shot_launch(p)):
+			if not bool(p.beam) and not p.has("ctrl") and not Guidance.within(Vector2(target.pos) - Vector2(p.from), shot_launch(p)):
 				target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
 				make_stray(p)
 				continue
@@ -2397,7 +2411,11 @@ func advance(delta: float, visuals: bool = true) -> void:
 					make_stray(p, turn)
 					continue
 		var t: float = clampf(float(p.age) / float(p.duration), 0.0, 1.0)
-		p.pos = Vector2(p.from).lerp(p.end, t)
+		if p.has("ctrl"):
+			# Curved flight (the slingshot): leaves along its orbit, bends onto the target.
+			p.pos = curve_point(p.from, p.ctrl, p.end, t)
+		else:
+			p.pos = Vector2(p.from).lerp(p.end, t)
 		if t >= 1.0 or target.is_empty():
 			if not target.is_empty():
 				target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))

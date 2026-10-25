@@ -11,7 +11,7 @@ const DIM := Color("6a6a6a")
 const DARK := Color("2c2c2c")
 const SHADE := Color("1c1c1c")
 const ACCENT := Color("ffc94d")
-const RESONANCE := Color("c8b6ff")  # the Resonance Breaker's lavender
+const RESONANCE := Color("efe6d2")  # the Resonance Breaker: a warm white
 const BuildFx = preload("res://scripts/build_fx.gd")
 var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
@@ -180,6 +180,12 @@ func _ready() -> void:
 	add_child(glow)
 	glow.draw.connect(draw_glow)
 	build_fx = BuildFx.new(self)
+	# Threat art draws on canvases behind the battlefield's own layer, so build marks,
+	# reticles, rounds and effects stay on top as before.
+	art_layer = Node2D.new()
+	art_layer.show_behind_parent = true
+	add_child(art_layer)
+	move_child(art_layer, 0)
 	# Boss energy layer: a GPU shader square that follows the boss (plasma, field
 	# light, corona) plus a particle stream; the line silhouette stays on top.
 	boss_fx = ColorRect.new()
@@ -766,7 +772,6 @@ func style_boss_sparks(kind: String, radius: float, heading: float) -> void:
 # Frame-time governor for build visuals: a slow machine or a packed field drops fine detail
 # (0 full, 1 lighter, 2 essentials only) and climbs back once frames are fast again.
 var perf_level: int = 0
-var art_left: int = 1 << 30  # full monster drawings still allowed this frame
 var frame_avg: float = 1.0 / 60.0
 var perf_slow: float = 0.0
 var perf_fast: float = 0.0
@@ -793,6 +798,7 @@ func govern(real_delta: float) -> void:
 
 func animate(delta: float, real_delta: float = -1.0) -> void:
 	govern(real_delta)
+	tend_art_canvases()
 	update_boss_fx(delta)
 	intro_t = maxf(0.0, intro_t - (real_delta if real_delta >= 0.0 else delta))
 	if not skill_pop.is_empty():
@@ -2584,19 +2590,48 @@ func shield_bubble(e: Dictionary, q: Vector2, size: float, flash: float, a: floa
 		draw_polyline(inner, Color(ACCENT, .7 * flash * a), 1.5, true)
 
 
+const ArtCanvas = preload("res://scripts/art_canvas.gd")
+const ART_REFRESH: Array[int] = [1, 2, 4]  # frames between re-recording a threat's art, per governor level
+var art_layer: Node2D
+var art_canvases: Dictionary = {}  # enemy id -> canvas
+var art_pool: Array[Node2D] = []
+var art_known: Dictionary = {}  # art key -> whether any drawing exists for it
+var draw_frame: int = 0
+
+func art_canvas_for(e: Dictionary, key: String) -> Node2D:
+	# Only for keys known to draw, on the plain battlefield (no transition or miniature transform).
+	if art_layer == null or not bool(art_known.get(key, false)) or not scene_transform.is_equal_approx(Transform2D.IDENTITY):
+		return null
+	var id: int = int(e.id)
+	if art_canvases.has(id):
+		return art_canvases[id]
+	if art_pool.is_empty():
+		return null
+	var canvas: Node2D = art_pool.pop_back()
+	canvas.drawn_frame = -100
+	art_canvases[id] = canvas
+	return canvas
+
+func tend_art_canvases() -> void:
+	# Outside drawing: recycle canvases whose threat was not drawn last frame, keep spares ready.
+	for id in art_canvases.keys():
+		var canvas: Node2D = art_canvases[id]
+		if int(canvas.used_frame) < draw_frame or sim == null or sim.find_enemy(int(id)).is_empty():
+			canvas.visible = false
+			canvas.e = {}
+			art_canvases.erase(id)
+			art_pool.append(canvas)
+	while art_layer != null and art_pool.size() < 12 and art_canvases.size() + art_pool.size() < 600:
+		var fresh: Node2D = ArtCanvas.new()
+		fresh.visible = false
+		art_layer.add_child(fresh)
+		art_pool.append(fresh)
+
 func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: float, fill: Color, along: float, across: float, flash: float, mat: String, quiet: bool) -> void:
 	# Every named threat has its own drawing (monster_art.gd); archetype cues go on top.
 	var arch: String = str(e.get("arch", "swarm"))
 	var launch_open: float = clampf(1.0 - float(e.get("launch_t", 3.0)), 0.0, 1.0) if arch == "mother" and int(e.get("launched", 0)) < sim.MOTHER_LAUNCHES else 0.0
 	var key: String = str(e.get("art", ""))
-	# Each named threat's full drawing is costly; under the frame governor only the first
-	# few per frame get it (bosses and the focused target always do).
-	var featured: bool = bool(e.boss) or int(e.id) == sim.priority_id
-	if key != "" and not featured:
-		if art_left <= 0:
-			key = ""
-		else:
-			art_left -= 1
 	if key != "":
 		var head_dir := Vector2.from_angle(heading)
 		if arch == "dart":
@@ -2607,9 +2642,32 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 		var q: Vector2 = p - head_dir * size * .22 * kick
 		var axis := Transform2D(heading, Vector2.ZERO)
 		var squash: Transform2D = axis * Transform2D.IDENTITY.scaled(Vector2(along, across)) * axis.affine_inverse()
-		draw_set_transform_matrix(Transform2D(0.0, q) * squash * Transform2D(0.0, -p))
-		var drawn: bool = MonsterArtV3.draw(self, key, e, p, size, heading, spin, fill.a, flash, launch_open) or MonsterArtFine.draw(self, key, e, p, size, heading, spin, fill.a, flash, launch_open) or MonsterArt.draw(self, key, e, p, size, heading, spin, fill.a, flash, launch_open)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		var drawn: bool = false
+		var canvas: Node2D = art_canvas_for(e, key)
+		if canvas != null:
+			# The art lives on its own canvas item: move, squash and turn it every frame, and
+			# re-record the drawing as often as the frame governor allows.
+			drawn = true
+			canvas.visible = true
+			canvas.used_frame = draw_frame
+			if draw_frame - int(canvas.drawn_frame) >= ART_REFRESH[perf_level] or flash > 0.0 or canvas.key != key:
+				canvas.key = key
+				canvas.e = e
+				canvas.size = size
+				canvas.heading = heading
+				canvas.spin = spin
+				canvas.alpha = fill.a
+				canvas.flash = flash
+				canvas.open = launch_open
+				canvas.clock = clock
+				canvas.drawn_frame = draw_frame
+				canvas.queue_redraw()
+			canvas.transform = Transform2D(0.0, q) * squash * Transform2D(spin - float(canvas.spin), Vector2.ZERO)
+		else:
+			draw_set_transform_matrix(Transform2D(0.0, q) * squash * Transform2D(0.0, -p))
+			drawn = MonsterArtV3.draw(self, key, e, p, size, heading, spin, fill.a, flash, launch_open) or MonsterArtFine.draw(self, key, e, p, size, heading, spin, fill.a, flash, launch_open) or MonsterArt.draw(self, key, e, p, size, heading, spin, fill.a, flash, launch_open)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+			art_known[key] = drawn
 		if drawn:
 			if arch == "shielded":
 				shield_bubble(e, q, size, flash, fill.a)
@@ -2752,21 +2810,13 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 				_:
 					shape_squash(p, size, 4 if int(e.seed) % 2 == 0 else 5, spin, fill, along, across, heading)
 
-func enemy_glyph(e: Dictionary) -> void:
-	var p: Vector2 = Vector2(e.pos)
-	var ship: bool = str(e.kind).contains("ship")
-	var fill: Color = MAT_FILL.get(str(e.get("mat", "metal" if ship else "rock")), GREY)
-	shape(p, float(e.radius) * .6, 3 if ship else 4, clock * .6 + int(e.seed), Color(fill, .75), Color(INK, .8), 1.0)
-	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("volt_t"):
-		build_fx.draw_marks(e, p, float(e.radius) * .8)
-
 func enemy(e: Dictionary) -> void:
 	var lead_ratio: float = clampf((float(e.age) + render_lead * sim.enemy_rate(e)) / float(e.lifetime), 0.0, 1.0)
 	var p: Vector2 = sim.enemy_point(e, lead_ratio) if not sim.paused else Vector2(e.pos)
 	var radius: float = float(e.radius)
 	var boss: bool = bool(e.boss)
 	var focused: bool = int(e.id) == sim.priority_id or hover.distance_to(p) < radius + 13
-	var dense: bool = sim.enemies.size() > (70 if perf_level == 0 else 25)
+	var dense: bool = sim.enemies.size() > 70
 	var arch_name: String = str(e.get("arch", "swarm"))
 	if dense and not boss and not focused and arch_name == "swarm":
 		radius *= .75
@@ -2951,6 +3001,7 @@ func _draw_field() -> void:
 		return
 
 	var idx: int = sim.stage
+	draw_frame += 1
 	labels_left = 6 if sim.enemies.size() > 70 else 24
 	if sim.mode == "transition":
 		# The previous defense shrinks into the next scale's centre.
@@ -2990,19 +3041,9 @@ func _draw_field() -> void:
 		profile_add("bodies", prof)
 		prof = Time.get_ticks_usec()
 		begin_batch()
-		# Far level of detail: under the frame governor, threats past the first 110 are drawn
-		# as one filled glyph each (elites, bosses and the focused target always in full).
-		var detailed: int = 0
-		var full_limit: int = 1 << 30 if perf_level == 0 else 110
-		art_left = [1 << 30, 14, 6][perf_level]
+		# Every threat keeps its own drawing; the frame governor only trims build effects.
 		for e in sim.enemies:
-			if bool(e.dead):
-				continue
-			var plain: bool = detailed >= full_limit or (perf_level >= 2 and art_left <= 0)
-			if plain and not bool(e.boss) and not bool(e.elite) and int(e.id) != sim.priority_id and not e.has("escort"):
-				enemy_glyph(e)
-			else:
-				detailed += 1
+			if not bool(e.dead):
 				enemy(e)
 		flush_batch()
 		profile_add("enemies", prof)
@@ -3179,6 +3220,9 @@ func draw_weapon_rounds() -> void:
 		var at: Vector2 = p.pos
 		var travel: Vector2 = Vector2(p.end) - Vector2(p.from)
 		var dir: Vector2 = travel.normalized() if travel.length() > .01 else Vector2.DOWN
+		if p.has("ctrl"):
+			# Curved rounds face along their path, not along the straight line.
+			dir = sim.curve_tangent(p.from, p.ctrl, p.end, clampf(float(p.age) / float(p.duration), 0, 1))
 		var crit: bool = bool(p.crit)
 		var col: Color = ACCENT if crit else INK
 		var t: float = clampf(float(p.age) / float(p.duration), 0, 1)
