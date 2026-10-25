@@ -2036,7 +2036,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		add_effect(e.pos, "burst", float(e.radius), weapon_index)
 		if not defer_reward:
 			add_effect(e.pos, "reward", reward, weapon_index)
-		if weapon_index >= 0 and weapon_index < STAGE_COUNT:
+		if weapon_index >= 0 and weapon_index < STAGE_COUNT and proto.any_status():
 			on_status_kill(e, weapon_index)
 	else:
 		after_hit(e, minf(initial_budget, consumed), critical, weapon_index)
@@ -2121,11 +2121,12 @@ func advance(delta: float, visuals: bool = true) -> void:
 			spawn_left -= members
 			burst += 1
 			spawn_clock = maxf(spawn_clock, 0.0) + spawn_interval(members)
+	var statuses: bool = proto.any_status()
 	for e in enemies:
 		if bool(e.dead):
 			continue
 		e["flash"]=maxf(0,float(e.get("flash",0))-delta)
-		if e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t") or e.has("volt_t") or e.has("brittle_t") or e.has("react_cd") or e.has("crack_cd"):
+		if statuses and (e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t") or e.has("volt_t") or e.has("brittle_t") or e.has("react_cd") or e.has("crack_cd")):
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
@@ -2435,6 +2436,8 @@ func clear_elements(e: Dictionary) -> void:
 
 func status_amp(e: Dictionary) -> float:
 	# Damage taken while burning, frozen or shocked.
+	if not proto.any_status():
+		return 1.0
 	var k: float = 1.0
 	if e.has("burn_t"):
 		k *= 1.0 + proto.fx("vsburn")
@@ -2593,7 +2596,7 @@ func update_storm(delta: float) -> void:
 
 func after_hit(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
 	# A threat that survived a hit: statuses take hold, and the cull line finishes the weak.
-	if weapon_index < 0 or weapon_index >= STAGE_COUNT:
+	if weapon_index < 0 or weapon_index >= STAGE_COUNT or not proto.any_status():
 		return
 	if not status_tick:
 		apply_status(e, dealt, critical, weapon_index)

@@ -202,6 +202,7 @@ var wave_fx: Dictionary = {}
 # Star chart owned for this run (copied from the meta file when the run starts).
 var nodes: Array[String] = ["core"]
 var cache: Dictionary = {}
+var statuses_on: bool = false  # refreshed by rebuild()
 
 func reset(owned_nodes: Array, doom_level: int) -> void:
 	held.clear()
@@ -243,6 +244,13 @@ func rebuild() -> void:
 	var per_card: float = float(cache.get("per_card", 0.0))
 	if per_card > 0.0:
 		cache["dmg_x"] = float(cache.get("dmg_x", 1.0)) * (1.0 + per_card * held.size())
+	# A marker keeps the table non-empty, so a run with no cards is not rebuilt on every lookup.
+	cache["#"] = 1.0
+	# Hot-path switch: without any of these, hits skip the status work entirely.
+	statuses_on = false
+	for key in ["burn", "chill", "zap", "chain", "cull", "storm", "burst"]:
+		if float(cache.get(key, 0.0)) > 0.0:
+			statuses_on = true
 
 func add(effects: Dictionary) -> void:
 	for key in effects:
@@ -251,6 +259,11 @@ func add(effects: Dictionary) -> void:
 			cache[key + "_x"] = float(cache.get(key + "_x", 1.0)) * (1.0 + value)
 		else:
 			cache[key] = float(cache.get(key, 0.0)) + value
+
+func any_status() -> bool:
+	if cache.is_empty():
+		rebuild()
+	return statuses_on
 
 func fx(key: String) -> float:
 	if cache.is_empty():
