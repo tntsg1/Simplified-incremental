@@ -11,13 +11,16 @@ const DIM := Color("6a6a6a")
 const DARK := Color("2c2c2c")
 const SHADE := Color("1c1c1c")
 const ACCENT := Color("ffc94d")
+# Build statuses: fire, ice and current.
+const EMBER := Color("ff9a3c")
+const FROST := Color("a9dcff")
+const VOLT := Color("e6f3ff")
 
 var sim: RefCounted
 var font: Font
 var clock: float = 0.0
 var hover: Vector2 = Vector2(-1000, -1000)
 var scene_transform := Transform2D.IDENTITY
-var miniature_stroke_scale: float = 1.0
 var draw_ms: float = 0
 var reduced_effects: bool = false
 var city_combat_hints: bool = false
@@ -259,7 +262,7 @@ func shape(center: Vector2, radius: float, sides: int, rotation: float, fill: Co
 		draw_colored_polygon(points, fill)
 	if outline.a > 0:
 		points.append(points[0])
-		draw_polyline(points, outline, width * miniature_stroke_scale, true)
+		draw_polyline(points, outline, width, true)
 
 func begin_batch() -> void:
 	batching = true
@@ -272,7 +275,7 @@ func flush_batch() -> void:
 	if not tri_indices.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tri_indices, tri_points, tri_colors)
 	if not seg_points.is_empty():
-		draw_multiline_colors(seg_points, seg_colors, 1.4 * miniature_stroke_scale)
+		draw_multiline_colors(seg_points, seg_colors, 1.4)
 	seg_points.clear()
 	seg_colors.clear()
 	tri_points.clear()
@@ -341,15 +344,13 @@ func stroke(a: Vector2, b: Vector2, color: Color, width: float = 1.5) -> void:
 		seg_points.append(b)
 		seg_colors.append(color)
 	else:
-		draw_line(a, b, color, width * miniature_stroke_scale, true)
+		draw_line(a, b, color, width, true)
 
 func ring(center: Vector2, radius: float, color: Color, width: float = 1.0) -> void:
-	if miniature_stroke_scale > 1.0 and color == DARK:
-		color = Color(GREY, .45)
 	if batching and width <= 2.0:
 		arc_segments(center, radius, 0, TAU, color)
 		return
-	draw_arc(center, radius, 0, TAU, maxi(32, int(radius * .6)), color, width * miniature_stroke_scale, true)
+	draw_arc(center, radius, 0, TAU, maxi(32, int(radius * .6)), color, width, true)
 
 func pop(age: float) -> float:
 	# Ease-out-back from 0 to 1 over ~0.28 s for spawns.
@@ -593,6 +594,61 @@ func on_members_removed(point: Vector2, index: int, members: int, _kind: String)
 	if sim.deferred_kill and str(sim.ult.get("kind", "")) in ["foil", "prime", "lightspeed", "pi", "droplet", "fourier", "mandelbrot", "strings"]:
 		return
 	add_feedback("shards", point, index, 10 + minf(14, log(maxf(1, members)) * 1.2), .5)
+
+func on_status_fx(kind: String, origin: Vector2, destination: Vector2) -> void:
+	# Arcs, bolts, spreading fire, shards and culls; capped so a big chain stays readable.
+	var live: int = 0
+	for fx in feedback:
+		if str(fx.kind) == "st_" + kind:
+			live += 1
+	if live >= (24 if kind in ["zap", "spread"] else 12):
+		return
+	var life: float = {"zap": .22, "bolt": .45, "spread": .35, "shatter": .45, "freeze": .35, "cull": .4}.get(kind, .3)
+	add_feedback("st_" + kind, origin, 0, 1.0, life, destination)
+
+func status_jag(a: Vector2, b: Vector2, seed_value: int, steps: int, wobble: float) -> PackedVector2Array:
+	var points := PackedVector2Array([a])
+	var normal: Vector2 = (b - a).orthogonal().normalized()
+	for j in range(1, steps):
+		var k: float = float(j) / steps
+		var off: float = sin(seed_value * 1.7 + j * 2.9 + floor(clock * 30.0) * 1.3) * wobble
+		points.append(a.lerp(b, k) + normal * off)
+	points.append(b)
+	return points
+
+func status_marks(e: Dictionary, p: Vector2, radius: float) -> void:
+	var seed_value: float = float(e.seed)
+	if e.has("burn_t"):
+		# Flames lick upward around a burning threat; more stacks, more tongues.
+		var tongues: int = 2 + int(e.get("burn_s", 1))
+		for j in range(tongues):
+			var a: float = clock * 1.6 + j * TAU / tongues + seed_value
+			var base: Vector2 = p + Vector2.from_angle(a) * radius * .75
+			var lick: float = (.55 + .45 * sin(clock * 12.0 + j * 2.3 + seed_value)) * (5.0 + radius * .7)
+			stroke(base, base + Vector2(sin(clock * 7.0 + j) * 2.0, -lick), Color(EMBER, .85), 1.4)
+		ring(p, radius * 1.18, Color(EMBER, .35 + .15 * sin(clock * 9.0 + seed_value)))
+	if float(e.get("frozen_t", 0.0)) > 0.0:
+		# An ice shell: a hexagon with cracks across it.
+		var hex_r: float = radius * 1.45
+		for j in range(6):
+			var a0: float = j * TAU / 6 + .26
+			stroke(p + Vector2.from_angle(a0) * hex_r, p + Vector2.from_angle(a0 + TAU / 6) * hex_r, Color(FROST, .95), 1.5)
+		for j in range(3):
+			var a1: float = seed_value + j * 2.1
+			stroke(p + Vector2.from_angle(a1) * hex_r * .25, p + Vector2.from_angle(a1 + .4) * hex_r * .9, Color(FROST, .55), 1.0)
+	elif float(e.get("chill", 0.0)) > 0.0:
+		var chill: float = float(e.chill)
+		ring(p, radius * 1.3, Color(FROST, .2 + .1 * minf(4.0, chill)))
+		for j in range(int(minf(5.0, chill))):
+			var a2: float = j * TAU / 5 - PI * .5
+			stroke(p + Vector2.from_angle(a2) * radius * 1.3, p + Vector2.from_angle(a2) * radius * 1.6, Color(FROST, .8), 1.2)
+	if float(e.get("shock_t", 0.0)) > 0.0 and sin(clock * 40.0 + seed_value) > -.2:
+		for j in range(2):
+			var a3: float = clock * 5.0 + j * PI + seed_value
+			var from: Vector2 = p + Vector2.from_angle(a3) * radius * .6
+			var points: PackedVector2Array = status_jag(from, from + Vector2.from_angle(a3 + .6) * radius * 1.1, int(seed_value) + j, 3, 2.5)
+			for k in range(points.size() - 1):
+				stroke(points[k], points[k + 1], Color(VOLT, .9), 1.2)
 
 func on_pierced(origin: Vector2, destination: Vector2, index: int) -> void:
 	if pierce_limits[index] > 0:
@@ -1524,6 +1580,30 @@ func draw_feedback() -> void:
 				for j in range(8):
 					var a: float = j * TAU / 8 + seed_value
 					stroke(p + Vector2.from_angle(a) * reach * .8, p + Vector2.from_angle(a) * reach, Color(col, fade * .6), 1.2)
+			"st_zap", "st_bolt":
+				var bolt: bool = str(fx.kind) == "st_bolt"
+				var line: PackedVector2Array = status_jag(p, fx.end, seed_value, 9 if bolt else 6, 14.0 if bolt else 7.0)
+				draw_polyline(line, Color(VOLT, fade * .18), 7.0 if bolt else 4.0, true)
+				draw_polyline(line, Color(VOLT, fade), 2.2 if bolt else 1.5, true)
+				ring(fx.end, (6.0 if bolt else 3.0) + t * (26.0 if bolt else 10.0), Color(VOLT, fade * .8))
+			"st_spread":
+				var tip: Vector2 = p.lerp(fx.end, minf(1.0, t * 1.6))
+				stroke(p.lerp(fx.end, maxf(0.0, t * 1.6 - .35)), tip, Color(EMBER, fade), 2.0)
+				draw_circle(tip, 2.5, Color(EMBER, fade))
+			"st_shatter":
+				for j in range(7):
+					var a: float = j * TAU / 7 + seed_value
+					var reach: float = 8.0 + t * 60.0
+					stroke(p + Vector2.from_angle(a) * reach * .6, p + Vector2.from_angle(a) * reach, Color(FROST, fade), 1.6)
+			"st_freeze":
+				var hex: float = 10.0 + t * 22.0
+				for j in range(6):
+					var a0: float = j * TAU / 6 + .26
+					stroke(p + Vector2.from_angle(a0) * hex, p + Vector2.from_angle(a0 + TAU / 6) * hex, Color(FROST, fade), 1.4)
+			"st_cull":
+				var span: float = 14.0 + t * 8.0
+				stroke(p + Vector2(-span, -span), p + Vector2(span, span), Color(ACCENT, fade), 2.2)
+				stroke(p + Vector2(-span, span) * .6, p + Vector2(span, -span) * .6, Color(INK, fade * .8), 1.4)
 			"pierce":
 				var destination: Vector2 = fx.end
 				for j in range(4):
@@ -2255,37 +2335,7 @@ func draw_transition_bodies(outgoing: Transform2D, t: float) -> void:
 			var full_radius: float = (float(sim.BODIES[s][k].size) + 7) * 1.5
 			draw_form(str(sim.BODIES[s][k].get("form", "node")), at, full_radius, 0, k, false, aim, 1.0, radius / full_radius)
 
-func draw_legacy_weapon_model(index: int, point: Vector2, size: float) -> void:
-	# Keep the same scene used by the chapter handoff. Do not replace the folded
-	# Earth/system/galaxy with a generic polygon once the transition finishes.
-	var previous_transform: Transform2D = scene_transform
-	var previous_glyph: Transform2D = glyph_base
-	var previous_outer: float = core_outer
-	var previous_quiet: bool = quiet_text
-	var previous_pulse: float = core_pulse
-	var previous_stroke: float = miniature_stroke_scale
-	var factor: float = (.065 if index == 0 else .16) * size
-	var center: Vector2 = sim.defense_position_at(index)
-	scene_transform = previous_transform * Transform2D(0.0, Vector2.ONE * factor, 0.0, point - center * factor)
-	draw_set_transform_matrix(scene_transform)
-	quiet_text = true
-	# Keep thin structural strokes legible after scaling; topology stays intact.
-	miniature_stroke_scale = maxf(1.0, .35 / maxf(factor, .001))
-	core_pulse = maxf(core_pulse, recoil[index])
-	stage_scene(index, 1.0)
-	draw_incoming_bodies(index, 1.0)
-	core_pulse = previous_pulse
-	miniature_stroke_scale = previous_stroke
-	core_outer = previous_outer
-	quiet_text = previous_quiet
-	glyph_base = previous_glyph
-	scene_transform = previous_transform
-	draw_set_transform_matrix(scene_transform)
-	if recoil[index] > .01:
-		var direction := Vector2.from_angle(aims[index])
-		draw_body_muzzle(point, 14.0 * size, direction, clampf(recoil[index], 0, 1), index)
-
-func weapon(index: int, point: Vector2, small: bool = false, visual_scale: float = 1.0, folded_model: bool = false) -> void:
+func weapon(index: int, point: Vector2, small: bool = false, visual_scale: float = 1.0) -> void:
 	var s: float = (.7 if small else 1.0) * visual_scale
 	if dock_age[index] >= 0 and not small and sim.mode != "transition":
 		# A newly deployed turret flies out of the core and snaps into place.
@@ -2298,11 +2348,10 @@ func weapon(index: int, point: Vector2, small: bool = false, visual_scale: float
 	var direction := Vector2(cos(aims[index]), sin(aims[index]))
 	var p: Vector2 = point - direction * recoil[index] * (3 + index)
 	var radius: float = (10 + index * 1.2) * s
-	if small or folded_model:
-		draw_legacy_weapon_model(index, p, s)
-	else:
-		shape(p, radius, 3 + index, aims[index], BG, INK, 1.6)
-		draw_line(p, p + direction * (radius + 7 * s), INK, 2.0 * s, true)
+	# Earlier chapters' weapons keep the same turret glyph as the current one, only smaller.
+	shape(p, radius, 3 + index, aims[index], BG, INK, 1.6)
+	draw_line(p, p + direction * (radius + 7 * s), INK, 2.0 * s, true)
+	if not small:
 		var tier: int = mini(5, int(sim.levels.reload) / 10)
 		for j in range(tier):
 			draw_circle(p + Vector2(-radius + j * 4.5, radius + 6), 1.3, GREY)
@@ -2708,7 +2757,7 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 					shape_squash(p, size, 4 if int(e.seed) % 2 == 0 else 5, spin, fill, along, across, heading)
 
 func enemy(e: Dictionary) -> void:
-	var lead_ratio: float = clampf((float(e.age) + render_lead * sim.enemy_time_rate()) / float(e.lifetime), 0.0, 1.0)
+	var lead_ratio: float = clampf((float(e.age) + render_lead * sim.enemy_rate(e)) / float(e.lifetime), 0.0, 1.0)
 	var p: Vector2 = sim.enemy_point(e, lead_ratio) if not sim.paused else Vector2(e.pos)
 	var radius: float = float(e.radius)
 	var boss: bool = bool(e.boss)
@@ -2819,6 +2868,8 @@ func enemy(e: Dictionary) -> void:
 		stroke(p, p + trail * radius * (4.0 + 14.0 * fade), Color(INK, .55 * fade))
 	if not boss and born < .35:
 		ring(p, radius * (1.0 + born * 5.0), Color(INK, (1 - born / .35) * .6))
+	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("shock_t"):
+		status_marks(e, p, radius)
 	if danger > .7 and not boss:
 		if batching:
 			arc_segments(p, radius + 8, -PI * .5, -PI * .5 + TAU * danger, Color(ACCENT, .85))
@@ -2904,7 +2955,7 @@ func _draw_field() -> void:
 		for i in range(WEAPONS):
 			if sim.owned[i]:
 				var pose: Dictionary = transition_weapon_pose(i, outgoing, t)
-				weapon(i, pose.point, false, pose.scale, true)
+				weapon(i, pose.point, false, pose.scale)
 		draw_transition_bodies(outgoing, t)
 	else:
 		var prof: int = Time.get_ticks_usec()

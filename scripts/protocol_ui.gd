@@ -75,18 +75,26 @@ func open_doom_picker() -> void:
 
 # --- draft ---
 
-func open_draft(reason: String) -> void:
+func pause_for_choice(menu_name: String) -> bool:
 	var sim = game.sim
-	if sim.proto.offer.is_empty() or game.cinema.ending_active():
-		return
+	if game.cinema.ending_active():
+		return false
 	game.close_body_card()
-	game.menu = "draft"
+	game.menu = menu_name
 	sim.paused = true
 	sim.manual_held = false
 	sim.manual_queued = false
+	return true
+
+func open_draft(reason: String) -> void:
+	var sim = game.sim
+	if sim.proto.offer.is_empty() or not pause_for_choice("draft"):
+		return
 	var heading: String = game.words("协议抽取", "Protocol Draft")
-	var why: String = {"open": game.words("战役开始：选一张协议带进这一局", "Campaign start: take one protocol into this run"), "wave": game.words("第 5 波：选一张协议，战斗暂停中", "Wave 5: choose a protocol. The battle is paused."), "boss": game.words("巨型威胁已击毁：为下一道防线选一张协议", "Colossal threat destroyed: choose a protocol for the next line")}.get(reason, game.words("选一张协议，战斗暂停中", "Choose a protocol. The battle is paused."))
-	var width: float = minf(1180, game.size.x - 64)
+	var why: String = {"open": game.words("战役开始：选一张协议带进这一局", "Campaign start: take one protocol into this run"), "wave": game.words("选一张协议，战斗暂停中", "Choose a protocol. The battle is paused."), "boss": game.words("巨型威胁已击毁：为下一道防线选一张协议", "Colossal threat destroyed: choose a protocol for the next line")}.get(reason, game.words("航线奖励：选一张协议，战斗暂停中", "Route reward: choose a protocol. The battle is paused."))
+	if sim.proto.picks_left > 1:
+		why = game.words("双星：从这几张里拿走两张", "Twin Stars: take two of these cards")
+	var width: float = minf(1240, game.size.x - 64)
 	var v: VBoxContainer = game.new_modal(width, heading, why)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -94,7 +102,8 @@ func open_draft(reason: String) -> void:
 	var count: int = sim.proto.offer.size()
 	var card_width: float = (width - 40 - 14 * (count - 1)) / count
 	for id in sim.proto.offer:
-		row.add_child(card_panel(id, card_width))
+		row.add_child(card_panel(id, card_width, reason))
+	v.add_child(build_strip())
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
 	v.add_child(footer)
@@ -102,45 +111,104 @@ func open_draft(reason: String) -> void:
 	held.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(held)
-	if sim.proto.rerolls_left > 0:
+	if sim.proto.rerolls_left > 0 and sim.proto.picks_left <= 1:
 		var reroll: Button = game.button(game.words("刷新（剩 %d 次）", "Reroll (%d left)") % sim.proto.rerolls_left, func():
 			if sim.proto.reroll(sim.rng):
 				game.audio.ui("ui_open")
 				open_draft(reason))
 		footer.add_child(reroll)
 
-func card_panel(id: String, width: float) -> Control:
+func card_panel(id: String, width: float, reason: String) -> Control:
+	var proto = game.sim.proto
 	var spec: Dictionary = Protocol.CARDS[id]
 	var rarity: int = int(spec.r)
+	var copies: int = proto.copies(id)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(width, 230)
-	panel.add_theme_stylebox_override("panel", game.panel_style(Color("1b1b1b") if rarity < 2 else Color("221d12"), RARITY_EDGE[rarity], 10))
+	panel.custom_minimum_size = Vector2(width, 270)
+	var evolving: bool = copies == Protocol.EVOLVE_AT - 1
+	panel.add_theme_stylebox_override("panel", game.panel_style(Color("1b1b1b") if rarity < 2 and not evolving else Color("221d12"), AMBER if evolving else RARITY_EDGE[rarity], 10))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
-	var tag: Label = game.label(t(Protocol.RARITY_NAME[rarity]), 12, AMBER if rarity == 2 else Color("9a9a9a") if rarity == 0 else Color("e6e6e6"))
-	box.add_child(tag)
+	var top := HBoxContainer.new()
+	box.add_child(top)
+	var rarity_label: Label = game.label(t(Protocol.RARITY_NAME[rarity]), 12, AMBER if rarity == 2 else Color("9a9a9a") if rarity == 0 else Color("e6e6e6"))
+	rarity_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(rarity_label)
+	var tag: String = str(spec.t)
+	if tag != "":
+		var count: int = proto.tag_count(tag)
+		var tag_label: Label = game.label(t(Protocol.TAGS[tag].n) + "  %d" % count, 12, AMBER if count > 0 else Color("8a8a8a"))
+		top.add_child(tag_label)
 	var name: Label = game.label(t(spec.n), 24, AMBER if rarity == 2 else Color("f2f2f2"))
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.custom_minimum_size.x = width - 40
 	box.add_child(name)
-	var copies: int = game.sim.proto.held.count(id)
-	var detail: Label = game.label(t(spec.d) + ("\n" + game.words("已持有 %d 张，效果叠加", "Held ×%d, effects stack") % copies if copies > 0 else ""), 15, Color("bdbdbd"))
+	# Stars: one per copy held, the third copy evolves the card.
+	var stars: Label = game.label("★".repeat(copies) + "☆".repeat(Protocol.EVOLVE_AT - copies), 14, AMBER if copies > 0 else Color("5a5a5a"))
+	box.add_child(stars)
+	var detail: Label = game.label(t(spec.d), 15, Color("bdbdbd"))
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.custom_minimum_size.x = width - 40
 	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(detail)
-	var take: Button = game.button(game.words("选择", "Take"), func(): pick(id), true)
+	var hints: Array[String] = []
+	if evolving:
+		hints.append(game.words("再拿一张即进化：效果再多一份，并计作两张流派", "One more evolves it: one extra copy of the effect, counts double for its tag"))
+	if tag != "" and bool(spec.get("key", false)) and proto.tag_count(tag) == 0:
+		hints.append(game.words("开启流派：", "Opens a build: ") + t(Protocol.TAGS[tag].n) + game.words("（之后才会抽到它的强化卡）", " (its support cards start appearing)"))
+	if tag != "":
+		var now: int = proto.tag_count(tag)
+		var after: int = now + (2 if evolving else 1)
+		for tier in Protocol.TAGS[tag].tiers:
+			if now < int(tier.at) and after >= int(tier.at):
+				hints.append(game.words("达成", "Unlocks") + " " + t(Protocol.TAGS[tag].n) + " %d：" % int(tier.at) + t(tier.d))
+	if not hints.is_empty():
+		var hint: Label = game.label("\n".join(hints), 13, AMBER)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size.x = width - 40
+		box.add_child(hint)
+	var take: Button = game.button(game.words("选择", "Take"), func(): pick(id, reason), true)
 	box.add_child(take)
 	return panel
 
-func pick(id: String) -> void:
+func build_strip() -> Control:
+	# The run's build: every tag you hold, its count and the tiers it has switched on.
+	var proto = game.sim.proto
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 22)
+	for tag in Protocol.TAG_ORDER:
+		var count: int = proto.tag_count(tag)
+		var tier: int = proto.tier_of(tag)
+		var next: int = 0
+		for step in Protocol.TAGS[tag].tiers:
+			if count < int(step.at):
+				next = int(step.at)
+				break
+		var text: String = t(Protocol.TAGS[tag].n) + "  " + "◆".repeat(tier) + "◇".repeat(3 - tier) + ("  %d/%d" % [count, next] if next > 0 else "  %d" % count)
+		var chip: Label = game.label(text, 13, AMBER if tier > 0 else (Color("cfcfcf") if count > 0 else Color("5f5f5f")))
+		strip.add_child(chip)
+	return strip
+
+func pick(id: String, reason: String = "") -> void:
 	var sim = game.sim
+	var proto = sim.proto
+	var tag: String = str(Protocol.CARDS[id].t)
+	var tier_before: int = proto.tier_of(tag) if tag != "" else 0
 	if not sim.take_card(id):
 		return
 	game.play_tone("upgrade")
-	game.close_modal()
-	game.show_notice(game.words("协议生效 · ", "Protocol online · ") + t(Protocol.CARDS[id].n))
+	var lines: Array[String] = [game.words("协议生效 · ", "Protocol online · ") + t(Protocol.CARDS[id].n)]
+	if proto.copies(id) == Protocol.EVOLVE_AT:
+		lines = [game.words("协议进化 · ", "Protocol evolved · ") + t(Protocol.CARDS[id].n) + " ★★★"]
+	if tag != "" and proto.tier_of(tag) > tier_before:
+		var tier: Dictionary = Protocol.TAGS[tag].tiers[proto.tier_of(tag) - 1]
+		lines.append(game.words("流派激活 · ", "Build online · ") + t(Protocol.TAGS[tag].n) + " %d：" % int(tier.at) + t(tier.d))
+	game.show_notice("   ".join(lines))
+	if not proto.offer.is_empty():
+		open_draft(reason)
+	else:
+		game.close_modal()
 
 func held_line() -> String:
 	var held: Array = game.sim.proto.held
@@ -154,8 +222,68 @@ func held_line() -> String:
 		counts[id] = int(counts.get(id, 0)) + 1
 	var parts: Array[String] = []
 	for id in order:
-		parts.append(t(Protocol.CARDS[id].n) + (" ×%d" % counts[id] if int(counts[id]) > 1 else ""))
+		parts.append(t(Protocol.CARDS[id].n) + (" ★%d" % counts[id] if int(counts[id]) > 1 else ""))
 	return game.words("已持有 %d 张：", "Held (%d): ") % held.size() + "  ·  ".join(parts)
+
+# --- route forks and wave events ---
+
+func open_fork() -> void:
+	var sim = game.sim
+	if sim.proto.fork.is_empty() or not pause_for_choice("fork"):
+		return
+	var width: float = minf(1180, game.size.x - 64)
+	var v: VBoxContainer = game.new_modal(width, game.words("航线岔路", "Route Fork"), game.words("第 %d 波：选一条航线，它决定这一波的局面和波末奖励", "Wave %d: pick a route. It shapes this wave and its reward.") % sim.wave)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var count: int = sim.proto.fork.size()
+	var card_width: float = (width - 40 - 14 * (count - 1)) / count
+	for id in sim.proto.fork:
+		row.add_child(route_panel(id, card_width))
+	v.add_child(build_strip())
+
+func route_panel(id: String, width: float) -> Control:
+	var spec: Dictionary = Protocol.ROUTES[id]
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(width, 230)
+	var risky: bool = float(spec.fx.get("hp", 0.0)) > 0.0
+	panel.add_theme_stylebox_override("panel", game.panel_style(Color("1b1b1b"), AMBER if spec.reward in ["legend", "twin", "rare"] else Color("5a5a5a"), 10))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	box.add_child(game.label(game.words("高风险", "HIGH RISK") if risky else game.words("稳妥", "SAFE"), 12, AMBER if risky else Color("9a9a9a")))
+	var name: Label = game.label(t(spec.n), 26, Color("f2f2f2"))
+	box.add_child(name)
+	var wave_line: Label = game.label(game.words("本波：", "This wave: ") + t(spec.w), 15, Color("bdbdbd"))
+	wave_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	wave_line.custom_minimum_size.x = width - 40
+	box.add_child(wave_line)
+	var reward: Label = game.label(t(spec.g), 15, AMBER)
+	reward.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reward.custom_minimum_size.x = width - 40
+	reward.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(reward)
+	box.add_child(game.button(game.words("前往", "Go"), func(): choose_route(id), true))
+	return panel
+
+func choose_route(id: String) -> void:
+	if not game.sim.choose_route(id):
+		return
+	game.audio.ui("ui_open")
+	game.close_modal()
+	game.show_notice(game.words("航线 · ", "Route · ") + t(Protocol.ROUTES[id].n) + "：" + t(Protocol.ROUTES[id].w))
+
+func on_wave_event(id: String) -> void:
+	if not Protocol.EVENTS.has(id):
+		return
+	game.show_notice(game.words("随机事件 · ", "Event · ") + t(Protocol.EVENTS[id].n) + "：" + t(Protocol.EVENTS[id].d))
+
+func wave_effect_line() -> String:
+	# Shown under the wave bar while a route or event shapes the wave.
+	var spec: Dictionary = game.sim.proto.wave_spec()
+	if spec.is_empty():
+		return ""
+	return t(spec.n) + " · " + t(spec.d)
 
 # --- afterglow ---
 

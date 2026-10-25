@@ -6,6 +6,9 @@ var proto = Protocol.new()
 # Chain reactions and arcs from protocol cards, resolved next frame with a budget.
 var pending_strikes: Array[Dictionary] = []
 signal draft_ready(reason: String)
+signal fork_ready
+signal wave_event(id: String)
+signal status_fx(kind: String, from: Vector2, to: Vector2)
 signal afterglow_gained(amount: int, reason: String)
 var body_modes = BodyFireModes.new()
 const CityBoss = preload("res://scripts/city_boss.gd")
@@ -516,7 +519,7 @@ func spawn_enemy(members: int) -> void:
 	var e: Dictionary = enemy_pool.pop_back() if not enemy_pool.is_empty() else {}
 	e.clear()
 	serial += 1
-	var elite: bool = stage >= 1 and serial % 9 == 0
+	var elite: bool = stage >= 1 and serial % elite_period() == 0
 	if elite:
 		members=1
 	var arch: String = "armored" if elite else pick_arch()
@@ -540,6 +543,7 @@ func spawn_enemy(members: int) -> void:
 		lifetime *= clampf(sqrt(origin.distance_to(defense_position()) / 480.0), 0.85, 1.6)
 	if elite:
 		lifetime *= 0.74
+	lifetime /= proto.mult("speed")
 	var norm: Array = arch_norm(stage)
 	if not elite:
 		lifetime *= float(ARCH_LIFE[arch]) * float(norm[1])
@@ -1937,6 +1941,7 @@ func add_effect(point: Vector2, kind: String, amount: float = 0.0, weapon: int =
 func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, critical: bool=false, defer_reward: bool=false, target_part: bool=false) -> float:
 	if bool(e.dead):
 		return 0.0
+	amount *= status_amp(e)
 	if bool(e.boss):
 		if target_part:
 			amount = CityBoss.damage(self, e, amount)
@@ -1951,6 +1956,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		var impact: Vector2 = CityBoss.point(e) if target_part and CityBoss.available(e) else Vector2(e.pos)
 		hit.emit(impact,weapon_index,used,critical,true,str(e.kind))
 		weapon_damage[weapon_index] += used
+		if float(e.hp) > 0.0:
+			after_hit(e, used, critical, weapon_index)
 		if float(e.hp) <= 0.0:
 			e.dead = true
 			add_effect(e.pos,"boss_burst",e.radius,weapon_index)
@@ -1987,6 +1994,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if budget < float(e.hp):
 		e.hp = float(e.hp) - budget
 		weapon_damage[weapon_index] += budget
+		after_hit(e, budget, critical, weapon_index)
 		return budget
 	budget -= float(e.hp)
 	var removed: int = old_count if full_clear else mini(old_count, 1 + int(floor(budget / float(e.unit_hp))))
@@ -2027,6 +2035,10 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		add_effect(e.pos, "burst", float(e.radius), weapon_index)
 		if not defer_reward:
 			add_effect(e.pos, "reward", reward, weapon_index)
+		if weapon_index >= 0 and weapon_index < STAGE_COUNT:
+			on_status_kill(e, weapon_index)
+	else:
+		after_hit(e, minf(initial_budget, consumed), critical, weapon_index)
 	return minf(initial_budget, consumed)
 
 func advance(delta: float, visuals: bool = true) -> void:
@@ -2062,6 +2074,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 	resolve_strikes()
 	if mode not in ["wave", "boss"]:
 		return
+	update_storm(delta)
 	if mode == "boss":
 		update_escorts(delta)
 		if mode != "boss":
@@ -2089,7 +2102,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 		var ramping: bool = (wave == 1 and wave_elapsed < 8.0) or refill < 8.0
 		if topup_clock <= 0.0 and living_count() < ramped_min_alive():
 			topup_clock = TOPUP_GAP if ramping else FLOOD_GAP
-			spawn_enemy(1 if (serial + 1) % 9 == 0 else group_size())
+			spawn_enemy(1 if (serial + 1) % elite_period() == 0 else group_size())
 			enemies.back()["flood"] = true
 	elif mode == "wave" and spawn_left > 0 and spawn_hold <= 0.0 and grace <= 0.0:
 		spawn_clock -= delta
@@ -2099,7 +2112,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			if spawn_clock > 0.0 and ((wave == 1 and wave_elapsed < 8.0) or refill < 8.0):
 				topup_clock = TOPUP_GAP
 			var members: int = mini(spawn_left, group_size())
-			if stage >= 1 and (serial + 1) % 9 == 0:
+			if stage >= 1 and (serial + 1) % elite_period() == 0:
 				members = 1
 			spawn_enemy(members)
 			spawn_left -= members
@@ -2109,7 +2122,11 @@ func advance(delta: float, visuals: bool = true) -> void:
 		if bool(e.dead):
 			continue
 		e["flash"]=maxf(0,float(e.get("flash",0))-delta)
-		e.age = float(e.age) + delta * enemy_time_rate()
+		if e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t"):
+			tick_status(e, delta)
+			if bool(e.dead):
+				continue
+		e.age = float(e.age) + delta * enemy_rate(e)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
 		if str(e.get("arch", "")) == "mother" and int(e.get("launched", 0)) < MOTHER_LAUNCHES and ratio < .85:
@@ -2327,6 +2344,165 @@ func fail_stage() -> void:
 
 # --- Last Light Protocol ---
 
+# --- build mechanics: burn, frost, shock and cull (Last Light Protocol archetypes) ---
+# Statuses live on the enemy dictionary and are cleared with it when the pool recycles it.
+# Ticks and follow-up strikes set status_tick so they never re-apply statuses themselves.
+const BURN_TIME := 3.0
+const BURN_SHARE_PER_STACK := 0.45  # each stack burns this share of the igniting hit over BURN_TIME
+const BURN_STACKS := 3
+const BURN_TICK := 0.3
+const CHILL_SLOW := 0.12  # per stack
+const CHILL_HOLD := 2.5
+const FREEZE_STACKS := 5
+const FREEZE_TIME := 1.5
+const THAW_GUARD := 1.5  # after a freeze ends, chill cannot build for this long
+const SHOCK_TIME := 3.0
+const ZAP_SHARE := 0.6
+const STORM_GAP := 1.5
+const STORM_SHARE := 0.4
+var status_tick: bool = false
+var culling: bool = false
+var storm_clock: float = STORM_GAP
+
+func status_amp(e: Dictionary) -> float:
+	# Damage taken while burning, frozen or shocked.
+	var k: float = 1.0
+	if e.has("burn_t"):
+		k *= 1.0 + proto.fx("vsburn")
+	if float(e.get("frozen_t", 0.0)) > 0.0:
+		k *= 1.0 + proto.fx("vsfrozen")
+	if float(e.get("shock_t", 0.0)) > 0.0:
+		k *= 1.0 + proto.fx("shocked")
+	return k
+
+func enemy_rate(e: Dictionary) -> float:
+	# Frozen threats stand still; chilled ones crawl.
+	var rate: float = enemy_time_rate()
+	if float(e.get("frozen_t", 0.0)) > 0.0:
+		return 0.0
+	var chill: float = float(e.get("chill", 0.0))
+	if chill > 0.0:
+		rate *= 1.0 - minf(0.7, chill * (CHILL_SLOW + proto.fx("chillpow")))
+	return rate
+
+func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
+	if dealt <= 0.0 or bool(e.dead):
+		return
+	if proto.fx("burn") > 0.0:
+		var cap: int = BURN_STACKS + int(proto.fx("burnstack"))
+		var old: int = int(e.get("burn_s", 0))
+		var stacks: int = cap if proto.fx("burnfull") > 0.0 else mini(cap, old + 1)
+		var per_stack: float = dealt * BURN_SHARE_PER_STACK * (1.0 + proto.fx("burnpow")) / BURN_TIME
+		if old > 0:
+			per_stack = maxf(per_stack, float(e.burn_dps) / old)
+		e.burn_s = stacks
+		e.burn_dps = per_stack * stacks
+		e.burn_t = BURN_TIME * (1.0 + proto.fx("burntime"))
+		e.burn_w = weapon_index
+		if not e.has("burn_tick"):
+			e.burn_tick = BURN_TICK
+	if not bool(e.boss) and proto.fx("chill") > 0.0 and float(e.get("frozen_t", 0.0)) <= 0.0 and float(e.get("thaw_t", 0.0)) <= 0.0:
+		var flash_freeze: float = proto.fx("flashfreeze")
+		if flash_freeze > 0.0 and not bool(e.elite):
+			freeze(e, flash_freeze)
+		else:
+			e.chill = float(e.get("chill", 0.0)) + 1.0
+			e.chill_t = CHILL_HOLD
+			if float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat")):
+				freeze(e, FREEZE_TIME + proto.fx("freezetime"))
+	if proto.fx("zap") > 0.0 and pending_strikes.size() < 40 and rng.randf() < proto.fx("zap"):
+		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(proto.fx("hops")))
+
+func freeze(e: Dictionary, seconds: float) -> void:
+	e.frozen_t = seconds
+	e.chill = 0.0
+	status_fx.emit("freeze", Vector2(e.pos), Vector2(e.pos))
+
+func queue_arc(e: Dictionary, amount: float, weapon_index: int, hops: int) -> void:
+	pending_strikes.append({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * (1.0 + proto.fx("arcdmg")), "weapon": weapon_index, "hops": hops})
+
+func tick_status(e: Dictionary, delta: float) -> void:
+	if e.has("burn_t"):
+		e.burn_t = float(e.burn_t) - delta
+		e.burn_tick = float(e.burn_tick) - delta
+		if float(e.burn_tick) <= 0.0:
+			e.burn_tick = float(e.burn_tick) + BURN_TICK
+			status_tick = true
+			apply_damage(e, float(e.burn_dps) * BURN_TICK * (3.0 if float(e.get("frozen_t", 0.0)) > 0.0 and proto.fx("thermal") > 0.0 else 1.0), 1 << 20, int(e.burn_w))
+			status_tick = false
+		if float(e.get("burn_t", 0.0)) <= 0.0:
+			for key in ["burn_t", "burn_s", "burn_dps", "burn_tick", "burn_w"]:
+				e.erase(key)
+	if e.has("frozen_t"):
+		e.frozen_t = float(e.frozen_t) - delta
+		if float(e.frozen_t) <= 0.0:
+			e.erase("frozen_t")
+			e.thaw_t = THAW_GUARD
+	if e.has("thaw_t"):
+		e.thaw_t = float(e.thaw_t) - delta
+		if float(e.thaw_t) <= 0.0:
+			e.erase("thaw_t")
+	if e.has("chill_t"):
+		e.chill_t = float(e.chill_t) - delta
+		if float(e.chill_t) <= 0.0:
+			e.erase("chill_t")
+			e.erase("chill")
+	if e.has("shock_t"):
+		e.shock_t = float(e.shock_t) - delta
+		if float(e.shock_t) <= 0.0:
+			e.erase("shock_t")
+
+func on_status_kill(e: Dictionary, weapon_index: int) -> void:
+	# What a dying threat leaves behind: spreading fire, a fire burst, ice shards.
+	if pending_strikes.size() >= 40:
+		return
+	if e.has("burn_t"):
+		var spread: int = int(proto.fx("spread"))
+		if spread > 0:
+			pending_strikes.append({"kind": "spread", "from": e.pos, "id": int(e.id), "amount": float(e.burn_dps) * BURN_TIME * 0.5, "weapon": weapon_index, "hops": spread})
+		if proto.fx("burnblast") > 0.0:
+			pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.8 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index})
+	if float(e.get("frozen_t", 0.0)) > 0.0 and proto.fx("shatter") > 0.0:
+		pending_strikes.append({"kind": "shatter", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 1.2 * (1.0 + proto.fx("vsfrozen")), "weapon": weapon_index})
+
+func cull_threshold(critical: bool) -> float:
+	var line: float = proto.fx("cull")
+	if critical and proto.fx("critcull") > 0.0:
+		line *= 2.0
+	return minf(0.5, line)
+
+func update_storm(delta: float) -> void:
+	var bolts: int = int(proto.fx("storm"))
+	if bolts <= 0 or enemies.is_empty():
+		return
+	storm_clock -= delta
+	if storm_clock > 0.0:
+		return
+	storm_clock = STORM_GAP
+	var damage: float = nominal_dps() * STORM_SHARE
+	for i in range(bolts):
+		var target: Dictionary = enemies[rng.randi() % enemies.size()]
+		if bool(target.dead):
+			continue
+		status_fx.emit("bolt", Vector2(target.pos) + Vector2(0, -320), Vector2(target.pos))
+		apply_damage(target, damage, 1 << 20, clampi(stage, 0, STAGE_COUNT - 1))
+
+func after_hit(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
+	# A threat that survived a hit: statuses take hold, and the cull line finishes the weak.
+	if weapon_index < 0 or weapon_index >= STAGE_COUNT:
+		return
+	if not status_tick:
+		apply_status(e, dealt, critical, weapon_index)
+	if culling or bool(e.boss) or bool(e.dead) or proto.fx("cull") <= 0.0:
+		return
+	if float(e.hp) < float(e.unit_hp) * cull_threshold(critical):
+		culling = true
+		apply_damage(e, float(e.hp) + 0.001, 1, weapon_index)
+		if proto.fx("cullcash") > 0.0:
+			money += member_reward() * proto.fx("cullcash")
+		status_fx.emit("cull", Vector2(e.pos), Vector2(e.pos))
+		culling = false
+
 func resolve_strikes() -> void:
 	# Arcs and chain reactions from protocol cards. Each strike may queue more,
 	# so the queue is drained with a per-frame budget instead of recursing.
@@ -2335,22 +2511,46 @@ func resolve_strikes() -> void:
 		budget -= 1
 		var strike: Dictionary = pending_strikes.pop_front()
 		var origin: Vector2 = strike.from
-		var reach: float = 230.0 if str(strike.kind) == "arc" else 95.0
-		var hits: int = 1 if str(strike.kind) == "arc" else 4
+		var kind: String = str(strike.kind)
+		var reach: float = {"arc": 230.0, "spread": 160.0, "shatter": 110.0}.get(kind, 95.0 * (1.0 + proto.fx("burstrad")))
+		var hits: int = {"arc": 1, "spread": int(strike.get("hops", 1)), "shatter": 5}.get(kind, 4)
 		var victims: Array[Dictionary] = []
 		for e in enemies:
-			if bool(e.dead) or bool(e.boss) or int(e.id) == int(strike.id):
+			if bool(e.dead) or int(e.id) == int(strike.id):
+				continue
+			if bool(e.boss) and not (kind == "burst" and proto.fx("burstboss") > 0.0) and kind != "arc":
 				continue
 			if Vector2(e.pos).distance_squared_to(origin) <= reach * reach:
 				victims.append(e)
 		victims.sort_custom(func(a, b): return Vector2(a.pos).distance_squared_to(origin) < Vector2(b.pos).distance_squared_to(origin))
 		for i in range(mini(hits, victims.size())):
 			var target: Dictionary = victims[i]
-			if str(strike.kind) == "arc":
-				pierced.emit(origin, target.pos, int(strike.weapon))
-			apply_damage(target, float(strike.amount), 1 << 20, int(strike.weapon))
-		if str(strike.kind) == "burst":
-			shell_burst.emit(origin, 70.0, -1, false)
+			var amount: float = float(strike.amount)
+			if kind == "arc":
+				status_fx.emit("zap", origin, target.pos)
+				if proto.fx("shocked") > 0.0:
+					target.shock_t = SHOCK_TIME
+				if proto.fx("superconduct") > 0.0 and (float(target.get("frozen_t", 0.0)) > 0.0 or target.has("chill")):
+					amount *= 2.0
+			elif kind == "spread":
+				status_fx.emit("spread", origin, target.pos)
+			status_tick = kind != "spread"
+			apply_damage(target, amount, 1 << 20, int(strike.weapon))
+			status_tick = false
+			if kind == "spread" and not bool(target.dead) and proto.fx("burn") > 0.0:
+				# The fire takes: the neighbour starts burning at the dying threat's rate.
+				target.burn_s = maxi(1, int(target.get("burn_s", 0)))
+				target.burn_dps = maxf(float(target.get("burn_dps", 0.0)), float(strike.amount) / BURN_TIME)
+				target.burn_t = BURN_TIME * (1.0 + proto.fx("burntime"))
+				target.burn_w = int(strike.weapon)
+				if not target.has("burn_tick"):
+					target.burn_tick = BURN_TICK
+			if kind == "arc" and int(strike.get("hops", 1)) > 1 and not bool(target.dead) and pending_strikes.size() < 40:
+				pending_strikes.append({"kind": "arc", "from": target.pos, "id": int(target.id), "amount": float(strike.amount) * 0.85, "weapon": int(strike.weapon), "hops": int(strike.hops) - 1})
+		if kind == "burst":
+			shell_burst.emit(origin, 70.0 * (1.0 + proto.fx("burstrad")), -1, false)
+		elif kind == "shatter":
+			status_fx.emit("shatter", origin, origin)
 
 func take_card(id: String) -> bool:
 	if not proto.take(id):
@@ -2361,16 +2561,60 @@ func take_card(id: String) -> bool:
 	checkpoint.emit()
 	return true
 
-func draft(reason: String) -> void:
+func draft(reason: String, quality: String = "normal") -> void:
 	# Offers a protocol draft; the UI pauses the battle until a card is taken.
 	# Each chapter drafts once per reason, so retrying a wave never deals extra cards.
 	var key: String = "open" if reason == "open" else "%d:%s" % [stage, reason]
 	if key in proto.drafted:
 		return
 	proto.drafted.append(key)
-	proto.draw(rng)
+	proto.draw(rng, quality)
+	if quality == "supply":
+		proto.rerolls_left += 1
 	if not proto.offer.is_empty():
 		draft_ready.emit(reason)
+
+func elite_period() -> int:
+	var period: int = int(proto.fx("elite_every"))
+	return period if period >= 2 else 9
+
+func wave_began() -> void:
+	# Each new wave: pay out the route just finished, then open a fork or roll an event.
+	proto.clear_wave()
+	var finished: int = wave - 1
+	if proto.route != "" and proto.route_wave == finished:
+		var reward: String = str(Protocol.ROUTES[proto.route].reward)
+		proto.route = ""
+		draft("route%d" % finished, reward)
+	elif stage == 0 and wave == 4:
+		# The city teaches the draft before its first fork.
+		draft("wave")
+	if wave in Protocol.FORK_WAVES and not (stage == 0 and wave == 3):
+		offer_fork()
+	elif stage >= 1 and wave > 1 and rng.randf() < Protocol.EVENT_CHANCE:
+		var event: String = proto.roll_event(rng, stage)
+		if event != "":
+			proto.set_wave(event, Protocol.EVENTS[event].fx)
+			wave_event.emit(event)
+
+func offer_fork() -> void:
+	var key: String = "%d:fork%d" % [stage, wave]
+	if key in proto.drafted:
+		return
+	proto.drafted.append(key)
+	proto.fork = proto.fork_options(rng, stage)
+	if not proto.fork.is_empty():
+		fork_ready.emit()
+
+func choose_route(id: String) -> bool:
+	if not id in proto.fork:
+		return false
+	proto.fork.clear()
+	proto.route = id
+	proto.route_wave = wave
+	proto.set_wave(id, Protocol.ROUTES[id].fx)
+	checkpoint.emit()
+	return true
 
 func wave_interest() -> void:
 	var rate: float = proto.fx("interest")

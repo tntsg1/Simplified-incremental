@@ -48,14 +48,27 @@ func run() -> void:
 	await shot("doom_picker")
 	game.start_game(2)
 	await frames(30)
-	game.sim.proto.held.assign(["high_explosive", "high_explosive", "arc", "interest"])
+	game.sim.proto.held.assign(["high_explosive", "high_explosive", "wide_fuse", "arc", "calibration", "interest"])
 	game.sim.proto.offer.assign(["supernova", "glass_cannon", "high_explosive"])
+	game.sim.proto.picks_left = 1
 	game.sim.proto.rerolls_left = 1
+	game.sim.proto.cache.clear()
 	ui.open_draft("boss")
 	await frames(40)
 	await shot("draft")
-	ui.pick("supernova")
+	ui.pick("high_explosive")
 	await frames(30)
+	game.sim.stage = 3
+	game.sim.wave = 6
+	game.sim.proto.fork.assign(["anomaly", "vault", "twin"])
+	ui.open_fork()
+	await frames(40)
+	await shot("fork")
+	ui.choose_route("anomaly")
+	game.sim.paused = true
+	await frames(30)
+	await shot("hud")
+	game.sim.paused = false
 	game.sim.stage = 9
 	game.sim.mode = "victory"
 	ui.run_glow = 151

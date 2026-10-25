@@ -12,34 +12,122 @@ const RARITY_NAME: Array = [["普通", "COMMON"], ["稀有", "RARE"], ["传奇",
 const MULTIPLY: Array[String] = ["dmg", "rate", "cash", "bossdmg", "ult", "body", "cover", "afterglow"]
 
 const CARDS: Dictionary = {
-	"high_explosive": {"r": 0, "n": ["高爆装药", "High Explosive"], "d": ["伤害 +20%", "Damage +20%"], "fx": {"dmg": 0.2}},
-	"quick_load": {"r": 0, "n": ["快速装填", "Quick Load"], "d": ["射速 +15%", "Fire rate +15%"], "fx": {"rate": 0.15}},
-	"calibration": {"r": 0, "n": ["瞄准校正", "Sight Calibration"], "d": ["暴击率 +8%", "Critical chance +8%"], "fx": {"crit": 0.08}},
-	"war_bonds": {"r": 0, "n": ["战争债券", "War Bonds"], "d": ["资金收益 +20%", "Funds earned +20%"], "fx": {"cash": 0.2}},
-	"bulk_order": {"r": 0, "n": ["批量采购", "Bulk Order"], "d": ["升级价格 -12%", "Upgrade prices -12%"], "fx": {"cost": -0.12}},
-	"armor_piercer": {"r": 0, "n": ["破甲弹", "Armor Piercer"], "d": ["对巨型威胁伤害 +30%", "Damage to colossal threats +30%"], "fx": {"bossdmg": 0.3}},
-	"charge_cell": {"r": 0, "n": ["聚能电池", "Charge Cell"], "d": ["大招充能速度 +25%", "Ultimate charges 25% faster"], "fx": {"ult": 0.25}},
-	"reinforced": {"r": 0, "n": ["加固", "Reinforced"], "d": ["防线所受伤害 -25%", "Defense takes 25% less damage"], "fx": {"breach": -0.25}},
-	"turret_mesh": {"r": 0, "n": ["炮塔网络", "Turret Mesh"], "d": ["每座炮塔额外 +2% 全体系火力", "Each turret adds another 2% to total firepower"], "fx": {"turret": 0.02}},
-	"resonance": {"r": 0, "n": ["天体共振", "Body Resonance"], "d": ["改造天体的火力 +40%", "Converted bodies fire 40% harder"], "fx": {"body": 0.4}},
-	"wide_fuse": {"r": 0, "n": ["广域引信", "Wide Fuse"], "d": ["范围覆盖 +25%", "Coverage +25%"], "fx": {"cover": 0.25}},
-	"interest": {"r": 0, "n": ["复利", "Compound Interest"], "d": ["每波开始时获得当前资金 4% 的利息（不超过本波收益的 2 倍）", "Each wave pays 4% interest on your funds (at most twice the wave's income)"], "fx": {"interest": 0.04}},
-	"chain_reaction": {"r": 1, "n": ["连爆", "Chain Reaction"], "d": ["击毁敌人时 25% 概率引爆，波及附近敌人", "Kills have a 25% chance to detonate and hit nearby threats"], "fx": {"burst": 0.25}},
-	"arc": {"r": 1, "n": ["电弧", "Arc"], "d": ["暴击时 30% 概率跳向最近的另一个目标（50% 伤害）", "Critical hits have a 30% chance to arc to the next target (50% damage)"], "fx": {"chain": 0.3}},
-	"execution": {"r": 1, "n": ["处决协议", "Execution"], "d": ["巨型威胁生命低于 20% 时，受到的伤害 ×2", "Colossal threats below 20% take double damage"], "fx": {"execute": 1.0}},
-	"bounty": {"r": 1, "n": ["猎头", "Bounty"], "d": ["精英敌人的资金 ×3", "Elites pay three times as much"], "fx": {"elite": 2.0}},
-	"opening_salvo": {"r": 1, "n": ["先手", "Opening Salvo"], "d": ["巨型威胁出现时，大招立刻充能 50%", "When a colossal threat appears, your ultimate gains 50% charge"], "fx": {"ultboss": 0.5}},
-	"glass_cannon": {"r": 1, "n": ["玻璃大炮", "Glass Cannon"], "d": ["伤害 +50%，防线所受伤害 +50%", "Damage +50%, defense takes 50% more damage"], "fx": {"dmg": 0.5, "breach": 0.5}},
-	"overclock": {"r": 1, "n": ["超频", "Overclock"], "d": ["射速 +35%，升级价格 +15%", "Fire rate +35%, upgrade prices +15%"], "fx": {"rate": 0.35, "cost": 0.15}},
-	"killing_edge": {"r": 1, "n": ["致命锋芒", "Killing Edge"], "d": ["暴击伤害 +100%", "Critical damage +100%"], "fx": {"critx": 1.0}},
-	"time_dilation": {"r": 1, "n": ["时间膨胀", "Time Dilation"], "d": ["巨型威胁的撞击倒计时 +25%", "Colossal threats take 25% longer to impact"], "fx": {"bosstime": 0.25}},
-	"windfall": {"r": 1, "n": ["意外之财", "Windfall"], "d": ["立即获得相当于本波全部收益 1.5 倍的资金", "Gain 1.5 times this wave's full income right now"], "fx": {"windfall": 1.5}},
-	"matrix": {"r": 2, "lock": "p_legend", "n": ["协议矩阵", "Protocol Matrix"], "d": ["每持有一张协议卡，伤害 +6%", "Damage +6% for every protocol card you hold"], "fx": {"per_card": 0.06}},
-	"supernova": {"r": 2, "lock": "p_legend", "n": ["超新星", "Supernova"], "d": ["击毁敌人必定引爆，波及伤害翻倍", "Every kill detonates, and the blast hits twice as hard"], "fx": {"burst": 1.0, "burstdmg": 1.0}},
-	"singularity": {"r": 2, "lock": "p_legend", "n": ["奇点", "Singularity"], "d": ["大招结束后返还 40% 充能", "Each ultimate refunds 40% of its charge"], "fx": {"ultrefund": 0.4}},
-	"last_light": {"r": 2, "lock": "p_legend", "n": ["最后的光", "Last Light"], "d": ["每章一次：防线将被突破时恢复到 50%", "Once per chapter, a breach is stopped and the defense recovers to 50%"], "fx": {"phoenix": 1.0}},
-	"golden_age": {"r": 2, "lock": "p_legend", "n": ["黄金时代", "Golden Age"], "d": ["资金收益 ×2，升级价格 +30%", "Funds earned ×2, upgrade prices +30%"], "fx": {"cash": 1.0, "cost": 0.3}},
-	"lens": {"r": 2, "lock": "p_legend", "n": ["引力透镜", "Gravitational Lens"], "d": ["暴击率 +20%，暴击伤害 +100%", "Critical chance +20%, critical damage +100%"], "fx": {"crit": 0.2, "critx": 1.0}},
+	"high_explosive": {"t": "", "r": 0, "n": ["高爆装药", "High Explosive"], "d": ["伤害 +20%", "Damage +20%"], "fx": {"dmg": 0.2}},
+	"quick_load": {"t": "", "r": 0, "n": ["快速装填", "Quick Load"], "d": ["射速 +15%", "Fire rate +15%"], "fx": {"rate": 0.15}},
+	"calibration": {"t": "cull", "r": 0, "n": ["瞄准校正", "Sight Calibration"], "d": ["暴击率 +8%", "Critical chance +8%"], "fx": {"crit": 0.08}},
+	"war_bonds": {"t": "", "r": 0, "n": ["战争债券", "War Bonds"], "d": ["资金收益 +20%", "Funds earned +20%"], "fx": {"cash": 0.2}},
+	"bulk_order": {"t": "", "r": 0, "n": ["批量采购", "Bulk Order"], "d": ["升级价格 -12%", "Upgrade prices -12%"], "fx": {"cost": -0.12}},
+	"armor_piercer": {"t": "cull", "r": 0, "n": ["破甲弹", "Armor Piercer"], "d": ["对巨型威胁伤害 +30%", "Damage to colossal threats +30%"], "fx": {"bossdmg": 0.3}},
+	"charge_cell": {"t": "", "r": 0, "n": ["聚能电池", "Charge Cell"], "d": ["大招充能速度 +25%", "Ultimate charges 25% faster"], "fx": {"ult": 0.25}},
+	"reinforced": {"t": "", "r": 0, "n": ["加固", "Reinforced"], "d": ["防线所受伤害 -25%", "Defense takes 25% less damage"], "fx": {"breach": -0.25}},
+	"turret_mesh": {"t": "", "r": 0, "n": ["炮塔网络", "Turret Mesh"], "d": ["每座炮塔额外 +2% 全体系火力", "Each turret adds another 2% to total firepower"], "fx": {"turret": 0.02}},
+	"resonance": {"t": "", "r": 0, "n": ["天体共振", "Body Resonance"], "d": ["改造天体的火力 +40%", "Converted bodies fire 40% harder"], "fx": {"body": 0.4}},
+	"wide_fuse": {"t": "blast", "r": 0, "n": ["广域引信", "Wide Fuse"], "d": ["范围覆盖 +25%", "Coverage +25%"], "fx": {"cover": 0.25}},
+	"interest": {"t": "", "r": 0, "n": ["复利", "Compound Interest"], "d": ["每波开始时获得当前资金 4% 的利息（不超过本波收益的 2 倍）", "Each wave pays 4% interest on your funds (at most twice the wave's income)"], "fx": {"interest": 0.04}},
+	"chain_reaction": {"t": "blast", "r": 1, "n": ["连爆", "Chain Reaction"], "d": ["击毁敌人时 25% 概率引爆，波及附近敌人", "Kills have a 25% chance to detonate and hit nearby threats"], "fx": {"burst": 0.25}},
+	"arc": {"t": "shock", "r": 1, "n": ["电弧", "Arc"], "d": ["暴击时 30% 概率跳向最近的另一个目标（50% 伤害）", "Critical hits have a 30% chance to arc to the next target (50% damage)"], "fx": {"chain": 0.3}},
+	"execution": {"t": "cull", "r": 1, "n": ["处决协议", "Execution"], "d": ["巨型威胁生命低于 20% 时，受到的伤害 ×2", "Colossal threats below 20% take double damage"], "fx": {"execute": 1.0}},
+	"bounty": {"t": "", "r": 1, "n": ["猎头", "Bounty"], "d": ["精英敌人的资金 ×3", "Elites pay three times as much"], "fx": {"elite": 2.0}},
+	"opening_salvo": {"t": "", "r": 1, "n": ["先手", "Opening Salvo"], "d": ["巨型威胁出现时，大招立刻充能 50%", "When a colossal threat appears, your ultimate gains 50% charge"], "fx": {"ultboss": 0.5}},
+	"glass_cannon": {"t": "", "r": 1, "n": ["玻璃大炮", "Glass Cannon"], "d": ["伤害 +50%，防线所受伤害 +50%", "Damage +50%, defense takes 50% more damage"], "fx": {"dmg": 0.5, "breach": 0.5}},
+	"overclock": {"t": "", "r": 1, "n": ["超频", "Overclock"], "d": ["射速 +35%，升级价格 +15%", "Fire rate +35%, upgrade prices +15%"], "fx": {"rate": 0.35, "cost": 0.15}},
+	"killing_edge": {"t": "cull", "r": 1, "n": ["致命锋芒", "Killing Edge"], "d": ["暴击伤害 +100%", "Critical damage +100%"], "fx": {"critx": 1.0}},
+	"time_dilation": {"t": "", "r": 1, "n": ["时间膨胀", "Time Dilation"], "d": ["巨型威胁的撞击倒计时 +25%", "Colossal threats take 25% longer to impact"], "fx": {"bosstime": 0.25}},
+	"windfall": {"t": "", "r": 1, "n": ["意外之财", "Windfall"], "d": ["立即获得相当于本波全部收益 1.5 倍的资金", "Gain 1.5 times this wave's full income right now"], "fx": {"windfall": 1.5}},
+	"belt_feed": {"t": "", "r": 0, "n": ["弹链供弹", "Belt Feed"], "d": ["射速 +10%，伤害 +6%", "Fire rate +10%, damage +6%"], "fx": {"rate": 0.1, "dmg": 0.06}},
+	"capacitor": {"t": "", "r": 0, "n": ["电容阵列", "Capacitor Bank"], "d": ["大招充能速度 +15%，伤害 +8%", "Ultimate charges 15% faster, damage +8%"], "fx": {"ult": 0.15, "dmg": 0.08}},
+	"shield_array": {"t": "", "r": 0, "n": ["护盾阵列", "Shield Array"], "d": ["防线所受伤害 -15%，巨型威胁撞击倒计时 +5%", "Defense takes 15% less damage, colossal threats take 5% longer to impact"], "fx": {"breach": -0.15, "bosstime": 0.05}},
+	"volley": {"t": "", "r": 1, "n": ["齐射指令", "Volley Order"], "d": ["射速 +25%，每座炮塔额外 +1% 全体系火力", "Fire rate +25%, each turret adds another 1% to total firepower"], "fx": {"rate": 0.25, "turret": 0.01}},
+	"surge_core": {"t": "", "r": 1, "n": ["涌能核心", "Surge Core"], "d": ["大招充能速度 +40%，巨型威胁出现时充能 25%", "Ultimate charges 40% faster and gains 25% when a colossal threat appears"], "fx": {"ult": 0.4, "ultboss": 0.25}},
+	"counter_battery": {"t": "", "r": 1, "n": ["反击炮群", "Counter Battery"], "d": ["对巨型威胁伤害 +25%，防线所受伤害 -10%", "Damage to colossal threats +25%, defense takes 10% less damage"], "fx": {"bossdmg": 0.25, "breach": -0.1}},
+	# Burn: hits set threats on fire; the fire spreads, bursts and finally doubles.
+	"ignite": {"t": "burn", "key": true, "r": 0, "n": ["引燃", "Ignite"], "d": ["命中点燃敌人：3 秒内再造成本次伤害 45% 的灼烧，最多叠 3 层", "Hits set threats on fire: 45% of the hit again over 3 s, stacking 3 times"], "fx": {"burn": 1.0}},
+	"fuel": {"t": "burn", "needs": ["ignite"], "r": 0, "n": ["助燃剂", "Accelerant"], "d": ["灼烧伤害 +40%", "Burn damage +40%"], "fx": {"burnpow": 0.4}},
+	"napalm": {"t": "burn", "needs": ["ignite"], "r": 0, "n": ["凝固汽油", "Napalm"], "d": ["灼烧时间 +50%，层数上限 +2", "Burns last 50% longer and stack 2 more times"], "fx": {"burntime": 0.5, "burnstack": 2}},
+	"wildfire": {"t": "burn", "needs": ["ignite"], "r": 1, "n": ["野火", "Wildfire"], "d": ["燃烧中的敌人死亡时，火焰蔓延到附近 2 个敌人", "Burning threats spread their fire to 2 neighbours when they die"], "fx": {"spread": 2}},
+	"searing": {"t": "burn", "needs": ["ignite"], "r": 1, "n": ["炽痕", "Searing"], "d": ["对燃烧中的敌人伤害 +30%", "Damage to burning threats +30%"], "fx": {"vsburn": 0.3}},
+	# Frost: hits slow, stacks freeze, frozen threats take more and can shatter.
+	"chill_wave": {"t": "frost", "key": true, "r": 0, "n": ["寒流", "Cold Front"], "d": ["命中使敌人减速 12%，叠到 5 层冻结 1.5 秒（巨型威胁免疫）", "Hits slow threats 12%; five stacks freeze them for 1.5 s (colossal threats are immune)"], "fx": {"chill": 1.0}},
+	"deep_freeze": {"t": "frost", "needs": ["chill_wave"], "r": 0, "n": ["深冻", "Deep Freeze"], "d": ["冻结时间 +1 秒", "Freezes last 1 s longer"], "fx": {"freezetime": 1.0}},
+	"brittle": {"t": "frost", "needs": ["chill_wave"], "r": 0, "n": ["脆化", "Brittle"], "d": ["对冻结的敌人伤害 +40%", "Damage to frozen threats +40%"], "fx": {"vsfrozen": 0.4}},
+	"permafrost": {"t": "frost", "needs": ["chill_wave"], "r": 1, "n": ["永冻层", "Permafrost"], "d": ["每层减速 +6%，冻结所需层数 -1", "Each stack slows 6% more; one stack fewer to freeze"], "fx": {"chillpow": 0.06, "freezeat": -1}},
+	"shatter": {"t": "frost", "needs": ["chill_wave"], "r": 1, "n": ["碎冰", "Shatter"], "d": ["冻结的敌人被击毁时碎裂，冰片伤及附近 5 个敌人", "Frozen threats shatter on death, shards hit 5 neighbours"], "fx": {"shatter": 1.0}},
+	# Shock: hits throw arcs that hop between threats; shocked threats take more.
+	"conductor": {"t": "shock", "key": true, "r": 0, "n": ["导电", "Conductor"], "d": ["命中 20% 概率放出电弧，在敌人间跳跃 2 次（60% 伤害）", "Hits have a 20% chance to throw an arc that hops twice between threats (60% damage)"], "fx": {"zap": 0.2}},
+	"high_voltage": {"t": "shock", "needs": ["conductor", "arc"], "r": 0, "n": ["高压", "High Voltage"], "d": ["电弧伤害 +50%", "Arc damage +50%"], "fx": {"arcdmg": 0.5}},
+	"relay": {"t": "shock", "needs": ["conductor", "arc"], "r": 0, "n": ["跃迁导线", "Relay Coil"], "d": ["电弧多跳 2 次", "Arcs hop 2 more times"], "fx": {"hops": 2}},
+	"static_field": {"t": "shock", "needs": ["conductor", "arc"], "r": 1, "n": ["感电", "Static Field"], "d": ["被电弧击中的敌人 3 秒内受到伤害 +25%", "Threats struck by an arc take 25% more damage for 3 s"], "fx": {"shocked": 0.25}},
+	# Blast: kills detonate.
+	"timed_fuse": {"t": "blast", "key": true, "r": 0, "n": ["定时引信", "Timed Fuse"], "d": ["击毁敌人 20% 概率引爆，波及附近 4 个敌人", "Kills have a 20% chance to detonate and hit 4 neighbours"], "fx": {"burst": 0.2}},
+	"blast_cap": {"t": "blast", "needs": ["timed_fuse", "chain_reaction", "supernova"], "r": 0, "n": ["高能炸药", "Blasting Cap"], "d": ["爆炸伤害 +50%", "Blast damage +50%"], "fx": {"burstdmg": 0.5}},
+	"sympathetic": {"t": "blast", "needs": ["timed_fuse", "chain_reaction", "supernova"], "r": 1, "n": ["殉爆", "Sympathetic Detonation"], "d": ["爆炸范围 +40%，引爆概率 +10%", "Blast radius +40%, detonation chance +10%"], "fx": {"burstrad": 0.4, "burst": 0.1}},
+	# Cull: weakened threats are finished outright.
+	"cull_line": {"t": "cull", "key": true, "r": 0, "n": ["斩杀线", "Cull Line"], "d": ["敌人生命低于 10% 时直接击毁（巨型威胁除外）", "Threats below 10% HP are destroyed outright (not colossal threats)"], "fx": {"cull": 0.1}},
+	"headhunter": {"t": "cull", "needs": ["cull_line"], "r": 1, "n": ["赏金斩首", "Headhunter"], "d": ["每次斩杀额外获得一份击毁资金", "Every cull pays one more kill's worth of funds"], "fx": {"cullcash": 1.0}},
+	# Crossovers: two builds feeding each other.
+	"magma_core": {"t": "burn", "needs_all": ["ignite", "timed_fuse"], "r": 1, "n": ["熔核", "Magma Core"], "d": ["被烧死的敌人必定爆燃（需要引燃 + 定时引信）", "Threats that burn to death always explode (needs Ignite + Timed Fuse)"], "fx": {"burnblast": 1.0, "burstdmg": 0.3}},
+	"superconductor": {"t": "shock", "needs_all": ["chill_wave", "conductor"], "r": 1, "n": ["超导", "Superconductor"], "d": ["电弧对减速或冻结的敌人伤害 ×2，电弧概率 +10%（需要寒流 + 导电）", "Arcs deal double to chilled or frozen threats, arc chance +10% (needs Cold Front + Conductor)"], "fx": {"superconduct": 1.0, "zap": 0.1}},
+	"thermal_shock": {"t": "frost", "needs_all": ["ignite", "chill_wave"], "r": 1, "n": ["热冲击", "Thermal Shock"], "d": ["冻结中的敌人灼烧伤害 ×3（需要引燃 + 寒流）", "Frozen threats burn three times as hard (needs Ignite + Cold Front)"], "fx": {"thermal": 1.0}},
+	# Archetype legendaries.
+	"sun_forge": {"t": "burn", "lock": "p_legend", "needs": ["ignite"], "r": 2, "n": ["恒星熔炉", "Stellar Forge"], "d": ["灼烧伤害 ×2，每次命中直接叠满层数", "Burn damage ×2, every hit applies full stacks"], "fx": {"burnpow": 1.0, "burnfull": 1.0}},
+	"absolute_zero": {"t": "frost", "lock": "p_legend", "needs": ["chill_wave"], "r": 2, "n": ["绝对零度", "Absolute Zero"], "d": ["命中直接冻结 0.6 秒（精英与巨型威胁除外），对冻结敌人伤害 +50%", "Hits freeze for 0.6 s outright (not elites or colossal threats), damage to frozen +50%"], "fx": {"flashfreeze": 0.6, "vsfrozen": 0.5}},
+	"thunderstorm": {"t": "shock", "lock": "p_legend", "needs": ["conductor", "arc"], "r": 2, "n": ["雷暴", "Thunderstorm"], "d": ["每 1.5 秒随机落下 3 道雷，每道造成每秒伤害的 40%", "Every 1.5 s, 3 bolts strike at random for 40% of your damage per second"], "fx": {"storm": 3}},
+	"matrix": {"t": "", "r": 2, "lock": "p_legend", "n": ["协议矩阵", "Protocol Matrix"], "d": ["每持有一张协议卡，伤害 +6%", "Damage +6% for every protocol card you hold"], "fx": {"per_card": 0.06}},
+	"supernova": {"t": "blast", "r": 2, "lock": "p_legend", "n": ["超新星", "Supernova"], "d": ["击毁敌人必定引爆，波及伤害翻倍", "Every kill detonates, and the blast hits twice as hard"], "fx": {"burst": 1.0, "burstdmg": 1.0}},
+	"singularity": {"t": "", "r": 2, "lock": "p_legend", "n": ["奇点", "Singularity"], "d": ["大招结束后返还 40% 充能", "Each ultimate refunds 40% of its charge"], "fx": {"ultrefund": 0.4}},
+	"last_light": {"t": "", "r": 2, "lock": "p_legend", "n": ["最后的光", "Last Light"], "d": ["每章一次：防线将被突破时恢复到 50%", "Once per chapter, a breach is stopped and the defense recovers to 50%"], "fx": {"phoenix": 1.0}},
+	"golden_age": {"t": "", "r": 2, "lock": "p_legend", "n": ["黄金时代", "Golden Age"], "d": ["资金收益 ×2，升级价格 +30%", "Funds earned ×2, upgrade prices +30%"], "fx": {"cash": 1.0, "cost": 0.3}},
+	"lens": {"t": "cull", "r": 2, "lock": "p_legend", "n": ["引力透镜", "Gravitational Lens"], "d": ["暴击率 +20%，暴击伤害 +100%", "Critical chance +20%, critical damage +100%"], "fx": {"crit": 0.2, "critx": 1.0}},
+}
+
+# Builds: every copy of a card counts toward its build; 3 / 6 / 9 copies change how the mechanic works.
+# Cards without a build ("t": "") are general support and fit any run.
+const TAG_ORDER: Array[String] = ["burn", "frost", "shock", "blast", "cull"]
+const TAGS: Dictionary = {
+	"burn": {"n": ["燃烧", "BURN"], "tiers": [
+		{"at": 3, "d": ["燃烧中的敌人死亡时，火焰蔓延到附近 1 个敌人", "Burning threats spread their fire to 1 neighbour when they die"], "fx": {"spread": 1}},
+		{"at": 6, "d": ["被烧死的敌人爆燃，波及附近", "Threats that burn to death explode"], "fx": {"burnblast": 1.0}},
+		{"at": 9, "d": ["灼烧伤害 ×2", "Burn damage ×2"], "fx": {"burnpow": 1.0}}]},
+	"frost": {"n": ["冰霜", "FROST"], "tiers": [
+		{"at": 3, "d": ["冻结时间 +0.5 秒，每层减速 +3%", "Freezes last 0.5 s longer, each stack slows 3% more"], "fx": {"freezetime": 0.5, "chillpow": 0.03}},
+		{"at": 6, "d": ["冻结的敌人被击毁时碎裂，冰片伤及附近", "Frozen threats shatter on death and hit their neighbours"], "fx": {"shatter": 1.0}},
+		{"at": 9, "d": ["对冻结敌人伤害再 +100%", "Damage to frozen threats another +100%"], "fx": {"vsfrozen": 1.0}}]},
+	"shock": {"n": ["雷电", "SHOCK"], "tiers": [
+		{"at": 3, "d": ["电弧概率 +10%", "Arc chance +10%"], "fx": {"zap": 0.1}},
+		{"at": 6, "d": ["被电弧击中的敌人 3 秒内受到伤害 +20%", "Threats struck by an arc take 20% more damage for 3 s"], "fx": {"shocked": 0.2}},
+		{"at": 9, "d": ["每 1.5 秒随机落下 2 道雷", "Every 1.5 s, 2 bolts strike at random"], "fx": {"storm": 2}}]},
+	"blast": {"n": ["爆破", "BLAST"], "tiers": [
+		{"at": 3, "d": ["引爆概率 +10%", "Detonation chance +10%"], "fx": {"burst": 0.1}},
+		{"at": 6, "d": ["爆炸范围 +40%，爆炸伤害 +50%", "Blast radius +40%, blast damage +50%"], "fx": {"burstrad": 0.4, "burstdmg": 0.5}},
+		{"at": 9, "d": ["爆炸会波及巨型威胁，爆炸伤害再 +100%", "Blasts also hit colossal threats, blast damage another +100%"], "fx": {"burstboss": 1.0, "burstdmg": 1.0}}]},
+	"cull": {"n": ["处决", "CULL"], "tiers": [
+		{"at": 3, "d": ["斩杀线 +5%", "Cull line +5%"], "fx": {"cull": 0.05}},
+		{"at": 6, "d": ["暴击时斩杀线翻倍", "Critical hits double the cull line"], "fx": {"critcull": 1.0}},
+		{"at": 9, "d": ["斩杀线再 +10%；巨型威胁低于 20% 时受到伤害 ×2", "Cull line another +10%; colossal threats below 20% take double damage"], "fx": {"cull": 0.1, "execute": 1.0}}]},
+}
+const EVOLVE_AT: int = 3  # the third copy evolves a card: it counts as four and leaves the pool
+const SYNERGY_WEIGHT: float = 0.3  # each held copy of a build makes that build's cards this much likelier
+const GENERAL_WEIGHT: float = 0.6  # general support cards come up less than build cards
+const KEY_WEIGHT: float = 1.6  # a build you have not opened yet offers its key card more often
+
+# Route forks before waves 3, 6 and 9: the route shapes that wave and its reward draft.
+const FORK_WAVES: Array[int] = [3, 6, 9]
+const ROUTES: Dictionary = {
+	"elite": {"min_stage": 1, "n": ["精英猎场", "Elite Hunt"], "w": ["本波精英敌人成群出现", "Elites swarm this wave"], "g": ["波末抽取不含普通卡", "Reward: a draft with no common cards"], "fx": {"elite_every": 3}, "reward": "rare"},
+	"vault": {"n": ["宝库", "Vault"], "w": ["本波击毁收益 ×2.5", "Kills pay ×2.5 this wave"], "g": ["波末协议三选一", "Reward: a protocol draft"], "fx": {"cash": 1.5}, "reward": "normal"},
+	"anomaly": {"n": ["异变", "Anomaly"], "w": ["本波敌群生命 +60%，速度 +20%", "Threat HP +60% and speed +20% this wave"], "g": ["波末四选一，必含一张传奇", "Reward: four cards, one of them legendary"], "fx": {"hp": 0.6, "speed": 0.2}, "reward": "legend"},
+	"twin": {"n": ["双星", "Twin Stars"], "w": ["本波敌群生命 +30%", "Threat HP +30% this wave"], "g": ["波末从四张里拿走两张", "Reward: take two of four cards"], "fx": {"hp": 0.3}, "reward": "twin"},
+	"supply": {"n": ["补给站", "Supply Depot"], "w": ["本波敌群生命 -25%", "Threat HP -25% this wave"], "g": ["波末三选一，并多 1 次刷新", "Reward: a draft and one extra reroll"], "fx": {"hp": -0.25}, "reward": "supply"},
+}
+# Random events on the other waves of a space chapter.
+const EVENT_CHANCE: float = 0.35
+const EVENTS: Dictionary = {
+	"gold_rush": {"n": ["金色潮汐", "Gold Rush"], "d": ["本波资金收益 ×2", "Funds earned ×2 this wave"], "fx": {"cash": 1.0}},
+	"meteor": {"n": ["流星雨", "Meteor Shower"], "d": ["本波敌人速度 +30%，资金 +50%", "Threats move 30% faster and pay 50% more this wave"], "fx": {"speed": 0.3, "cash": 0.5}},
+	"elite_raid": {"min_stage": 1, "n": ["精英突袭", "Elite Raid"], "d": ["本波精英敌人翻倍", "Twice as many elites this wave"], "fx": {"elite_every": 4}},
+	"eclipse": {"n": ["日食", "Eclipse"], "d": ["本波暴击率 +20%", "Critical chance +20% this wave"], "fx": {"crit": 0.2}},
+	"surge": {"n": ["能量涌动", "Power Surge"], "d": ["本波大招充能 ×2", "Ultimate charges twice as fast this wave"], "fx": {"ult": 1.0}},
+	"swarm": {"n": ["虫群", "Swarm"], "d": ["本波敌群生命 -30%，速度 +25%", "Threat HP -30% and speed +25% this wave"], "fx": {"hp": -0.3, "speed": 0.25}},
 }
 
 # Star chart: positions are in a 1600 x 900 canvas. Cost in afterglow.
@@ -74,7 +162,7 @@ const DOOM: Array = [
 	{"n": ["资金收益 -15%", "Funds earned -15%"], "fx": {"cash": -0.15}},
 	{"n": ["防线所受伤害 +40%", "Defense takes 40% more damage"], "fx": {"breach": 0.4}},
 	{"n": ["巨型威胁生命 +50%", "Colossal threat HP +50%"], "fx": {"bosshp": 0.5}},
-	{"n": ["第 5 波不再抽取协议", "No protocol draft at wave 5"], "fx": {"no_mid_draft": 1}},
+	{"n": ["航线岔路只剩两条", "Route forks offer only two routes"], "fx": {"fork_minus": 1}},
 	{"n": ["敌群生命再 +40%", "Threat HP another +40%"], "fx": {"hp": 0.4}},
 	{"n": ["升级价格 +20%", "Upgrade prices +20%"], "fx": {"cost": 0.2}},
 	{"n": ["巨型威胁技能更频繁", "Colossal threats use skills more often"], "fx": {"skillcd": -0.3}},
@@ -91,6 +179,12 @@ var doom: int = 0
 var rerolls_left: int = 0
 var phoenix_used: bool = false
 var drafted: Array[String] = []
+var picks_left: int = 0  # cards still to take from the current offer (Twin Stars takes two)
+var fork: Array[String] = []  # route ids on offer, empty when no fork is open
+var route: String = ""  # route chosen for route_wave; its reward draft opens when that wave ends
+var route_wave: int = 0
+var wave_effect: String = ""  # route or event id shaping the current wave
+var wave_fx: Dictionary = {}
 # Star chart owned for this run (copied from the meta file when the run starts).
 var nodes: Array[String] = ["core"]
 var cache: Dictionary = {}
@@ -104,8 +198,14 @@ func reset(owned_nodes: Array, doom_level: int) -> void:
 	doom = clampi(doom_level, 0, MAX_DOOM)
 	phoenix_used = false
 	drafted.clear()
-	rerolls_left = int(fx("rerolls"))
+	picks_left = 0
+	fork.clear()
+	route = ""
+	route_wave = 0
+	wave_effect = ""
+	wave_fx = {}
 	cache.clear()
+	rerolls_left = int(fx("rerolls"))
 
 func rebuild() -> void:
 	# Fold every source into one table so the hot formulas only do a lookup.
@@ -113,6 +213,14 @@ func rebuild() -> void:
 	for id in held:
 		if CARDS.has(id):
 			add(CARDS[id].fx)
+	for id in CARDS:
+		if copies(id) >= EVOLVE_AT:
+			add(CARDS[id].fx)
+	for tag in TAG_ORDER:
+		for tier in TAGS[tag].tiers:
+			if tag_count(tag) >= int(tier.at):
+				add(tier.fx)
+	add(wave_fx)
 	for id in nodes:
 		if NODES.has(id):
 			add(NODES[id].fx)
@@ -144,44 +252,146 @@ func mult(key: String) -> float:
 		return float(cache.get(key + "_x", 1.0))
 	return maxf(0.05, 1.0 + float(cache.get(key, 0.0)))
 
+func copies(id: String) -> int:
+	return held.count(id)
+
+func tag_count(tag: String) -> int:
+	# An evolved card counts as one more copy.
+	var n: int = 0
+	for id in CARDS:
+		if str(CARDS[id].t) == tag:
+			var c: int = copies(id)
+			n += c + (1 if c >= EVOLVE_AT else 0)
+	return n
+
+func tier_of(tag: String, count: int = -1) -> int:
+	var n: int = tag_count(tag) if count < 0 else count
+	var tier: int = 0
+	for t in TAGS[tag].tiers:
+		if n >= int(t.at):
+			tier += 1
+	return tier
+
 func pool() -> Array[String]:
 	var ids: Array[String] = []
 	for id in CARDS:
 		var lock: String = str(CARDS[id].get("lock", ""))
-		if lock == "" or lock in nodes:
+		if (lock == "" or lock in nodes) and copies(id) < EVOLVE_AT and unlocked(id):
 			ids.append(id)
 	return ids
 
-func draw(rng: RandomNumberGenerator) -> Array[String]:
-	var choices: int = 3 + int(fx("choices"))
+func unlocked(id: String) -> bool:
+	# Support cards wait for their build's key card ("needs": any of, "needs_all": every one).
+	var any_of: Array = CARDS[id].get("needs", [])
+	if not any_of.is_empty() and not any_of.any(func(n): return n in held):
+		return false
+	var all_of: Array = CARDS[id].get("needs_all", [])
+	return all_of.all(func(n): return n in held)
+
+func weight(id: String, weights: Array[float]) -> float:
+	# Cards of tags you already run come up more often, so builds can form.
+	var tag: String = str(CARDS[id].t)
+	var bias: float = GENERAL_WEIGHT
+	if tag != "":
+		var held_in_tag: int = tag_count(tag)
+		bias = 1.0 + SYNERGY_WEIGHT * minf(6.0, float(held_in_tag))
+		if bool(CARDS[id].get("key", false)) and held_in_tag == 0:
+			bias *= KEY_WEIGHT
+	return weights[int(CARDS[id].r)] * bias
+
+func draw(rng: RandomNumberGenerator, quality: String = "normal") -> Array[String]:
+	# quality: normal, rare (no commons), legend (four cards, one legendary), twin (four cards, take two).
+	var choices: int = 3 + int(fx("choices")) + (1 if quality in ["legend", "twin"] else 0)
 	var weights: Array[float] = RARITY_WEIGHT.duplicate()
 	var rare: float = fx("rare")
 	weights[1] *= 1.0 + rare
 	weights[2] *= 1.0 + rare * 2.0
+	if quality == "rare":
+		weights[0] = 0.0
+		weights[2] *= 2.0
 	var candidates: Array[String] = pool()
+	if quality == "rare":
+		candidates.assign(candidates.filter(func(id): return int(CARDS[id].r) > 0))
 	offer.clear()
+	if quality == "legend":
+		var legends: Array[String] = []
+		legends.assign(candidates.filter(func(id): return int(CARDS[id].r) == 2))
+		if legends.is_empty():
+			legends.assign(candidates.filter(func(id): return int(CARDS[id].r) == 1))
+		if not legends.is_empty():
+			var first: String = legends[rng.randi() % legends.size()]
+			offer.append(first)
+			candidates.erase(first)
 	while offer.size() < choices and not candidates.is_empty():
 		var total: float = 0.0
 		for id in candidates:
-			total += weights[int(CARDS[id].r)]
+			total += weight(id, weights)
 		var roll: float = rng.randf() * total
 		var pick: String = candidates[0]
 		for id in candidates:
-			roll -= weights[int(CARDS[id].r)]
+			roll -= weight(id, weights)
 			if roll <= 0.0:
 				pick = id
 				break
 		offer.append(pick)
 		candidates.erase(pick)
+	picks_left = mini(2, offer.size()) if quality == "twin" else 1
 	return offer
 
 func take(id: String) -> bool:
 	if not id in offer:
 		return false
 	held.append(id)
-	offer.clear()
+	picks_left -= 1
+	if picks_left > 0:
+		offer.erase(id)
+	else:
+		picks_left = 0
+		offer.clear()
 	cache.clear()
 	return true
+
+# --- routes and wave events ---
+
+func fork_options(rng: RandomNumberGenerator, stage: int) -> Array[String]:
+	var ids: Array[String] = []
+	for id in ROUTES:
+		if stage >= int(ROUTES[id].get("min_stage", 0)):
+			ids.append(id)
+	var count: int = 2 if fx("fork_minus") > 0.0 else 3
+	var out: Array[String] = []
+	while out.size() < count and not ids.is_empty():
+		var pick: String = ids[rng.randi() % ids.size()]
+		out.append(pick)
+		ids.erase(pick)
+	return out
+
+func roll_event(rng: RandomNumberGenerator, stage: int) -> String:
+	var ids: Array[String] = []
+	for id in EVENTS:
+		if stage >= int(EVENTS[id].get("min_stage", 0)):
+			ids.append(id)
+	return ids[rng.randi() % ids.size()] if not ids.is_empty() else ""
+
+func set_wave(id: String, effects: Dictionary) -> void:
+	wave_effect = id
+	wave_fx = effects.duplicate()
+	cache.clear()
+
+func clear_wave() -> void:
+	if wave_effect == "" and wave_fx.is_empty():
+		return
+	wave_effect = ""
+	wave_fx = {}
+	cache.clear()
+
+func wave_spec() -> Dictionary:
+	# The route or event shaping this wave, with its name and description pairs.
+	if ROUTES.has(wave_effect):
+		return {"n": ROUTES[wave_effect].n, "d": ROUTES[wave_effect].w}
+	if EVENTS.has(wave_effect):
+		return EVENTS[wave_effect]
+	return {}
 
 func reroll(rng: RandomNumberGenerator) -> bool:
 	if rerolls_left <= 0 or offer.is_empty():
@@ -201,7 +411,7 @@ func afterglow_for_victory() -> int:
 	return int(round(VICTORY_AFTERGLOW * (1.0 + AFTERGLOW_PER_DOOM * doom) * mult("afterglow")))
 
 func snapshot() -> Dictionary:
-	return {"held": held.duplicate(), "offer": offer.duplicate(), "doom": doom, "rerolls_left": rerolls_left, "phoenix_used": phoenix_used, "drafted": drafted.duplicate(), "nodes": nodes.duplicate()}
+	return {"held": held.duplicate(), "offer": offer.duplicate(), "doom": doom, "rerolls_left": rerolls_left, "phoenix_used": phoenix_used, "drafted": drafted.duplicate(), "nodes": nodes.duplicate(), "picks_left": picks_left, "fork": fork.duplicate(), "route": route, "route_wave": route_wave, "wave_effect": wave_effect, "wave_fx": wave_fx.duplicate()}
 
 func restore(data: Dictionary) -> void:
 	held.clear()
@@ -222,6 +432,21 @@ func restore(data: Dictionary) -> void:
 	for id in data.get("nodes", []):
 		if NODES.has(str(id)) and not str(id) in nodes:
 			nodes.append(str(id))
+	picks_left = clampi(int(data.get("picks_left", 1 if not offer.is_empty() else 0)), 0, 2)
+	fork.clear()
+	for id in data.get("fork", []):
+		if ROUTES.has(str(id)):
+			fork.append(str(id))
+	route = str(data.get("route", ""))
+	if not ROUTES.has(route):
+		route = ""
+	route_wave = int(data.get("route_wave", 0))
+	wave_effect = str(data.get("wave_effect", ""))
+	wave_fx = {}
+	var saved_fx: Variant = data.get("wave_fx", {})
+	if saved_fx is Dictionary:
+		for key in saved_fx:
+			wave_fx[str(key)] = float(saved_fx[key])
 	cache.clear()
 
 static func text(pair: Array, language: String) -> String:

@@ -22,16 +22,16 @@ func fresh(nodes: Array = [], doom: int = 0):
 	return c
 
 func run() -> void:
-	# Plain run: no draft at the start, a draft at wave 5, one per chapter.
+	# Plain run: no draft at the start; the city drafts when wave 4 begins, once per chapter.
 	var c = fresh()
 	var drafts: Array = []
 	c.draft_ready.connect(func(reason): drafts.append(reason))
 	c.start_new()
 	check(drafts.is_empty(), "no opening draft without the star node")
 	var base_damage: float = c.damage_multiplier()
-	c.wave = 4
+	c.wave = 3
 	c.Campaign.next_wave(c)
-	check(drafts == ["wave"] and c.proto.offer.size() == 3, "wave 5 offers three cards")
+	check(drafts == ["wave"] and c.proto.offer.size() == 3, "city wave 4 offers three cards")
 	var offered: Array = c.proto.offer.duplicate()
 	var unique := {}
 	for id in offered:
@@ -40,7 +40,7 @@ func run() -> void:
 	for id in offered:
 		check(str(Protocol.CARDS[id].get("lock", "")) == "", "legendary cards stay locked without the node")
 	c.retry()
-	c.wave = 4
+	c.wave = 3
 	c.Campaign.next_wave(c)
 	check(drafts.size() == 1, "retrying a wave never deals another draft")
 
@@ -111,13 +111,12 @@ func run() -> void:
 	check(is_equal_approx(hard.boss_max_hp(), easy.boss_max_hp() * 2.3 * 2.1), "doom 10 colossal threats stack both HP rules")
 	check(hard.member_reward() < easy.member_reward(), "doom HP does not raise income")
 	check(hard.proto.afterglow_for_boss(9) > easy.proto.afterglow_for_boss(9), "doom raises afterglow")
-	var no_mid = fresh([], 6)
-	var mid_drafts: Array = []
-	no_mid.draft_ready.connect(func(reason): mid_drafts.append(reason))
-	no_mid.start_new()
-	no_mid.wave = 4
-	no_mid.Campaign.next_wave(no_mid)
-	check(mid_drafts.is_empty(), "doom 6 removes the wave 5 draft")
+	var narrow = fresh([], 6)
+	narrow.start_new()
+	narrow.stage = 1
+	narrow.wave = 2
+	narrow.Campaign.next_wave(narrow)
+	check(narrow.proto.fork.size() == 2, "doom 6 forks offer only two routes")
 
 	# Afterglow on boss kills and victory; next chapter drafts after the jump.
 	var b = fresh()
@@ -163,6 +162,199 @@ func run() -> void:
 	p.health = 0.0
 	p.fail_stage()
 	check(p.mode == "failed", "a second breach in the chapter goes through")
+
+	# Space chapters: forks before waves 3, 6 and 9; the chosen route shapes the wave and pays a draft after it.
+	var f = fresh(["core", "p_reroll", "p_legend"])
+	var forks: Array = []
+	var route_drafts: Array = []
+	f.fork_ready.connect(func(): forks.append(f.wave))
+	f.draft_ready.connect(func(reason): route_drafts.append(reason))
+	f.start_new()
+	f.stage = 1
+	f.wave = 2
+	f.Campaign.next_wave(f)
+	check(forks == [3] and f.proto.fork.size() == 3, "wave 3 of a space chapter opens a three-way fork")
+	var routes := {}
+	for id in f.proto.fork:
+		routes[id] = true
+	check(routes.size() == 3, "fork routes are distinct")
+	f.proto.fork.assign(["anomaly", "vault", "twin"])
+	var hp_before: float = f.hp_scale()
+	check(not f.choose_route("elite"), "a route not on offer is refused")
+	check(f.choose_route("anomaly") and f.proto.fork.is_empty(), "choosing a route closes the fork")
+	check(is_equal_approx(f.hp_scale(), hp_before * 1.6), "Anomaly: +60% threat HP this wave")
+	check(f.proto.mult("speed") > 1.0, "Anomaly: threats move faster")
+	var saved_route: Dictionary = JSON.parse_string(JSON.stringify(f.snapshot()))
+	var reloaded = Combat.new()
+	check(reloaded.restore(saved_route) and reloaded.proto.route == "anomaly" and is_equal_approx(reloaded.hp_scale(), f.hp_scale()), "route and wave effect survive a save")
+	f.Campaign.next_wave(f)
+	check(route_drafts == ["route3"] and f.proto.offer.size() == 4, "Anomaly pays a four-card draft when its wave ends")
+	check(f.proto.offer.any(func(id): return int(Protocol.CARDS[id].r) == 2), "Anomaly reward holds a legendary")
+	check(f.proto.wave_effect != "anomaly", "the route's effect ends with its wave")
+	var t = fresh()
+	t.start_new()
+	t.stage = 2
+	t.proto.draw(t.rng, "twin")
+	var first: String = t.proto.offer[0]
+	var second: String = t.proto.offer[1]
+	check(t.proto.offer.size() == 4 and t.proto.picks_left == 2, "Twin Stars offers four and takes two")
+	check(t.take_card(first) and t.proto.offer.size() == 3 and t.take_card(second) and t.proto.offer.is_empty(), "both Twin Stars picks land, then the offer closes")
+	t.proto.draw(t.rng, "rare")
+	check(t.proto.offer.all(func(id): return int(Protocol.CARDS[id].r) > 0), "Elite Hunt reward has no commons")
+	var supply = fresh()
+	supply.start_new()
+	supply.stage = 1
+	var rerolls: int = supply.proto.rerolls_left
+	supply.draft("route6", "supply")
+	check(supply.proto.rerolls_left == rerolls + 1, "Supply Depot adds a reroll")
+	# Events roll only on non-fork waves of space chapters, and end with their wave.
+	var e = fresh()
+	e.start_new()
+	e.stage = 3
+	var events := {}
+	for i in range(200):
+		e.proto.drafted.clear()
+		e.wave = 4
+		e.wave_began()
+		if e.proto.wave_effect != "":
+			events[e.proto.wave_effect] = true
+	check(events.size() >= 4, "several different events come up")
+	e.proto.clear_wave()
+	var plain_reward: float = e.member_reward()
+	e.proto.set_wave("gold_rush", Protocol.EVENTS.gold_rush.fx)
+	check(is_equal_approx(e.member_reward(), plain_reward * 2.0), "Gold Rush doubles income")
+	e.start_boss()
+	check(e.proto.wave_effect == "", "wave effects never reach the boss")
+	e.proto.set_wave("elite_raid", Protocol.EVENTS.elite_raid.fx)
+	check(e.elite_period() == 4, "Elite Raid brings elites every fourth threat")
+	e.proto.clear_wave()
+	check(e.elite_period() == 9, "elites return to every ninth threat")
+	# Builds: copies count toward a build; three, six and nine copies change its mechanic.
+	var g = fresh()
+	g.start_new()
+	g.proto.held.assign(["ignite", "fuel", "napalm"])
+	g.proto.cache.clear()
+	check(g.proto.tag_count("burn") == 3 and g.proto.tier_of("burn") == 1 and int(g.proto.fx("spread")) == 1, "three burn cards make fire spread")
+	g.proto.held.assign(["calibration", "calibration", "calibration"])
+	g.proto.cache.clear()
+	check(not "calibration" in g.proto.pool(), "an evolved card leaves the pool")
+	check(g.proto.tag_count("cull") == 4 and g.proto.tier_of("cull") == 1, "an evolved card counts one extra copy")
+	check(is_equal_approx(g.proto.fx("crit"), 0.08 * 4), "evolution adds a fourth copy of the effect")
+	# Support cards wait for their key card; crossovers need both builds.
+	var gate = fresh()
+	gate.start_new()
+	check(not "fuel" in gate.proto.pool() and "ignite" in gate.proto.pool(), "burn support waits for Ignite")
+	gate.proto.held.assign(["ignite"])
+	check("fuel" in gate.proto.pool() and not "magma_core" in gate.proto.pool(), "Ignite opens burn support, not the crossover")
+	gate.proto.held.assign(["ignite", "timed_fuse"])
+	check("magma_core" in gate.proto.pool(), "Ignite + Timed Fuse open Magma Core")
+	# Drafts lean toward the build you run.
+	var bias = fresh()
+	bias.start_new()
+	bias.proto.held.assign(["ignite", "ignite", "fuel"])
+	bias.proto.cache.clear()
+	var burn_seen: int = 0
+	var frost_seen: int = 0
+	for i in range(300):
+		bias.proto.draw(bias.rng)
+		for id in bias.proto.offer:
+			if str(Protocol.CARDS[id].t) == "burn":
+				burn_seen += 1
+			elif str(Protocol.CARDS[id].t) == "frost":
+				frost_seen += 1
+	check(burn_seen > frost_seen * 2, "drafts lean toward the build you hold")
+	var per_tag := {}
+	for id in Protocol.CARDS:
+		var tag: String = str(Protocol.CARDS[id].t)
+		check(tag == "" or Protocol.TAGS.has(tag), "card build is known: " + id)
+		per_tag[tag] = int(per_tag.get(tag, 0)) + 1
+		for need in Protocol.CARDS[id].get("needs", []) + Protocol.CARDS[id].get("needs_all", []):
+			check(Protocol.CARDS.has(need), "prerequisite exists: " + id + " -> " + str(need))
+	for tag in Protocol.TAG_ORDER:
+		check(int(per_tag.get(tag, 0)) >= 5, "build has at least five cards: " + tag)
+
+	# Mechanics on real threats.
+	var m2 = fresh()
+	m2.start_new()
+	m2.stage = 2
+	for i in range(6):
+		m2.spawn_enemy(1)
+		var foe: Dictionary = m2.enemies[i]
+		foe.pos = Vector2(400 + i * 30, 300)
+		foe.unit_hp = 1e6
+		foe.hp = 1e6
+		foe.members = 1
+		foe.elite = false
+	var target: Dictionary = m2.enemies[0]
+	m2.proto.held.assign(["ignite"])
+	m2.proto.cache.clear()
+	m2.apply_damage(target, 1000.0, 1, 0)
+	check(target.has("burn_t") and is_equal_approx(float(target.burn_dps), 150.0), "Ignite: a hit burns 45% of itself over 3 s")
+	var before_burn: float = float(target.hp)
+	for i in range(11):
+		m2.tick_status(target, 0.3)
+	check(absf((before_burn - float(target.hp)) - 450.0) < 50.0 and not target.has("burn_t"), "the burn deals its damage, then goes out")
+	m2.proto.held.assign(["chill_wave"])
+	m2.proto.cache.clear()
+	var cold: Dictionary = m2.enemies[1]
+	m2.apply_damage(cold, 10.0, 1, 0)
+	check(m2.enemy_rate(cold) < 1.0 and m2.enemy_rate(cold) > 0.0, "Cold Front slows")
+	for i in range(4):
+		m2.apply_damage(cold, 10.0, 1, 0)
+	check(float(cold.get("frozen_t", 0.0)) > 0.0 and m2.enemy_rate(cold) == 0.0, "five chill stacks freeze a threat in place")
+	for i in range(20):
+		m2.tick_status(cold, 0.1)
+	m2.apply_damage(cold, 10.0, 1, 0)
+	check(float(cold.get("chill", 0.0)) == 0.0, "a thawed threat cannot be re-chilled at once")
+	m2.proto.held.assign(["cull_line"])
+	m2.proto.cache.clear()
+	var weak: Dictionary = m2.enemies[2]
+	weak.unit_hp = 100.0
+	weak.hp = 100.0
+	m2.apply_damage(weak, 92.0, 1, 0)
+	check(bool(weak.dead), "Cull Line finishes a threat left below 10%")
+	m2.proto.held.assign(["conductor", "conductor", "conductor", "conductor", "conductor"])
+	m2.proto.cache.clear()
+	m2.pending_strikes.clear()
+	for i in range(40):
+		m2.apply_damage(m2.enemies[3], 100.0, 1, 0)
+	check(m2.pending_strikes.any(func(st): return str(st.kind) == "arc" and int(st.hops) >= 2), "Conductor throws hopping arcs")
+	var zapped: Array = []
+	m2.status_fx.connect(func(kind, _a, _b): zapped.append(kind))
+	m2.resolve_strikes()
+	check(zapped.count("zap") >= 2, "arcs hop from threat to threat")
+	# Burning deaths spread fire; frozen deaths shatter.
+	m2.proto.held.assign(["ignite", "wildfire"])
+	m2.proto.cache.clear()
+	var torch: Dictionary = m2.enemies[3]
+	torch.unit_hp = 50.0
+	torch.hp = 50.0
+	m2.apply_damage(torch, 10.0, 1, 0)
+	m2.pending_strikes.clear()
+	m2.apply_damage(torch, 1e9, 1, 0)
+	check(m2.pending_strikes.any(func(st): return str(st.kind) == "spread"), "a burning death queues spreading fire")
+	m2.resolve_strikes()
+	check(m2.enemies.any(func(o): return not bool(o.dead) and o.has("burn_t") and int(o.id) != int(torch.id)), "the fire takes on a neighbour")
+	m2.proto.held.assign(["chill_wave", "shatter"])
+	m2.proto.cache.clear()
+	var ice: Dictionary = m2.enemies[4]
+	m2.freeze(ice, 2.0)
+	m2.pending_strikes.clear()
+	m2.apply_damage(ice, 1e9, 1, 0)
+	check(m2.pending_strikes.any(func(st): return str(st.kind) == "shatter"), "a frozen death shatters")
+	m2.proto.held.assign(["thunderstorm"])
+	m2.proto.cache.clear()
+	var hp_total: float = 0.0
+	for o in m2.enemies:
+		if not bool(o.dead):
+			hp_total += float(o.hp)
+	m2.storm_clock = 0.0
+	m2.update_storm(0.1)
+	var hp_after: float = 0.0
+	for o in m2.enemies:
+		if not bool(o.dead):
+			hp_after += float(o.hp)
+	check(hp_after < hp_total, "Thunderstorm strikes threats")
 
 	# Meta file: buying needs the path and the afterglow; nothing is written when disabled.
 	var m = Meta.new()

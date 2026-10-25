@@ -65,6 +65,7 @@ var boss_box: Control
 var boss_title: Label
 var boss_timer: Label
 var boss_bar: ProgressBar
+var wave_fx_label: Label
 # Smoothed HUD values: bars glide, the boss bar keeps a lagging "damage ghost",
 # lost defense shakes the health readout, a new wave number pops.
 var boss_ghost: ProgressBar
@@ -337,6 +338,8 @@ func _ready() -> void:
 	protocol_ui.setup(self)
 	add_child(protocol_ui)
 	sim.draft_ready.connect(func(reason): protocol_ui.call_deferred("open_draft", reason))
+	sim.fork_ready.connect(func(): protocol_ui.call_deferred("open_fork"))
+	sim.wave_event.connect(func(id): protocol_ui.on_wave_event(id))
 	sim.afterglow_gained.connect(func(amount, reason): protocol_ui.on_afterglow(amount, reason))
 	audio=AudioDirector.new()
 	add_child(audio)
@@ -366,6 +369,7 @@ func _ready() -> void:
 	sim.destroyed.connect(field.on_destroyed)
 	sim.members_removed.connect(field.on_members_removed)
 	sim.pierced.connect(field.on_pierced)
+	sim.status_fx.connect(field.on_status_fx)
 	sim.turret_fired.connect(field.on_turret_fired)
 	sim.body_fired.connect(field.on_body_fired)
 	sim.shell_burst.connect(field.on_shell_burst)
@@ -480,6 +484,8 @@ func build_hud() -> void:
 	ui.add_child(wave_label)
 	health_label = label(TranslationServer.translate("防线 100%"),18,Color("b4b4b4"))
 	ui.add_child(health_label)
+	wave_fx_label = label("",13,Color("ffc94d"))
+	ui.add_child(wave_fx_label)
 	wave_bar = ProgressBar.new()
 	wave_bar.show_percentage = false
 	wave_bar.add_theme_stylebox_override("background",panel_style(Color("262626"),Color("262626"),2))
@@ -626,12 +632,11 @@ func layout() -> void:
 	wave_label.position = Vector2(w-395,32)
 	health_label.position = Vector2(w-180,35)
 	wave_bar.position = Vector2(w-395,75)
+	wave_fx_label.position = Vector2(w-395,86)
 	wave_bar.size = Vector2(340,4)
 	var line: Control = ui.get_child(0)
 	line.size.x = w-72
-	# Give the boss its own space; the bottom row already contains five controls.
-	boss_fx.size.x = clampf(w * .34, 360.0, 640.0)
-	boss_box.position = Vector2(w - boss_fx.size.x - 40, 132)
+	place_boss_bar(hud_auto_button.visible)
 	var bottom: Control = ui.get_node("Bottom")
 	bottom.position = Vector2(36,h-101)
 	bottom.size = Vector2(w-72,72)
@@ -662,6 +667,18 @@ func layout() -> void:
 	toast.size = Vector2(w*.6,30)
 	if is_instance_valid(modal):
 		modal.position = (size-modal.size)*.5
+
+func place_boss_bar(auto_visible: bool) -> void:
+	# The boss bar lives in the bottom row, left of the ultimate button, and shrinks to fit.
+	# When the automation offer leaves too little room, it sits just above the bottom row.
+	var x: float = 36 + (360 if auto_visible else 24)
+	var room: float = size.x - 892 - x
+	if room >= 300.0:
+		boss_fx.size.x = minf(room, 640.0)
+		boss_box.position = Vector2(x, size.y - 87)
+	else:
+		boss_fx.size.x = clampf(size.x - 952, 300.0, 640.0)
+		boss_box.position = Vector2(60, size.y - 176)
 
 func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 	if is_instance_valid(modal):
@@ -849,6 +866,8 @@ func continue_game() -> void:
 		show_notice(TranslationServer.translate("战役已恢复 · 没有离线时间结算"))
 		if not sim.proto.offer.is_empty():
 			protocol_ui.call_deferred("open_draft", "resume")
+		elif not sim.proto.fork.is_empty():
+			protocol_ui.call_deferred("open_fork")
 	else:
 		show_notice(TranslationServer.translate("存档无法读取，请开始新战役"))
 
@@ -1110,6 +1129,8 @@ func update_hud() -> void:
 	scale_label.text = TranslationServer.translate(sim.stage_data().subtitle)+"     /     "+TranslationServer.translate(sim.stage_data().scale_label)
 	wave_label.text = TranslationServer.translate("巨型威胁") if sim.mode=="boss" else TranslationServer.translate("第 %02d / 10 波") %sim.wave
 	health_label.text = TranslationServer.translate("防线 %.0f%%") %sim.health
+	wave_fx_label.text = protocol_ui.wave_effect_line() if sim.mode=="wave" else ""
+	wave_fx_label.visible = wave_fx_label.text != ""
 	health_label.modulate = Color("ffc94d") if sim.health<40 else Color.WHITE
 
 	boss_box.visible = sim.mode=="boss" and menu==""
@@ -1146,7 +1167,7 @@ func update_hud() -> void:
 	hint.position.x = 360 if auto_available else 24
 	hint.visible = sim.mode!="boss" and size.x>1500
 	update_ult_button()
-	boss_box.position.x = size.x - boss_fx.size.x - 40
+	place_boss_bar(auto_available)
 	if auto_available:
 		hint.text = TranslationServer.translate("已开放购买 · 开启后自动攻击")
 	elif not sim.automation:
@@ -1971,7 +1992,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode in [KEY_U,KEY_ESCAPE] and sim.mode!="title" and menu!="title":
 			if event.keycode==KEY_ESCAPE and menu=="city_general":
 				city_tactics.open_pause_root()
-			elif menu in ["draft","doom"]:
+			elif menu in ["draft","doom","fork"]:
 				pass
 			elif menu!="":
 				close_modal()

@@ -144,7 +144,7 @@ func run() -> void:
 		rift_click=rift_click.duplicate(); rift_click.pressed=false; Input.parse_input_event(rift_click)
 		await process_frame
 		check(bool(game.sim.boss_actor().rift_selected), "Clicking the crack on the model selects the part")
-		check(game.boss_box.position.x > float(resolution.x)*.5+100, "Boss health clears the central model")
+		check(game.boss_box.position.x+game.boss_fx.size.x < float(resolution.x)-880 or game.boss_box.position.y+70 < float(resolution.y)-101, "Boss health never overlaps the bottom-row buttons")
 		check(not game.city_tactics is Control and game.city_tactics.get_child_count()==0, "No tactical target frame is created")
 		game.field.queue_redraw()
 		await process_frame

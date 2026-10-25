@@ -47,8 +47,7 @@ static func advance_phase(ctx: RefCounted) -> bool:
 				ctx.wave+=1
 				ctx.start_wave()
 				ctx.wave_interest()
-				if ctx.wave == 5 and ctx.proto.fx("no_mid_draft") <= 0.0:
-					ctx.draft("wave")
+				ctx.wave_began()
 			else:
 				ctx.start_boss()
 		return true
@@ -97,13 +96,13 @@ static func next_wave(ctx: RefCounted) -> void:
 	ctx.wave_killed = 0
 	ctx.spawn_clock = 0.0
 	ctx.wave_interest()
+	ctx.wave_began()
 	ctx.checkpoint.emit()
-	if ctx.wave == 5 and ctx.proto.fx("no_mid_draft") <= 0.0:
-		ctx.draft("wave")
 
 
 static func start_boss(ctx: RefCounted) -> void:
 	ctx.clear_battle()
+	ctx.proto.clear_wave()
 	ctx.boss_reward_queued = false
 	ctx.city_mode = ctx.city_mode_next
 	ctx.mode = "boss"

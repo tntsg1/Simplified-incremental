@@ -10,7 +10,6 @@ class ObservedField extends Field:
 	var radii: Array[float] = []
 	var models: Array[Dictionary] = []
 	var draw_mode := "bodies"
-	var folded := false
 	func _draw() -> void:
 		forms.clear()
 		segments.clear()
@@ -19,7 +18,7 @@ class ObservedField extends Field:
 		if draw_mode == "bodies":
 			draw_bodies()
 		elif draw_mode == "models":
-			weapon(2, Vector2(260,220), not folded, .7 if folded else 1.0, folded)
+			weapon(2, Vector2(260,220), true)
 		elif draw_mode == "gallery":
 			for index in range(9):
 				var point := Vector2(270 + (index % 3) * 460, 150 + (index / 3) * 255)
@@ -93,21 +92,16 @@ func run() -> void:
 			var stats: Dictionary = c.body_weapon_stats(s,k)
 			check(stats.damage > 0 and stats.interval > 0 and stats.coverage > 0, "real combat stats available")
 	check(JSON.stringify(c.snapshot()) == snapshot, "render and stat queries do not change campaign")
+	# Earlier chapters' weapons are plain turret glyphs: no folded copy of their chapter scene.
 	observer.draw_mode = "models"
-	observer.folded = true
 	observer.core_outer = 123.0
 	await render(observer)
-	check(observer.models.size() == 1 and observer.models[0].stage == 2, "handoff uses original inner-system model")
-	var handoff_model: Transform2D = observer.models[0].transform
-	observer.folded = false
-	await render(observer)
-	check(observer.models.size() == 1 and observer.models[0].stage == 2, "active inherited weapon keeps original scene model")
-	check(observer.models[0].transform.is_equal_approx(handoff_model), "handoff and active miniature have identical final pose")
-	check(observer.scene_transform == Transform2D.IDENTITY and observer.miniature_stroke_scale == 1 and observer.core_outer == 123.0, "miniature restores shared drawing state")
+	check(observer.models.is_empty(), "inherited weapon draws no chapter miniature")
+	check(observer.scene_transform == Transform2D.IDENTITY and observer.core_outer == 123.0, "weapon glyph leaves shared drawing state alone")
 	game.visible = false
 	observer.draw_mode = "gallery"
 	await render(observer)
-	check(observer.models.size() == 9, "all nine earlier chapter models preserved")
+	check(observer.models.is_empty(), "all nine weapon glyphs draw without chapter scenes")
 	root.get_texture().get_image().save_png(OUT + "miniature-gallery.png")
 	game.visible = true
 	observer.draw_mode = "full"
@@ -117,11 +111,10 @@ func run() -> void:
 	for i in range(c.STAGE_COUNT):
 		c.owned[i] = i <= 2
 	await render(observer)
-	var transition_model: Transform2D = observer.models.back().transform
 	c.advance(.01)
 	check(c.stage == 3 and c.mode == "wave", "actual simulation completes chapter handoff")
 	await render(observer)
-	check(observer.models.back().stage == 2 and observer.models.back().transform.is_equal_approx(transition_model), "actual full renderer keeps the same miniature after handoff")
+	check(observer.models.all(func(m: Dictionary): return int(m.stage) == 3), "after the handoff only the current chapter scene is drawn")
 	observer.draw_mode = "strikes"
 	c.body_strike.connect(observer.on_body_strike)
 	# A real inherited beam must draw from muzzle to impact, not a 34px shorthand.
