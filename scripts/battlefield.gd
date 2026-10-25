@@ -2932,6 +2932,15 @@ func enemy(e: Dictionary) -> void:
 		ring(p, radius * (1.0 + born * 5.0), Color(INK, (1 - born / .35) * .6))
 	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("shock_t") or e.has("volt_t") or e.has("brittle_t"):
 		build_fx.draw_marks(e, p, radius)
+	if e.has("mark_t"):
+		# Death Mark: a turning gold diamond reticle.
+		var mr: float = radius * 1.7 + 4.0 * sin(clock * 6.0)
+		var spin_m: float = clock * 1.8
+		for j in range(4):
+			var c4: Vector2 = p + Vector2.from_angle(spin_m + j * PI * .5) * mr
+			var c5: Vector2 = p + Vector2.from_angle(spin_m + (j + 1) * PI * .5) * mr
+			stroke(c4, c4.lerp(c5, .28), Color(ACCENT, .95), 1.6)
+			stroke(c5, c5.lerp(c4, .28), Color(ACCENT, .95), 1.6)
 	if e.has("fatigue"):
 		# Structural fatigue from the Resonance Breaker: one thin ring per two stacks, cracks past six.
 		var stacks: int = int(e.fatigue)
@@ -3198,6 +3207,18 @@ func draw_kinetics() -> void:
 		for side in [-1.0, 1.0]:
 			draw_line(at - dir * 6.0, at - dir * 26.0 + n * side * 11.0, Color(1, 1, 1, .45), 1.2, true)
 		draw_colored_polygon(PackedVector2Array([at + dir * 13.0, at + n * 3.2, at - dir * 9.0, at - n * 3.2]), Color.WHITE)
+	# Frost fields from the Frost skill: a cold disc etched with frost facets.
+	for f in sim.frost_fields:
+		var life: float = 1.0 - float(f.age) / sim.FROST_FIELD_TIME
+		var fr: float = sim.FROST_FIELD_RADIUS
+		draw_circle(f.pos, fr, Color(build_fx.ICE, .06 * life))
+		draw_arc(f.pos, fr, 0, TAU, 64, Color(build_fx.ICE_HOT, .5 * life), 1.2, true)
+		for j in range(6):
+			var a6: float = j * TAU / 6 + clock * .15
+			draw_line(Vector2(f.pos) + Vector2.from_angle(a6) * fr * .25, Vector2(f.pos) + Vector2.from_angle(a6) * fr * .9, Color(build_fx.ICE_HOT, .22 * life), 1.0, true)
+	if sim.hair_trigger > 0.0:
+		var hr: float = core_outer + 24.0 + 6.0 * sin(clock * 14.0)
+		draw_arc(sim.defense_position(), hr, 0, TAU, 64, Color(ACCENT, .7 * minf(1.0, sim.hair_trigger)), 2.0, true)
 	# Gravity lenses: an Einstein ring of broken arcs turning around a dark core.
 	for l in sim.lenses:
 		var k: float = float(l.age) / float(l.dur)

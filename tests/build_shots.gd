@@ -113,6 +113,17 @@ func run() -> void:
 			game.field.visible = false
 		await wait_real(5.0)
 		await shot("%s/%s.png" % [out, name])
+	# The skill bar with every build open, two skills cast.
+	sim.proto.held.assign(["ignite", "chill_wave", "conductor", "timed_fuse", "cull_line"])
+	sim.proto.cache.clear()
+	sim.skill_cd.clear()
+	await wait_real(1.0)
+	sim.cast_skill("frost", Vector2(640, 260))
+	if not sim.enemies.is_empty():
+		sim.cast_skill("cull", Vector2(sim.enemies[0].pos))
+	sim.cast_skill("blast")
+	await wait_real(0.6)
+	await shot("%s/skills.png" % out)
 	# Close-up of every strike and reaction, fired at fixed spots on a paused field.
 	sim.paused = true
 	sim.enemies.clear()

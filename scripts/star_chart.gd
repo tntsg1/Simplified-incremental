@@ -37,6 +37,7 @@ var vignette: GradientTexture2D
 var stars: Array[Vector4] = []  # x, y, depth layer, phase
 var edges: Array[Dictionary] = []  # {a, b, pts}
 var edge_of: Dictionary = {}
+var shown_ids: Array[String] = []  # nodes on the chart (the protocol branch hides with the roguelite layer)
 var parents: Dictionary = {}  # ids that some other star requires
 var clock: float = 0.0
 var intro: float = 0.0
@@ -75,6 +76,9 @@ func setup(owner_game: Control, protocol_ui) -> void:
 	for i in range(240):
 		stars.append(Vector4(rng.randf() * BASE.x, rng.randf() * BASE.y, float(i % 3), rng.randf() * TAU))
 	for id in Protocol.NODES:
+		if Protocol.node_shown(id):
+			shown_ids.append(id)
+	for id in shown_ids:
 		scale_of[id] = 1.0
 		for need in Protocol.NODES[id].req:
 			var pts := PackedVector2Array()
@@ -172,7 +176,7 @@ func state(id: String) -> int:
 func first_choice() -> String:
 	var best: String = "core"
 	var cost: int = 1 << 30
-	for id in Protocol.NODES:
+	for id in shown_ids:
 		if state(id) == 2 and int(Protocol.NODES[id].c) < cost:
 			best = id
 			cost = int(Protocol.NODES[id].c)
@@ -227,7 +231,7 @@ func step(direction: Vector2) -> void:
 	var from: Vector2 = node_base(selected)
 	var best: String = ""
 	var score: float = INF
-	for id in Protocol.NODES:
+	for id in shown_ids:
 		var d: Vector2 = node_base(id) - from
 		if id == selected or d.length() < 1.0:
 			continue
@@ -344,7 +348,7 @@ func _process(delta: float) -> void:
 	var found: String = ""
 	if intro > 0.5 and closing < 0.0:
 		var best: float = INF
-		for id in Protocol.NODES:
+		for id in shown_ids:
 			var d: float = atm(node_base(id)).distance_to(mouse)
 			if d <= (radius(id) + 16.0) * k() and d < best:
 				best = d
@@ -417,9 +421,9 @@ func _draw() -> void:
 		draw_circle(p, (0.45 + 0.4 * depth) * s, Color(1, 1, 1, twinkle * (0.12 + 0.12 * depth)))
 	draw_orbits(s)
 	draw_edges(s)
-	for id in Protocol.NODES:
+	for id in shown_ids:
 		draw_star(id, s)
-	for id in Protocol.NODES:
+	for id in shown_ids:
 		draw_name(id, s)
 	draw_texture_rect(vignette, Rect2(Vector2(-size.x * 0.1, -size.y * 0.15), Vector2(size.x * 1.2, size.y * 1.3)), false)
 	draw_header(s)
@@ -580,7 +584,7 @@ func draw_lock(p: Vector2, r: float, s: float) -> void:
 		draw_arc(p, rr, c0 - 0.28, c0 + 0.28, 10, Color(1, 1, 1, 0.85 * close_in), 1.5 * s, true)
 
 func draw_core(p: Vector2, r: float, s: float) -> void:
-	var lit_frac: float = float(ui.meta.nodes.size()) / float(Protocol.NODES.size())
+	var lit_frac: float = float(ui.meta.nodes.size()) / float(shown_ids.size())
 	var spin: float = clock * 0.5
 	for j in range(24):
 		var a0: float = spin + TAU * j / 24.0
@@ -705,7 +709,7 @@ func draw_panel(s: float) -> void:
 	for id in ui.meta.nodes:
 		if Protocol.NODES.has(id) and not arriving.has(id):
 			owned += 1
-	var total: int = Protocol.NODES.size()
+	var total: int = shown_ids.size()
 	draw_string(font, Vector2(x, y + 88.0 * s), game.words("已点亮 %d / %d", "%d / %d lit") % [owned, total], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(1, 1, 1, 0.5 * a))
 	var gap: float = 3.0 * s
 	var seg: float = (inner - gap * (total - 1)) / total
@@ -725,7 +729,7 @@ func draw_branches(x: float, y: float, inner: float, a: float, s: float) -> void
 	var font: Font = game.font
 	draw_line(Vector2(x, y), Vector2(x + inner, y), Color(1, 1, 1, 0.08 * a), 1.0)
 	var row: int = 0
-	for b in ["f", "e", "p", "u", "a"]:
+	for b in (["f", "e", "p", "u", "a"] if Protocol.ROGUELITE else ["f", "e", "u", "a"]):
 		var ids: Array[String] = []
 		for id in LAYOUT:
 			if branch(id) == b:
@@ -791,7 +795,7 @@ func draw_detail(x: float, y: float, inner: float, e: float, s: float) -> void:
 
 func draw_fx() -> void:
 	var s: float = k()
-	var lit_frac: float = float(ui.meta.nodes.size()) / float(Protocol.NODES.size())
+	var lit_frac: float = float(ui.meta.nodes.size()) / float(shown_ids.size())
 	var core_a: float = appear("core")
 	var c: Vector2 = atm(CENTER)
 	if core_a > 0.0:
@@ -825,7 +829,7 @@ func draw_fx() -> void:
 			var q: Vector2 = atm(sample(pts, (wave - r0) / maxf(1.0, r1 - r0)))
 			glow_at(q, 22.0 * s, Color(AMBER, 0.55))
 			glow_at(q, 7.0 * s, Color(1, 1, 1, 0.8))
-	for id in Protocol.NODES:
+	for id in shown_ids:
 		var a2: float = appear(id)
 		if a2 <= 0.0 or id == "core":
 			continue

@@ -18,7 +18,7 @@ const MAX_PARTICLES := 450
 const HALO_BUDGET := 90
 const HALO_MAX := 34.0
 const REACTION_COLOR := {"vaporize": GOLD, "overload": PLASMA, "superconduct": ICE, "flashfire": FIRE, "fracture": ICE, "pulse": VOLT}
-const EVENT_LIFE := {"zap": .26, "bolt": .55, "spread": .4, "shatter": .6, "freeze": .45, "cull": .45, "slug": .2}
+const EVENT_LIFE := {"zap": .26, "bolt": .55, "spread": .4, "shatter": .6, "freeze": .45, "cull": .45, "slug": .2, "skill_inferno": .6, "skill_frost": .7, "skill_trigger": .8, "skill_mark": .6}
 
 var field: Node2D
 var particles: Array[Dictionary] = []
@@ -94,6 +94,12 @@ func on_event(kind: String, origin: Vector2, destination: Vector2) -> void:
 			emit("glint", origin, 5, Vector2(10, 40), ICE_HOT, 4.0, Vector2(.3, .6))
 		"cull":
 			emit("spark", origin, 9, Vector2(80, 240), GOLD, 3.0, Vector2(.18, .4))
+		"skill_inferno":
+			emit("ember", origin, 10, Vector2(60, 220), FIRE_HOT, 3.4, Vector2(.4, .8), 50.0)
+		"skill_frost":
+			emit("glint", origin, 10, Vector2(20, 120), ICE_HOT, 4.0, Vector2(.4, .8))
+		"skill_mark":
+			emit("spark", origin, 8, Vector2(60, 160), GOLD, 2.6, Vector2(.2, .4))
 		"slug":
 			# Sparks thrown forward along the slug's line.
 			for i in range(5):
@@ -401,6 +407,15 @@ func draw_glow(glow: Node2D) -> void:
 				flare_at(glow, p2, 30.0 * fade, Color(GOLD, .9 * fade), PI * .25)
 			"slug":
 				flare_at(glow, p2, 18.0 * fade, Color(GOLD.lerp(Color.WHITE, .5), fade))
+			"skill_inferno":
+				flare_at(glow, p2, 40.0 * fade, Color(FIRE_HOT, fade))
+				ring_at(glow, p2, 8.0 + grow * 46.0, Color(FIRE, .7 * fade))
+			"skill_frost":
+				ring_at(glow, p2, 20.0 + grow * 110.0, Color(ICE, .7 * fade))
+			"skill_trigger":
+				ring_at(glow, p2, 30.0 + grow * 260.0, Color(GOLD, .55 * fade))
+			"skill_mark":
+				flare_at(glow, p2, 36.0 * fade, Color(GOLD, fade), PI * .25)
 			_:
 				if kind.begins_with("react_"):
 					var tint: Color = REACTION_COLOR.get(kind.substr(6), GOLD)

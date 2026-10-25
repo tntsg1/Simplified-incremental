@@ -3,6 +3,7 @@ const BodyFireModes = preload("res://scripts/body_fire_modes.gd")
 const Protocol = preload("res://scripts/protocol.gd")
 # Last Light Protocol: cards held this run, star chart, doom level (see docs/LAST_LIGHT_PROTOCOL.md).
 var proto = Protocol.new()
+var roguelite: bool = Protocol.ROGUELITE  # see Protocol.ROGUELITE
 # Chain reactions and arcs from protocol cards, resolved next frame with a budget.
 var pending_strikes: Array[Dictionary] = []
 signal draft_ready(reason: String)
@@ -361,6 +362,9 @@ func buy_weapon() -> bool:
 
 func clear_battle() -> void:
 	body_modes.pending.clear()
+	frost_fields.clear()
+	storm_calls.clear()
+	hair_trigger = 0.0
 	slugs.clear()
 	sling = {}
 	lenses.clear()
@@ -1232,6 +1236,152 @@ func fold_space(index: int, target: Dictionary, origin: Vector2, amount: float, 
 	if not bool(target.dead) and not points.has(Vector2(target.pos)):
 		source_damage.main += apply_damage(target, amount * FOLD_SHARE, cap, index, critical)
 	weapon_strike.emit("fold", index, center, sent[0] if not sent.is_empty() else center, sent, critical)
+
+# --- Build skills: one hand-cast ability per opened build (key cards), each on its own cooldown ---
+const SKILLS: Dictionary = {
+	"burn": {"n": ["烈焰引爆", "Inferno"], "d": ["全场燃烧中的敌人，剩余灼烧一次爆发 1.5 倍并炸开", "Every burning threat erupts: 1.5× its remaining burn at once, and bursts"], "cd": 20.0, "aim": false},
+	"frost": {"n": ["冰封领域", "Frost Field"], "d": ["点击战场放置 6 秒冰封区：大幅减速并持续叠冰", "Click the field: a 6 s frost zone that slows hard and keeps chilling"], "cd": 24.0, "aim": true},
+	"shock": {"n": ["召雷", "Call Lightning"], "d": ["点击战场：2 秒内在那里落下 10 道雷", "Click the field: 10 bolts strike there over 2 s"], "cd": 22.0, "aim": true},
+	"blast": {"n": ["引信全开", "Hair Trigger"], "d": ["接下来 4 秒，每个被击毁的敌人都会爆炸", "For 4 s, every threat destroyed explodes"], "cd": 25.0, "aim": false},
+	"cull": {"n": ["死亡标记", "Death Mark"], "d": ["点击一个敌人：8 秒内斩杀线 30%、受伤 +50%", "Click a threat: for 8 s its cull line is 30% and it takes 50% more"], "cd": 18.0, "aim": true},
+}
+const FROST_FIELD_TIME := 6.0
+const FROST_FIELD_RADIUS := 130.0
+const STORM_CALL_BOLTS := 10
+const STORM_CALL_TIME := 2.0
+const HAIR_TRIGGER_TIME := 4.0
+const DEATH_MARK_TIME := 8.0
+var skill_cd: Dictionary = {}  # build -> seconds left
+var frost_fields: Array[Dictionary] = []
+var storm_calls: Array[Dictionary] = []
+var hair_trigger: float = 0.0
+var breakdown: Dictionary = {}  # damage source -> damage this chapter
+var damage_tag: String = ""  # set around build/skill damage so the breakdown can name it
+
+func skills_open() -> Array[String]:
+	var open: Array[String] = []
+	if not roguelite:
+		return open
+	for tag in Protocol.TAG_ORDER:
+		for id in Protocol.CARDS:
+			if str(Protocol.CARDS[id].t) == tag and bool(Protocol.CARDS[id].get("key", false)) and id in proto.held:
+				open.append(tag)
+				break
+	return open
+
+func skill_ready(tag: String) -> bool:
+	return float(skill_cd.get(tag, 0.0)) <= 0.0 and tag in skills_open() and mode in ["wave", "boss"]
+
+func cast_skill(tag: String, point: Vector2 = Vector2.INF) -> bool:
+	if not skill_ready(tag):
+		return false
+	var dps: float = nominal_dps()
+	match tag:
+		"burn":
+			var lit: int = 0
+			damage_tag = "skill"
+			for e in enemies:
+				if bool(e.dead) or not e.has("burn_t"):
+					continue
+				lit += 1
+				var stored: float = float(e.burn_dps) * maxf(0.0, float(e.burn_t)) * 1.5
+				status_fx.emit("skill_inferno", Vector2(e.pos), Vector2(e.pos))
+				status_tick = true
+				apply_damage(e, maxf(stored, dps * 0.15), 1 << 20, clampi(stage, 0, STAGE_COUNT - 1))
+				status_tick = false
+				if pending_strikes.size() < 40 and not bool(e.dead):
+					pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6, "weapon": clampi(stage, 0, STAGE_COUNT - 1)})
+			damage_tag = ""
+			if lit == 0:
+				return false
+		"frost":
+			if point == Vector2.INF:
+				return false
+			frost_fields.append({"pos": point, "age": 0.0})
+			status_fx.emit("skill_frost", point, point)
+		"shock":
+			if point == Vector2.INF:
+				return false
+			storm_calls.append({"pos": point, "age": 0.0, "left": STORM_CALL_BOLTS, "clock": 0.0, "dmg": dps * 0.35})
+		"blast":
+			hair_trigger = HAIR_TRIGGER_TIME
+			status_fx.emit("skill_trigger", defense_position(), defense_position())
+		"cull":
+			var target: Dictionary = {}
+			var best: float = 60.0 * 60.0
+			for e in enemies:
+				if not bool(e.dead) and Vector2(e.pos).distance_squared_to(point) < best:
+					best = Vector2(e.pos).distance_squared_to(point)
+					target = e
+			if target.is_empty():
+				return false
+			target.mark_t = DEATH_MARK_TIME
+			status_fx.emit("skill_mark", Vector2(target.pos), Vector2(target.pos))
+	skill_cd[tag] = float(SKILLS[tag].cd)
+	return true
+
+func update_skills(delta: float) -> void:
+	for tag in skill_cd.keys():
+		skill_cd[tag] = maxf(0.0, float(skill_cd[tag]) - delta)
+	hair_trigger = maxf(0.0, hair_trigger - delta)
+	for i in range(frost_fields.size() - 1, -1, -1):
+		var f: Dictionary = frost_fields[i]
+		f.age = float(f.age) + delta
+		if float(f.age) >= FROST_FIELD_TIME:
+			frost_fields.remove_at(i)
+			continue
+		for e in enemies:
+			if bool(e.dead) or Vector2(e.pos).distance_squared_to(f.pos) > FROST_FIELD_RADIUS * FROST_FIELD_RADIUS:
+				continue
+			e.chill = minf(float(FREEZE_STACKS), float(e.get("chill", 0.0)) + delta * 2.5)
+			e.chill_t = CHILL_HOLD
+	for i in range(storm_calls.size() - 1, -1, -1):
+		var c: Dictionary = storm_calls[i]
+		c.clock = float(c.clock) - delta
+		if float(c.clock) > 0.0:
+			continue
+		c.clock = STORM_CALL_TIME / STORM_CALL_BOLTS
+		c.left = int(c.left) - 1
+		var spot: Vector2 = Vector2(c.pos) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 90.0)
+		var target: Dictionary = {}
+		var best: float = 110.0 * 110.0
+		for e in enemies:
+			if not bool(e.dead) and Vector2(e.pos).distance_squared_to(spot) < best:
+				best = Vector2(e.pos).distance_squared_to(spot)
+				target = e
+		if not target.is_empty():
+			spot = target.pos
+			damage_tag = "skill"
+			apply_damage(target, float(c.dmg), 1 << 20, clampi(stage, 0, STAGE_COUNT - 1))
+			damage_tag = ""
+		status_fx.emit("bolt", spot + Vector2(0, -340), spot)
+		if int(c.left) <= 0:
+			storm_calls.remove_at(i)
+
+func frost_field_slow(e: Dictionary) -> float:
+	for f in frost_fields:
+		if Vector2(e.pos).distance_squared_to(f.pos) <= FROST_FIELD_RADIUS * FROST_FIELD_RADIUS:
+			return 0.3
+	return 1.0
+
+func damage_source(weapon_index: int) -> String:
+	# Build and skill damage carries its own name; everything else belongs to the weapon that fired.
+	return damage_tag if damage_tag != "" else "w%d" % clampi(weapon_index, 0, STAGE_COUNT - 1)
+
+func note_damage(tag: String, amount: float) -> void:
+	if amount > 0.0:
+		breakdown[tag] = float(breakdown.get(tag, 0.0)) + amount
+
+func breakdown_top(count: int = 4) -> Array:
+	# [[tag, share], ...] largest first.
+	var total: float = 0.0
+	for tag in breakdown:
+		total += float(breakdown[tag])
+	var rows: Array = []
+	for tag in breakdown:
+		rows.append([tag, float(breakdown[tag]) / maxf(1.0, total)])
+	rows.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
+	return rows.slice(0, count)
 
 func update_sweeps(delta: float) -> void:
 	for i in range(sweeps.size() - 1, -1, -1):
@@ -2162,20 +2312,23 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	amount *= status_amp(e)
 	if e.has("fatigue"):
 		amount *= 1.0 + FATIGUE_AMP * float(e.fatigue)
+	if e.has("mark_t"):
+		amount *= 1.5
 	if bool(e.boss):
 		if target_part:
 			amount = CityBoss.damage(self, e, amount)
 		if not skill.is_empty() and str(skill.kind) == "tidal_shield" and str(skill.phase) == "active":
 			amount *= .3
 		amount *= proto.mult("bossdmg")
-		if proto.fx("execute") > 0.0 and float(e.hp) < boss_max_hp() * 0.2:
-			amount *= 1.0 + proto.fx("execute")
+		if (proto.fx("execute") > 0.0 or e.has("mark_t")) and float(e.hp) < boss_max_hp() * 0.2:
+			amount *= 1.0 + maxf(proto.fx("execute"), 1.0 if e.has("mark_t") else 0.0)
 		var used: float = minf(float(e.hp), amount)
 		e.hp = maxf(0.0, float(e.hp) - amount)
 		e["flash"]=.09
 		var impact: Vector2 = CityBoss.point(e) if target_part and CityBoss.available(e) else Vector2(e.pos)
 		hit.emit(impact,weapon_index,used,critical,true,str(e.kind))
 		weapon_damage[weapon_index] += used
+		note_damage(damage_source(weapon_index), used)
 		if float(e.hp) > 0.0:
 			after_hit(e, used, critical, weapon_index)
 		if float(e.hp) <= 0.0:
@@ -2214,6 +2367,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if budget < float(e.hp):
 		e.hp = float(e.hp) - budget
 		weapon_damage[weapon_index] += budget
+		note_damage(damage_source(weapon_index), budget)
 		after_hit(e, budget, critical, weapon_index)
 		return budget
 	budget -= float(e.hp)
@@ -2243,7 +2397,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if removed>1 and not bool(e.dead):members_removed.emit(e.pos,weapon_index,removed,str(e.kind))
 	wave_killed += removed
 	weapon_damage[weapon_index] += minf(initial_budget, consumed)
-	if bool(e.dead) and proto.fx("burst") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and rng.randf() < proto.fx("burst"):
+	note_damage(damage_source(weapon_index), minf(initial_budget, consumed))
+	if bool(e.dead) and (proto.fx("burst") > 0.0 or hair_trigger > 0.0) and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and (hair_trigger > 0.0 or rng.randf() < proto.fx("burst")):
 		pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index})
 	if bool(e.dead):
 		if str(e.get("arch", "")) == "splitter" and not defer_reward and not bool(e.get("child", false)):
@@ -2345,6 +2500,10 @@ func advance(delta: float, visuals: bool = true) -> void:
 		if bool(e.dead):
 			continue
 		e["flash"]=maxf(0,float(e.get("flash",0))-delta)
+		if e.has("mark_t"):
+			e.mark_t = float(e.mark_t) - delta
+			if float(e.mark_t) <= 0.0:
+				e.erase("mark_t")
 		if e.has("fatigue_t"):
 			e.fatigue_t = float(e.fatigue_t) - delta
 			if float(e.fatigue_t) <= 0.0:
@@ -2354,7 +2513,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
-		e.age = float(e.age) + delta * enemy_rate(e) * (lens_slow(e) if not lenses.is_empty() else 1.0)
+		e.age = float(e.age) + delta * enemy_rate(e) * (lens_slow(e) if not lenses.is_empty() else 1.0) * (frost_field_slow(e) if not frost_fields.is_empty() else 1.0)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
 		if str(e.get("arch", "")) == "mother" and int(e.get("launched", 0)) < MOTHER_LAUNCHES and ratio < .85:
@@ -2430,6 +2589,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 	update_sling(delta)
 	update_lenses(delta)
 	update_echoes(delta)
+	update_skills(delta)
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
 		if not bool(p.get("stray", false)) and not bool(p.beam):
@@ -2635,7 +2795,9 @@ func react(e: Dictionary, a: String, b: String, dealt: float, weapon_index: int)
 		clear_elements(e)
 		reaction_seen(e, "vaporize")
 		status_tick = true
+		damage_tag = "reaction"
 		apply_damage(e, burst, 1 << 20, weapon_index)
+		damage_tag = ""
 		status_tick = false
 		return true
 	if "burn" in pair and "shock" in pair:
@@ -2649,7 +2811,9 @@ func react(e: Dictionary, a: String, b: String, dealt: float, weapon_index: int)
 				continue
 			if not bool(other.boss):
 				other.age = maxf(0.0, float(other.age) - push)
+			damage_tag = "reaction"
 			apply_damage(other, blast, 1 << 20, weapon_index)
+			damage_tag = ""
 		status_tick = false
 		return true
 	if "frost" in pair and "shock" in pair:
@@ -2765,7 +2929,9 @@ func tick_status(e: Dictionary, delta: float) -> void:
 		if float(e.burn_tick) <= 0.0:
 			e.burn_tick = float(e.burn_tick) + BURN_TICK
 			status_tick = true
+			damage_tag = "burn"
 			apply_damage(e, float(e.burn_dps) * BURN_TICK, 1 << 20, int(e.burn_w))
+			damage_tag = ""
 			status_tick = false
 		if float(e.get("burn_t", 0.0)) <= 0.0:
 			for key in ["burn_t", "burn_s", "burn_dps", "burn_tick", "burn_w"]:
@@ -2839,19 +3005,25 @@ func update_storm(delta: float) -> void:
 		if bool(target.dead):
 			continue
 		status_fx.emit("bolt", Vector2(target.pos) + Vector2(0, -320), Vector2(target.pos))
+		damage_tag = "shock"
 		apply_damage(target, damage, 1 << 20, clampi(stage, 0, STAGE_COUNT - 1))
+		damage_tag = ""
 
 func after_hit(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
 	# A threat that survived a hit: statuses take hold, and the cull line finishes the weak.
-	if weapon_index < 0 or weapon_index >= STAGE_COUNT or not proto.any_status():
+	if weapon_index < 0 or weapon_index >= STAGE_COUNT or (not proto.any_status() and not e.has("mark_t")):
 		return
 	if not status_tick:
 		apply_status(e, dealt, critical, weapon_index)
-	if culling or bool(e.boss) or bool(e.dead) or proto.fx("cull") <= 0.0:
+	var marked: bool = e.has("mark_t")
+	if culling or bool(e.boss) or bool(e.dead) or (proto.fx("cull") <= 0.0 and not marked):
 		return
-	if float(e.hp) < float(e.unit_hp) * cull_threshold(critical):
+	if float(e.hp) < float(e.unit_hp) * maxf(cull_threshold(critical), 0.3 if marked else 0.0):
 		culling = true
+		var previous_tag: String = damage_tag
+		damage_tag = "cull"
 		apply_damage(e, float(e.hp) + 0.001, 1, weapon_index)
+		damage_tag = previous_tag
 		if proto.fx("cullcash") > 0.0:
 			money += member_reward() * proto.fx("cullcash")
 		status_fx.emit("cull", Vector2(e.pos), Vector2(e.pos))
@@ -2936,7 +3108,9 @@ func resolve_strikes() -> void:
 			elif kind == "spread":
 				status_fx.emit("spread", origin, target.pos)
 			status_tick = kind != "spread"
+			damage_tag = {"arc": "shock", "spread": "burn", "shatter": "frost"}.get(kind, "blast") if reaction_last == "" else "reaction"
 			apply_damage(target, amount, 1 << 20, int(strike.weapon))
+			damage_tag = ""
 			status_tick = false
 			if kind == "burst" and not bool(target.dead) and proto.fx("burn") > 0.0 and amount > 0.0 and reaction_last == "flashfire":
 				ignite_from(target, float(strike.amount) * 0.4, int(strike.weapon))
@@ -2967,6 +3141,8 @@ func take_card(id: String) -> bool:
 func draft(reason: String, quality: String = "normal") -> void:
 	# Offers a protocol draft; the UI pauses the battle until a card is taken.
 	# Each chapter drafts once per reason, so retrying a wave never deals extra cards.
+	if not roguelite:
+		return
 	var key: String = "open" if reason == "open" else "%d:%s" % [stage, reason]
 	if key in proto.drafted:
 		return
@@ -3015,6 +3191,8 @@ func elite_period() -> int:
 func wave_began() -> void:
 	# Each new wave: pay out the route just finished, then open a fork or roll an event.
 	proto.clear_wave()
+	if not roguelite:
+		return
 	var finished: int = wave - 1
 	if proto.route != "" and proto.route_wave == finished:
 		var reward: String = str(Protocol.ROUTES[proto.route].reward)

@@ -18,6 +18,7 @@ func check(ok: bool, description: String) -> void:
 
 func fresh(nodes: Array = [], doom: int = 0):
 	var c = Combat.new()
+	c.roguelite = true
 	c.proto.reset(nodes, doom)
 	return c
 
@@ -116,7 +117,7 @@ func run() -> void:
 	narrow.stage = 1
 	narrow.wave = 2
 	narrow.Campaign.next_wave(narrow)
-	check(narrow.proto.fork.size() == 2, "doom 6 forks offer only two routes")
+	check(is_equal_approx(narrow.proto.mult("speed"), 1.15), "doom 6 makes threats faster")
 
 	# Afterglow on boss kills and victory; next chapter drafts after the jump.
 	var b = fresh()
@@ -186,6 +187,7 @@ func run() -> void:
 	check(f.proto.mult("speed") > 1.0, "Anomaly: threats move faster")
 	var saved_route: Dictionary = JSON.parse_string(JSON.stringify(f.snapshot()))
 	var reloaded = Combat.new()
+	reloaded.roguelite = true
 	check(reloaded.restore(saved_route) and reloaded.proto.route == "anomaly" and is_equal_approx(reloaded.hp_scale(), f.hp_scale()), "route and wave effect survive a save")
 	f.Campaign.next_wave(f)
 	check(route_drafts == ["route3"] and f.proto.offer.size() == 4, "Anomaly pays a four-card draft when its wave ends")
@@ -505,6 +507,60 @@ func run() -> void:
 	shop.levels.crit = 50
 	shop.levels.targets = 25
 	check(is_equal_approx(shop.crit_arc_bonus(), 0.1) and shop.target_hops() == 2, "crit raises arc chance, targets add hops")
+
+	# Build skills: opened by key cards, cast by hand, each on its own cooldown.
+	var sk = fresh()
+	sk.start_new()
+	sk.stage = 2
+	sk.wave = 4
+	sk.mode = "wave"
+	check(sk.skills_open().is_empty() and not sk.cast_skill("burn"), "no skills before a key card")
+	sk.proto.held.assign(["ignite", "chill_wave", "conductor", "timed_fuse", "cull_line"])
+	sk.proto.cache.clear()
+	check(sk.skills_open() == ["burn", "frost", "shock", "blast", "cull"], "each key card opens its skill")
+	for i in range(5):
+		sk.spawn_enemy(1)
+		var foe2: Dictionary = sk.enemies[i]
+		foe2.pos = Vector2(500 + i * 20, 300)
+		foe2.unit_hp = 1e7
+		foe2.hp = 1e7
+		foe2.members = 1
+		foe2.elite = false
+	var torch2: Dictionary = sk.enemies[0]
+	sk.apply_damage(torch2, 3000.0, 1, 0)
+	var before_inferno: float = float(torch2.hp)
+	check(sk.cast_skill("burn") and float(torch2.hp) < before_inferno, "Inferno erupts the burns at once")
+	check(not sk.cast_skill("burn") and float(sk.skill_cd.burn) > 0.0, "a skill waits for its cooldown")
+	check(sk.cast_skill("frost", Vector2(540, 300)) and sk.frost_field_slow(sk.enemies[2]) < 1.0, "Frost Field slows what stands in it")
+	check(sk.cast_skill("blast") and sk.hair_trigger > 0.0, "Hair Trigger primes every kill")
+	var marked: Dictionary = sk.enemies[3]
+	marked.unit_hp = 100.0
+	marked.hp = 100.0
+	check(sk.cast_skill("cull", Vector2(marked.pos)) and marked.has("mark_t"), "Death Mark lands on the clicked threat")
+	sk.apply_damage(marked, 50.0, 1, 0)
+	check(bool(marked.dead), "a marked threat culls at 30%")
+	var hp_storm: float = float(sk.enemies[4].hp)
+	sk.cast_skill("shock", Vector2(sk.enemies[4].pos))
+	for i in range(140):
+		sk.update_skills(1.0 / 60.0)
+	check(float(sk.enemies[4].hp) < hp_storm, "Call Lightning strikes the chosen spot")
+	# The breakdown names who dealt the damage.
+	check(sk.breakdown.has("skill") and sk.breakdown.has("w0"), "damage is credited to skills and weapons")
+	var top: Array = sk.breakdown_top(3)
+	check(top.size() >= 1 and float(top[0][1]) > 0.0 and float(top[0][1]) <= 1.0, "the breakdown reports shares")
+
+	# With the roguelite layer off (the shipped default), waves never stop for cards or routes.
+	var plain_run = Combat.new()
+	var stops: Array = []
+	plain_run.draft_ready.connect(func(reason): stops.append(reason))
+	plain_run.fork_ready.connect(func(): stops.append("fork"))
+	plain_run.start_new()
+	plain_run.wave = 3
+	plain_run.Campaign.next_wave(plain_run)
+	plain_run.stage = 1
+	plain_run.wave = 2
+	plain_run.Campaign.next_wave(plain_run)
+	check(Protocol.ROGUELITE or (stops.is_empty() and plain_run.skills_open().is_empty()), "with the layer off there are no drafts, forks or skills")
 
 	# Meta file: buying needs the path and the afterglow; nothing is written when disabled.
 	var m = Meta.new()

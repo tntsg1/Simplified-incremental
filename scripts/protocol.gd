@@ -5,6 +5,10 @@ extends RefCounted
 #   card fx stack per copy; star nodes and doom levels add once.
 # Text pairs are [Chinese, English]; tools/extract_strings.py collects them for translation.
 
+# In-run roguelite layer (card drafts, route forks, wave events, build skills): switched off by
+# the player's call. The code stays; tests turn it back on per run with combat.roguelite = true.
+const ROGUELITE := false
+
 const RARITY_WEIGHT: Array[float] = [70.0, 25.0, 5.0]
 const RARITY_NAME: Array = [["普通", "COMMON"], ["稀有", "RARE"], ["传奇", "LEGENDARY"]]
 
@@ -177,7 +181,7 @@ const DOOM: Array = [
 	{"n": ["资金收益 -15%", "Funds earned -15%"], "fx": {"cash": -0.15}},
 	{"n": ["防线所受伤害 +40%", "Defense takes 40% more damage"], "fx": {"breach": 0.4}},
 	{"n": ["巨型威胁生命 +50%", "Colossal threat HP +50%"], "fx": {"bosshp": 0.5}},
-	{"n": ["航线岔路只剩两条", "Route forks offer only two routes"], "fx": {"fork_minus": 1}},
+	{"n": ["敌群速度 +15%", "Threats move 15% faster"], "fx": {"speed": 0.15}},
 	{"n": ["敌群生命再 +40%", "Threat HP another +40%"], "fx": {"hp": 0.4}},
 	{"n": ["升级价格 +20%", "Upgrade prices +20%"], "fx": {"cost": 0.2}},
 	{"n": ["巨型威胁技能更频繁", "Colossal threats use skills more often"], "fx": {"skillcd": -0.3}},
@@ -281,6 +285,10 @@ func mult(key: String) -> float:
 	if key in MULTIPLY:
 		return float(cache.get(key + "_x", 1.0))
 	return maxf(0.05, 1.0 + float(cache.get(key, 0.0)))
+
+static func node_shown(id: String) -> bool:
+	# Without drafts, the star chart's protocol branch has nothing to improve.
+	return ROGUELITE or not id.begins_with("p_")
 
 func copies(id: String) -> int:
 	return held.count(id)

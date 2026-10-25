@@ -31,6 +31,8 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 	ctx.rng.seed = seed_value
 	# A new campaign drops last run's cards but keeps the star chart and doom it was given.
 	ctx.proto.reset(ctx.proto.nodes.duplicate(), ctx.proto.doom)
+	ctx.breakdown.clear()
+	ctx.skill_cd.clear()
 	# Star chart head starts (the protocol was reset with this run's nodes and doom).
 	ctx.money += ctx.proto.fx("start_cash")
 	ctx.levels.damage = int(ctx.proto.fx("start_damage"))
@@ -60,6 +62,7 @@ static func advance_phase(ctx: RefCounted) -> bool:
 			ctx.proto.new_chapter()
 			ctx.ult_charge = maxf(ctx.ult_charge, ctx.proto.fx("warm_ult"))
 			ctx.stage_entered.emit()
+			ctx.breakdown.clear()
 			ctx.draft("boss")
 		return true
 	return false

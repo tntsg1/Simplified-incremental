@@ -67,6 +67,8 @@ var boss_title: Label
 var boss_timer: Label
 var boss_bar: ProgressBar
 var wave_fx_label: Label
+var skill_buttons: Dictionary = {}  # build -> Button
+var skill_aim: String = ""  # a build skill waiting for a click on the field
 # Smoothed HUD values: bars glide, the boss bar keeps a lagging "damage ghost",
 # lost defense shakes the health readout, a new wave number pops.
 var boss_ghost: ProgressBar
@@ -334,7 +336,9 @@ func _ready() -> void:
 	shade.hide()
 	sim.notice.connect(show_notice)
 	sim.checkpoint.connect(func(): store.save_game_async(sim,settings_payload()))
-	sim.stage_entered.connect(func(): show_notice(sim.stage_data().briefing))
+	sim.stage_entered.connect(func():
+		var report: String = chapter_report()
+		show_notice((words("上一章伤害：", "Last chapter's damage: ") + report + "\n" if report != "" else "") + sim.stage_data().briefing))
 	protocol_ui = preload("res://scripts/protocol_ui.gd").new()
 	protocol_ui.setup(self)
 	add_child(protocol_ui)
@@ -554,6 +558,14 @@ func build_hud() -> void:
 	var pause := button(TranslationServer.translate("暂停  [Esc]"),func():open_pause())
 	pause.name = "PauseButton"
 	bottom.add_child(pause)
+	# Build skills: one button per opened build, above the ultimate, keys 1-5.
+	for tag in ["burn", "frost", "shock", "blast", "cull"]:
+		var skill_tag: String = tag
+		var b: Button = button("", func(): activate_skill(skill_tag))
+		b.visible = false
+		b.focus_mode = Control.FOCUS_NONE
+		ui.add_child(b)
+		skill_buttons[tag] = b
 	ult_button = button("",fire_ultimate_from_hud,true)
 	ult_button.name = "UltButton"
 	ult_button.tooltip_text = TranslationServer.translate("毁灭性打击：战斗时间与击毁共同充能  [Q]")
@@ -656,6 +668,7 @@ func layout() -> void:
 	for fixed in [shop, pause, speed_button]:
 		fit_text(fixed, 16)
 	ult_button.position = Vector2(w-912,13)
+	place_skill_buttons()
 	ult_button.size = Vector2(210,46)
 	dev_bar.position = Vector2(36,h-150)
 	if is_instance_valid(ult_overlay):
@@ -867,9 +880,9 @@ func continue_game() -> void:
 		close_modal()
 		play_resume()
 		show_notice(TranslationServer.translate("战役已恢复 · 没有离线时间结算"))
-		if not sim.proto.offer.is_empty():
+		if sim.roguelite and not sim.proto.offer.is_empty():
 			protocol_ui.call_deferred("open_draft", "resume")
-		elif not sim.proto.fork.is_empty():
+		elif sim.roguelite and not sim.proto.fork.is_empty():
 			protocol_ui.call_deferred("open_fork")
 	else:
 		show_notice(TranslationServer.translate("存档无法读取，请开始新战役"))
@@ -1197,6 +1210,7 @@ func update_hud() -> void:
 	hint.position.x = 360 if auto_available else 24
 	hint.visible = sim.mode!="boss" and size.x>1500
 	update_ult_button()
+	update_skill_buttons()
 	place_boss_bar(auto_available)
 	if auto_available:
 		hint.text = TranslationServer.translate("已开放购买 · 开启后自动攻击")
@@ -1229,6 +1243,69 @@ func show_notice(message: String) -> void:
 	toast_time = 5.0
 	if is_instance_valid(audio) and (message.to_lower().contains(TranslationServer.translate("突破").to_lower()) or message.to_lower().contains(TranslationServer.translate("进化").to_lower())):
 		audio.play("milestone",-11,1,false,true)
+
+func place_skill_buttons() -> void:
+	var open: Array[String] = sim.skills_open() if sim != null else []
+	# A row above the right half of the bottom bar, shared evenly by the opened skills.
+	var x: float = size.x - 876.0
+	var room: float = size.x - 36.0 - x
+	var gap: float = 8.0
+	var width: float = minf(168.0, (room - gap * maxi(0, open.size() - 1)) / maxi(1, open.size()))
+	for tag in skill_buttons:
+		var b: Button = skill_buttons[tag]
+		var slot: int = open.find(tag)
+		b.visible = slot >= 0 and sim.mode in ["wave", "boss"] and menu == ""
+		if slot < 0:
+			continue
+		b.size = Vector2(width, 40)
+		b.position = Vector2(x + slot * (width + gap), size.y - 101.0 - 50.0)
+		var px := 15
+		while px > 10 and font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width - 16:
+			px -= 1
+		b.add_theme_font_size_override("font_size", px)
+
+func update_skill_buttons() -> void:
+	place_skill_buttons()
+	var open: Array[String] = sim.skills_open()
+	for tag in skill_buttons:
+		var b: Button = skill_buttons[tag]
+		if not b.visible:
+			continue
+		var cd: float = float(sim.skill_cd.get(tag, 0.0))
+		var name: String = protocol_ui.t(sim.SKILLS[tag].n)
+		var key: String = "%d" % (open.find(tag) + 1)
+		b.text = ("%s  [%s]" % [name, key]) if cd <= 0.0 else ("%s  %.0fs" % [name, ceil(cd)])
+		b.disabled = cd > 0.0
+		b.modulate = Color(1, .9, .6) if skill_aim == tag else Color.WHITE
+		b.tooltip_text = protocol_ui.t(sim.SKILLS[tag].d)
+
+func activate_skill(tag: String) -> void:
+	if not sim.skill_ready(tag):
+		play_tone("deny")
+		return
+	if bool(sim.SKILLS[tag].aim):
+		# Aimed skills wait for a click on the battlefield; right click or Esc cancels.
+		skill_aim = "" if skill_aim == tag else tag
+		if skill_aim != "":
+			show_notice(words("点击战场释放：", "Click the field to cast: ") + protocol_ui.t(sim.SKILLS[tag].n))
+		return
+	if sim.cast_skill(tag):
+		audio.ui("ui_open")
+		show_notice(protocol_ui.t(sim.SKILLS[tag].n))
+	else:
+		play_tone("deny")
+
+func chapter_report() -> String:
+	# What carried the chapter: the largest damage sources by share.
+	var parts: Array[String] = []
+	for row in sim.breakdown_top(4):
+		parts.append("%s %d%%" % [damage_source_name(str(row[0])), int(round(float(row[1]) * 100.0))])
+	return "   ·   ".join(parts)
+
+func damage_source_name(tag: String) -> String:
+	if tag.begins_with("w"):
+		return TranslationServer.translate(sim.catalog.weapons[int(tag.substr(1))].title)
+	return {"burn": words("燃烧", "Burn"), "frost": words("冰霜", "Frost"), "shock": words("雷电", "Shock"), "blast": words("爆破", "Blast"), "cull": words("处决", "Cull"), "reaction": words("元素反应", "Reactions"), "skill": words("主动技能", "Skills")}.get(tag, tag)
 
 func update_ult_button() -> void:
 	var combat: bool = sim.mode in ["wave","boss","intermission"]
@@ -2015,6 +2092,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_dev_mode()
 		elif event.keycode==KEY_F and menu=="" and sim.mode!="title":
 			cycle_speed()
+		elif event.keycode in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5] and menu=="" and sim.mode in ["wave","boss"]:
+			var open: Array[String] = sim.skills_open()
+			var slot: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(event.keycode)
+			if slot < open.size():
+				activate_skill(open[slot])
+		elif event.keycode==KEY_ESCAPE and skill_aim != "":
+			skill_aim = ""
 		elif event.keycode==KEY_Q and menu=="" and sim.mode in ["wave","boss"]:
 			fire_ultimate_at(field.hover if field.show_reticle else Vector2.INF)
 		elif event.keycode==KEY_ESCAPE and is_instance_valid(body_card):
@@ -2030,6 +2114,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				open_shop()
 			else:
 				open_pause()
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed and skill_aim != "":
+		skill_aim = ""
+		return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 		close_body_card()
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
@@ -2037,6 +2124,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			sim.manual_held = false
 		elif menu=="" and sim.mode in ["wave","boss"]:
 			var point: Vector2 = field.to_local(event.position)
+			if skill_aim != "":
+				var aimed: String = skill_aim
+				skill_aim = ""
+				if sim.cast_skill(aimed, point):
+					audio.ui("ui_open")
+				else:
+					play_tone("deny")
+				return
 			if sim.sling_point().distance_to(point) < 28.0 and sim.release_sling():
 				return
 			field.on_click(point)

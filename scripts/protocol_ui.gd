@@ -314,7 +314,10 @@ func review_lines(v: VBoxContainer) -> void:
 		var left: float = clampf(float(boss.hp) / maxf(1.0, sim.boss_max_hp()), 0.0, 1.0)
 		var gap: float = 1.0 / maxf(0.05, 1.0 - left)
 		lines.append(game.words("巨型威胁还剩 %d%% 生命：伤害大约还差 %.1f 倍", "The colossal threat had %d%% HP left: about %.1f× more damage needed") % [int(round(left * 100.0)), gap])
-		tip = game.words("试试：把炮台换成单发、拿破甲弹或处决；冰霜叠层能拖慢撞击倒计时，能量流可以在它出现时直接放大招", "Try: single-shot installations, Armor Piercer or Cull; ice marks slow its countdown, and Energy cards let you open with the ultimate")
+		if sim.roguelite:
+			tip = game.words("试试：把炮台换成单发、拿破甲弹或处决；冰霜叠层能拖慢撞击倒计时，能量流可以在它出现时直接放大招", "Try: single-shot installations, Armor Piercer or Cull; ice marks slow its countdown, and Energy cards let you open with the ultimate")
+		else:
+			tip = game.words("试试：提高弹头伤害与暴击，炮台改单发，并把大招留到巨型威胁出现时放", "Try: more warhead damage and crit, single-shot installations, and save the ultimate for the colossal threat")
 	else:
 		var report: Dictionary = sim.leak_report()
 		var kind: String = str(report.kind)
@@ -330,7 +333,21 @@ func review_lines(v: VBoxContainer) -> void:
 			"mother": game.words("试试：优先集火母舰，别让它不断放出小怪", "Try: focus motherships first before they keep launching more"),
 			"swarm": game.words("试试：提高范围和装填，或用爆破、雷电清群", "Try: more coverage and reload, or Blast and Shock to clear groups"),
 		}
+		if not sim.roguelite:
+			# Without builds, point at weapons, upgrades and targeting only.
+			tips = {
+				"elite": game.words("试试：点击精英集火，提高弹头伤害", "Try: click elites to focus them, and raise warhead damage"),
+				"dart": game.words("试试：提高弹速和锁定，让它们在半路就被打下", "Try: more projectile speed and targets so they fall halfway in"),
+				"armored": game.words("试试：提高弹头伤害，炮台改单发", "Try: more warhead damage and single-shot installations"),
+				"splitter": game.words("试试：提高范围覆盖，一次清掉分裂出的碎块", "Try: more coverage to clear the pieces at once"),
+				"shielded": game.words("试试：提高贯穿，或用三连发多次命中先打掉护盾", "Try: more pierce, or bursts that hit several times to strip shields"),
+				"mother": game.words("试试：优先集火母舰，别让它不断放出小怪", "Try: focus motherships first before they keep launching more"),
+				"swarm": game.words("试试：提高范围和装填", "Try: more coverage and reload"),
+			}
 		tip = tips.get(kind, tips.swarm)
+	var report: String = game.chapter_report()
+	if report != "":
+		lines.append(game.words("本章伤害来源：", "Damage this chapter: ") + report)
 	for line in lines:
 		v.add_child(game.label(line, 16, AMBER))
 	if tip != "":
