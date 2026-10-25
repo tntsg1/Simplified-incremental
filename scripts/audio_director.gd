@@ -305,8 +305,8 @@ func deflected(_point: Vector2, _heading: Vector2, _turned: float) -> void:
 func body_strike(kind: String, _stage: int, _slot: int, _origin: Vector2, _end: Vector2, _points: PackedVector2Array, _critical: bool) -> void:
 	if limited("body",.12) or limited("body_"+kind,.3):
 		return
-	# Named body weapons borrow the closest existing voice, pitched so each still reads apart.
-	var voice: String = str(BodyArsenal.SOUND.get(kind, kind))
+	# Every named body weapon has its own voice; a missing one borrows the closest, pitched apart.
+	var voice: String = kind if SFX.has("body_"+kind) else str(BodyArsenal.SOUND.get(kind, kind))
 	sfx("body_"+voice,LEVEL.body,1.0 if voice == kind else 0.82 + float(absi(hash(kind)) % 37) / 100.0)
 
 func shell_burst(_point: Vector2, _radius: float, _stage: int, _critical: bool) -> void:

@@ -249,3 +249,8 @@ _apply_batch2(RECIPES)
 from sfx_glory import apply as _apply_glory  # noqa: E402
 
 _apply_glory(RECIPES)
+
+# Batch 4: the named body weapons that replaced the line attacks.
+from sfx_named import apply as _apply_named  # noqa: E402
+
+_apply_named(RECIPES)
