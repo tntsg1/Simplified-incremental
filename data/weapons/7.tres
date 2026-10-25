@@ -2,10 +2,10 @@
 [ext_resource type="Script" path="res://data/weapon_spec.gd" id="1"]
 [resource]
 script=ExtResource("1")
-title="类星体炮"
-role="多域覆盖 / 类星体网络"
+title="引力透镜"
+role="引力聚拢 / 坍缩重击"
 interval=6.0
 damage_multiplier=10.25
 coverage=24
 color=Color(0.95,0.48,0.7,1)
-beam=true
+beam=false

@@ -1515,6 +1515,10 @@ func draw_glow_layer() -> void:
 			fatigued += 1
 			var hum: float = minf(46.0, float(e.radius) * (1.6 + float(e.fatigue) * .12))
 			glow.draw_texture_rect(GlowTexture, Rect2(Vector2(e.pos) - Vector2.ONE * hum, Vector2.ONE * hum * 2), false, Color(RESONANCE, .08 + .03 * float(e.fatigue)))
+	for l in sim.lenses:
+		build_fx.ring_at(glow, l.pos, sim.LENS_RADIUS * (.55 + .08 * sin(clock * 3.0)), Color(ACCENT, .22))
+		if randf() < .5:
+			build_fx.inflow(l.pos, sim.LENS_RADIUS)
 	if not sim.sling.is_empty():
 		var sling_halo: float = 20.0 + minf(3.0, sim.sling_laps()) * 10.0
 		glow.draw_texture_rect(GlowTexture, Rect2(sim.sling_point() - Vector2.ONE * sling_halo, Vector2.ONE * sling_halo * 2), false, Color(ACCENT, .6))
@@ -3148,13 +3152,18 @@ func _draw_field() -> void:
 var strikes: Array[Dictionary] = []
 var prime_marks: Array[Dictionary] = []
 var ulam: PackedVector2Array = PackedVector2Array()
-const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3, "w_sling": .8, "w_resonance": .7}
+const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3, "w_sling": .8, "w_resonance": .7, "w_lens_collapse": .7, "w_echo_replay": .5, "w_fold": .6, "w_lens": .3, "w_echo": .3}
 
 func on_weapon_strike(kind: String, index: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
 	if strikes.size() > 90:
 		strikes.pop_front()
 	strikes.append({"kind": "w_" + kind, "age": 0.0, "dur": float(STRIKE_TIME.get("w_" + kind, .5)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": true, "weapon": index})
 	match kind:
+		"lens_collapse":
+			add_wave(origin, 34.0, 1.2)
+			trauma = maxf(trauma, .14)
+		"fold":
+			add_wave(origin, 18.0, .8)
 		"sling":
 			add_wave(destination, 40.0, 1.3)
 			add_feedback("flash", destination, index, 90.0, .35)
@@ -3189,6 +3198,24 @@ func draw_kinetics() -> void:
 		for side in [-1.0, 1.0]:
 			draw_line(at - dir * 6.0, at - dir * 26.0 + n * side * 11.0, Color(1, 1, 1, .45), 1.2, true)
 		draw_colored_polygon(PackedVector2Array([at + dir * 13.0, at + n * 3.2, at - dir * 9.0, at - n * 3.2]), Color.WHITE)
+	# Gravity lenses: an Einstein ring of broken arcs turning around a dark core.
+	for l in sim.lenses:
+		var k: float = float(l.age) / float(l.dur)
+		var r: float = sim.LENS_RADIUS * (1.0 - .25 * k)
+		var c: Vector2 = l.pos
+		draw_circle(c, r * .28, Color(BG, .55))
+		for j in range(4):
+			var a0: float = clock * (.6 + j * .25) * (1.0 if j % 2 == 0 else -1.0) + j * 1.3
+			var rr: float = r * (.42 + j * .16)
+			draw_arc(c, rr, a0, a0 + 2.2, 32, Color(INK, .5 - j * .08), 1.2, true)
+			draw_arc(c, rr, a0 + PI, a0 + PI + 1.4, 24, Color(ACCENT, .35 - j * .05), 1.0, true)
+	# Causal echoes: a clock hand sweeping round the struck threat until the replay.
+	for ec in sim.echoes:
+		var k2: float = clampf(float(ec.age) / sim.ECHO_DELAY, 0.0, 1.0)
+		var at3: Vector2 = ec.pos
+		draw_arc(at3, 20.0, -PI * .5, -PI * .5 + TAU * k2, 40, Color(INK, .8), 1.4, true)
+		draw_arc(at3, 24.0, 0, TAU, 40, Color(INK, .18), 1.0, true)
+		draw_line(at3, at3 + Vector2.from_angle(-PI * .5 + TAU * k2) * 18.0, Color(1, 1, 1, .9), 1.2, true)
 	# The Orbital Slingshot: a mass circling the star, faster and brighter every lap.
 	if not sim.sling.is_empty():
 		var laps: float = sim.sling_laps()
@@ -3396,6 +3423,36 @@ func draw_weapon_strike(st: Dictionary, t: float) -> void:
 					draw_circle(pts[i + 1], 4.0 * fade + .5, Color(1, 1, 1, fade))
 					draw_arc(pts[i + 1], 6.0 + bloom * 16.0, 0, TAU, 20, Color(col if gen == 0.0 else INK, fade * (1.0 - bloom * .6)), 1.4, true)
 			draw_arc(b, 10.0 + t * 30.0, 0, TAU, 32, Color(col, fade), 2.0, true)
+		"w_lens_collapse":
+			# The lens snaps shut: everything it held is pulled to the centre, then struck.
+			var inward: float = minf(1.0, t * 3.0)
+			for q in pts:
+				draw_line(q.lerp(b, inward * .8), b, Color(INK, fade * .5), 1.0, true)
+			if t > .2:
+				var k3: float = (t - .2) / .8
+				for j in range(10):
+					var ray: float = j * TAU / 10 + int(st.seed)
+					draw_line(b + Vector2.from_angle(ray) * (10.0 + k3 * 40.0), b + Vector2.from_angle(ray) * (16.0 + k3 * 110.0), Color(1, 1, 1, (1.0 - k3) * .8), 1.2, true)
+		"w_echo_replay":
+			# The replay arrives as a ghost of the first strike, then echoes onward.
+			draw_arc(b, 8.0 + t * 30.0, 0, TAU, 32, Color(INK, fade), 1.6, true)
+			for q in pts:
+				var dash: Vector2 = q - b
+				for j in range(6):
+					var u0: float = j / 6.0
+					draw_line(b + dash * u0, b + dash * (u0 + .09), Color(INK, fade * .8), 1.2, true)
+				draw_arc(q, 6.0 + t * 14.0, 0, TAU, 20, Color(INK, fade * .7), 1.0, true)
+		"w_fold":
+			# Space folds shut where the threats stood, and opens again far out where they land.
+			var shut: float = 1.0 - minf(1.0, t * 2.2)
+			var side: float = 46.0 * shut + 4.0
+			var turn: float = t * 2.5
+			var corners := PackedVector2Array()
+			for j in range(5):
+				corners.append(a + Vector2.from_angle(turn + j * PI * .5 + PI * .25) * side)
+			draw_polyline(corners, Color(INK, fade), 1.6, true)
+			for q in pts:
+				draw_arc(q, 4.0 + t * 26.0, 0, TAU, 24, Color(ACCENT, fade), 1.4, true)
 		"w_sling":
 			# A heavy kinetic impact: a white flash, a double shock ring and thrown debris.
 			var ease_s: float = 1.0 - pow(1.0 - t, 3)

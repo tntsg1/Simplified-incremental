@@ -16,4 +16,4 @@ boss_title="外星巨构战舰 · CATHEDRAL"
 boss_kind="cathedral"
 weapon_price=140000000000000.0
 boss_reward=176947200.0
-briefing="星系沿着拉尼亚凯亚的引力流奔向巨引源。类星体炮覆盖多个星系群。"
+briefing="星系沿着拉尼亚凯亚的引力流奔向巨引源。引力透镜把敌群拉向一点，坍缩时挤进去的越多，伤害越重。"

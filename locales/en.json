@@ -520,5 +520,14 @@
  "点击释放": "Click to release",
  "银河旋臂中的威胁成群结队。共振破坏器用节拍脉冲叠加结构疲劳，叠满即解体。": "Threats stream in along the spiral arms. The Resonance Breaker stacks structural fatigue with rhythmic pulses until the target breaks apart.",
  "近邻恒星之间的空间开始沸腾。轨道弹弓绕恒星蓄能，圈数越多撞击越重，也可以点击它提前释放。": "Space between the nearby stars begins to boil. The Orbital Slingshot gathers speed around the star; more laps hit harder, and you can click it to release early.",
- "小行星带被外星推进器搅动。质量投射器的重弹丸会穿透整条直线，瞄准排成一列的敌人。": "Alien thrusters churn the asteroid belt. The Mass Driver's heavy slug pierces the whole line: aim where threats line up."
+ "小行星带被外星推进器搅动。质量投射器的重弹丸会穿透整条直线，瞄准排成一列的敌人。": "Alien thrusters churn the asteroid belt. The Mass Driver's heavy slug pierces the whole line: aim where threats line up.",
+ "星系沿着拉尼亚凯亚的引力流奔向巨引源。引力透镜把敌群拉向一点，坍缩时挤进去的越多，伤害越重。": "Galaxies fall along Laniakea toward the Great Attractor. The Gravity Lens pulls threats into one point; the more it gathers, the harder its collapse.",
+ "整个宇宙网正在燃烧。因果回声炮的每一击都会在片刻后重放一次，回声也能挂上状态、触发反应。": "The whole cosmic web is burning. Every Causal Echo strike replays a moment later, and the echo applies statuses and sets off reactions too.",
+ "我们的宇宙只是高维空间中的一张膜。另一张膜正在靠近。空间折叠器能把冲到防线前的敌人送回远方。": "Our universe is one brane in a higher space, and another is drawing near. The Fold Engine sends threats at the line back into the distance.",
+ "引力透镜": "Gravity Lens",
+ "引力聚拢 / 坍缩重击": "Gathers threats / collapse strike",
+ "因果回声炮": "Causal Echo",
+ "延迟重放 / 二次命中": "Delayed replay / second impact",
+ "空间折叠器": "Fold Engine",
+ "折叠传送 / 推回远方": "Folds space / sends threats back"
 }

@@ -121,6 +121,13 @@ func on_event(kind: String, origin: Vector2, destination: Vector2) -> void:
 				var dir: Vector2 = Vector2.from_angle(TAU * i / 14.0)
 				particles.append({"kind": "spark", "p": origin, "v": dir * 260.0, "age": 0.0, "life": .4, "size": 3.0, "c": VOLT_HOT, "spin": 0.0, "rot": 0.0})
 
+func inflow(center: Vector2, radius: float) -> void:
+	# Dust drawn into a gravity lens: born on the rim, falling toward the centre.
+	if particles.size() >= MAX_PARTICLES or int(field.perf_level) >= 2:
+		return
+	var rim: Vector2 = center + Vector2.from_angle(rng.randf() * TAU) * radius * rng.randf_range(.8, 1.0)
+	particles.append({"kind": "spark", "p": rim, "v": (center - rim) * 1.6, "age": 0.0, "life": .55, "size": 2.2, "c": FIRE_HOT, "spin": 0.0, "rot": 0.0})
+
 func advance(delta: float) -> void:
 	for i in range(particles.size() - 1, -1, -1):
 		var q: Dictionary = particles[i]
@@ -406,13 +413,13 @@ func draw_glow(glow: Node2D) -> void:
 	# Heavy weapon impacts read through the same light.
 	for st in field.strikes:
 		var sk: String = str(st.kind)
-		if sk != "w_sling" and sk != "w_resonance":
+		if not sk in ["w_sling", "w_resonance", "w_lens_collapse", "w_echo_replay", "w_fold"]:
 			continue
 		var t3: float = float(st.age) / float(st.dur)
 		var fade3: float = 1.0 - t3
 		var grow3: float = 1.0 - pow(1.0 - t3, 3)
-		var at3: Vector2 = st.to if sk == "w_sling" else st.from
-		var tone: Color = GOLD if sk == "w_sling" else RESONANCE
+		var at3: Vector2 = st.to if sk in ["w_sling", "w_echo_replay"] else st.from
+		var tone: Color = {"w_sling": GOLD, "w_resonance": RESONANCE, "w_lens_collapse": GOLD, "w_echo_replay": ICE_HOT, "w_fold": FIRE_HOT}[sk]
 		if t3 < .25:
 			flare_at(glow, at3, 80.0 * (1.0 - t3 / .25), Color(1, 1, 1, 1.0 - t3 / .25))
 		ring_at(glow, at3, 14.0 + grow3 * (120.0 if sk == "w_sling" else 90.0), Color(tone, .8 * fade3))

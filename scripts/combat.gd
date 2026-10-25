@@ -363,6 +363,8 @@ func clear_battle() -> void:
 	body_modes.pending.clear()
 	slugs.clear()
 	sling = {}
+	lenses.clear()
+	echoes.clear()
 	city_aim_point = Vector2.INF
 	city_aim_held = false
 	pending_splits.clear()
@@ -823,7 +825,7 @@ func target_for_weapon() -> Dictionary:
 
 # Every chapter's main weapon attacks in its own way. The primary target always
 # takes the full volley; the geometry decides who else is caught and for how much.
-const WEAPON_MODES: Array[String] = ["missile", "rod", "driver", "well", "shotgun", "sling", "resonance", "jets", "web", "standing"]
+const WEAPON_MODES: Array[String] = ["missile", "rod", "driver", "well", "shotgun", "sling", "resonance", "lens", "echo", "fold"]
 const ROD_FALL: float = 0.34
 const SWEEP_ARC: float = 0.3
 const SWEEP_TIME: float = 0.22
@@ -942,84 +944,33 @@ func fire_special(mode: String, index: int, target: Dictionary) -> void:
 				var e: Dictionary = picks[j]
 				make_shot(e, origin, origin.distance_to(e.pos) / SWARM_SPEED, amount * SHARD_SHARE, critical, cap, index, {"mode": "shard", "shard": j + 1})
 			return
-		"jets":
-			make_shot(target, origin, origin.distance_to(destination) / PROJECTILE_SPEED, amount, critical, cap, index, {"mode": "jets"})
-			return
-		"sweep":
-			# The planetary array slashes a short arc across the target and just past it.
-			sweeps.append({"origin": origin, "from": aim - SWEEP_ARC, "to": aim + SWEEP_ARC, "age": 0.0, "dur": SWEEP_TIME, "reach": origin.distance_to(destination) + 120.0, "beams": [0.0], "amount": amount, "share": SWEEP_SHARE, "cap": cap, "weapon": index, "primary": int(target.id), "hit": {}, "crit": critical, "kind": "sweep"})
-			return
-		"pulse", "resonance":
+		"resonance":
 			# Tick, tick, tick, tick: pulses leave a beat apart and race to the target.
 			for j in range(PULSE_COUNT):
-				make_shot(target, origin, origin.distance_to(destination) / (PROJECTILE_SPEED * 2.4), amount / PULSE_COUNT, critical, cap, index, {"mode": "resonance" if mode == "resonance" else "pulse", "age": -j * PULSE_GAP, "pulse": j})
+				make_shot(target, origin, origin.distance_to(destination) / (PROJECTILE_SPEED * 2.4), amount / PULSE_COUNT, critical, cap, index, {"mode": "resonance", "age": -j * PULSE_GAP, "pulse": j})
 			return
 		"driver":
 			fire_driver(index, target, origin, amount, critical, cap)
+			return
+		"lens":
+			# A gravity lens opens on the target and gathers everything near it.
+			lenses.append({"pos": Vector2(target.pos), "age": 0.0, "dur": LENS_TIME, "amount": amount, "cap": cap, "weapon": index, "crit": critical, "tick": 0.0})
+			weapon_strike.emit("lens", index, origin, target.pos, points, critical)
+			return
+		"echo":
+			# The strike lands now, and the same strike is replayed a moment later.
+			source_damage.main += apply_damage(target, amount * ECHO_FIRST, cap, index, critical)
+			echoes.append({"target": int(target.id), "pos": Vector2(target.pos), "age": 0.0, "amount": amount, "cap": cap, "weapon": index, "crit": critical})
+			weapon_strike.emit("echo", index, origin, target.pos, points, critical)
+			return
+		"fold":
+			fold_space(index, target, origin, amount, critical, cap)
 			return
 		"sling":
 			if sling.is_empty():
 				start_sling(index, amount, critical, cap)
 				sling.target = int(target.id)
 			return
-		"lance":
-			var axis: Vector2 = (destination - origin).normalized()
-			var reach_to: Vector2 = origin + axis * 1500.0
-			# The lance burns through the whole line but its light stops just past
-			# the last threat it pierced, so it never strikes across an empty screen.
-			var farthest: float = origin.distance_to(destination)
-			dealt += apply_damage(target, amount, cap, index, critical)
-			for e in line_hits(origin, reach_to, 16.0, target, 30):
-				points.append(e.pos)
-				farthest = maxf(farthest, (Vector2(e.pos) - origin).dot(axis))
-				dealt += apply_damage(e, amount * LANCE_SHARE, cap, index)
-			reach_to = origin + axis * (farthest + 70.0)
-			wells.append({"kind": "burn", "pos": origin, "to": reach_to, "age": 0.0, "dur": 1.2, "radius": 18.0, "tick": .3, "step": .3, "damage": amount * BURN_SHARE, "coverage": cap, "weapon": index, "stage": index, "slot": -1})
-			weapon_strike.emit("lance", index, origin, reach_to, points, critical)
-		"web":
-			# Filaments branch out from the target: two generations of links.
-			var visited: Array = [target]
-			var frontier: Array = [target]
-			dealt += apply_damage(target, amount, cap, index, critical)
-			for depth in range(2):
-				var next: Array = []
-				for node in frontier:
-					var links: int = 5 if depth == 0 else 2
-					var near: Array = []
-					for e in enemies:
-						if bool(e.dead) or visited.has(e):
-							continue
-						var d: float = Vector2(e.pos).distance_to(node.pos)
-						if d <= (250.0 if depth == 0 else 190.0):
-							near.append([d, e])
-					near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-					for pair in near.slice(0, links):
-						var e: Dictionary = pair[1]
-						visited.append(e)
-						next.append(e)
-						points.append(node.pos)
-						points.append(e.pos)
-				frontier = next
-			for e in visited:
-				if e != target:
-					dealt += apply_damage(e, amount * WEB_SHARE, cap, index)
-			weapon_strike.emit("web", index, origin, destination, points, critical)
-		"standing":
-			# A standing wave across the field: antinode bands, one locked on the target.
-			var k: float = TAU / STANDING_WAVELENGTH
-			var phase: float = PI * .5 - k * destination.x
-			dealt += apply_damage(target, amount, cap, index, critical)
-			var count: int = 0
-			for e in enemies:
-				if count >= 40:
-					break
-				if e == target or bool(e.dead):
-					continue
-				if absf(sin(k * float(e.pos.x) + phase)) > .82:
-					points.append(e.pos)
-					dealt += apply_damage(e, amount * STANDING_SHARE, cap, index)
-					count += 1
-			weapon_strike.emit("standing", index, origin, destination, PackedVector2Array([Vector2(phase, k)]) + points, critical)
 	source_damage.main += dealt
 
 # --- Mass Driver (chapter 3), Orbital Slingshot (chapter 6), Resonance Breaker (chapter 7) ---
@@ -1158,6 +1109,130 @@ func add_fatigue(e: Dictionary, amount: float, cap: int, index: int, critical: b
 		weapon_strike.emit("resonance", index, at, at, points, critical)
 	return dealt
 
+# --- Gravity Lens (chapter 8), Causal Echo (chapter 9), Fold Engine (chapter 10) ---
+const LENS_TIME := 2.4
+const LENS_RADIUS := 160.0
+const LENS_PULL := 90.0  # px per second toward the centre, at the rim
+const LENS_SLOW := 0.55  # threats inside move this much slower
+const LENS_TICK := 0.3
+const LENS_TICK_SHARE := 0.05
+const LENS_GATHER := 0.12  # collapse damage grows this much per threat gathered
+const ECHO_DELAY := 1.2
+const ECHO_FIRST := 0.6
+const ECHO_REPLAY := 0.9
+const ECHO_CHAIN := 3
+const ECHO_CHAIN_SHARE := 0.4
+const FOLD_RADIUS := 90.0
+const FOLD_BACK := 0.45  # share of the flight path a folded threat is sent back
+const FOLD_SHARE := 0.6
+var lenses: Array[Dictionary] = []
+var echoes: Array[Dictionary] = []
+
+func lens_slow(e: Dictionary) -> float:
+	for l in lenses:
+		if Vector2(e.pos).distance_squared_to(l.pos) <= LENS_RADIUS * LENS_RADIUS:
+			return 1.0 - LENS_SLOW
+	return 1.0
+
+func update_lenses(delta: float) -> void:
+	for i in range(lenses.size() - 1, -1, -1):
+		var l: Dictionary = lenses[i]
+		l.age = float(l.age) + delta
+		l.tick = float(l.tick) + delta
+		var center: Vector2 = l.pos
+		var ticking: bool = float(l.tick) >= LENS_TICK
+		if ticking:
+			l.tick = 0.0
+		for e in enemies:
+			if bool(e.dead) or bool(e.boss):
+				continue
+			var rel: Vector2 = center - Vector2(e.pos)
+			var d: float = rel.length()
+			if d > LENS_RADIUS or d < 1.0:
+				continue
+			# Bend the whole flight line toward the lens: the swarm is drawn into one knot.
+			var pull: Vector2 = rel / d * minf(d, LENS_PULL * delta * (0.4 + 0.6 * d / LENS_RADIUS))
+			e.start = Vector2(e.start) + pull
+			e.end = Vector2(e.end) + pull
+			if ticking:
+				source_damage.main += apply_damage(e, float(l.amount) * LENS_TICK_SHARE, int(l.cap), int(l.weapon))
+		if float(l.age) >= float(l.dur):
+			# Collapse: everything gathered takes the hit, harder for every threat caught.
+			var caught: Array[Dictionary] = []
+			for e in enemies:
+				if not bool(e.dead) and Vector2(e.pos).distance_squared_to(center) <= LENS_RADIUS * LENS_RADIUS:
+					caught.append(e)
+			var points := PackedVector2Array()
+			var hit: float = float(l.amount) * (1.0 + LENS_GATHER * mini(caught.size(), 20))
+			for e in caught:
+				points.append(e.pos)
+				source_damage.main += apply_damage(e, hit, int(l.cap), int(l.weapon), bool(l.crit))
+			weapon_strike.emit("lens_collapse", int(l.weapon), center, center, points, bool(l.crit))
+			lenses.remove_at(i)
+
+func update_echoes(delta: float) -> void:
+	for i in range(echoes.size() - 1, -1, -1):
+		var ec: Dictionary = echoes[i]
+		ec.age = float(ec.age) + delta
+		var target: Dictionary = find_enemy(int(ec.target))
+		if not target.is_empty():
+			ec.pos = Vector2(target.pos)
+		if float(ec.age) < ECHO_DELAY:
+			continue
+		echoes.remove_at(i)
+		if target.is_empty():
+			# The original is gone: the echo lands on whatever now stands nearest.
+			var best: float = 160.0 * 160.0
+			for e in enemies:
+				if not bool(e.dead) and Vector2(e.pos).distance_squared_to(ec.pos) < best:
+					best = Vector2(e.pos).distance_squared_to(ec.pos)
+					target = e
+		if target.is_empty():
+			continue
+		var points := PackedVector2Array()
+		source_damage.main += apply_damage(target, float(ec.amount) * ECHO_REPLAY, int(ec.cap), int(ec.weapon), bool(ec.crit))
+		var near: Array = []
+		for e in enemies:
+			if e != target and not bool(e.dead):
+				var d: float = Vector2(e.pos).distance_squared_to(target.pos)
+				if d < 220.0 * 220.0:
+					near.append([d, e])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+		for pair in near.slice(0, ECHO_CHAIN):
+			var e: Dictionary = pair[1]
+			points.append(e.pos)
+			source_damage.main += apply_damage(e, float(ec.amount) * ECHO_CHAIN_SHARE, int(ec.cap), int(ec.weapon))
+		weapon_strike.emit("echo_replay", int(ec.weapon), Vector2(ec.pos), Vector2(target.pos), points, bool(ec.crit))
+
+func fold_space(index: int, target: Dictionary, origin: Vector2, amount: float, critical: bool, cap: int) -> void:
+	# Fold the space around the threat closest to the line: it and its neighbours are sent back
+	# along their own flight path. A colossal threat cannot be moved; it takes a heavier blow.
+	var center: Vector2 = target.pos
+	var worst: float = float(target.age) / maxf(0.01, float(target.lifetime))
+	for e in enemies:
+		if bool(e.dead) or bool(e.boss):
+			continue
+		var near: float = float(e.age) / maxf(0.01, float(e.lifetime))
+		if near > worst and Vector2(e.pos).distance_squared_to(origin) < 900.0 * 900.0:
+			worst = near
+			center = e.pos
+	var points := PackedVector2Array()
+	var sent := PackedVector2Array()
+	for e in enemies:
+		if bool(e.dead) or Vector2(e.pos).distance_squared_to(center) > FOLD_RADIUS * FOLD_RADIUS:
+			continue
+		points.append(e.pos)
+		if bool(e.boss):
+			source_damage.main += apply_damage(e, amount * 1.5, cap, index, critical)
+			continue
+		e.age = maxf(0.0, float(e.age) - float(e.lifetime) * FOLD_BACK)
+		e.pos = enemy_point(e, clampf(float(e.age) / float(e.lifetime), 0.0, 1.0))
+		sent.append(e.pos)
+		source_damage.main += apply_damage(e, amount * FOLD_SHARE, cap, index, critical)
+	if not bool(target.dead) and not points.has(Vector2(target.pos)):
+		source_damage.main += apply_damage(target, amount * FOLD_SHARE, cap, index, critical)
+	weapon_strike.emit("fold", index, center, sent[0] if not sent.is_empty() else center, sent, critical)
+
 func update_sweeps(delta: float) -> void:
 	for i in range(sweeps.size() - 1, -1, -1):
 		var sw: Dictionary = sweeps[i]
@@ -1220,16 +1295,6 @@ func land_special(p: Dictionary, target: Dictionary, visuals: bool) -> float:
 					e.age = maxf(0.0, float(e.age) - WELL_PUSH)
 			if visuals:
 				weapon_strike.emit("well", index, p.from, at, points, bool(p.crit))
-		"pulse":
-			for e in enemies:
-				if points.size() >= 6:
-					break
-				if e == target or bool(e.dead) or Vector2(e.pos).distance_to(at) > PULSE_SPLASH:
-					continue
-				points.append(e.pos)
-				dealt += apply_damage(e, float(p.damage) * PULSE_SHARE, int(p.coverage), index)
-			if visuals:
-				weapon_strike.emit("pulse", index, p.from, at, points, bool(p.crit))
 		"resonance":
 			dealt += add_fatigue(target, float(p.damage), int(p.coverage), index, bool(p.crit), visuals)
 		"sling":
@@ -1243,14 +1308,7 @@ func land_special(p: Dictionary, target: Dictionary, visuals: bool) -> float:
 				dealt += apply_damage(e, float(p.damage) * SLING_SHARE, int(p.coverage), index)
 			if visuals:
 				weapon_strike.emit("sling", index, p.from, at, points, bool(p.crit))
-		"jets":
-			var axis: Vector2 = (at - Vector2(p.from)).normalized().orthogonal()
-			for side in [-1.0, 1.0]:
-				for e in line_hits(at, at + axis * side * JET_LENGTH, 14.0, target, 15):
-					points.append(e.pos)
-					dealt += apply_damage(e, float(p.damage) * JET_SHARE, int(p.coverage), index)
-			if visuals:
-				weapon_strike.emit("jets", index, at - axis * JET_LENGTH, at + axis * JET_LENGTH, points, bool(p.crit))
+
 	return dealt
 
 # Damage actually landed per source (main arsenal / turret ring / bodies).
@@ -2296,7 +2354,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
-		e.age = float(e.age) + delta * enemy_rate(e)
+		e.age = float(e.age) + delta * enemy_rate(e) * (lens_slow(e) if not lenses.is_empty() else 1.0)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
 		if str(e.get("arch", "")) == "mother" and int(e.get("launched", 0)) < MOTHER_LAUNCHES and ratio < .85:
@@ -2370,6 +2428,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 	update_sweeps(delta)
 	update_slugs(delta)
 	update_sling(delta)
+	update_lenses(delta)
+	update_echoes(delta)
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
 		if not bool(p.get("stray", false)) and not bool(p.beam):
