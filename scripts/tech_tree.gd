@@ -1,51 +1,84 @@
 extends Control
-# The Defense Circuit (tech tree) - replaces the upgrade shop. A circuit board: the command
-# core on the left drives a bus; seven trunk chips (the numeric upgrades, bought ×1/×10/max)
-# each power a row of mechanic chips (protocol cards); reaction chips on the right take power
-# from two or three rows. Traces are chamfered like a real PCB; current flows along every
-# live trace as moving light; chips are glass panels whose dies ripple when powered. Buying
-# sends a surge down the trace that bursts into the chip, then charges the next trace.
-# Everything eases: hover lift, panel cross-fade, counting wallet, staggered boot.
+# The Defense Circuit (tech tree) - replaces the upgrade shop. A command core powers seven
+# trunk chips (the numeric upgrades, bought ×1/×10/max); each trunk powers a run of mechanic
+# chips (protocol cards); reaction chips take power from two or three runs.
+# Three layouts share the data, the panel and the purchase flow (Tab or the header tabs):
+#   wafer - a round silicon wafer, one sector per trunk, reactions between sectors;
+#   board - a motherboard in perspective, chips as raised blocks on curving copper rails;
+#   hive  - hexagonal cells, adjacency is the connection, cells turn toward the cursor.
+# The board is drawn flat into a viewport and shown as a plane tilted in 3D
+# (assets/tech_tilt.gdshader); the cursor tilts it, bulges it like a lens and lights it
+# like a probe lamp. Buying sends a surge from the core that bursts into the chip.
 # Data: tech_tree_data.gd.
 
 const Data = preload("res://scripts/tech_tree_data.gd")
 const Protocol = preload("res://scripts/protocol.gd")
 const Catalog = preload("res://scripts/catalog.gd")
+const TILT_SHADER = preload("res://assets/tech_tilt.gdshader")
 const BASE := Vector2(1600, 900)
 const AMBER := Color("ffc94d")
 const INK := Color("eeeeea")
 const COPPER := Color(0.30, 0.27, 0.22)
 const BOARD := Rect2(36, 96, 1072, 772)
 const PANEL := Rect2(1132, 96, 432, 772)
-const CORE := Rect2(52, 398, 104, 164)
-const BUS_X := 182.0
-const TRUNK_X := 262.0
-const CHIP_X0 := 392.0
-const CHIP_DX := 118.0
-const ROW_Y0 := 150.0
-const ROW_DY := 104.0
-const BRIDGE_X := 1062.0
-const BRIDGE_Y := {"overload_core": 410.0, "magma_core": 514.0, "thermal_shock": 618.0, "superconductor": 722.0, "catalyst": 806.0}
+const LAYOUTS: Array[String] = ["wafer", "board", "hive"]
+const LAYOUT_NAMES := {"wafer": ["晶圆", "Wafer"], "board": ["立体主板", "Board"], "hive": ["蜂窝", "Hive"]}
+# Per layout: plane pitch (radians), camera distance, cursor tilt range, lens and lamp.
+const VIEW := {
+	"wafer": {"pitch": .58, "dist": 1900.0, "tilt": Vector2(.13, .09), "lens": .8, "light": 1.0},
+	"board": {"pitch": .62, "dist": 1500.0, "tilt": Vector2(.17, .07), "lens": 0.0, "light": .6},
+	"hive": {"pitch": .16, "dist": 2400.0, "tilt": Vector2(.08, .06), "lens": .3, "light": .75},
+}
+# Sector order around the wafer and the board, clockwise from the top: the four trunks that
+# feed reactions (area, pierce, targets, crit) sit together.
+const SECTORS: Array[String] = ["damage", "reload", "turrets", "area", "pierce", "targets", "crit"]
 const PERIPHERALS: Array[String] = ["deploy", "auto", "war_bonds", "bulk_order"]
-const PERIPHERAL_Y := {"deploy": 172.0, "auto": 262.0, "war_bonds": 698.0, "bulk_order": 790.0}
-const CHAMFER := 9.0       # 45-degree cut at every trace corner
-const DASH_GAP := 24.0     # spacing of the light packets flowing along live traces
-const SWEEP_EVERY := 5.5   # seconds between holographic sweeps across the board
+const HEX_R := 47.0
+const HEX_DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
+const CHAMFER := 9.0
+const DASH_GAP := 24.0
+static var last_layout: String = "wafer"
 
 var game: Control
 var sim: RefCounted
-var fx: Control
+var layout_name: String = "wafer"
+var view: SubViewport
+var cv: Node2D                 # the board canvas inside the viewport
+var gl: Node2D                 # additive light over it
+var screen: TextureRect        # the viewport shown as a tilted plane
+var overlay: Control           # flat screen-space light (board holograms)
+var tilt_mat: ShaderMaterial
+var canvas := Vector2(1000, 1000)
+var q: float = 1.0             # viewport pixels per canvas unit
+var zoom: float = 1.0
+var offset := Vector2.ZERO
+var rot := Basis.IDENTITY
+var tilt := Vector2.ZERO       # eased cursor tilt, -1..1
+var mouse_c := Vector2(-9999, -9999)  # cursor on the canvas
+var lamp := Vector2(-9999, -9999)     # eased lamp position
+var lamp_a: float = 0.0
+var last_mouse := Vector2(-1, -1)
+var mouse_override := Vector2(-1, -1)  # tests point here instead of the real cursor
 var buttons: Dictionary = {}
-var rects: Dictionary = {}     # id -> Rect2 (base coords)
+var rects: Dictionary = {}     # id -> Rect2 on the canvas
 var paths: Dictionary = {}     # id -> PackedVector2Array from the core to the chip
 var segs: Dictionary = {}      # id -> Array of PackedVector2Array: the traces that feed this chip
-var seg_len: Dictionary = {}   # id -> Array of float (length of each feeding trace)
-var order: Array[String] = []  # draw / boot order
+var seg_len: Dictionary = {}
+var order: Array[String] = []
+var core_c := Vector2.ZERO
+var core_r: float = 60.0
+var reach: float = 500.0       # farthest chip from the core (boot timing)
+var sector_of: Dictionary = {} # trunk key -> angle
+var chain_of: Dictionary = {}  # trunk key -> [trunk id, chip ids...]
+var cells: Dictionary = {}     # hive: id -> Vector2i
+var cell_ids: Dictionary = {}  # hive: Vector2i -> id
+var hive_bg := PackedVector2Array()
 var deco_lines := PackedVector2Array()
 var deco_vias := PackedVector2Array()
 var deco_marks: Array = []
 var glow_tex: GradientTexture2D
 var styles: Dictionary = {}
+var panel_box: StyleBoxFlat = box(Color(.035, .035, .035, .96), Color(1, 1, 1, .09), 0, Color(0, 0, 0, 0), 14)
 var clock: float = 0.0
 var intro: float = 0.0
 var closing: float = -1.0
@@ -55,15 +88,17 @@ var count: int = 1
 var pulses: Array[Dictionary] = []
 var sparks: Array[Dictionary] = []
 var shocks: Array[Dictionary] = []
-var flash: Dictionary = {}     # id -> 1..0 after it powers up
-var deny: Dictionary = {}      # id -> seconds of shake
-var pending: Dictionary = {}   # id -> surge still on its way
-var lift: Dictionary = {}      # id -> eased hover 0..1
-var charge: Dictionary = {}    # id -> 0..1 as a newly reachable trace fills with standby light
-var bump: Dictionary = {}      # trunk id -> 1..0 level-number pop
-var shown: String = "T:damage" # chip the panel describes (cross-fades to the focus)
+var ripples: Array[Dictionary] = []
+var flips: Dictionary = {}     # hive: id -> clock when its cell starts turning over
+var flash: Dictionary = {}
+var deny: Dictionary = {}
+var pending: Dictionary = {}
+var lift: Dictionary = {}
+var charge: Dictionary = {}
+var bump: Dictionary = {}
+var shown: String = "T:damage"
 var panel_t: float = 0.0
-var wallet: float = -1.0       # displayed money, counts toward the real figure
+var wallet: float = -1.0
 var spawn_clock: float = 0.0
 var kick: float = 0.0
 var rng := RandomNumberGenerator.new()
@@ -73,7 +108,6 @@ func setup(owner_game: Control) -> void:
 	sim = game.sim
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	rng.seed = 5427620
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.2, 0.55, 1.0])
 	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, .5), Color(1, 1, 1, .12), Color(1, 1, 1, 0)])
@@ -84,30 +118,48 @@ func setup(owner_game: Control) -> void:
 	glow_tex.fill = GradientTexture2D.FILL_RADIAL
 	glow_tex.fill_from = Vector2(.5, .5)
 	glow_tex.fill_to = Vector2(1.0, .5)
-	styles = {
-		"dim": box(Color(.055, .055, .055, .9), Color(1, 1, 1, .1), 0, Color(0, 0, 0, 0), 6),
-		"open": box(Color(.085, .085, .08, .94), Color(INK, .5), 6, Color(1, 1, 1, .05), 6),
-		"lit": box(Color(.12, .1, .065, .96), Color(AMBER, .85), 12, Color(AMBER, .2), 6),
-		"core": box(Color(.13, .11, .07, 1.0), Color(AMBER, .95), 22, Color(AMBER, .28), 12),
-		"board": box(Color(.04, .043, .041, .97), Color(1, 1, 1, .07), 0, Color(0, 0, 0, 0), 14),
-		"panel": box(Color(.035, .035, .035, .96), Color(1, 1, 1, .09), 0, Color(0, 0, 0, 0), 14),
-	}
-	layout()
-	decorate()
-	fx = Control.new()
-	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view = SubViewport.new()
+	view.transparent_bg = true
+	view.disable_3d = true
+	view.gui_disable_input = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	add_child(view)
+	cv = Node2D.new()
+	view.add_child(cv)
+	cv.draw.connect(draw_canvas)
+	gl = Node2D.new()
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	fx.material = add
-	add_child(fx)
-	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fx.draw.connect(draw_fx)
+	gl.material = add
+	view.add_child(gl)
+	gl.draw.connect(draw_fx)
+	screen = TextureRect.new()
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	screen.stretch_mode = TextureRect.STRETCH_SCALE
+	screen.texture = view.get_texture()
+	tilt_mat = ShaderMaterial.new()
+	tilt_mat.shader = TILT_SHADER
+	screen.material = tilt_mat
+	add_child(screen)
+	overlay = Control.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.draw.connect(draw_overlay)
 	for pair in [[1, "×1"], [10, "×10"], [1000, game.words("最多", "MAX")]]:
 		var n: int = pair[0]
 		var b: Button = game.button(str(pair[1]), func(): count = n; game.audio.ui("ui_click"))
 		b.focus_mode = Control.FOCUS_NONE
 		add_child(b)
 		buttons["count%d" % n] = b
+	for lay in LAYOUTS:
+		var words: Array = LAYOUT_NAMES[lay]
+		var tab: Button = game.button(game.words(str(words[0]), str(words[1])), func(): switch_layout(lay))
+		tab.focus_mode = Control.FOCUS_NONE
+		add_child(tab)
+		buttons["layout_" + lay] = tab
 	var buy: Button = game.button(game.words("接通", "POWER UP"), func(): try_buy(shown), true)
 	buy.focus_mode = Control.FOCUS_NONE
 	add_child(buy)
@@ -116,6 +168,7 @@ func setup(owner_game: Control) -> void:
 	back.focus_mode = Control.FOCUS_NONE
 	add_child(back)
 	buttons.back = back
+	build(last_layout if last_layout in LAYOUTS else "wafer")
 	resized.connect(arrange)
 	arrange()
 	wallet = sim.money
@@ -137,19 +190,422 @@ static func box(bg: Color, border: Color, shadow: int, shadow_color: Color, radi
 func motion() -> bool:
 	return game.get("ui_motion") != false
 
-# --- geometry ---
+# --- layouts ---
 
-func k() -> float:
-	return minf(size.x / BASE.x, size.y / BASE.y)
+func switch_layout(lay: String) -> void:
+	if lay == layout_name or not lay in LAYOUTS:
+		return
+	game.audio.ui("ui_click")
+	build(lay)
+	arrange()
+	intro = minf(intro, .35) if motion() else 3.0
 
-func at(p: Vector2) -> Vector2:
-	return (size - BASE * k()) * 0.5 + p * k()
+func build(lay: String) -> void:
+	layout_name = lay
+	last_layout = lay
+	for dict in [rects, paths, segs, seg_len, sector_of, chain_of, cells, cell_ids, lift, flash, charge, flips]:
+		dict.clear()
+	order.clear()
+	pulses.clear()
+	sparks.clear()
+	shocks.clear()
+	ripples.clear()
+	hive_bg = PackedVector2Array()
+	deco_lines = PackedVector2Array()
+	deco_vias = PackedVector2Array()
+	deco_marks = []
+	rng.seed = 5427620
+	var radius: int = 3 if lay == "wafer" else (7 if lay == "board" else 0)
+	styles = {
+		"dim": box(Color(.055, .055, .055, .92), Color(1, 1, 1, .1), 0, Color(0, 0, 0, 0), radius),
+		"open": box(Color(.085, .085, .08, .95), Color(INK, .5), 0, Color(0, 0, 0, 0), radius),
+		"lit": box(Color(.12, .1, .065, .97), Color(AMBER, .85), 0, Color(0, 0, 0, 0), radius),
+	}
+	match lay:
+		"wafer":
+			layout_polar(Vector2(1.0, 1.0), 122.0, 178.0, Vector2(104, 46), Vector2(78, 40), 21.0, 0.0, Vector2(78, 26))
+		"board":
+			layout_polar(Vector2(1.3, .95), 150.0, 212.0, Vector2(118, 54), Vector2(94, 46), 25.0, .38, Vector2(96, 32))
+		"hive":
+			layout_hive()
+	reach = 1.0
+	for id in order:
+		reach = maxf(reach, Rect2(rects[id]).get_center().distance_to(core_c))
+	decorate()
+	fit()
 
-func row_y(r: int) -> float:
-	return ROW_Y0 + r * ROW_DY
+func node_center(id: String) -> Vector2:
+	return Rect2(rects[id]).get_center()
+
+func place(id: String, c: Vector2, s: Vector2) -> void:
+	rects[id] = Rect2(c - s * .5, s)
+
+func ellipse(a: float, r: float, aspect: Vector2) -> Vector2:
+	return Vector2(cos(a) * aspect.x, sin(a) * aspect.y) * r
+
+func chain_step(dir: Vector2, s: Vector2, lane: float) -> float:
+	# The smallest radial step at which zig-zagging chips (alternate sides of the spoke by
+	# `lane`) clear both their neighbour and the next chip on their own side.
+	var perp: Vector2 = dir.orthogonal()
+	var step: float = 24.0
+	while step < 400.0:
+		var a := Rect2(-s * .5, s).grow(6)
+		var b := Rect2(dir * step + perp * lane * 2.0 - s * .5, s)
+		var c := Rect2(dir * step * 2.0 - s * .5, s)
+		if not a.intersects(b) and not a.intersects(c):
+			return step
+		step += 2.0
+	return step
+
+func layout_polar(aspect: Vector2, r_trunk: float, r_first: float, trunk_size: Vector2, chip_size: Vector2, lane: float, twist: float, pad_size: Vector2) -> void:
+	# Wafer and board: one spoke per trunk around the core; chips zig-zag outward along it
+	# (alternate sides by `lane`, spaced just far enough to clear each other).
+	core_c = Vector2.ZERO
+	core_r = 62.0 if layout_name == "wafer" else 80.0
+	place("core", core_c, Vector2(core_r, core_r) * 2.0 if layout_name == "wafer" else Vector2(176, 116))
+	var n: int = SECTORS.size()
+	var spoke_end: Dictionary = {}
+	for i in range(n):
+		var key: String = SECTORS[i]
+		var row: Dictionary = {}
+		for r in Data.ROWS:
+			if str(r.trunk) == key:
+				row = r
+		var a: float = -PI * .5 + i * TAU / n
+		sector_of[key] = a
+		var tid: String = "T:" + key
+		place(tid, ellipse(a, r_trunk, aspect), trunk_size)
+		order.append(tid)
+		var chain: Array[String] = [tid]
+		var dir: Vector2 = ellipse(a, 1.0, aspect).normalized()
+		# Each spoke picks the zig-zag width that packs its chips tightest.
+		var step: float = INF
+		var side_w: float = 0.0
+		for w2 in range(0, int(lane * 2.0) + 1, 2):
+			var st2: float = chain_step(dir, chip_size, float(w2)) + w2 * .15
+			if st2 < step:
+				step = st2
+				side_w = float(w2)
+		step -= side_w * .15
+		var first: float = ellipse(a, r_first, aspect).length()
+		var c := Vector2.ZERO
+		for s in range(row.chips.size()):
+			var id: String = str(row.chips[s][0])
+			var bend: Vector2 = ellipse(a + twist * float(s) / 5.0, 1.0, aspect).normalized()
+			var side: float = side_w * (1.0 if s % 2 == 0 else -1.0)
+			c = bend * (first + s * step) + bend.orthogonal() * side
+			place(id, c, chip_size)
+			order.append(id)
+			chain.append(id)
+		spoke_end[key] = c.length() + step * 1.4
+		chain_of[key] = chain
+	# Peripherals ring the core between spokes, opposite the reaction cluster.
+	var slots: Array = [6, 0, 1, 2]
+	for j in range(PERIPHERALS.size()):
+		var a2: float = -PI * .5 + (int(slots[j]) + .5) * TAU / n
+		place(PERIPHERALS[j], ellipse(a2, r_trunk * .78, aspect), pad_size)
+		order.append(PERIPHERALS[j])
+	# Reactions sit on the seam between the sectors that feed them.
+	var spots := {"magma_core": ["area", "pierce", .62], "thermal_shock": ["pierce", "targets", .55], "catalyst": ["pierce", "targets", .86], "superconductor": ["targets", "crit", .62], "overload_core": ["targets", "", 0.0]}
+	var reach_r: float = 0.0
+	for key in spoke_end:
+		reach_r = maxf(reach_r, float(spoke_end[key]))
+	for b in Data.BRIDGES:
+		var spot: Array = spots[str(b.id)]
+		var a3: float = float(sector_of[spot[0]])
+		var rr: float
+		if str(spot[1]) == "":
+			rr = float(spoke_end[spot[0]])
+		else:
+			a3 = lerp_angle(a3, float(sector_of[spot[1]]), .5)
+			rr = reach_r * float(spot[2])
+		place(str(b.id), ellipse(a3, 1.0, aspect).normalized() * rr, chip_size * Vector2(1.06, 1.0))
+		order.append(str(b.id))
+	relax()
+	shift_to_canvas(50.0)
+	# Traces: smooth runs down each spoke; reactions curve in from each parent.
+	for key in chain_of:
+		var chain2: Array = chain_of[key]
+		var pts: Array[Vector2] = [core_c]
+		for id in chain2:
+			pts.append(node_center(str(id)))
+		var prev: String = "core"
+		for i in range(chain2.size()):
+			var id2: String = str(chain2[i])
+			var p0: Vector2 = pts[i - 1] if i > 0 else core_c - (pts[1] - core_c)
+			var p3: Vector2 = pts[i + 2] if i + 2 < pts.size() else pts[i + 1] * 2.0 - pts[i]
+			var trace: PackedVector2Array = trim(catmull(p0, pts[i], pts[i + 1], p3, 14), prev, id2)
+			feed(id2, [trace], false)
+			var p := PackedVector2Array(paths.get(prev, PackedVector2Array()))
+			p.append_array(trace)
+			paths[id2] = p
+			prev = id2
+	for id in PERIPHERALS:
+		var trace2: PackedVector2Array = trim(PackedVector2Array([core_c, node_center(id)]), "core", id)
+		feed(id, [trace2], false)
+		paths[id] = trace2
+	for b in Data.BRIDGES:
+		var bc: Vector2 = node_center(str(b.id))
+		var traces: Array = []
+		for parent in b.from:
+			var pc2: Vector2 = node_center(str(parent))
+			var mid: Vector2 = (pc2 + bc) * .5
+			var bulge: Vector2 = core_c + (mid - core_c).normalized() * (mid.distance_to(core_c) + 26.0)
+			traces.append(trim(quad_curve(pc2, bulge, bc, 18), str(parent), str(b.id)))
+		feed(str(b.id), traces, false)
+		var p3b := PackedVector2Array(paths[str(b.from[0])])
+		p3b.append_array(traces[0])
+		paths[str(b.id)] = p3b
+
+func relax() -> void:
+	# Push overlapping chips apart (the core stays put) until the board reads cleanly.
+	var ids: Array = rects.keys()
+	for it in range(60):
+		var moved: bool = false
+		for i in range(ids.size()):
+			for j in range(i + 1, ids.size()):
+				var a: String = ids[i]
+				var b: String = ids[j]
+				var ra: Rect2 = Rect2(rects[a]).grow(5)
+				var rb: Rect2 = Rect2(rects[b]).grow(5)
+				if not ra.intersects(rb):
+					continue
+				var ox: float = minf(ra.end.x, rb.end.x) - maxf(ra.position.x, rb.position.x)
+				var oy: float = minf(ra.end.y, rb.end.y) - maxf(ra.position.y, rb.position.y)
+				var d: Vector2 = rb.get_center() - ra.get_center()
+				var push: Vector2 = Vector2(signf(d.x) if d.x != 0.0 else 1.0, 0.0) * ox if ox < oy else Vector2(0.0, signf(d.y) if d.y != 0.0 else 1.0) * oy
+				var wa: float = 0.0 if a == "core" else (.5 if b != "core" else 1.0)
+				var wb: float = 0.0 if b == "core" else (.5 if a != "core" else 1.0)
+				rects[a] = Rect2(rects[a].position - push * wa * .55, rects[a].size)
+				rects[b] = Rect2(rects[b].position + push * wb * .55, rects[b].size)
+				moved = true
+		if not moved:
+			break
+
+func shift_to_canvas(margin: float) -> void:
+	var box2: Rect2 = Rect2(rects["core"])
+	for id in rects:
+		box2 = box2.merge(rects[id])
+	if layout_name == "wafer":
+		# A round wafer: square canvas around the core, radius to the farthest corner.
+		var far: float = 0.0
+		for id in rects:
+			var r: Rect2 = rects[id]
+			for corner in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]:
+				far = maxf(far, corner.distance_to(core_c))
+		core_r = 64.0
+		box2 = Rect2(core_c - Vector2.ONE * (far + 34.0), Vector2.ONE * (far + 34.0) * 2.0)
+		margin = 8.0
+	var shift: Vector2 = -box2.position + Vector2.ONE * margin
+	for id in rects:
+		rects[id] = Rect2(rects[id].position + shift, rects[id].size)
+	core_c += shift
+	canvas = box2.size + Vector2.ONE * margin * 2.0
+
+func layout_hive() -> void:
+	# Pointy-top hex cells. The core is a seven-cell cluster; trunks and peripherals ring it;
+	# each trunk grows its chips outward one cell at a time; a reaction takes the free cell
+	# that touches its parents best.
+	core_c = Vector2.ZERO
+	core_r = HEX_R * 2.3
+	place("core", core_c, Vector2(HEX_R * 4.6, HEX_R * 4.2))
+	cell_ids[Vector2i.ZERO] = "core"
+	for d in HEX_DIRS:
+		cell_ids[d] = "core"
+	var ring: Array[Vector2i] = []
+	for qq in range(-2, 3):
+		for rr in range(-2, 3):
+			var h := Vector2i(qq, rr)
+			if hex_dist(h, Vector2i.ZERO) == 2:
+				ring.append(h)
+	ring.sort_custom(func(a, b): return wrapf(hex_px(a).angle() + PI * .5, 0.0, TAU) < wrapf(hex_px(b).angle() + PI * .5, 0.0, TAU))
+	var ring_ids: Array[String] = ["T:damage", "war_bonds", "T:reload", "deploy", "T:turrets", "auto", "T:area", "T:pierce", "T:targets", "T:crit", "bulk_order", ""]
+	for i in range(ring.size()):
+		if ring_ids[i] != "":
+			put_cell(ring_ids[i], ring[i])
+	var limit := Vector2(560, 400)
+	for r in Data.ROWS:
+		var key: String = str(r.trunk)
+		var tid: String = "T:" + key
+		var cur: Vector2i = cells[tid]
+		var dir: Vector2 = hex_px(cur).normalized()
+		sector_of[key] = dir.angle()
+		var chain: Array[String] = [tid]
+		for chip in r.chips:
+			var best := Vector2i(9999, 9999)
+			var score: float = -INF
+			for d2 in HEX_DIRS:
+				var c: Vector2i = cur + d2
+				var px: Vector2 = hex_px(c)
+				if cell_ids.has(c) or absf(px.x) > limit.x or absf(px.y) > limit.y:
+					continue
+				var crowd: float = 0.0
+				for d3 in HEX_DIRS:
+					var other: String = str(cell_ids.get(c + d3, ""))
+					if other != "" and other != "core" and not other in chain:
+						crowd += 1.0
+				var sc: float = (px - hex_px(cur)).normalized().dot(dir) * 1.2 + px.normalized().dot(dir) * .6 - crowd * 2.2
+				if sc > score:
+					score = sc
+					best = c
+			if best.x == 9999:
+				best = free_cell_near(hex_px(cur) + dir * HEX_R * 2.0)
+			put_cell(str(chip[0]), best)
+			chain.append(str(chip[0]))
+			cur = best
+		chain_of[key] = chain
+	for b in Data.BRIDGES:
+		var best2 := Vector2i.ZERO
+		var score2: float = INF
+		for qq in range(-9, 10):
+			for rr in range(-8, 9):
+				var c2 := Vector2i(qq, rr)
+				var px2: Vector2 = hex_px(c2)
+				if cell_ids.has(c2) or absf(px2.x) > limit.x or absf(px2.y) > limit.y:
+					continue
+				var sc2: float = 0.0
+				for parent in b.from:
+					var dd: int = hex_dist(c2, cells[str(parent)])
+					sc2 += dd + (3.0 if dd > 1 else 0.0)
+				sc2 += px2.length() * .002
+				if sc2 < score2:
+					score2 = sc2
+					best2 = c2
+		put_cell(str(b.id), best2)
+	# Everything is placed around the origin; move it onto the canvas.
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c3 in cell_ids:
+		lo = lo.min(hex_px(c3))
+		hi = hi.max(hex_px(c3))
+	var shift: Vector2 = -lo + Vector2.ONE * (HEX_R * 2.6)
+	canvas = hi - lo + Vector2.ONE * HEX_R * 5.2
+	core_c += shift
+	for id in rects:
+		rects[id] = Rect2(rects[id].position + shift, rects[id].size)
+	# Background: the empty cells of the whole sheet.
+	var span: int = 12
+	for qq in range(-span, span + 1):
+		for rr in range(-span, span + 1):
+			var c4 := Vector2i(qq, rr)
+			if cell_ids.has(c4):
+				continue
+			var p: Vector2 = hex_px(c4) + shift
+			if p.x < -HEX_R or p.y < -HEX_R or p.x > canvas.x + HEX_R or p.y > canvas.y + HEX_R:
+				continue
+			var corners: PackedVector2Array = hex_points(p, HEX_R - 3.0)
+			for k2 in range(6):
+				hive_bg.append(corners[k2])
+				hive_bg.append(corners[(k2 + 1) % 6])
+	# Paths run cell to cell; the feeding "trace" is the step from the previous cell.
+	for key in chain_of:
+		var chain2: Array = chain_of[key]
+		var prev: String = "core"
+		for id in chain2:
+			var from: Vector2 = core_c if prev == "core" else node_center(prev)
+			var step2 := PackedVector2Array([from, node_center(str(id))])
+			feed(str(id), [step2], false)
+			var p2 := PackedVector2Array(paths.get(prev, PackedVector2Array([core_c])))
+			p2.append(node_center(str(id)))
+			paths[str(id)] = p2
+			prev = str(id)
+	for id in PERIPHERALS:
+		feed(id, [PackedVector2Array([core_c, node_center(id)])], false)
+		paths[id] = PackedVector2Array([core_c, node_center(id)])
+	for b in Data.BRIDGES:
+		var traces: Array = []
+		for parent in b.from:
+			traces.append(PackedVector2Array([node_center(str(parent)), node_center(str(b.id))]))
+		feed(str(b.id), traces, false)
+		var p3 := PackedVector2Array(paths[str(b.from[0])])
+		p3.append(node_center(str(b.id)))
+		paths[str(b.id)] = p3
+
+func put_cell(id: String, c: Vector2i) -> void:
+	cells[id] = c
+	cell_ids[c] = id
+	place(id, hex_px(c), Vector2(sqrt(3.0) * HEX_R, HEX_R * 2.0))
+	order.append(id)
+
+func free_cell_near(p: Vector2) -> Vector2i:
+	var best := Vector2i.ZERO
+	var d_best: float = INF
+	for qq in range(-10, 11):
+		for rr in range(-9, 10):
+			var c := Vector2i(qq, rr)
+			if not cell_ids.has(c) and hex_px(c).distance_to(p) < d_best:
+				d_best = hex_px(c).distance_to(p)
+				best = c
+	return best
+
+static func hex_px(c: Vector2i) -> Vector2:
+	return Vector2(HEX_R * sqrt(3.0) * (c.x + c.y * .5), HEX_R * 1.5 * c.y)
+
+static func hex_dist(a: Vector2i, b: Vector2i) -> int:
+	var d: Vector2i = a - b
+	return (absi(d.x) + absi(d.x + d.y) + absi(d.y)) / 2
+
+static func hex_points(c: Vector2, r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(6):
+		pts.append(c + Vector2.from_angle(PI / 6.0 + i * PI / 3.0) * r)
+	return pts
+
+static func catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(n + 1):
+		var t: float = float(i) / n
+		var t2: float = t * t
+		out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t2 * t))
+	return out
+
+static func quad_curve(a: Vector2, c: Vector2, b: Vector2, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(n + 1):
+		var t: float = float(i) / n
+		out.append(a.lerp(c, t).lerp(c.lerp(b, t), t))
+	return out
+
+func inside(id: String, p: Vector2) -> bool:
+	if id == "core":
+		if layout_name == "wafer":
+			return p.distance_to(core_c) <= core_r
+		if layout_name == "hive":
+			return p.distance_to(core_c) <= core_r
+	if layout_name == "hive":
+		return p.distance_to(node_center(id)) <= HEX_R * .9
+	return Rect2(rects[id]).grow(2).has_point(p)
+
+func trim(poly: PackedVector2Array, from_id: String, to_id: String) -> PackedVector2Array:
+	# Cut a trace back to where it leaves one chip and meets the next.
+	var a: int = 0
+	while a < poly.size() - 1 and inside(from_id, poly[a + 1]):
+		a += 1
+	var b: int = poly.size() - 1
+	while b > a + 1 and inside(to_id, poly[b - 1]):
+		b -= 1
+	var out := PackedVector2Array()
+	out.append(edge_point(poly[a], poly[a + 1], from_id))
+	for i in range(a + 1, b):
+		out.append(poly[i])
+	out.append(edge_point(poly[b], poly[b - 1], to_id))
+	return out
+
+func edge_point(in_p: Vector2, out_p: Vector2, id: String) -> Vector2:
+	# Bisect the step from a point inside a chip to one outside it down to the chip's edge.
+	if not inside(id, in_p):
+		return in_p
+	var lo: Vector2 = in_p
+	var hi: Vector2 = out_p
+	for i in range(10):
+		var mid: Vector2 = (lo + hi) * .5
+		if inside(id, mid):
+			lo = mid
+		else:
+			hi = mid
+	return hi
 
 static func chamfer(pts: PackedVector2Array) -> PackedVector2Array:
-	# Cut every corner at 45 degrees, the way PCB traces are routed.
 	if pts.size() < 3:
 		return pts
 	var out := PackedVector2Array([pts[0]])
@@ -166,92 +622,102 @@ static func chamfer(pts: PackedVector2Array) -> PackedVector2Array:
 	out.append(pts[pts.size() - 1])
 	return out
 
-func feed(id: String, traces: Array) -> void:
-	var cut: Array = []
+func feed(id: String, traces: Array, cut: bool = true) -> void:
+	var done: Array = []
 	var lens: Array = []
 	for t in traces:
-		var c: PackedVector2Array = chamfer(t)
-		cut.append(c)
+		var c: PackedVector2Array = chamfer(t) if cut else t
+		done.append(c)
 		lens.append(length_of(c))
-	segs[id] = cut
+	segs[id] = done
 	seg_len[id] = lens
 
-func layout() -> void:
-	rects["core"] = CORE
-	for id in PERIPHERALS:
-		rects[id] = Rect2(Vector2(104, PERIPHERAL_Y[id]) - Vector2(48, 20), Vector2(96, 40))
-		var top: bool = PERIPHERAL_Y[id] < CORE.position.y
-		var from := Vector2(104, CORE.position.y if top else CORE.end.y)
-		var to := Vector2(104, PERIPHERAL_Y[id] + (20.0 if top else -20.0))
-		feed(id, [PackedVector2Array([from, to])])
-		paths[id] = segs[id][0]
-		order.append(id)
-	var core_out := Vector2(CORE.end.x, CORE.get_center().y)
-	for r in range(Data.ROWS.size()):
-		var row: Dictionary = Data.ROWS[r]
-		var y: float = row_y(r)
-		var tid: String = "T:" + str(row.trunk)
-		rects[tid] = Rect2(Vector2(TRUNK_X, y) - Vector2(62, 27), Vector2(124, 54))
-		feed(tid, [PackedVector2Array([core_out, Vector2(BUS_X, core_out.y), Vector2(BUS_X, y), Vector2(TRUNK_X - 62, y)])])
-		paths[tid] = segs[tid][0]
-		order.append(tid)
-		var prev: String = tid
-		for s in range(row.chips.size()):
-			var id: String = str(row.chips[s][0])
-			var x: float = CHIP_X0 + s * CHIP_DX
-			rects[id] = Rect2(Vector2(x, y) - Vector2(48, 22), Vector2(96, 44))
-			feed(id, [PackedVector2Array([Vector2(rects[prev].end.x, y), Vector2(x - 48, y)])])
-			var p := PackedVector2Array(paths[prev])
-			p.append_array(segs[id][0])
-			paths[id] = p
-			order.append(id)
-			prev = id
-	var lane: float = 1018.0
-	for b in Data.BRIDGES:
-		var id: String = str(b.id)
-		var y2: float = BRIDGE_Y[id]
-		rects[id] = Rect2(Vector2(BRIDGE_X, y2) - Vector2(40, 20), Vector2(80, 40))
-		# Every parent sends its own trace: down into the channel under its row, along to
-		# this bridge's lane, then up or down and in.
-		var traces: Array = []
-		for parent in b.from:
-			var pr: Rect2 = rects[str(parent)]
-			var channel: float = pr.get_center().y + 38.0
-			traces.append(PackedVector2Array([Vector2(pr.get_center().x, pr.end.y), Vector2(pr.get_center().x, channel), Vector2(lane, channel), Vector2(lane, y2), Vector2(BRIDGE_X - 40, y2)]))
-		feed(id, traces)
-		var p2 := PackedVector2Array(paths[str(b.from[0])])
-		p2.append_array(segs[id][0])
-		paths[id] = p2
-		order.append(id)
-		lane += 7.0
-
 func decorate() -> void:
-	# Dim copper traces, vias and silkscreen marks fill the board so it reads as hardware.
-	var cells: Array[Rect2] = []
+	# Fine copper the probe lamp brings out: short random traces and vias between chips.
+	var blocked: Array[Rect2] = []
 	for id in rects:
-		cells.append(Rect2(rects[id]).grow(14))
-	for i in range(70):
-		var p := Vector2(rng.randf_range(BOARD.position.x + 20, BOARD.end.x - 20), rng.randf_range(BOARD.position.y + 20, BOARD.end.y - 20))
-		var dir: Vector2 = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][rng.randi() % 4]
+		blocked.append(Rect2(rects[id]).grow(12))
+	var tries: int = 160 if layout_name == "wafer" else (110 if layout_name == "board" else 0)
+	for i in range(tries):
+		var p := Vector2(rng.randf_range(20, canvas.x - 20), rng.randf_range(20, canvas.y - 20))
+		if layout_name == "wafer" and p.distance_to(canvas * .5) > canvas.x * .5 - 30.0:
+			continue
 		var ok: bool = true
-		for c in cells:
+		for c in blocked:
 			if c.has_point(p):
 				ok = false
 				break
 		if not ok:
 			continue
+		var dir: Vector2 = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][rng.randi() % 4]
 		for step in range(rng.randi_range(2, 4)):
-			var q: Vector2 = p + dir * rng.randf_range(20, 70)
-			q = q.clamp(BOARD.position + Vector2(10, 10), BOARD.end - Vector2(10, 10))
+			var nq: Vector2 = p + dir * rng.randf_range(14, 52)
 			deco_lines.append(p)
-			deco_lines.append(q)
-			p = q
+			deco_lines.append(nq)
+			p = nq
 			dir = dir.rotated(PI * .5 * (1 if rng.randf() < .5 else -1))
-			if rng.randf() < .3:
+			if rng.randf() < .35:
 				dir = (dir + dir.orthogonal()).normalized()
 		deco_vias.append(p)
-	for i in range(18):
-		deco_marks.append([Vector2(rng.randf_range(BOARD.position.x + 30, BOARD.end.x - 60), rng.randf_range(BOARD.position.y + 30, BOARD.end.y - 20)), ["U", "R", "C", "Q", "L"][rng.randi() % 5] + str(rng.randi_range(1, 64))])
+	for i in range(14 if layout_name != "hive" else 0):
+		deco_marks.append([Vector2(rng.randf_range(40, canvas.x - 80), rng.randf_range(40, canvas.y - 30)), ["U", "R", "C", "Q", "L"][rng.randi() % 5] + str(rng.randi_range(1, 64))])
+
+# --- projection ---
+
+func k() -> float:
+	return minf(size.x / BASE.x, size.y / BASE.y)
+
+func at(p: Vector2) -> Vector2:
+	return (size - BASE * k()) * 0.5 + p * k()
+
+func base_of(screen_p: Vector2) -> Vector2:
+	return (screen_p - (size - BASE * k()) * 0.5) / k()
+
+func plane_basis(pitch: float, yaw: float) -> Basis:
+	return Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
+
+func project_with(b: Basis, p: Vector2) -> Vector2:
+	# Canvas point -> pre-zoom screen units (relative to the board centre).
+	var dist: float = float(VIEW[layout_name].dist)
+	var w: Vector3 = b * Vector3(p.x - canvas.x * .5, p.y - canvas.y * .5, 0.0) + Vector3(0, 0, dist)
+	return Vector2(w.x, w.y) * dist / maxf(w.z, 1.0)
+
+func project(p: Vector2) -> Vector2:
+	# Canvas point -> local screen pixels.
+	return at(BOARD.get_center() + (project_with(rot, p) + offset) * zoom)
+
+func unproject(screen_p: Vector2) -> Vector2:
+	var dist: float = float(VIEW[layout_name].dist)
+	var s: Vector2 = (base_of(screen_p) - BOARD.get_center()) / zoom - offset
+	var d := Vector3(s.x, s.y, dist)
+	var n: Vector3 = rot * Vector3(0, 0, 1)
+	var c := Vector3(0, 0, dist)
+	var dn: float = d.dot(n)
+	if absf(dn) < 1e-5:
+		return Vector2(-9999, -9999)
+	var l: Vector3 = rot.transposed() * (d * (c.dot(n) / dn) - c)
+	return Vector2(l.x, l.y) + canvas * .5
+
+func outline() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	if layout_name == "wafer":
+		for i in range(48):
+			pts.append(canvas * .5 + Vector2.from_angle(i * TAU / 48.0) * canvas.x * .5)
+	else:
+		pts.append_array([Vector2.ZERO, Vector2(canvas.x, 0), canvas, Vector2(0, canvas.y)])
+	return pts
+
+func fit() -> void:
+	# Zoom and centre so the board, at rest, fills the display rect.
+	var b: Basis = plane_basis(float(VIEW[layout_name].pitch), 0.0)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in outline():
+		var s: Vector2 = project_with(b, p)
+		lo = lo.min(s)
+		hi = hi.max(s)
+	zoom = minf(BOARD.size.x * .95 / (hi.x - lo.x), BOARD.size.y * .95 / (hi.y - lo.y))
+	offset = -(lo + hi) * .5
 
 func arrange() -> void:
 	var s: float = k()
@@ -261,10 +727,19 @@ func arrange() -> void:
 		var i: int = [1, 10, 1000].find(n)
 		b.position = at(Vector2(x0 + i * 128, 168))
 		b.size = Vector2(116, 34) * s
+	for i in range(LAYOUTS.size()):
+		var tab: Button = buttons["layout_" + LAYOUTS[i]]
+		tab.position = at(Vector2(BOARD.end.x - 3 * 104 + i * 104, 50))
+		tab.size = Vector2(98, 30) * s
 	buttons.buy.position = at(Vector2(x0, 720))
 	buttons.buy.size = Vector2(384, 50) * s
 	buttons.back.position = at(Vector2(x0, 786))
 	buttons.back.size = Vector2(384, 40) * s
+	screen.position = at(BOARD.position)
+	screen.size = BOARD.size * s
+	q = clampf(s * zoom * 1.2, .5, 2.2)
+	view.size = Vector2i(maxi(64, int(canvas.x * q)), maxi(64, int(canvas.y * q)))
+	q = float(view.size.x) / canvas.x
 
 # --- state ---
 
@@ -305,7 +780,6 @@ func price(id: String) -> float:
 func count_for(id: String) -> int:
 	if count < 1000:
 		return count
-	# "Max": as many levels as the wallet covers right now.
 	var n: int = 0
 	var i: int = trunk_index(id)
 	while n < 1000 and sim.upgrade_cost(i, n + 1) <= sim.money + 0.00001:
@@ -326,7 +800,7 @@ func title_of(id: String) -> String:
 
 func detail_of(id: String) -> String:
 	if id == "core":
-		return game.words("所有电路的电源。每条主干是一项可以反复升级的数值；主干升到要求等级后，就能接通它后面的机制芯片。右侧的反应芯片要两条或三条线路同时通电。", "Powers every circuit. Each trunk is a stat you can raise again and again; once a trunk reaches a chip's level, that mechanic chip can be powered. Reaction chips on the right need two or three lines live at once.")
+		return game.words("所有电路的电源。每条主干是一项可以反复升级的数值；主干升到要求等级后，就能接通它后面的机制芯片。反应芯片要两条或三条线路同时通电。", "Powers every circuit. Each trunk is a stat you can raise again and again; once a trunk reaches a chip's level, that mechanic chip can be powered. Reaction chips need two or three lines live at once.")
 	if id.begins_with("T:"):
 		return TranslationServer.translate(sim.catalog.upgrades[trunk_index(id)].description)
 	if id == "deploy":
@@ -343,7 +817,6 @@ func trunk_row(id: String) -> int:
 	return -1
 
 func trunk_progress(id: String) -> Array:
-	# [fraction toward the next chip's level, that level, chip id] for a trunk's panel bar.
 	var r: int = trunk_row(id)
 	var lv: int = int(sim.levels.get(trunk_key(id), 0))
 	if r < 0:
@@ -356,30 +829,42 @@ func trunk_progress(id: String) -> Array:
 		prev = need
 	return [1.0, lv, ""]
 
+func trunk_of(id: String) -> String:
+	if id.begins_with("T:"):
+		return trunk_key(id)
+	var r: int = Data.row_of(id)
+	return str(Data.ROWS[r].trunk) if r >= 0 else ""
+
 # --- input ---
 
 func chip_at(p: Vector2) -> String:
-	for id in rects:
-		if state(id) > 0 and Rect2(rects[id]).grow(4).has_point(p):
+	for id in order:
+		if state(id) > 0 and inside(id, p):
 			return id
-	return ""
+	return "core" if inside("core", p) else ""
 
 func _gui_input(event: InputEvent) -> void:
 	if closing >= 0.0:
 		return
-	if event is InputEventMouseMotion:
-		var base: Vector2 = (event.position - (size - BASE * k()) * 0.5) / k()
-		hover = chip_at(base)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and hover != "":
-		if hover == selected and state(hover) >= 2:
-			try_buy(hover)
-		else:
-			selected = hover
-			game.audio.ui("ui_click")
-		accept_event()
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var c: Vector2 = unproject(event.position)
+		hover = chip_at(c)
+		if layout_name == "hive" and BOARD.has_point(base_of(event.position)):
+			ripples.append({"p": c, "age": 0.0, "big": 1.0})
+		if hover != "":
+			if hover == selected and state(hover) >= 2:
+				try_buy(hover)
+			else:
+				selected = hover
+				game.audio.ui("ui_click")
+			accept_event()
 
 func _input(event: InputEvent) -> void:
 	if closing >= 0.0:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		switch_layout(LAYOUTS[(LAYOUTS.find(layout_name) + 1) % LAYOUTS.size()])
+		get_viewport().set_input_as_handled()
 		return
 	for pair in [["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN]]:
 		if event.is_action_pressed(pair[0], true):
@@ -391,13 +876,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func step(direction: Vector2) -> void:
-	var from: Vector2 = Rect2(rects[selected]).get_center()
+	# Arrow keys move by what the eye sees: compare projected positions.
+	var from: Vector2 = project(node_center(selected))
 	var best: String = ""
 	var score: float = INF
-	for id in rects:
+	for id in order:
 		if id == selected or state(id) == 0:
 			continue
-		var d: Vector2 = Rect2(rects[id]).get_center() - from
+		var d: Vector2 = project(node_center(id)) - from
 		var along: float = d.normalized().dot(direction)
 		if along < .4:
 			continue
@@ -435,14 +921,12 @@ func try_buy(id: String) -> void:
 	launch(id, surge)
 	if id.begins_with("T:"):
 		bump[id] = 1.0
-	# Chips that just became reachable fill their traces with standby light.
 	for other in order:
 		if not bool(reachable[other]) and state(other) >= 2:
 			charge[other] = 0.0
 	game.update_hud()
 
 func launch(id: String, strength: float) -> void:
-	# The surge races from the core along the chip's trace; the chip lights when it lands.
 	var path: PackedVector2Array = paths.get(id, PackedVector2Array())
 	if path.size() < 2 or not motion():
 		ignite(id, strength)
@@ -454,11 +938,20 @@ func ignite(id: String, strength: float) -> void:
 	pending.erase(id)
 	flash[id] = 1.0
 	kick = maxf(kick, .5 * strength)
-	var c: Vector2 = Rect2(rects[id]).get_center()
+	var c: Vector2 = node_center(id)
 	shocks.append({"p": c, "age": 0.0, "big": strength})
 	for i in range(int(18 * strength) + 6):
 		var a: float = rng.randf() * TAU
 		sparks.append({"p": c + Vector2.from_angle(a) * 10.0, "v": Vector2.from_angle(a) * rng.randf_range(80, 320), "life": rng.randf_range(.25, .6), "age": 0.0})
+	if layout_name == "hive":
+		# The whole run turns over like a wave, outward from the chip that lit.
+		var key: String = trunk_of(id)
+		var run: Array = chain_of.get(key, [id]) if key != "" else [id]
+		for other in run:
+			if cells.has(other) and cells.has(id):
+				flips[other] = clock + hex_dist(cells[other], cells[id]) * .07
+		flips[id] = clock
+		ripples.append({"p": c, "age": 0.0, "big": 1.4})
 
 func close() -> void:
 	if closing < 0.0:
@@ -482,7 +975,6 @@ static func point_on(path: PackedVector2Array, d: float) -> Vector2:
 	return path[path.size() - 1]
 
 static func part_of(path: PackedVector2Array, from_d: float, to_d: float) -> PackedVector2Array:
-	# The stretch of a polyline between two distances along it.
 	var out := PackedVector2Array([point_on(path, from_d)])
 	var walked: float = 0.0
 	for i in range(path.size() - 1):
@@ -518,11 +1010,48 @@ func _process(delta: float) -> void:
 		charge[id] = float(charge[id]) + delta * 1.8
 		if float(charge[id]) >= 1.0:
 			charge.erase(id)
+	for id in flips.keys():
+		if clock - float(flips[id]) > .6:
+			flips.erase(id)
+	# Cursor: tilt the plane toward it, then find what lies under it on the tilted board.
+	var cfg: Dictionary = VIEW[layout_name]
+	var mouse: Vector2 = get_local_mouse_position() if mouse_override.x < 0.0 else mouse_override
+	var mb: Vector2 = base_of(mouse)
+	var aim := Vector2.ZERO
+	var on_board: bool = BOARD.grow(30).has_point(mb) and closing < 0.0
+	if on_board and motion():
+		aim = ((mb - BOARD.get_center()) / (BOARD.size * .5)).clampf(-1.0, 1.0)
+	tilt = Vector2(ease_to(tilt.x, aim.x, 5.0, delta), ease_to(tilt.y, aim.y, 5.0, delta))
+	# The board settles into place as it opens: tipped back and small, then home.
+	var rise: float = 1.0 - clampf(intro / .7, 0.0, 1.0) if motion() else 0.0
+	rise = rise * rise * (3.0 - 2.0 * rise)
+	var tv: Vector2 = cfg.tilt
+	rot = plane_basis(float(cfg.pitch) + rise * .55 - tilt.y * tv.y, -tilt.x * tv.x)
+	mouse_c = unproject(mouse) if on_board else Vector2(-9999, -9999)
+	if mouse.distance_to(last_mouse) > .5:
+		if on_board:
+			hover = chip_at(mouse_c)
+			if layout_name == "hive" and motion() and (ripples.is_empty() or mouse_c.distance_to(Vector2(ripples.back().p)) > 110.0):
+				ripples.append({"p": mouse_c, "age": 0.0, "big": .35})
+		elif hover != "":
+			hover = ""
+		last_mouse = mouse
+	lamp_a = ease_to(lamp_a, 1.0 if on_board else 0.0, 6.0, delta)
+	if on_board:
+		lamp = mouse_c if lamp.x < -9000.0 else lamp.lerp(mouse_c, 1.0 - exp(-16.0 * delta))
+	tilt_mat.set_shader_parameter("rect_size", BOARD.size)
+	tilt_mat.set_shader_parameter("canvas_size", canvas)
+	tilt_mat.set_shader_parameter("rot", rot)
+	tilt_mat.set_shader_parameter("dist", float(cfg.dist))
+	tilt_mat.set_shader_parameter("zoom", zoom * (1.0 - .08 * rise))
+	tilt_mat.set_shader_parameter("offset", offset)
+	tilt_mat.set_shader_parameter("mouse", lamp)
+	tilt_mat.set_shader_parameter("lens", float(cfg.lens) * lamp_a if motion() else 0.0)
+	tilt_mat.set_shader_parameter("light", float(cfg.light) * lamp_a)
 	for id in order:
 		var goal: float = 1.0 if id == hover or id == selected else 0.0
 		lift[id] = ease_to(float(lift.get(id, 0.0)), goal * (1.0 if id == hover else .55), 14.0, delta)
 	lift["core"] = ease_to(float(lift.get("core", 0.0)), 1.0 if hover == "core" else 0.0, 14.0, delta)
-	# The panel fades out, swaps to the chip in focus, then fades and slides back in.
 	var focus: String = hover if hover != "" else selected
 	if focus != shown:
 		panel_t = maxf(0.0, panel_t - delta * 12.0)
@@ -530,10 +1059,8 @@ func _process(delta: float) -> void:
 			shown = focus
 	else:
 		panel_t = minf(1.0, panel_t + delta * (6.0 if intro > .4 else 0.0))
-	# The wallet counts toward the real figure (in log space: it spans many orders).
 	var real: float = maxf(0.0, sim.money)
 	wallet = real if not motion() or wallet < 0.0 else exp(ease_to(log(wallet + 1.0), log(real + 1.0), 10.0, delta)) - 1.0
-	# Idle current: small packets keep flowing from the core into every lit chip.
 	spawn_clock -= delta
 	if spawn_clock <= 0.0 and intro > 1.4 and motion():
 		spawn_clock = .11
@@ -563,150 +1090,51 @@ func _process(delta: float) -> void:
 		shocks[i].age = float(shocks[i].age) + delta
 		if float(shocks[i].age) > .7:
 			shocks.remove_at(i)
+	for i in range(ripples.size() - 1, -1, -1):
+		ripples[i].age = float(ripples[i].age) + delta
+		if float(ripples[i].age) > 1.1:
+			ripples.remove_at(i)
+	while ripples.size() > 6:
+		ripples.pop_front()
 	queue_redraw()
-	fx.queue_redraw()
+	cv.queue_redraw()
+	gl.queue_redraw()
+	overlay.queue_redraw()
 
-# --- drawing ---
+# --- drawing: flat (header, panel) ---
 
 func boot(id: String) -> float:
 	# 0..1 power-on of a chip during the opening sweep, spreading out from the core.
 	if intro > 3.0:
 		return 1.0
-	var c: Vector2 = Rect2(rects[id]).get_center()
-	var delay: float = .2 + (c.x - 60.0) / 1100.0 * .9 + (c.y - 100.0) / 800.0 * .2
-	var t: float = clampf((intro - delay) / .45, 0.0, 1.0)
+	var d: float = node_center(id).distance_to(core_c) / maxf(1.0, reach)
+	var t: float = clampf((intro - .25 - d * .9) / .45, 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
 
 func chip_rect(id: String) -> Rect2:
-	# The chip's rect with its hover lift, boot rise and deny shake applied.
 	var r: Rect2 = rects[id]
 	var l: float = float(lift.get(id, 0.0))
 	var b: float = boot(id)
 	var grow: Vector2 = r.size * (.06 * l - .08 * (1.0 - b))
 	var shake: float = sin(float(deny.get(id, 0.0)) * 60.0) * 4.0 * float(deny.get(id, 0.0)) / .35
-	return Rect2(r.position - grow * .5 + Vector2(shake, -3.0 * l + 6.0 * (1.0 - b)), r.size + grow)
+	return Rect2(r.position - grow * .5 + Vector2(shake, 0.0), r.size + grow)
 
 func _draw() -> void:
 	var s: float = k()
-	var shake := Vector2(sin(clock * 70.0), cos(clock * 53.0)) * kick * 3.0 * s
 	draw_rect(Rect2(Vector2.ZERO, size), Color(.026, .026, .025, clampf(intro / .2, 0.0, 1.0)))
-	draw_set_transform(at(Vector2.ZERO) + shake, 0.0, Vector2.ONE * s)
-	draw_board()
-	draw_traces()
-	for id in order:
-		draw_chip(id)
-	draw_core()
 	draw_set_transform(at(Vector2.ZERO), 0.0, Vector2.ONE * s)
 	draw_header()
 	draw_panel()
 	draw_set_transform(Vector2.ZERO)
-
-func draw_board() -> void:
-	var a: float = clampf(intro / .4, 0.0, 1.0)
-	draw_style_box(styles.board, BOARD)
-	if deco_lines.size() > 1:
-		draw_multiline(deco_lines, Color(COPPER, .3 * a), 1.0)
-	for v in deco_vias:
-		draw_arc(v, 2.4, 0, TAU, 12, Color(COPPER, .55 * a), 1.0, true)
-	for m in deco_marks:
-		draw_string(game.font, m[0], str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, .1 * a))
-	for c in [BOARD.position + Vector2(16, 16), Vector2(BOARD.end.x - 16, BOARD.position.y + 16), Vector2(BOARD.position.x + 16, BOARD.end.y - 16), BOARD.end - Vector2(16, 16)]:
-		draw_arc(c, 6.0, 0, TAU, 24, Color(COPPER, .8 * a), 1.2, true)
-
-func draw_traces() -> void:
-	for id in order:
-		var st: int = state(id)
-		if st == 0:
-			continue
-		var b: float = boot(id)
-		if b <= 0.0:
-			continue
-		var fill: float = float(charge.get(id, 1.0))
-		var lens: Array = seg_len[id]
-		var i: int = 0
-		for seg in segs[id]:
-			var drawn: PackedVector2Array = seg if b >= 1.0 and fill >= 1.0 else part_of(seg, 0.0, float(lens[i]) * minf(b, fill))
-			if st == 3:
-				draw_polyline(drawn, Color(AMBER, .7 * b), 2.0, true)
-			elif st == 2:
-				draw_polyline(drawn, Color(INK, (.28 + .1 * sin(clock * 2.0 + i)) * b), 1.5, true)
-			else:
-				draw_polyline(drawn, Color(COPPER, .75 * b), 1.3, true)
-			i += 1
-		# A solder pad where the trace lands on the chip.
-		var last: PackedVector2Array = segs[id][0]
-		draw_circle(last[last.size() - 1], 2.6, Color(AMBER, .8 * b) if st == 3 else Color(COPPER, .9 * b))
-
-func draw_chip(id: String) -> void:
-	var st: int = state(id)
-	if st == 0:
-		return
-	var b: float = boot(id)
-	if b <= 0.0:
-		return
-	var r: Rect2 = chip_rect(id)
-	var trunk: bool = id.begins_with("T:")
-	var style: StyleBoxFlat = styles.lit if st == 3 else (styles.open if st == 2 else styles.dim)
-	draw_style_box(style, r)
-	if id == selected or float(lift.get(id, 0.0)) > .05:
-		var l: float = float(lift.get(id, 0.0))
-		rounded_outline(r.grow(3.0), 8.0, Color(AMBER if st == 3 else INK, .35 * l + (.25 if id == selected else 0.0)))
-	# The die: a little grid of cells that ripple when powered.
-	var die := Rect2(r.position + Vector2(7, 7), Vector2(16, r.size.y - 14))
-	if st == 3:
-		for cy in range(4 if trunk else 3):
-			for cx in range(2):
-				var wave: float = .5 + .5 * sin(clock * 4.0 - (cy + cx * 2) * .8 + r.position.y * .03)
-				var cell := Rect2(die.position + Vector2(cx * 8.0, cy * (die.size.y / (4.0 if trunk else 3.0))), Vector2(6.0, die.size.y / (4.0 if trunk else 3.0) - 2.0))
-				draw_rect(cell, Color(AMBER, (.25 + .6 * wave) * b))
-	else:
-		draw_rect(die, Color(1, 1, 1, (.07 if st == 2 else .035) * b))
-	var font: Font = game.font
-	var ink: Color = Color(INK, (.95 if st >= 2 else .38) * b)
-	var tx: float = die.end.x + 7
-	var w: float = r.end.x - tx - 5
-	draw_string(font, Vector2(tx, r.position.y + (22 if trunk else 19)), title_of(id), HORIZONTAL_ALIGNMENT_LEFT, w, 13 if trunk else 11, ink)
-	if trunk:
-		var pop: float = float(bump.get(id, 0.0))
-		var lv: int = int(sim.levels.get(trunk_key(id), 0))
-		draw_string(font, Vector2(tx, r.end.y - 9), "Lv.%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, w, int(15 + 5 * pop), Color(AMBER.lerp(Color.WHITE, pop * .6), .95 * b))
-	elif st == 2:
-		var can: bool = sim.money >= price(id)
-		draw_string(font, Vector2(tx, r.end.y - 8), "$" + Catalog.number(price(id)), HORIZONTAL_ALIGNMENT_LEFT, w, 10, Color(AMBER if can else INK, (.85 if can else .35) * b))
-	elif st == 1 and Data.row_of(id) >= 0:
-		draw_string(font, Vector2(tx, r.end.y - 8), "Lv.%d" % Data.need_level(id), HORIZONTAL_ALIGNMENT_LEFT, w, 10, Color(1, 1, 1, .28 * b))
-	if b < 1.0:
-		draw_rect(r.grow(14.0), Color(.04, .043, .041, 1.0 - b))
-
-func rounded_outline(r: Rect2, radius: float, color: Color) -> void:
-	# A rounded-rectangle outline that matches the chips' glass corners.
-	var pts := PackedVector2Array()
-	var corners: Array = [[r.end - Vector2(radius, radius), 0.0], [Vector2(r.position.x + radius, r.end.y - radius), PI * .5], [r.position + Vector2(radius, radius), PI], [Vector2(r.end.x - radius, r.position.y + radius), PI * 1.5]]
-	for c in corners:
-		for j in range(5):
-			pts.append(Vector2(c[0]) + Vector2.from_angle(float(c[1]) + PI * .5 * j / 4.0) * radius)
-	pts.append(pts[0])
-	draw_polyline(pts, color, 1.2, true)
-
-func draw_core() -> void:
-	var r: Rect2 = CORE
-	var a: float = clampf(intro / .3, 0.0, 1.0)
-	draw_style_box(styles.core, r)
-	var die := Rect2(r.get_center() - Vector2(30, 30), Vector2(60, 60))
-	for cy in range(5):
-		for cx in range(5):
-			var d: float = Vector2(cx - 2, cy - 2).length()
-			var wave: float = .5 + .5 * sin(clock * 3.0 - d * 1.2)
-			draw_rect(Rect2(die.position + Vector2(cx * 12.0 + 1, cy * 12.0 + 1), Vector2(10, 10)), Color(AMBER, (.18 + .55 * wave) * a))
-	draw_string(game.font, Vector2(r.position.x + 12, r.position.y + 22), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(INK, .9 * a))
-	draw_string(game.font, Vector2(r.position.x + 12, r.end.y - 12), "SG-%02d" % (sim.stage + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, .5 * a))
 
 func draw_header() -> void:
 	var a: float = clampf(intro / .5, 0.0, 1.0)
 	var title: String = game.words("防线电路", "DEFENSE CIRCUIT")
 	var shown_chars: int = title.length() if intro > 1.0 or not motion() else int(title.length() * clampf(intro / .6, 0.0, 1.0)) + 1
 	draw_string(game.font, Vector2(40, 72), title.left(shown_chars), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(INK, a))
-	draw_string(game.font, Vector2(262, 70), game.words("战斗已暂停 · 主干升级 · 接通机制芯片 · 双线供电点亮反应芯片", "Battle paused · raise trunks · power mechanic chips · feed two lines to light a reaction"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, .42 * clampf((intro - .5) / .5, 0.0, 1.0)))
+	draw_string(game.font, Vector2(262, 70), game.words("战斗已暂停 · 主干升级 · 接通机制芯片 · 双线供电点亮反应芯片", "Battle paused · raise trunks · power mechanic chips · feed two lines to light a reaction"), HORIZONTAL_ALIGNMENT_LEFT, 500, 12, Color(1, 1, 1, .42 * clampf((intro - .5) / .5, 0.0, 1.0)))
+	for lay in LAYOUTS:
+		buttons["layout_" + lay].modulate = Color(1, 1, 1, a if lay == layout_name else .45 * a)
 
 func draw_panel() -> void:
 	var slide_in: float = 1.0 - clampf((intro - .15) / .5, 0.0, 1.0)
@@ -714,13 +1142,12 @@ func draw_panel() -> void:
 	var a: float = 1.0 - slide_in
 	var font: Font = game.font
 	var origin := Vector2(PANEL.position.x + slide_in * 60.0, PANEL.position.y)
-	draw_style_box(styles.panel, Rect2(origin, PANEL.size))
+	draw_style_box(panel_box, Rect2(origin, PANEL.size))
 	var x: float = origin.x + 24
 	draw_string(font, Vector2(x, 140), "$ " + Catalog.number(wallet), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(INK, a))
 	for n in [1, 10, 1000]:
 		var bt: Button = buttons["count%d" % n]
 		bt.modulate = Color(1, 1, 1, a if count == n else .5 * a)
-	# Detail block: cross-fades and slides when the focus moves to another chip.
 	var id: String = shown
 	var st: int = state(id)
 	var p: float = panel_t * panel_t * (3.0 - 2.0 * panel_t)
@@ -732,7 +1159,7 @@ func draw_panel() -> void:
 		kind = game.words("主控芯片", "Command chip")
 	elif id.begins_with("T:"):
 		kind = game.words("主干芯片 · 可反复升级", "Trunk chip · repeatable")
-	elif id in ["deploy", "auto"]:
+	elif id in PERIPHERALS:
 		kind = game.words("外设", "Peripheral")
 	elif not Data.bridge(id).is_empty():
 		kind = game.words("反应芯片", "Reaction chip")
@@ -780,12 +1207,10 @@ func draw_panel() -> void:
 	buttons.back.modulate.a = a
 
 func visible_texts() -> Array[String]:
-	# Every string the board can show right now (tests scan these for untranslated text).
 	var out: Array[String] = [game.words("防线电路", "DEFENSE CIRCUIT"), game.words("战斗已暂停 · 主干升级 · 接通机制芯片 · 双线供电点亮反应芯片", "Battle paused · raise trunks · power mechanic chips · feed two lines to light a reaction")]
 	for id in rects:
 		if state(id) > 0:
 			out.append(title_of(id))
-	# The panel shows the details of the chip in focus only.
 	out.append(detail_of(selected))
 	for line in requirement_lines(selected):
 		out.append(str(line[0]))
@@ -811,13 +1236,104 @@ func requirement_lines(id: String) -> Array:
 		out.append([game.words("战役推进后开放", "Opens later in the campaign"), false])
 	return out
 
-# --- additive light ---
+# --- drawing: the board canvas ---
 
-func draw_fx() -> void:
-	var s: float = k()
-	fx.draw_set_transform(at(Vector2.ZERO), 0.0, Vector2.ONE * s)
-	var flow: float = fmod(clock * 70.0, DASH_GAP)
-	var dashes := PackedVector2Array()  # every flowing packet, drawn in one call
+func draw_canvas() -> void:
+	var shake := Vector2(sin(clock * 70.0), cos(clock * 53.0)) * kick * 3.0
+	cv.draw_set_transform(shake * q, 0.0, Vector2.ONE * q)
+	match layout_name:
+		"wafer":
+			draw_wafer()
+		"board":
+			draw_motherboard()
+		"hive":
+			draw_hive()
+	cv.draw_set_transform(Vector2.ZERO)
+
+func board_alpha() -> float:
+	return clampf(intro / .4, 0.0, 1.0)
+
+func draw_deco(a: float) -> void:
+	if deco_lines.size() > 1:
+		cv.draw_multiline(deco_lines, Color(COPPER, .32 * a), 1.0)
+	for v in deco_vias:
+		cv.draw_circle(v, 2.0, Color(COPPER, .6 * a))
+	for m in deco_marks:
+		cv.draw_string(game.font, m[0], str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, .1 * a))
+
+func draw_wafer() -> void:
+	var a: float = board_alpha()
+	var c: Vector2 = canvas * .5
+	var r: float = canvas.x * .5 - 4.0
+	cv.draw_circle(c, r, Color(.045, .047, .052, a))
+	# Interference rings across the polished silicon.
+	for i in range(14):
+		var rr: float = r * (.18 + i * .06)
+		var hue: Color = Color(.55, .75, 1.0) if i % 3 == 0 else (AMBER if i % 3 == 1 else Color(.8, .6, 1.0))
+		cv.draw_arc(c, rr, 0, TAU, 96, Color(hue, .018 * a), 9.0, true)
+	# Reticle: the die grid every wafer carries.
+	var grid := PackedVector2Array()
+	var cell: float = 46.0
+	var x: float = c.x - floorf(r / cell) * cell
+	while x < c.x + r:
+		var h: float = sqrt(maxf(0.0, r * r - (x - c.x) * (x - c.x)))
+		grid.append(Vector2(x, c.y - h))
+		grid.append(Vector2(x, c.y + h))
+		grid.append(Vector2(c.x - h, c.y + (x - c.x)))
+		grid.append(Vector2(c.x + h, c.y + (x - c.x)))
+		x += cell
+	cv.draw_multiline(grid, Color(1, 1, 1, .035 * a), 1.0)
+	draw_deco(a)
+	# Sectors: faint wedges that fill with the trunk's progress, labels on the rim.
+	var n: int = SECTORS.size()
+	for i in range(n):
+		var key: String = SECTORS[i]
+		var a0: float = -PI * .5 + (i - .5) * TAU / n
+		var edge: Vector2 = Vector2.from_angle(a0)
+		cv.draw_line(c + edge * (core_r + 18.0), c + edge * (r - 6.0), Color(1, 1, 1, .05 * a), 1.0, true)
+		var chain: Array = chain_of[key]
+		var lit: int = 0
+		for id in chain:
+			if state(str(id)) == 3:
+				lit += 1
+		var fill := PackedVector2Array([c + Vector2.from_angle(a0) * (core_r + 10.0)])
+		for j in range(13):
+			fill.append(c + Vector2.from_angle(a0 + TAU / n * j / 12.0) * (r - 8.0))
+		fill.append(c + Vector2.from_angle(a0 + TAU / n) * (core_r + 10.0))
+		cv.draw_colored_polygon(fill, Color(AMBER, .022 * a * float(lit) / chain.size()))
+		var tid: String = "T:" + key
+		if state(tid) > 0:
+			var lp: Vector2 = c + Vector2.from_angle(float(sector_of[key])) * (r - 20.0)
+			cv.draw_string(game.font, lp + Vector2(-60, 4), title_of(tid), HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(AMBER, .32 * a))
+	cv.draw_arc(c, r, 0, TAU, 160, Color(1, 1, 1, .16 * a), 2.0, true)
+	cv.draw_arc(c, r - 9.0, 0, TAU, 160, Color(1, 1, 1, .045 * a), 1.0, true)
+	# The orientation notch at the bottom.
+	cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, r + 3), c + Vector2(13, r + 3), c + Vector2(0, r - 12)]), Color(.026, .026, .025, a))
+	draw_traces()
+	for id in order:
+		draw_chip(id)
+	draw_core_round()
+
+func draw_motherboard() -> void:
+	var a: float = board_alpha()
+	var slab := Rect2(Vector2(12, 12), canvas - Vector2(24, 40))
+	# Slab edge first (reads as thickness once tilted), then the top.
+	cv.draw_rect(Rect2(slab.position + Vector2(0, 16), slab.size), Color(.018, .018, .017, a))
+	cv.draw_style_box(box(Color(.04, .043, .04, a), Color(1, 1, 1, .08 * a), 0, Color(0, 0, 0, 0), 16), slab)
+	var dots := PackedVector2Array()
+	var y: float = slab.position.y + 30.0
+	while y < slab.end.y - 20.0:
+		var x: float = slab.position.x + 30.0
+		while x < slab.end.x - 20.0:
+			dots.append(Vector2(x, y))
+			dots.append(Vector2(x + 1.5, y))
+			x += 34.0
+		y += 34.0
+	cv.draw_multiline(dots, Color(1, 1, 1, .07 * a), 1.5)
+	draw_deco(a)
+	for corner in [slab.position + Vector2(24, 24), Vector2(slab.end.x - 24, slab.position.y + 24), Vector2(slab.position.x + 24, slab.end.y - 24), slab.end - Vector2(24, 24)]:
+		cv.draw_arc(corner, 8.0, 0, TAU, 24, Color(COPPER, .9 * a), 2.0, true)
+	# Copper rails: a wide dark bed with a bright crown, amber once live.
 	for id in order:
 		var st: int = state(id)
 		var b: float = boot(id)
@@ -826,10 +1342,284 @@ func draw_fx() -> void:
 		var lens: Array = seg_len[id]
 		var i: int = 0
 		for seg in segs[id]:
+			var drawn: PackedVector2Array = seg if b >= 1.0 and float(charge.get(id, 1.0)) >= 1.0 else part_of(seg, 0.0, float(lens[i]) * minf(b, float(charge.get(id, 1.0))))
+			cv.draw_polyline(drawn, Color(.12, .09, .05, .9 * b), 9.0, true)
+			cv.draw_polyline(drawn, Color(AMBER, .75 * b) if st == 3 else (Color(.55, .42, .26, .7 * b) if st == 2 else Color(.3, .23, .14, .7 * b)), 3.0, true)
+			i += 1
+	# Blocks back to front, so nearer ones overlap farther ones.
+	var sorted: Array[String] = order.duplicate()
+	sorted.sort_custom(func(p, r2): return Rect2(rects[p]).end.y < Rect2(rects[r2]).end.y)
+	for id in sorted:
+		draw_block(id)
+	draw_core_block()
+
+func draw_block(id: String) -> void:
+	var st: int = state(id)
+	var b: float = boot(id)
+	if st == 0 or b <= 0.0:
+		return
+	var r: Rect2 = chip_rect(id)
+	var l: float = float(lift.get(id, 0.0))
+	var h: float = (10.0 + 16.0 * l + 8.0 * float(flash.get(id, 0.0))) * b
+	var top := Rect2(r.position - Vector2(0, h), r.size)
+	cv.draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, .45 * b))
+	var side: Color = Color(.3, .22, .1, b) if st == 3 else Color(.09, .09, .085, b)
+	cv.draw_rect(Rect2(Vector2(top.position.x, top.end.y - 4), Vector2(top.size.x, h + 4)), side)
+	cv.draw_line(Vector2(top.position.x, r.end.y), r.end, Color(0, 0, 0, .5 * b), 1.0)
+	draw_chip_face(id, top, st, b, 16, 14, 12)
+
+func draw_core_block() -> void:
+	var a: float = board_alpha()
+	var r: Rect2 = rects["core"]
+	var h: float = 26.0 + 6.0 * float(lift.get("core", 0.0))
+	var top := Rect2(r.position - Vector2(0, h), r.size)
+	cv.draw_rect(Rect2(r.position + Vector2(8, 14), r.size), Color(0, 0, 0, .5 * a))
+	cv.draw_rect(Rect2(Vector2(top.position.x, top.end.y - 6), Vector2(top.size.x, h + 6)), Color(.34, .25, .1, a))
+	cv.draw_style_box(box(Color(.13, .11, .07, a), Color(AMBER, .95 * a), 0, Color(0, 0, 0, 0), 10), top)
+	draw_core_die(top.get_center() + Vector2(34, 4), 11.0, a)
+	cv.draw_string(game.font, top.position + Vector2(14, 28), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK, .92 * a))
+	cv.draw_string(game.font, Vector2(top.position.x + 14, top.end.y - 14), "SG-%02d" % (sim.stage + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, .5 * a))
+
+func draw_traces() -> void:
+	for id in order:
+		var st: int = state(id)
+		if st == 0:
+			continue
+		var b: float = boot(id)
+		if b <= 0.0:
+			continue
+		var fill: float = float(charge.get(id, 1.0))
+		var lens: Array = seg_len[id]
+		var i: int = 0
+		for seg in segs[id]:
+			var drawn: PackedVector2Array = seg if b >= 1.0 and fill >= 1.0 else part_of(seg, 0.0, float(lens[i]) * minf(b, fill))
+			if st == 3:
+				cv.draw_polyline(drawn, Color(AMBER, .7 * b), 2.0, true)
+			elif st == 2:
+				cv.draw_polyline(drawn, Color(INK, (.28 + .1 * sin(clock * 2.0 + i)) * b), 1.5, true)
+			else:
+				cv.draw_polyline(drawn, Color(COPPER, .75 * b), 1.3, true)
+			i += 1
+		var last: PackedVector2Array = segs[id][0]
+		cv.draw_circle(last[last.size() - 1], 2.4, Color(AMBER, .8 * b) if st == 3 else Color(COPPER, .9 * b))
+
+func draw_chip(id: String) -> void:
+	var st: int = state(id)
+	if st == 0:
+		return
+	var b: float = boot(id)
+	if b <= 0.0:
+		return
+	var trunk: bool = id.begins_with("T:")
+	draw_chip_face(id, chip_rect(id), st, b, 13 if trunk else 12, 15, 11)
+
+func draw_chip_face(id: String, r: Rect2, st: int, b: float, title_size: int, level_size: int, small: int) -> void:
+	var trunk: bool = id.begins_with("T:")
+	var style: StyleBoxFlat = styles.lit if st == 3 else (styles.open if st == 2 else styles.dim)
+	cv.draw_style_box(style, r)
+	var l: float = float(lift.get(id, 0.0))
+	if id == selected or l > .05:
+		cv.draw_rect(r.grow(3.0), Color(AMBER if st == 3 else INK, .35 * l + (.25 if id == selected else 0.0)), false, 1.2)
+	var compact: bool = r.size.x < 100.0 and not trunk
+	var die := Rect2(r.position + Vector2(6, 6), Vector2(14, r.size.y - 12)) if not compact else Rect2(r.position + Vector2(3, 5), Vector2(2.5, r.size.y - 10))
+	if compact:
+		cv.draw_rect(die, Color(AMBER, (.55 + .35 * sin(clock * 4.0 + r.position.y * .03)) * b) if st == 3 else Color(1, 1, 1, (.12 if st == 2 else .05) * b))
+	elif st == 3:
+		for cy in range(3):
+			for cx in range(2):
+				var wave: float = .5 + .5 * sin(clock * 4.0 - (cy + cx * 2) * .8 + r.position.y * .03)
+				var cell := Rect2(die.position + Vector2(cx * 7.0, cy * (die.size.y / 3.0)), Vector2(5.0, die.size.y / 3.0 - 2.0))
+				cv.draw_rect(cell, Color(AMBER, (.25 + .6 * wave) * b))
+	else:
+		cv.draw_rect(die, Color(1, 1, 1, (.07 if st == 2 else .035) * b))
+	var font: Font = game.font
+	var ink: Color = Color(INK, (.95 if st >= 2 else .38) * b)
+	var tx: float = die.end.x + (6 if not compact else 5)
+	var w: float = r.end.x - tx - 4
+	var tall: bool = r.size.y >= 38.0
+	draw_text_fit(Vector2(tx, r.position.y + (r.size.y * .44 if tall else r.size.y * .5 + title_size * .36)), title_of(id), w, title_size, ink)
+	if not tall:
+		return
+	var foot: float = r.end.y - r.size.y * .16
+	if trunk:
+		var pop: float = float(bump.get(id, 0.0))
+		var lv: int = int(sim.levels.get(trunk_key(id), 0))
+		cv.draw_string(font, Vector2(tx, foot), "Lv.%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, w, int(level_size + 5 * pop), Color(AMBER.lerp(Color.WHITE, pop * .6), .95 * b))
+	elif st == 2:
+		var can: bool = sim.money >= price(id)
+		cv.draw_string(font, Vector2(tx, foot), "$" + Catalog.number(price(id)), HORIZONTAL_ALIGNMENT_LEFT, w, small, Color(AMBER if can else INK, (.85 if can else .35) * b))
+	elif st == 1 and Data.row_of(id) >= 0:
+		cv.draw_string(font, Vector2(tx, foot), "Lv.%d" % Data.need_level(id), HORIZONTAL_ALIGNMENT_LEFT, w, small, Color(1, 1, 1, .28 * b))
+
+func draw_text_fit(p: Vector2, text: String, w: float, font_size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	# Shrink a label until it fits its chip instead of clipping it.
+	var fs: int = font_size
+	while fs > 8 and game.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		fs -= 1
+	cv.draw_string(game.font, p, text, align, w, fs, color)
+
+func draw_core_die(c: Vector2, cell: float, a: float) -> void:
+	for cy in range(5):
+		for cx in range(5):
+			var d: float = Vector2(cx - 2, cy - 2).length()
+			var wave: float = .5 + .5 * sin(clock * 3.0 - d * 1.2)
+			cv.draw_rect(Rect2(c + Vector2((cx - 2.5) * cell + 1, (cy - 2.5) * cell + 1), Vector2(cell - 2, cell - 2)), Color(AMBER, (.18 + .55 * wave) * a))
+
+func draw_core_round() -> void:
+	var a: float = board_alpha()
+	var l: float = float(lift.get("core", 0.0))
+	cv.draw_circle(core_c, core_r + 3.0 * l, Color(.13, .11, .07, a))
+	cv.draw_arc(core_c, core_r + 3.0 * l, 0, TAU, 72, Color(AMBER, .95 * a), 1.6, true)
+	cv.draw_arc(core_c, core_r - 7.0, clock * .6, clock * .6 + PI * 1.3, 48, Color(AMBER, .45 * a), 1.0, true)
+	draw_core_die(core_c + Vector2(0, 4), 10.0, a)
+	cv.draw_string(game.font, core_c + Vector2(-40, -core_r + 22), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(INK, .9 * a))
+
+func draw_hive() -> void:
+	var a: float = board_alpha()
+	if hive_bg.size() > 1:
+		cv.draw_multiline(hive_bg, Color(1, 1, 1, .045 * a), 1.0)
+	# Live links: the shared edge between two powered neighbours glows.
+	for id in order:
+		if state(id) == 0 or boot(id) <= 0.0:
+			continue
+		for seg in segs[id]:
+			var from: Vector2 = seg[0]
+			var to: Vector2 = seg[seg.size() - 1]
+			var parent_lit: bool = true
+			var d: float = from.distance_to(to)
+			var mid: Vector2 = (from + to) * .5
+			var across: Vector2 = (to - from).normalized().orthogonal() * HEX_R * .5
+			if d > HEX_R * 1.9:
+				# Not neighbours: a thin conduit across the gap.
+				cv.draw_dashed_line(from, to, Color(AMBER, .3 * a) if state(id) == 3 else Color(1, 1, 1, .12 * a), 1.2, 6.0)
+				continue
+			var col: Color = Color(AMBER, .9 * a) if state(id) == 3 and parent_lit else (Color(INK, .35 * a) if state(id) == 2 else Color(1, 1, 1, .07 * a))
+			cv.draw_line(mid - across, mid + across, col, 3.0 if state(id) == 3 else 1.5, true)
+	# Far from the cursor first, so the cells turning toward it sit on top.
+	var sorted: Array[String] = order.duplicate()
+	if mouse_c.x > -9000.0:
+		sorted.sort_custom(func(p, r2): return node_center(p).distance_squared_to(mouse_c) > node_center(r2).distance_squared_to(mouse_c))
+	draw_core_hive()
+	for id in sorted:
+		draw_cell(id)
+
+func cell_lean(c: Vector2) -> Array:
+	# How a cell turns toward the cursor: [direction, angle, pull].
+	if mouse_c.x < -9000.0 or not motion():
+		return [Vector2.RIGHT, 0.0, 0.0]
+	var v: Vector2 = mouse_c - c
+	var d: float = v.length()
+	var f: float = clampf(1.0 - d / 300.0, 0.0, 1.0)
+	f = f * f
+	return [v / maxf(d, 1.0), .75 * f * lamp_a, 5.0 * f * lamp_a]
+
+func ripple_at(c: Vector2) -> float:
+	var glow: float = 0.0
+	for rp in ripples:
+		var age: float = float(rp.age)
+		var front: float = age * 520.0
+		var d: float = c.distance_to(rp.p)
+		glow += exp(-pow((d - front) / 46.0, 2.0)) * (1.0 - age / 1.1) * float(rp.big)
+	return glow
+
+func draw_cell(id: String) -> void:
+	var st: int = state(id)
+	var b: float = boot(id)
+	if st == 0 or b <= 0.0:
+		return
+	var c: Vector2 = node_center(id)
+	var lean: Array = cell_lean(c)
+	var dir: Vector2 = lean[0]
+	var ang: float = lean[1]
+	var l: float = float(lift.get(id, 0.0))
+	var flip: float = 0.0
+	if flips.has(id):
+		flip = clampf((clock - float(flips[id])) / .5, 0.0, 1.0)
+	var turn: float = absf(cos(flip * PI))  # the cell turns over: edge-on halfway through
+	var centre: Vector2 = c + dir * float(lean[2]) + Vector2(sin(float(deny.get(id, 0.0)) * 60.0) * 4.0 * float(deny.get(id, 0.0)) / .35, 0)
+	var r: float = (HEX_R - 4.5) * (1.0 + .06 * l) * (.9 + .1 * b)
+	var raw: PackedVector2Array = hex_points(Vector2.ZERO, r)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var base: Color = Color(.12, .1, .065) if st == 3 else (Color(.09, .09, .085) if st == 2 else Color(.068, .068, .065))
+	var glow: float = ripple_at(c) * .5 + float(flash.get(id, 0.0)) * .5
+	for p in raw:
+		# Perspective lean: the side facing the cursor comes forward, the far side recedes.
+		var along: float = p.dot(dir)
+		var leaned: Vector2 = p * (1.0 + along / r * sin(ang) * .18)
+		if flip > 0.0:
+			leaned.x *= turn
+		pts.append(centre + leaned)
+		var shade: float = 1.0 + along / r * sin(ang) * .9 + glow
+		cols.append(Color(base.r * shade + glow * .25, base.g * shade + glow * .2, base.b * shade + glow * .1, .96 * b))
+	# Thickness under the tile, then the tile.
+	var under := PackedVector2Array()
+	for p2 in pts:
+		under.append(p2 + Vector2(0, 5))
+	cv.draw_colored_polygon(under, Color(0, 0, 0, .55 * b))
+	cv.draw_polygon(pts, cols)
+	var rim := PackedVector2Array(pts)
+	rim.append(pts[0])
+	var rim_col: Color = Color(AMBER, (.85 + .15 * glow) * b) if st == 3 else (Color(INK, .55 * b) if st == 2 else Color(1, 1, 1, .2 * b))
+	cv.draw_polyline(rim, rim_col, 1.4 if id != selected else 2.4, true)
+	if turn < .25:
+		return
+	var font: Font = game.font
+	var w: float = r * 1.5
+	var ink: Color = Color(INK, (.95 if st >= 2 else .38) * b * turn)
+	draw_text_fit(centre + Vector2(-w * .5, -2), title_of(id), w, 12 if id.begins_with("T:") else 11, ink, HORIZONTAL_ALIGNMENT_CENTER)
+	var line: String = ""
+	var line_col: Color = Color(1, 1, 1, .3 * b)
+	if id.begins_with("T:"):
+		var pop: float = float(bump.get(id, 0.0))
+		line = "Lv.%d" % int(sim.levels.get(trunk_key(id), 0))
+		line_col = Color(AMBER.lerp(Color.WHITE, pop * .6), .95 * b)
+	elif st == 2:
+		line = "$" + Catalog.number(price(id))
+		line_col = Color(AMBER, .85 * b) if sim.money >= price(id) else Color(INK, .35 * b)
+	elif st == 1 and Data.row_of(id) >= 0:
+		line = "Lv.%d" % Data.need_level(id)
+	if line != "":
+		cv.draw_string(font, centre + Vector2(-w * .5, 16), line, HORIZONTAL_ALIGNMENT_CENTER, w, 11 if not id.begins_with("T:") else 13, Color(line_col, line_col.a * turn))
+	if st == 3:
+		for i in range(3):
+			var wave: float = .5 + .5 * sin(clock * 4.0 - i * .9 + c.x * .02)
+			cv.draw_rect(Rect2(centre + Vector2(-10 + i * 8, -r * .62), Vector2(5, 4)), Color(AMBER, (.25 + .6 * wave) * b * turn))
+
+func draw_core_hive() -> void:
+	var a: float = board_alpha()
+	var lean: Array = cell_lean(core_c)
+	var centre: Vector2 = core_c + Vector2(lean[0]) * float(lean[2]) * .4
+	for d in [Vector2i.ZERO] + HEX_DIRS:
+		var p: Vector2 = centre + hex_px(d)
+		var glow: float = ripple_at(p) * .4
+		var pts: PackedVector2Array = hex_points(p, HEX_R - 3.0)
+		cv.draw_colored_polygon(pts, Color(.13 + glow * .2, .11 + glow * .15, .07, a))
+		var rim := PackedVector2Array(pts)
+		rim.append(pts[0])
+		cv.draw_polyline(rim, Color(AMBER, .55 * a), 1.2, true)
+	draw_core_die(centre + Vector2(0, 6), 11.0, a)
+	cv.draw_string(game.font, centre + Vector2(-50, -HEX_R * 1.1), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color(INK, .9 * a))
+
+# --- additive light (inside the viewport) ---
+
+func draw_fx() -> void:
+	gl.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * q)
+	var flow: float = fmod(clock * 70.0, DASH_GAP)
+	var dashes := PackedVector2Array()
+	var hive: bool = layout_name == "hive"
+	var raised: float = 0.0 if layout_name != "board" else 1.0
+	for id in order:
+		var st: int = state(id)
+		var b: float = boot(id)
+		if st == 0 or b <= 0.0 or hive:
+			continue
+		var lens: Array = seg_len[id]
+		var i: int = 0
+		for seg in segs[id]:
 			var total: float = float(lens[i]) * minf(b, float(charge.get(id, 1.0)))
 			if st == 3:
-				# A live trace: a soft sheath and packets of light flowing toward the chip.
-				fx.draw_polyline(seg if total >= float(lens[i]) else part_of(seg, 0.0, total), Color(AMBER, .09), 7.0, true)
+				gl.draw_polyline(seg if total >= float(lens[i]) else part_of(seg, 0.0, total), Color(AMBER, .09), 7.0 + 4.0 * raised, true)
 				var d: float = flow
 				while d < total:
 					dashes.append(point_on(seg, d))
@@ -839,61 +1629,109 @@ func draw_fx() -> void:
 				glow_at(point_on(seg, total), 9.0, Color(1, 1, 1, .7))
 			i += 1
 	if dashes.size() > 1:
-		fx.draw_multiline(dashes, Color(1, .88, .6, .55), 2.4)
-	# Lit dies glow; fresh ones bloom.
+		gl.draw_multiline(dashes, Color(1, .88, .6, .55), 2.4)
 	for id in order:
 		if state(id) != 3 or boot(id) < 1.0:
 			continue
 		var r: Rect2 = chip_rect(id)
 		var hum: float = .5 + .5 * sin(clock * 3.0 + r.position.y * .05)
-		glow_at(Vector2(r.position.x + 15, r.get_center().y), 18.0, Color(AMBER, .18 + .12 * hum))
+		var spot: Vector2 = r.get_center() if hive else Vector2(r.position.x + 13, r.get_center().y - raised * 14.0)
+		glow_at(spot, 18.0 if not hive else 30.0, Color(AMBER, (.14 + .1 * hum) * (1.0 if not hive else .7)))
 		var fl: float = float(flash.get(id, 0.0))
 		if fl > 0.0:
 			glow_at(r.get_center(), 40.0 + 60.0 * (1.0 - fl), Color(1, .9, .7, .9 * fl))
-	glow_at(CORE.get_center(), 80.0, Color(AMBER, .28 + .1 * sin(clock * 2.2)))
-	# The route from the core to the chip in focus lights up end to end.
+	glow_at(core_c, core_r * 1.4, Color(AMBER, .28 + .1 * sin(clock * 2.2)))
 	var focus: String = hover if hover != "" else selected
 	if paths.has(focus):
 		var route: PackedVector2Array = paths[focus]
 		var rl: float = length_of(route)
-		fx.draw_polyline(route, Color(1, .9, .7, .07 + .04 * sin(clock * 5.0)), 5.0, true)
+		gl.draw_polyline(route, Color(1, .9, .7, .07 + .04 * sin(clock * 5.0)), 5.0, true)
 		var run: float = fmod(clock * 640.0, rl + 240.0)
 		for j in range(8):
 			glow_at(point_on(route, clampf(run - j * 12.0, 0.0, rl)), 8.0 - j * .8, Color(1, .92, .75, .7 - j * .08))
-	# A holographic sweep: a slanted band of light crosses the board every few seconds.
-	var sweep: float = fmod(clock, SWEEP_EVERY) / 1.4
-	if sweep < 1.0 and intro > 1.2:
-		var bx: float = lerpf(BOARD.position.x - 200.0, BOARD.end.x + 200.0, sweep)
-		var slant: float = 160.0
-		var band := PackedVector2Array([Vector2(bx - 70, BOARD.position.y), Vector2(bx + 20, BOARD.position.y), Vector2(bx + 20 - slant, BOARD.end.y), Vector2(bx - 70 - slant, BOARD.end.y)])
-		var edge := Color(1, 1, 1, 0.0)
-		var mid := Color(1, .95, .85, .05 * sin(sweep * PI))
-		fx.draw_polygon(band, PackedColorArray([edge, mid, mid, edge]))
-	# Boot sweep: a front of light runs out along every trace as the board powers on.
-	if intro < 2.4 and motion():
+	match layout_name:
+		"wafer":
+			# A radar sweep turns round the wafer.
+			if intro > 1.0 and motion():
+				var a0: float = clock * .9
+				var fan := PackedVector2Array([core_c])
+				var fan_c := PackedColorArray([Color(1, .9, .7, 0)])
+				for j in range(9):
+					fan.append(core_c + Vector2.from_angle(a0 - j * .06) * (canvas.x * .5 - 10.0))
+					fan_c.append(Color(1, .88, .6, .07 * (1.0 - j / 8.0)))
+				gl.draw_polygon(fan, fan_c)
+		"board":
+			var sweep: float = fmod(clock, 5.5) / 1.4
+			if sweep < 1.0 and intro > 1.2:
+				var bx: float = lerpf(-200.0, canvas.x + 200.0, sweep)
+				var band := PackedVector2Array([Vector2(bx - 70, 0), Vector2(bx + 20, 0), Vector2(bx + 20 - 220, canvas.y), Vector2(bx - 70 - 220, canvas.y)])
+				var mid := Color(1, .95, .85, .05 * sin(sweep * PI))
+				gl.draw_polygon(band, PackedColorArray([Color(1, 1, 1, 0), mid, mid, Color(1, 1, 1, 0)]))
+		"hive":
+			for rp in ripples:
+				var age: float = float(rp.age)
+				gl.draw_arc(rp.p, age * 520.0, 0, TAU, 72, Color(1, .88, .6, .22 * (1.0 - age / 1.1) * float(rp.big)), 2.0, true)
+	# The cursor's reticle, lying on the board.
+	if mouse_c.x > -9000.0 and motion():
+		var rr: float = 16.0 + 2.0 * sin(clock * 6.0)
+		for j in range(3):
+			var s0: float = clock * 2.0 + j * TAU / 3.0
+			gl.draw_arc(mouse_c, rr, s0, s0 + .8, 10, Color(1, .9, .7, .5 * lamp_a), 1.4, true)
+		glow_at(mouse_c, 26.0, Color(1, .85, .55, .16 * lamp_a))
+	if intro < 2.4 and motion() and not hive:
 		for id in order:
 			var b2: float = boot(id)
 			if b2 > 0.0 and b2 < 1.0:
 				var seg2: PackedVector2Array = segs[id][0]
 				glow_at(point_on(seg2, float(seg_len[id][0]) * b2), 10.0, Color(AMBER, .8))
-	# Current packets: a bright head with a short fading tail along the trace.
 	for p in pulses:
 		var path2: PackedVector2Array = p.path
 		var big: float = float(p.big)
 		var head: Vector2 = point_on(path2, float(p.d))
 		for j in range(1, 6):
-			var q: Vector2 = point_on(path2, maxf(0.0, float(p.d) - j * (5.0 + big * 10.0)))
-			glow_at(q, (3.0 + big * 8.0) * (1.0 - j * .15), Color(AMBER, (.45 + big * .4) * (1.0 - j * .17)))
+			var qq: Vector2 = point_on(path2, maxf(0.0, float(p.d) - j * (5.0 + big * 10.0)))
+			glow_at(qq, (3.0 + big * 8.0) * (1.0 - j * .15), Color(AMBER, (.45 + big * .4) * (1.0 - j * .17)))
 		glow_at(head, 5.0 + big * 18.0, Color(1, .95, .8, .9 if big > 0.0 else .55))
 	for sh in shocks:
 		var q2: float = float(sh.age) / .7
 		var rad: float = 14.0 + (60.0 + 40.0 * float(sh.big)) * (1.0 - pow(1.0 - q2, 3.0))
-		fx.draw_arc(sh.p, rad, 0, TAU, 48, Color(1, .9, .7, (1.0 - q2) * .35), 1.0 + 1.5 * (1.0 - q2), true)
+		gl.draw_arc(sh.p, rad, 0, TAU, 48, Color(1, .9, .7, (1.0 - q2) * .35), 1.0 + 1.5 * (1.0 - q2), true)
 		glow_at(sh.p, rad * .9, Color(1, .85, .55, (1.0 - q2) * (1.0 - q2) * .35))
 	for sp in sparks:
 		var life: float = 1.0 - float(sp.age) / float(sp.life)
 		glow_at(sp.p, 3.0 + 3.0 * life, Color(1, .85, .5, life))
-	fx.draw_set_transform(Vector2.ZERO)
+	gl.draw_set_transform(Vector2.ZERO)
 
 func glow_at(p: Vector2, r: float, color: Color) -> void:
-	fx.draw_texture_rect(glow_tex, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, color)
+	gl.draw_texture_rect(glow_tex, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, color)
+
+# --- flat light over the tilted board ---
+
+func draw_overlay() -> void:
+	# Board layout: the chip under the cursor projects an upright hologram of itself.
+	if layout_name != "board" or hover == "" or hover == "core" or not rects.has(hover):
+		return
+	var l: float = float(lift.get(hover, 0.0))
+	if l < .05:
+		return
+	var s: float = k()
+	var r: Rect2 = rects[hover]
+	var foot: Vector2 = project(Vector2(r.get_center().x, r.position.y - 20.0))
+	var top: Vector2 = foot + Vector2(0, -54.0 * s * l)
+	var font: Font = game.font
+	var title: String = title_of(hover)
+	var st: int = state(hover)
+	var sub: String = ("Lv.%d" % int(sim.levels.get(trunk_key(hover), 0))) if hover.begins_with("T:") else ("$" + Catalog.number(price(hover)) if st == 2 else (game.words("已通电", "Powered") if st == 3 else ""))
+	var w: float = maxf(150.0, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * s)).x + 36.0 * s)
+	var card := Rect2(top - Vector2(w * .5, 54.0 * s), Vector2(w, 50.0 * s))
+	var flicker: float = (.85 + .15 * sin(clock * 37.0)) * l
+	overlay.draw_line(foot, top, Color(AMBER, .5 * flicker), 1.5 * s, true)
+	overlay.draw_rect(card, Color(.06, .05, .03, .82 * flicker))
+	overlay.draw_rect(card, Color(AMBER, .75 * flicker), false, 1.0)
+	var y: float = card.position.y + 4.0 * s
+	while y < card.end.y:
+		overlay.draw_line(Vector2(card.position.x, y), Vector2(card.end.x, y), Color(AMBER, .05 * flicker), 1.0)
+		y += 4.0 * s
+	overlay.draw_string(font, card.position + Vector2(14, 22) * s, title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * s), Color(INK, flicker))
+	if sub != "":
+		overlay.draw_string(font, card.position + Vector2(14, 42) * s, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(AMBER, .9 * flicker))

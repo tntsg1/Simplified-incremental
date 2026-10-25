@@ -1,0 +1,55 @@
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+// The Defense Circuit board, rendered flat into a viewport, shown as a plane tilted in 3D.
+// Each pixel casts a ray onto the plane (same maths as tech_tree.gd unproject()), then
+// the cursor bends the board under it like a lens and lights it like a probe lamp.
+
+uniform vec2 rect_size;          // display rect, base px
+uniform vec2 canvas_size;        // board canvas, base px
+uniform mat3 rot;                // plane orientation
+uniform float dist = 1800.0;     // camera distance, base px
+uniform float zoom = 1.0;
+uniform vec2 offset;             // centres the projected board in the rect
+uniform vec2 mouse = vec2(-9999.0); // cursor on the canvas, base px
+uniform float lens = 0.0;        // 0..1 bulge under the cursor
+uniform float lens_radius = 120.0;
+uniform float light = 0.0;       // probe lamp strength
+uniform float light_radius = 190.0;
+uniform vec3 light_color = vec3(1.0, 0.82, 0.5);
+
+varying float fade;
+
+void vertex() {
+	// Only the modulate alpha (closing fade): in fragment() COLOR already holds the
+	// texture sampled the ordinary way, which would print the flat layout's gaps.
+	fade = COLOR.a;
+}
+
+void fragment() {
+	vec2 s = (UV - 0.5) * rect_size / zoom - offset;
+	vec3 d = vec3(s, dist);
+	vec3 n = rot * vec3(0.0, 0.0, 1.0);
+	vec3 c = vec3(0.0, 0.0, dist);
+	float dn = dot(d, n);
+	float t = dot(c, n) / (abs(dn) < 1e-5 ? 1e-5 : dn);
+	vec3 l = transpose(rot) * (t * d - c);
+	vec2 p = l.xy + canvas_size * 0.5;
+	// Lens: sample closer to the cursor near it, so the board swells under the pointer.
+	vec2 q = p - mouse;
+	float r = length(q);
+	if (lens > 0.0 && r < lens_radius) {
+		float f = 1.0 - r / lens_radius;
+		p = mouse + q * (1.0 - lens * 0.32 * f * f);
+	}
+	vec2 uv = p / canvas_size;
+	float edge = min(min(p.x, canvas_size.x - p.x), min(p.y, canvas_size.y - p.y));
+	if (t <= 0.0 || edge < 0.0) {
+		COLOR = vec4(0.0);
+	} else {
+		vec4 col = textureLod(TEXTURE, uv, 0.0);
+		// Probe lamp: lifts what is already there (fine traces surface) plus a faint warm pool.
+		float g = exp(-r * r / (light_radius * light_radius)) * light;
+		col.rgb += col.rgb * g * 1.6 + light_color * g * 0.045 * col.a;
+		COLOR = col * clamp(edge, 0.0, 1.0) * fade;
+	}
+}
