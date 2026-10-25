@@ -20,7 +20,8 @@ static func protected(file_path: String) -> bool:
 	return test_run() and (file_path in REAL_FILES or file_path.begins_with("user://steam"))
 
 func save_game(sim: RefCounted, settings: Dictionary) -> bool:
-	if not enabled or sim.mode == "title":
+	# A chapter replay is a separate challenge: it never touches the campaign save.
+	if not enabled or sim.mode == "title" or int(sim.challenge) >= 0:
 		return false
 	finish_pending()
 	return write(build(sim, settings))
@@ -28,7 +29,8 @@ func save_game(sim: RefCounted, settings: Dictionary) -> bool:
 # Autosave: the snapshot is taken here (cheap); JSON encoding and disk writes
 # run on a worker thread so a crowded battlefield never hitches the frame.
 func save_game_async(sim: RefCounted, settings: Dictionary) -> void:
-	if not enabled or sim.mode == "title":
+	# A chapter replay is a separate challenge: it never touches the campaign save.
+	if not enabled or sim.mode == "title" or int(sim.challenge) >= 0:
 		return
 	if OS.has_feature("web"):
 		write(build(sim, settings))

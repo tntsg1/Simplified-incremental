@@ -13,6 +13,7 @@ var doom_unlocked: int = 0
 var best_doom_cleared: int = -1
 var victories: int = 0
 var runs: int = 0
+var reached: int = 0  # furthest chapter any campaign has entered (chapter select unlocks)
 var path: String = ""
 
 func path_for(save_path: String) -> String:
@@ -40,9 +41,10 @@ func apply(data: Dictionary) -> void:
 	best_doom_cleared = clampi(int(data.get("best_doom_cleared", -1)), -1, Protocol.MAX_DOOM)
 	victories = maxi(0, int(data.get("victories", 0)))
 	runs = maxi(0, int(data.get("runs", 0)))
+	reached = clampi(int(data.get("reached", 0)), 0, 9)
 
 func payload() -> Dictionary:
-	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs}
+	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs, "reached": reached}
 
 func save(enabled: bool) -> bool:
 	if not enabled or path == "" or preload("res://scripts/save_store.gd").protected(path):

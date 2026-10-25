@@ -7,8 +7,8 @@ var sheet: Control
 var new_button: Button
 var continue_button: Button
 const MENU_TOP := 410.0
-const MENU_STEP := 52.0
-const MENU_ROW := 46.0
+const MENU_STEP := 48.0
+const MENU_ROW := 42.0
 var dialog: Control
 var active_view := ""
 var clock := 0.0
@@ -79,17 +79,18 @@ func refresh() -> void:
 	continue_button.disabled = game.saved.is_empty()
 	for child in continue_button.get_children():
 		if child is Label: child.modulate.a = .65 if continue_button.disabled else 1.0
-	var chart: Button = row("03",words("星图","Star chart"),"✦  %d" % game.protocol_ui.meta.afterglow,MENU_TOP + MENU_STEP * 2,game.open_star_chart)
+	row("03",words("选择关卡","Chapters"),"10 SCALES  ↗",MENU_TOP + MENU_STEP * 2,game.open_chapter_select)
+	var chart: Button = row("04",words("星图","Star chart"),"✦  %d" % game.protocol_ui.meta.afterglow,MENU_TOP + MENU_STEP * 3,game.open_star_chart)
 	for child in chart.get_children():
 		if child is Label and child.text.begins_with("✦"): child.add_theme_color_override("font_color",Color("ffc94d"))
-	row("04",words("成就","Achievements"),"ACHIEVEMENTS",MENU_TOP + MENU_STEP * 3,func():open_view("achievements"))
-	row("05",words("设置","Settings"),"SETTINGS",MENU_TOP + MENU_STEP * 4,func():open_view("settings"))
-	row("06",words("操作指南","Field manual"),"FIELD MANUAL",MENU_TOP + MENU_STEP * 5,func():open_view("manual"))
-	var language: Button = row("07",words("语言","Language"),str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",MENU_TOP + MENU_STEP * 6,game.toggle_language)
+	row("05",words("成就","Achievements"),"ACHIEVEMENTS",MENU_TOP + MENU_STEP * 4,func():open_view("achievements"))
+	row("06",words("设置","Settings"),"SETTINGS",MENU_TOP + MENU_STEP * 5,func():open_view("settings"))
+	row("07",words("操作指南","Field manual"),"FIELD MANUAL",MENU_TOP + MENU_STEP * 6,func():open_view("manual"))
+	var language: Button = row("08",words("语言","Language"),str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",MENU_TOP + MENU_STEP * 7,game.toggle_language)
 	for child in language.get_children():
 		if child is Label and child.text.ends_with("▸"): child.name = "LanguageTag"
-	row("08",words("退出","Exit"),"EXIT ↗",MENU_TOP + MENU_STEP * 7,func():game.get_tree().quit())
-	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 8 + 4),580,12,Color("898989"))
+	row("09",words("退出","Exit"),"EXIT ↗",MENU_TOP + MENU_STEP * 8,func():game.get_tree().quit())
+	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 9 + 2),580,12,Color("898989"))
 	text(words("点击 / 按住目标发射 · F 加速 · U 升级 · Esc 暂停 · F11 全屏","Click / hold to fire · F speed · U upgrades · Esc pause · F11 fullscreen"),Vector2(128,866),1000,12,Color("777777"))
 	text("O R B I T A L   D E F E N S E   N E T W O R K",Vector2(1250,760),350,9,Color("777777"))
 	text(words("最后的光，留给文明。","The last light belongs to civilization."),Vector2(1250,786),340,13,Color("a2a2a2"))

@@ -20,6 +20,7 @@ const Battlefield = preload("res://scripts/battlefield.gd")
 const UiFx = preload("res://scripts/ui_fx.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
 const Catalog = preload("res://scripts/catalog.gd")
+const TechTree = preload("res://scripts/tech_tree.gd")
 const Growth = preload("res://scripts/growth.gd")
 const AudioDirector=preload("res://scripts/audio_director.gd")
 var audio: Node
@@ -36,6 +37,7 @@ const LANGUAGE_NAMES: Dictionary = {"zh": "简体中文", "en": "English", "ja":
 const LANGUAGE_FONTS: Dictionary = {"ja": ["Yu Gothic UI", "Meiryo UI"], "ko": ["Malgun Gothic"], "zh_TW": ["Microsoft JhengHei UI", "Microsoft JhengHei"], "ar": ["Segoe UI", "Tahoma"]}
 var preferences_path := "user://skyguard_preferences.cfg"
 var title_screen: Control
+var tech_tree: Control  # the Defense Circuit while it is open
 var language_button: Button
 var pointer_frame: UiFx.PointerFrame
 var field_origin:=Vector2.ZERO
@@ -337,6 +339,11 @@ func _ready() -> void:
 	sim.notice.connect(show_notice)
 	sim.checkpoint.connect(func(): store.save_game_async(sim,settings_payload()))
 	sim.stage_entered.connect(func():
+		if sim.challenge < 0 and protocol_ui != null:
+			protocol_ui.ensure_meta()
+			if sim.stage > protocol_ui.meta.reached:
+				protocol_ui.meta.reached = sim.stage
+				protocol_ui.persist()
 		var report: String = chapter_report()
 		show_notice((words("上一章伤害：", "Last chapter's damage: ") + report + "\n" if report != "" else "") + sim.stage_data().briefing))
 	protocol_ui = preload("res://scripts/protocol_ui.gd").new()
@@ -783,6 +790,53 @@ func persist_preferences() -> void:
 	for key in settings_payload(): config.set_value("ui",key,settings_payload()[key])
 	config.save(preferences_path)
 
+# --- chapter replays ---
+
+func chapter_starts() -> Array:
+	var file := FileAccess.open("res://data/chapter_starts.json", FileAccess.READ)
+	if file == null:
+		return []
+	var data = JSON.parse_string(file.get_as_text())
+	return data if data is Array else []
+
+func start_challenge(stage: int) -> void:
+	# A stand-alone replay of one chapter: its standard start (recorded from the campaign
+	# route), the star chart's permanent bonuses, nothing saved to the campaign.
+	var starts: Array = chapter_starts()
+	if stage < 0 or stage >= starts.size():
+		return
+	close_modal()
+	if is_instance_valid(title_screen):
+		title_screen.hide()
+	sim.challenge = -1
+	if not sim.restore(starts[stage]):
+		return
+	sim.challenge = stage
+	protocol_ui.ensure_meta()
+	sim.proto.reset(protocol_ui.meta.nodes, 0)
+	sim.paused = false
+	menu = ""
+	ui.show()
+	field.reset_growth()
+	play_resume()
+	show_notice(words("第 %d 关 · 重玩挑战 · 不影响主线存档", "Chapter %d · replay challenge · the campaign is untouched") % (stage + 1))
+
+func show_challenge_result() -> void:
+	var stage: int = sim.challenge
+	var v: VBoxContainer = new_modal(620, words("第 %d 关 · 挑战完成", "Chapter %d cleared") % (stage + 1), words("余辉已存入星图 · 主线进度没有变化", "Afterglow banked in the star chart · campaign unchanged"))
+	v.add_child(label(words("现有余辉 %d", "Afterglow banked: %d") % protocol_ui.meta.afterglow, 18, Color("ffc94d")))
+	v.add_child(button(words("再来一次", "Play again"), func(): start_challenge(stage), true))
+	v.add_child(button(words("返回选关", "Back to chapters"), open_chapter_select))
+	v.add_child(button(words("返回主菜单", "Main menu"), func(): sim.challenge = -1; saved = store.read_game(); show_title()))
+
+func open_chapter_select() -> void:
+	close_modal()
+	sim.paused = true
+	var select = preload("res://scripts/chapter_select.gd").new()
+	add_child(select)
+	select.setup(self)
+	audio.ui("ui_open")
+
 func show_classic_title() -> void:
 	if is_instance_valid(cinema):
 		cinema.skip_ending()
@@ -834,6 +888,7 @@ func start_game(doom: int = -1) -> void:
 		protocol_ui.open_doom_picker()
 		return
 	close_modal()
+	sim.challenge = -1
 	protocol_ui.begin_run(maxi(doom, 0))
 	sim.start_new()
 	field.reset_growth()
@@ -852,6 +907,7 @@ func play_resume() -> void:
 	cam_focus = sim.defense_position()
 
 func continue_game() -> void:
+	sim.challenge = -1
 	if sim.restore(saved):
 		field.reset_growth()
 		close_modal()
@@ -865,6 +921,10 @@ func continue_game() -> void:
 		show_notice(TranslationServer.translate("存档无法读取，请开始新战役"))
 
 func close_modal() -> void:
+	if is_instance_valid(tech_tree):
+		tech_tree.close()
+		tech_tree = null
+		audio.ui("ui_close")
 	if is_instance_valid(title_screen): title_screen.hide()
 	if is_instance_valid(modal):
 		audio.ui("ui_close")
@@ -896,6 +956,22 @@ func close_modal() -> void:
 	save_game()
 
 func open_shop() -> void:
+	# The upgrade shop is now the Defense Circuit tech tree (tech_tree.gd).
+	if sim.mode in ["title","victory"]:
+		return
+	if is_instance_valid(tech_tree):
+		tech_tree.queue_free()
+	menu = "shop"
+	sim.paused = true
+	sim.manual_held = false
+	sim.manual_queued = false
+	tech_tree = TechTree.new()
+	add_child(tech_tree)
+	tech_tree.setup(self)
+	audio.ui("ui_open")
+
+func open_classic_shop() -> void:
+	# The pre-circuit shop panel, kept for reference; nothing opens it any more.
 	if sim.mode in ["title","victory"]:
 		return
 	menu = "shop"
@@ -1120,6 +1196,9 @@ func show_result() -> void:
 		return
 	ui.show()
 	menu = "result"
+	if sim.mode == "cleared":
+		show_challenge_result()
+		return
 	var victory: bool = sim.mode=="victory"
 	var v: VBoxContainer = new_modal(660,TranslationServer.translate("最后的光，留给文明。") if victory else TranslationServer.translate("防线已被突破"),TranslationServer.translate("战役完成  /  SKYGUARD") if victory else TranslationServer.translate("本波重来，资金、全部升级与已购武器保留"))
 	var advice: String=TranslationServer.translate("巨型威胁未在撞击前击毁。升级伤害与暴击，缩短 Boss 战。") if sim.health>0 else TranslationServer.translate("群落超出了拦截能力。装填 Lv.%d 增加发射器。")%((int(sim.levels.reload)/10+1)*10)
@@ -1139,6 +1218,8 @@ func show_result() -> void:
 	else:
 		v.add_child(button(TranslationServer.translate("重打本波"),func():close_modal();sim.retry(),true))
 		v.add_child(button(TranslationServer.translate("先升级防线"),open_shop))
+		if sim.challenge >= 0:
+			v.add_child(button(words("返回选关", "Back to chapters"),open_chapter_select))
 
 func buy_automation_from_hud() -> void:
 	if sim.buy_automation():
@@ -2048,7 +2129,7 @@ func _process_frame(delta: float) -> void:
 	ending_skip.visible = cinema.ending_active() and cinema.t < 50.0
 	pointer_frame.suppressed = cinema.ending_active() and cinema.t >= 50.0
 	pointer_frame.visible = not pointer_frame.suppressed
-	if sim.mode in ["failed","victory"] and menu=="" and not cinema.ending_active():
+	if sim.mode in ["failed","victory","cleared"] and menu=="" and not cinema.ending_active():
 		show_result()
 	field.queue_redraw()
 	if proof:

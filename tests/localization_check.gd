@@ -51,8 +51,8 @@ func run() -> void:
 		check(game.ult_button.get_combined_minimum_size().x <= 210.0, "Ultimate fits reserved button width")
 		game.open_shop()
 		await process_frame
-		english_tree(game.modal)
-		check(game.modal.get_combined_minimum_size().x <= 1140, "English shop fits viewport")
+		for text in game.tech_tree.visible_texts():
+			check(han.search(text) == null, "English circuit: " + text.left(40))
 		game.close_modal()
 		await process_frame
 		for resource in [game.sim.catalog.stages[stage], game.sim.catalog.weapons[stage]]:

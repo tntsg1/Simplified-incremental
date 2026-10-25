@@ -145,6 +145,11 @@ static func finish_boss(ctx: RefCounted) -> void:
 	ctx.clear_battle()
 	ctx.health = 100.0
 	ctx.mode_time = 0.0
+	if int(ctx.challenge) >= 0:
+		# A replayed chapter ends here: no jump to the next scale, the campaign is untouched.
+		ctx.mode = "cleared"
+		ctx.notice.emit(TranslationServer.translate("挑战完成 · 余辉已入账"))
+		return
 	if ctx.stage == ctx.LAST_STAGE:
 		ctx.mode = "victory"
 		ctx.afterglow_gained.emit(ctx.proto.afterglow_for_victory(), "victory")

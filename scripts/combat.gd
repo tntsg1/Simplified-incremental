@@ -899,6 +899,7 @@ func fire_weapon(index: int, target: Dictionary) -> void:
 const OVERDRIVE_MAX := 8
 const OVERDRIVE_INHERITED := 1
 var volley_keep: float = 1.0  # share of a volley left to the weapon's own attack
+var challenge: int = -1  # chapter being replayed as a stand-alone challenge, -1 in the campaign
 var overdrive_enabled: bool = true  # perf captures switch it off for A/B frame timings
 
 func overdrive_rounds(index: int) -> int:

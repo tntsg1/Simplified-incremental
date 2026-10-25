@@ -68,11 +68,8 @@ func run() -> void:
 			check(game.ult_button.get_combined_minimum_size().x <= 210.0, "ultimate button width %d: %.0f" % [stage, game.ult_button.get_combined_minimum_size().x])
 			game.open_shop()
 			await process_frame
-			scan(game.modal)
-			check(game.modal.get_combined_minimum_size().x <= 1140, "shop width %d: %.0f" % [stage, game.modal.get_combined_minimum_size().x])
-			if game.modal.get_combined_minimum_size().x > 1140:
-				widest(game.modal, 250)
-			check(game.modal.get_combined_minimum_size().y <= 900, "shop height %d: %.0f" % [stage, game.modal.get_combined_minimum_size().y])
+			for text in game.tech_tree.visible_texts():
+				check(not leaks(text), "circuit %d: %s" % [stage, text.left(50)])
 			game.close_modal()
 			await process_frame
 			for body in game.sim.BODIES[stage]:
