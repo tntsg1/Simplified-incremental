@@ -64,10 +64,12 @@ const CARDS: Dictionary = {
 	# Cull: weakened threats are finished outright.
 	"cull_line": {"t": "cull", "key": true, "r": 0, "n": ["斩杀线", "Cull Line"], "d": ["敌人生命低于 10% 时直接击毁（巨型威胁除外）", "Threats below 10% HP are destroyed outright (not colossal threats)"], "fx": {"cull": 0.1}},
 	"headhunter": {"t": "cull", "needs": ["cull_line"], "r": 1, "n": ["赏金斩首", "Headhunter"], "d": ["每次斩杀额外获得一份击毁资金", "Every cull pays one more kill's worth of funds"], "fx": {"cullcash": 1.0}},
-	# Crossovers: two builds feeding each other.
+	# Reactions: two elements on one threat react. These cards strengthen a reaction.
+	"thermal_shock": {"t": "frost", "needs_all": ["ignite", "chill_wave"], "r": 1, "n": ["热冲击", "Thermal Shock"], "d": ["汽化伤害 ×2（需要引燃 + 寒流）", "Vaporize deals double (needs Ignite + Cold Front)"], "fx": {"vapor": 1.0}},
+	"overload_core": {"t": "shock", "needs_all": ["ignite", "conductor"], "r": 1, "n": ["过载核心", "Overload Core"], "d": ["超载爆炸伤害 +80%，击退更远（需要引燃 + 导电）", "Overload blasts deal 80% more and knock back further (needs Ignite + Conductor)"], "fx": {"overload": 0.8}},
+	"superconductor": {"t": "shock", "needs_all": ["chill_wave", "conductor"], "r": 1, "n": ["超导体", "Superconductor"], "d": ["超导脆化再 +40%，范围扩大（需要寒流 + 导电）", "Superconduct makes threats 40% more brittle over a wider area (needs Cold Front + Conductor)"], "fx": {"supercon": 0.4}},
+	"catalyst": {"t": "", "needs": ["ignite", "chill_wave", "conductor"], "r": 1, "n": ["催化剂", "Catalyst"], "d": ["所有元素反应伤害 +50%", "Every elemental reaction deals 50% more"], "fx": {"react": 0.5}},
 	"magma_core": {"t": "burn", "needs_all": ["ignite", "timed_fuse"], "r": 1, "n": ["熔核", "Magma Core"], "d": ["被烧死的敌人必定爆燃（需要引燃 + 定时引信）", "Threats that burn to death always explode (needs Ignite + Timed Fuse)"], "fx": {"burnblast": 1.0, "burstdmg": 0.3}},
-	"superconductor": {"t": "shock", "needs_all": ["chill_wave", "conductor"], "r": 1, "n": ["超导", "Superconductor"], "d": ["电弧对减速或冻结的敌人伤害 ×2，电弧概率 +10%（需要寒流 + 导电）", "Arcs deal double to chilled or frozen threats, arc chance +10% (needs Cold Front + Conductor)"], "fx": {"superconduct": 1.0, "zap": 0.1}},
-	"thermal_shock": {"t": "frost", "needs_all": ["ignite", "chill_wave"], "r": 1, "n": ["热冲击", "Thermal Shock"], "d": ["冻结中的敌人灼烧伤害 ×3（需要引燃 + 寒流）", "Frozen threats burn three times as hard (needs Ignite + Cold Front)"], "fx": {"thermal": 1.0}},
 	# Archetype legendaries.
 	"sun_forge": {"t": "burn", "lock": "p_legend", "needs": ["ignite"], "r": 2, "n": ["恒星熔炉", "Stellar Forge"], "d": ["灼烧伤害 ×2，每次命中直接叠满层数", "Burn damage ×2, every hit applies full stacks"], "fx": {"burnpow": 1.0, "burnfull": 1.0}},
 	"absolute_zero": {"t": "frost", "lock": "p_legend", "needs": ["chill_wave"], "r": 2, "n": ["绝对零度", "Absolute Zero"], "d": ["命中直接冻结 0.6 秒（精英与巨型威胁除外），对冻结敌人伤害 +50%", "Hits freeze for 0.6 s outright (not elites or colossal threats), damage to frozen +50%"], "fx": {"flashfreeze": 0.6, "vsfrozen": 0.5}},
@@ -105,6 +107,18 @@ const TAGS: Dictionary = {
 		{"at": 6, "d": ["暴击时斩杀线翻倍", "Critical hits double the cull line"], "fx": {"critcull": 1.0}},
 		{"at": 9, "d": ["斩杀线再 +10%；巨型威胁低于 20% 时受到伤害 ×2", "Cull line another +10%; colossal threats below 20% take double damage"], "fx": {"cull": 0.1, "execute": 1.0}}]},
 }
+# Elemental reactions: a threat carrying one element that is hit by another reacts, and both are spent.
+# Fire comes from Ignite, ice from Cold Front, charge from arcs. Explosions react with each of them too.
+const ELEMENTS: Dictionary = {"burn": ["火", "Fire"], "frost": ["冰", "Ice"], "shock": ["雷", "Volt"]}
+const REACTIONS: Dictionary = {
+	"vaporize": {"pair": ["burn", "frost"], "n": ["汽化", "VAPORIZE"], "d": ["火 + 冰：引爆剩余灼烧，单体造成约 3 倍伤害", "Fire + Ice: the remaining burn erupts at once, about triple damage to one threat"]},
+	"overload": {"pair": ["burn", "shock"], "n": ["超载", "OVERLOAD"], "d": ["火 + 雷：原地爆炸伤及周围，并把敌人击退", "Fire + Volt: a blast hits the area and knocks threats back"]},
+	"superconduct": {"pair": ["frost", "shock"], "n": ["超导", "SUPERCONDUCT"], "d": ["冰 + 雷：目标和周围敌人脆化，4 秒内受到伤害 +40%", "Ice + Volt: the threat and its neighbours turn brittle, taking 40% more damage for 4 s"]},
+	"flashfire": {"pair": ["blast", "burn"], "n": ["爆燃", "FLASHFIRE"], "d": ["爆炸 + 火：点燃被波及的敌人，爆炸伤害 +50%", "Blast + Fire: the blast ignites what it hits and deals 50% more"]},
+	"fracture": {"pair": ["blast", "frost"], "n": ["碎裂", "FRACTURE"], "d": ["爆炸 + 冰：冻住或减速的敌人受到双倍爆炸伤害", "Blast + Ice: chilled or frozen threats take double blast damage"]},
+	"pulse": {"pair": ["blast", "shock"], "n": ["电磁脉冲", "EMP"], "d": ["爆炸 + 雷：带电的敌人和周围一起僵直 0.8 秒", "Blast + Volt: charged threats and their neighbours are stunned for 0.8 s"]},
+}
+
 const EVOLVE_AT: int = 3  # the third copy evolves a card: it counts as four and leaves the pool
 const SYNERGY_WEIGHT: float = 0.3  # each held copy of a build makes that build's cards this much likelier
 const GENERAL_WEIGHT: float = 0.6  # general support cards come up less than build cards

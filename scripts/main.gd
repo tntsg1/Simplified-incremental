@@ -370,6 +370,7 @@ func _ready() -> void:
 	sim.members_removed.connect(field.on_members_removed)
 	sim.pierced.connect(field.on_pierced)
 	sim.status_fx.connect(field.on_status_fx)
+	field.reaction_label = func(id: String) -> String: return protocol_ui.t(protocol_ui.Protocol.REACTIONS[id].n) if protocol_ui.Protocol.REACTIONS.has(id) else id
 	sim.turret_fired.connect(field.on_turret_fired)
 	sim.body_fired.connect(field.on_body_fired)
 	sim.shell_burst.connect(field.on_shell_burst)

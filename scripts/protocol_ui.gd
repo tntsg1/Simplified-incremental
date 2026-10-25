@@ -155,6 +155,14 @@ func card_panel(id: String, width: float, reason: String) -> Control:
 	var hints: Array[String] = []
 	if evolving:
 		hints.append(game.words("再拿一张即进化：效果再多一份，并计作两张流派", "One more evolves it: one extra copy of the effect, counts double for its tag"))
+	if bool(spec.get("key", false)) and Protocol.ELEMENTS.has(tag):
+		# Name the reactions this element would make with elements already in the run.
+		for reaction in Protocol.REACTIONS:
+			var pair: Array = Protocol.REACTIONS[reaction].pair
+			if tag in pair:
+				var other: String = str(pair[0]) if str(pair[1]) == tag else str(pair[1])
+				if other != tag and proto.tag_count(other) > 0:
+					hints.append(game.words("元素反应：", "Reaction: ") + t(Protocol.REACTIONS[reaction].n) + " · " + t(Protocol.REACTIONS[reaction].d))
 	if tag != "" and bool(spec.get("key", false)) and proto.tag_count(tag) == 0:
 		hints.append(game.words("开启流派：", "Opens a build: ") + t(Protocol.TAGS[tag].n) + game.words("（之后才会抽到它的强化卡）", " (its support cards start appearing)"))
 	if tag != "":

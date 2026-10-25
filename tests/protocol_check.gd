@@ -356,6 +356,79 @@ func run() -> void:
 			hp_after += float(o.hp)
 	check(hp_after < hp_total, "Thunderstorm strikes threats")
 
+	# Elemental reactions: a second element on a threat reacts and spends both.
+	var rx = fresh()
+	rx.start_new()
+	rx.stage = 2
+	for i in range(5):
+		rx.spawn_enemy(1)
+		var rx_foe: Dictionary = rx.enemies[i]
+		rx_foe.pos = Vector2(500 + i * 25, 300)
+		rx_foe.unit_hp = 1e7
+		rx_foe.hp = 1e7
+		rx_foe.members = 1
+		rx_foe.elite = false
+		rx_foe.age = 5.0
+	var rx_seen: Array = []
+	rx.status_fx.connect(func(kind, _a, _b): rx_seen.append(kind))
+	rx.proto.held.assign(["ignite"])
+	rx.proto.cache.clear()
+	var rx_hot: Dictionary = rx.enemies[0]
+	rx.apply_damage(rx_hot, 1000.0, 1, 0)
+	rx.proto.held.assign(["chill_wave"])
+	rx.proto.cache.clear()
+	var hot_before: float = float(rx_hot.hp)
+	rx.apply_damage(rx_hot, 1000.0, 1, 0)
+	check(rx_seen.has("react_vaporize") and not rx_hot.has("burn_t") and not rx_hot.has("chill"), "fire then rx_ice vaporizes and spends both")
+	check(hot_before - float(rx_hot.hp) > 1000.0 * 3.0, "Vaporize hits far harder than the plain hit")
+	rx.apply_damage(rx_hot, 10.0, 1, 0)
+	check(rx_seen.count("react_vaporize") == 1, "a threat cannot react again straight away")
+	# Fire + volt: overload knocks the area back.
+	var rx_spark: Dictionary = rx.enemies[1]
+	rx.proto.held.assign(["ignite"])
+	rx.proto.cache.clear()
+	rx.apply_damage(rx_spark, 500.0, 1, 0)
+	var age_before: float = float(rx.enemies[2].age)
+	rx.pending_strikes.clear()
+	rx.pending_strikes.append({"kind": "arc", "from": Vector2(rx_spark.pos) + Vector2(0, 4), "id": -1, "amount": 500.0, "weapon": 0, "hops": 1})
+	rx.resolve_strikes()
+	check(rx_seen.has("react_overload"), "an arc into a burning threat overloads")
+	check(float(rx.enemies[2].age) < age_before, "Overload knocks neighbours back")
+	# Ice + volt: superconduct makes the area brittle.
+	var rx_cold: Dictionary = rx.enemies[3]
+	rx_cold.volt_t = 3.0
+	rx_cold.erase("react_cd")
+	rx.proto.held.assign(["chill_wave"])
+	rx.proto.cache.clear()
+	rx.apply_damage(rx_cold, 100.0, 1, 0)
+	check(rx_seen.has("react_superconduct") and float(rx_cold.get("brittle_t", 0.0)) > 0.0, "rx_ice into a charged threat superconducts")
+	check(rx.status_amp(rx_cold) >= 1.4, "brittle threats take 40% more")
+	# Explosions react with frozen threats.
+	var rx_ice: Dictionary = rx.enemies[4]
+	rx_ice.chill = 2.0
+	rx_ice.chill_t = 2.0
+	var before_blast: float = float(rx_ice.hp)
+	rx.pending_strikes.clear()
+	rx.pending_strikes.append({"kind": "burst", "from": Vector2(rx_ice.pos) + Vector2(5, 0), "id": -1, "amount": 1000.0, "weapon": 0})
+	rx.proto.held.assign([])
+	rx.proto.cache.clear()
+	rx.resolve_strikes()
+	check(rx_seen.has("react_fracture") and before_blast - float(rx_ice.hp) >= 2000.0 * 0.99, "a blast fractures chilled threats for double")
+	# Bosses carry rx_ice marks for reactions without freezing.
+	var boss_run = fresh()
+	boss_run.start_new()
+	boss_run.start_boss()
+	var rx_boss: Dictionary = boss_run.enemies[0]
+	boss_run.proto.held.assign(["chill_wave"])
+	boss_run.proto.cache.clear()
+	for i in range(8):
+		boss_run.apply_damage(rx_boss, 1.0, 1, 0)
+	check(float(rx_boss.get("chill", 0.0)) > 0.0 and float(rx_boss.get("frozen_t", 0.0)) <= 0.0, "a rx_boss takes rx_ice marks but never freezes")
+	var react_names := {}
+	for id in Protocol.REACTIONS:
+		react_names[id] = Protocol.REACTIONS[id].n
+	check(react_names.size() == 6, "six reactions are defined")
+
 	# Meta file: buying needs the path and the afterglow; nothing is written when disabled.
 	var m = Meta.new()
 	m.apply({})

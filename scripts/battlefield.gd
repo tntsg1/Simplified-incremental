@@ -15,6 +15,8 @@ const ACCENT := Color("ffc94d")
 const EMBER := Color("ff9a3c")
 const FROST := Color("a9dcff")
 const VOLT := Color("e6f3ff")
+const REACTION_TINT := {"vaporize": Color("fff1d6"), "overload": Color("ff9a3c"), "superconduct": Color("a9dcff"), "flashfire": Color("ff9a3c"), "fracture": Color("a9dcff"), "pulse": Color("e6f3ff")}
+var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
 
 var sim: RefCounted
 var font: Font
@@ -601,9 +603,9 @@ func on_status_fx(kind: String, origin: Vector2, destination: Vector2) -> void:
 	for fx in feedback:
 		if str(fx.kind) == "st_" + kind:
 			live += 1
-	if live >= (24 if kind in ["zap", "spread"] else 12):
+	if live >= (24 if kind in ["zap", "spread"] else (5 if kind.begins_with("react_") else 12)):
 		return
-	var life: float = {"zap": .22, "bolt": .45, "spread": .35, "shatter": .45, "freeze": .35, "cull": .4}.get(kind, .3)
+	var life: float = {"zap": .22, "bolt": .45, "spread": .35, "shatter": .45, "freeze": .35, "cull": .4}.get(kind, .9 if kind.begins_with("react_") else .3)
 	add_feedback("st_" + kind, origin, 0, 1.0, life, destination)
 
 func status_jag(a: Vector2, b: Vector2, seed_value: int, steps: int, wobble: float) -> PackedVector2Array:
@@ -1580,6 +1582,18 @@ func draw_feedback() -> void:
 				for j in range(8):
 					var a: float = j * TAU / 8 + seed_value
 					stroke(p + Vector2.from_angle(a) * reach * .8, p + Vector2.from_angle(a) * reach, Color(col, fade * .6), 1.2)
+			"st_react_vaporize", "st_react_overload", "st_react_superconduct", "st_react_flashfire", "st_react_fracture", "st_react_pulse":
+				# A reaction: a burst ring and its name rising off the threat.
+				var id: String = str(fx.kind).substr(9)
+				var tint: Color = REACTION_TINT.get(id, INK)
+				var pop_t: float = minf(1.0, t / .18)
+				ring(p, 10.0 + (1.0 - pow(1.0 - minf(1.0, t * 2.0), 3)) * 46.0, Color(tint, fade * .9), 2.0)
+				var word: String = reaction_label.call(id)
+				var size_px: int = int(20 + 8 * (1.0 - absf(pop_t - 1.0)) + (1.0 - t) * 3)
+				var at: Vector2 = p + Vector2(-font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x * .5, -24 - t * 28)
+				for shadow in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 1.5)]:
+					ink(word, at + shadow, Color(BG, fade * .9), size_px)
+				ink(word, at, Color(tint, fade), size_px)
 			"st_zap", "st_bolt":
 				var bolt: bool = str(fx.kind) == "st_bolt"
 				var line: PackedVector2Array = status_jag(p, fx.end, seed_value, 9 if bolt else 6, 14.0 if bolt else 7.0)

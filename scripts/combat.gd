@@ -2122,7 +2122,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 		if bool(e.dead):
 			continue
 		e["flash"]=maxf(0,float(e.get("flash",0))-delta)
-		if e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t"):
+		if e.has("burn_t") or e.has("frozen_t") or e.has("chill_t") or e.has("shock_t") or e.has("thaw_t") or e.has("volt_t") or e.has("brittle_t") or e.has("react_cd"):
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
@@ -2364,6 +2364,66 @@ var status_tick: bool = false
 var culling: bool = false
 var storm_clock: float = STORM_GAP
 
+const VOLT_TIME := 3.0
+const REACT_GAP := 1.0  # a threat reacts at most once per this many seconds
+var reactions: Dictionary = {}  # reaction id -> times seen this session (for the run summary)
+var reaction_last: String = ""
+
+func reaction_seen(e: Dictionary, id: String) -> void:
+	reaction_last = id
+	reactions[id] = int(reactions.get(id, 0)) + 1
+	status_fx.emit("react_" + id, Vector2(e.pos), Vector2(e.pos))
+
+func ignite_from(e: Dictionary, total: float, weapon_index: int) -> void:
+	e.burn_s = maxi(1, int(e.get("burn_s", 0)))
+	e.burn_dps = maxf(float(e.get("burn_dps", 0.0)), total / BURN_TIME)
+	e.burn_t = BURN_TIME * (1.0 + proto.fx("burntime"))
+	e.burn_w = weapon_index
+	if not e.has("burn_tick"):
+		e.burn_tick = BURN_TICK
+
+func react(e: Dictionary, a: String, b: String, dealt: float, weapon_index: int) -> bool:
+	# Two elements meet on one threat: both are spent and the reaction lands.
+	var pair: Array = [a, b]
+	var boost: float = 1.0 + proto.fx("react")
+	e.react_cd = REACT_GAP
+	if "burn" in pair and "frost" in pair:
+		var stored: float = float(e.get("burn_dps", 0.0)) * maxf(0.0, float(e.get("burn_t", 0.0)))
+		var burst: float = (stored * 3.0 + dealt * 1.5) * boost * (1.0 + proto.fx("vapor"))
+		clear_elements(e)
+		reaction_seen(e, "vaporize")
+		status_tick = true
+		apply_damage(e, burst, 1 << 20, weapon_index)
+		status_tick = false
+		return true
+	if "burn" in pair and "shock" in pair:
+		var blast: float = dealt * 1.2 * boost * (1.0 + proto.fx("overload"))
+		var push: float = 1.5 * (1.0 + proto.fx("overload") * 0.5)
+		clear_elements(e)
+		reaction_seen(e, "overload")
+		status_tick = true
+		for other in enemies:
+			if bool(other.dead) or Vector2(other.pos).distance_squared_to(e.pos) > 120.0 * 120.0:
+				continue
+			if not bool(other.boss):
+				other.age = maxf(0.0, float(other.age) - push)
+			apply_damage(other, blast, 1 << 20, weapon_index)
+		status_tick = false
+		return true
+	if "frost" in pair and "shock" in pair:
+		var reach: float = 140.0 * (1.0 + proto.fx("supercon"))
+		clear_elements(e)
+		reaction_seen(e, "superconduct")
+		for other in enemies:
+			if not bool(other.dead) and Vector2(other.pos).distance_squared_to(e.pos) <= reach * reach:
+				other.brittle_t = 4.0
+		return true
+	return false
+
+func clear_elements(e: Dictionary) -> void:
+	for key in ["burn_t", "burn_s", "burn_dps", "burn_tick", "burn_w", "chill", "chill_t", "frozen_t", "volt_t"]:
+		e.erase(key)
+
 func status_amp(e: Dictionary) -> float:
 	# Damage taken while burning, frozen or shocked.
 	var k: float = 1.0
@@ -2373,11 +2433,15 @@ func status_amp(e: Dictionary) -> float:
 		k *= 1.0 + proto.fx("vsfrozen")
 	if float(e.get("shock_t", 0.0)) > 0.0:
 		k *= 1.0 + proto.fx("shocked")
+	if float(e.get("brittle_t", 0.0)) > 0.0:
+		k *= 1.4 + proto.fx("supercon")
 	return k
 
 func enemy_rate(e: Dictionary) -> float:
 	# Frozen threats stand still; chilled ones crawl.
 	var rate: float = enemy_time_rate()
+	if bool(e.boss):
+		return rate
 	if float(e.get("frozen_t", 0.0)) > 0.0:
 		return 0.0
 	var chill: float = float(e.get("chill", 0.0))
@@ -2385,9 +2449,30 @@ func enemy_rate(e: Dictionary) -> float:
 		rate *= 1.0 - minf(0.7, chill * (CHILL_SLOW + proto.fx("chillpow")))
 	return rate
 
+func elements_on(e: Dictionary) -> Array[String]:
+	var on: Array[String] = []
+	if e.has("burn_t"):
+		on.append("burn")
+	if float(e.get("chill", 0.0)) > 0.0 or float(e.get("frozen_t", 0.0)) > 0.0:
+		on.append("frost")
+	if float(e.get("volt_t", 0.0)) > 0.0:
+		on.append("shock")
+	return on
+
 func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
 	if dealt <= 0.0 or bool(e.dead):
 		return
+	var carried: Array[String] = elements_on(e)
+	var incoming: Array[String] = []
+	if proto.fx("burn") > 0.0:
+		incoming.append("burn")
+	if proto.fx("chill") > 0.0:
+		incoming.append("frost")
+	if float(e.get("react_cd", 0.0)) <= 0.0:
+		for old in carried:
+			for new in incoming:
+				if old != new and react(e, old, new, dealt, weapon_index):
+					return
 	if proto.fx("burn") > 0.0:
 		var cap: int = BURN_STACKS + int(proto.fx("burnstack"))
 		var old: int = int(e.get("burn_s", 0))
@@ -2401,14 +2486,14 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 		e.burn_w = weapon_index
 		if not e.has("burn_tick"):
 			e.burn_tick = BURN_TICK
-	if not bool(e.boss) and proto.fx("chill") > 0.0 and float(e.get("frozen_t", 0.0)) <= 0.0 and float(e.get("thaw_t", 0.0)) <= 0.0:
+	if proto.fx("chill") > 0.0 and float(e.get("frozen_t", 0.0)) <= 0.0 and float(e.get("thaw_t", 0.0)) <= 0.0:
 		var flash_freeze: float = proto.fx("flashfreeze")
-		if flash_freeze > 0.0 and not bool(e.elite):
+		if flash_freeze > 0.0 and not bool(e.elite) and not bool(e.boss):
 			freeze(e, flash_freeze)
 		else:
-			e.chill = float(e.get("chill", 0.0)) + 1.0
+			e.chill = minf(float(FREEZE_STACKS), float(e.get("chill", 0.0)) + 1.0)
 			e.chill_t = CHILL_HOLD
-			if float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat")):
+			if not bool(e.boss) and float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat")):
 				freeze(e, FREEZE_TIME + proto.fx("freezetime"))
 	if proto.fx("zap") > 0.0 and pending_strikes.size() < 40 and rng.randf() < proto.fx("zap"):
 		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(proto.fx("hops")))
@@ -2428,7 +2513,7 @@ func tick_status(e: Dictionary, delta: float) -> void:
 		if float(e.burn_tick) <= 0.0:
 			e.burn_tick = float(e.burn_tick) + BURN_TICK
 			status_tick = true
-			apply_damage(e, float(e.burn_dps) * BURN_TICK * (3.0 if float(e.get("frozen_t", 0.0)) > 0.0 and proto.fx("thermal") > 0.0 else 1.0), 1 << 20, int(e.burn_w))
+			apply_damage(e, float(e.burn_dps) * BURN_TICK, 1 << 20, int(e.burn_w))
 			status_tick = false
 		if float(e.get("burn_t", 0.0)) <= 0.0:
 			for key in ["burn_t", "burn_s", "burn_dps", "burn_tick", "burn_w"]:
@@ -2447,10 +2532,11 @@ func tick_status(e: Dictionary, delta: float) -> void:
 		if float(e.chill_t) <= 0.0:
 			e.erase("chill_t")
 			e.erase("chill")
-	if e.has("shock_t"):
-		e.shock_t = float(e.shock_t) - delta
-		if float(e.shock_t) <= 0.0:
-			e.erase("shock_t")
+	for key in ["shock_t", "volt_t", "brittle_t", "react_cd"]:
+		if e.has(key):
+			e[key] = float(e[key]) - delta
+			if float(e[key]) <= 0.0:
+				e.erase(key)
 
 func on_status_kill(e: Dictionary, weapon_index: int) -> void:
 	# What a dying threat leaves behind: spreading fire, a fire burst, ice shards.
@@ -2526,17 +2612,41 @@ func resolve_strikes() -> void:
 		for i in range(mini(hits, victims.size())):
 			var target: Dictionary = victims[i]
 			var amount: float = float(strike.amount)
+			reaction_last = ""
 			if kind == "arc":
 				status_fx.emit("zap", origin, target.pos)
 				if proto.fx("shocked") > 0.0:
 					target.shock_t = SHOCK_TIME
-				if proto.fx("superconduct") > 0.0 and (float(target.get("frozen_t", 0.0)) > 0.0 or target.has("chill")):
+				# A charged threat already carrying fire or ice reacts to the arc.
+				var carried: Array[String] = elements_on(target)
+				if float(target.get("react_cd", 0.0)) <= 0.0:
+					for old in carried:
+						if old != "shock" and react(target, old, "shock", amount, int(strike.weapon)):
+							break
+				if not bool(target.dead):
+					target.volt_t = VOLT_TIME
+			elif kind == "burst":
+				# Explosions react with whatever the threat carries.
+				var on: Array[String] = elements_on(target)
+				if "burn" in on:
+					amount *= 1.5
+					reaction_seen(target, "flashfire")
+				elif "frost" in on:
 					amount *= 2.0
+					reaction_seen(target, "fracture")
+				elif "shock" in on and not bool(target.boss):
+					reaction_seen(target, "pulse")
+					for other in enemies:
+						if not bool(other.dead) and not bool(other.boss) and Vector2(other.pos).distance_squared_to(target.pos) < 90.0 * 90.0:
+							other.frozen_t = maxf(float(other.get("frozen_t", 0.0)), 0.8)
+					target.erase("volt_t")
 			elif kind == "spread":
 				status_fx.emit("spread", origin, target.pos)
 			status_tick = kind != "spread"
 			apply_damage(target, amount, 1 << 20, int(strike.weapon))
 			status_tick = false
+			if kind == "burst" and not bool(target.dead) and proto.fx("burn") > 0.0 and amount > 0.0 and reaction_last == "flashfire":
+				ignite_from(target, float(strike.amount) * 0.4, int(strike.weapon))
 			if kind == "spread" and not bool(target.dead) and proto.fx("burn") > 0.0:
 				# The fire takes: the neighbour starts burning at the dying threat's rate.
 				target.burn_s = maxi(1, int(target.get("burn_s", 0)))
