@@ -11,11 +11,8 @@ const DIM := Color("6a6a6a")
 const DARK := Color("2c2c2c")
 const SHADE := Color("1c1c1c")
 const ACCENT := Color("ffc94d")
-# Build statuses: fire, ice and current.
-const EMBER := Color("ff9a3c")
-const FROST := Color("a9dcff")
-const VOLT := Color("e6f3ff")
-const REACTION_TINT := {"vaporize": Color("fff1d6"), "overload": Color("ff9a3c"), "superconduct": Color("a9dcff"), "flashfire": Color("ff9a3c"), "fracture": Color("a9dcff"), "pulse": Color("e6f3ff")}
+const BuildFx = preload("res://scripts/build_fx.gd")
+var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
 
 var sim: RefCounted
@@ -181,6 +178,7 @@ func _ready() -> void:
 	glow.material = additive
 	add_child(glow)
 	glow.draw.connect(draw_glow)
+	build_fx = BuildFx.new(self)
 	# Boss energy layer: a GPU shader square that follows the boss (plasma, field
 	# light, corona) plus a particle stream; the line silhouette stays on top.
 	boss_fx = ColorRect.new()
@@ -598,59 +596,18 @@ func on_members_removed(point: Vector2, index: int, members: int, _kind: String)
 	add_feedback("shards", point, index, 10 + minf(14, log(maxf(1, members)) * 1.2), .5)
 
 func on_status_fx(kind: String, origin: Vector2, destination: Vector2) -> void:
-	# Arcs, bolts, spreading fire, shards and culls; capped so a big chain stays readable.
+	# Arcs, bolts, spreading fire, shards, culls and reactions; capped so a big chain stays readable.
 	var live: int = 0
+	var reacting: bool = kind.begins_with("react_")
 	for fx in feedback:
-		if str(fx.kind) == "st_" + kind:
+		var other: String = str(fx.kind)
+		if other == "st_" + kind or (reacting and other.begins_with("st_react_")):
 			live += 1
-	if live >= (24 if kind in ["zap", "spread"] else (5 if kind.begins_with("react_") else 12)):
+	# Reactions share one budget across all six; strikes are capped per kind.
+	if live >= (8 if reacting else (12 if kind in ["zap", "spread"] else 10)):
 		return
-	var life: float = {"zap": .22, "bolt": .45, "spread": .35, "shatter": .45, "freeze": .35, "cull": .4}.get(kind, .9 if kind.begins_with("react_") else .3)
-	add_feedback("st_" + kind, origin, 0, 1.0, life, destination)
-
-func status_jag(a: Vector2, b: Vector2, seed_value: int, steps: int, wobble: float) -> PackedVector2Array:
-	var points := PackedVector2Array([a])
-	var normal: Vector2 = (b - a).orthogonal().normalized()
-	for j in range(1, steps):
-		var k: float = float(j) / steps
-		var off: float = sin(seed_value * 1.7 + j * 2.9 + floor(clock * 30.0) * 1.3) * wobble
-		points.append(a.lerp(b, k) + normal * off)
-	points.append(b)
-	return points
-
-func status_marks(e: Dictionary, p: Vector2, radius: float) -> void:
-	var seed_value: float = float(e.seed)
-	if e.has("burn_t"):
-		# Flames lick upward around a burning threat; more stacks, more tongues.
-		var tongues: int = 2 + int(e.get("burn_s", 1))
-		for j in range(tongues):
-			var a: float = clock * 1.6 + j * TAU / tongues + seed_value
-			var base: Vector2 = p + Vector2.from_angle(a) * radius * .75
-			var lick: float = (.55 + .45 * sin(clock * 12.0 + j * 2.3 + seed_value)) * (5.0 + radius * .7)
-			stroke(base, base + Vector2(sin(clock * 7.0 + j) * 2.0, -lick), Color(EMBER, .85), 1.4)
-		ring(p, radius * 1.18, Color(EMBER, .35 + .15 * sin(clock * 9.0 + seed_value)))
-	if float(e.get("frozen_t", 0.0)) > 0.0:
-		# An ice shell: a hexagon with cracks across it.
-		var hex_r: float = radius * 1.45
-		for j in range(6):
-			var a0: float = j * TAU / 6 + .26
-			stroke(p + Vector2.from_angle(a0) * hex_r, p + Vector2.from_angle(a0 + TAU / 6) * hex_r, Color(FROST, .95), 1.5)
-		for j in range(3):
-			var a1: float = seed_value + j * 2.1
-			stroke(p + Vector2.from_angle(a1) * hex_r * .25, p + Vector2.from_angle(a1 + .4) * hex_r * .9, Color(FROST, .55), 1.0)
-	elif float(e.get("chill", 0.0)) > 0.0:
-		var chill: float = float(e.chill)
-		ring(p, radius * 1.3, Color(FROST, .2 + .1 * minf(4.0, chill)))
-		for j in range(int(minf(5.0, chill))):
-			var a2: float = j * TAU / 5 - PI * .5
-			stroke(p + Vector2.from_angle(a2) * radius * 1.3, p + Vector2.from_angle(a2) * radius * 1.6, Color(FROST, .8), 1.2)
-	if float(e.get("shock_t", 0.0)) > 0.0 and sin(clock * 40.0 + seed_value) > -.2:
-		for j in range(2):
-			var a3: float = clock * 5.0 + j * PI + seed_value
-			var from: Vector2 = p + Vector2.from_angle(a3) * radius * .6
-			var points: PackedVector2Array = status_jag(from, from + Vector2.from_angle(a3 + .6) * radius * 1.1, int(seed_value) + j, 3, 2.5)
-			for k in range(points.size() - 1):
-				stroke(points[k], points[k + 1], Color(VOLT, .9), 1.2)
+	add_feedback("st_" + kind, origin, 0, 1.0, build_fx.life_of(kind), destination)
+	build_fx.on_event(kind, origin, destination)
 
 func on_pierced(origin: Vector2, destination: Vector2, index: int) -> void:
 	if pierce_limits[index] > 0:
@@ -828,6 +785,9 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		if float(feedback[i].age) >= float(feedback[i].duration):
 			feedback_pool.append(feedback[i])
 			feedback.remove_at(i)
+	var fx_started: int = Time.get_ticks_usec()
+	build_fx.advance(delta)
+	profile_add("build_advance", fx_started)
 	track_growth(delta)
 	update_waves(delta)
 	atlas.advance(delta, self)
@@ -1508,6 +1468,9 @@ func draw_glow_layer() -> void:
 	var core_at: Vector2 = sim.defense_position()
 	var halo: float = core_outer * (2.2 + core_pulse * .6)
 	glow.draw_texture_rect(GlowTexture, Rect2(core_at - Vector2.ONE * halo, Vector2.ONE * halo * 2), false, Color(1, 1, 1, .16 + core_pulse * .12))
+	var fx_started: int = Time.get_ticks_usec()
+	build_fx.draw_glow(glow)
+	profile_add("build_glow", fx_started)
 	for fx in feedback:
 		var t: float = float(fx.age) / float(fx.duration)
 		var p: Vector2 = fx.pos
@@ -1572,6 +1535,9 @@ func draw_feedback() -> void:
 		var fade: float = (1 - t) * (.55 if reduced_effects else 1.0)
 		var r: float = float(fx.size)
 		var seed_value: int = int(fx.seed)
+		if str(fx.kind).begins_with("st_"):
+			build_fx.draw_event(fx, t, fade)
+			continue
 		match str(fx.kind):
 			"burst":
 				var reach: float = r * (1 - pow(1 - t, 3))
@@ -1582,42 +1548,6 @@ func draw_feedback() -> void:
 				for j in range(8):
 					var a: float = j * TAU / 8 + seed_value
 					stroke(p + Vector2.from_angle(a) * reach * .8, p + Vector2.from_angle(a) * reach, Color(col, fade * .6), 1.2)
-			"st_react_vaporize", "st_react_overload", "st_react_superconduct", "st_react_flashfire", "st_react_fracture", "st_react_pulse":
-				# A reaction: a burst ring and its name rising off the threat.
-				var id: String = str(fx.kind).substr(9)
-				var tint: Color = REACTION_TINT.get(id, INK)
-				var pop_t: float = minf(1.0, t / .18)
-				ring(p, 10.0 + (1.0 - pow(1.0 - minf(1.0, t * 2.0), 3)) * 46.0, Color(tint, fade * .9), 2.0)
-				var word: String = reaction_label.call(id)
-				var size_px: int = int(20 + 8 * (1.0 - absf(pop_t - 1.0)) + (1.0 - t) * 3)
-				var at: Vector2 = p + Vector2(-font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x * .5, -24 - t * 28)
-				for shadow in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 1.5)]:
-					ink(word, at + shadow, Color(BG, fade * .9), size_px)
-				ink(word, at, Color(tint, fade), size_px)
-			"st_zap", "st_bolt":
-				var bolt: bool = str(fx.kind) == "st_bolt"
-				var line: PackedVector2Array = status_jag(p, fx.end, seed_value, 9 if bolt else 6, 14.0 if bolt else 7.0)
-				draw_polyline(line, Color(VOLT, fade * .18), 7.0 if bolt else 4.0, true)
-				draw_polyline(line, Color(VOLT, fade), 2.2 if bolt else 1.5, true)
-				ring(fx.end, (6.0 if bolt else 3.0) + t * (26.0 if bolt else 10.0), Color(VOLT, fade * .8))
-			"st_spread":
-				var tip: Vector2 = p.lerp(fx.end, minf(1.0, t * 1.6))
-				stroke(p.lerp(fx.end, maxf(0.0, t * 1.6 - .35)), tip, Color(EMBER, fade), 2.0)
-				draw_circle(tip, 2.5, Color(EMBER, fade))
-			"st_shatter":
-				for j in range(7):
-					var a: float = j * TAU / 7 + seed_value
-					var reach: float = 8.0 + t * 60.0
-					stroke(p + Vector2.from_angle(a) * reach * .6, p + Vector2.from_angle(a) * reach, Color(FROST, fade), 1.6)
-			"st_freeze":
-				var hex: float = 10.0 + t * 22.0
-				for j in range(6):
-					var a0: float = j * TAU / 6 + .26
-					stroke(p + Vector2.from_angle(a0) * hex, p + Vector2.from_angle(a0 + TAU / 6) * hex, Color(FROST, fade), 1.4)
-			"st_cull":
-				var span: float = 14.0 + t * 8.0
-				stroke(p + Vector2(-span, -span), p + Vector2(span, span), Color(ACCENT, fade), 2.2)
-				stroke(p + Vector2(-span, span) * .6, p + Vector2(span, -span) * .6, Color(INK, fade * .8), 1.4)
 			"pierce":
 				var destination: Vector2 = fx.end
 				for j in range(4):
@@ -2882,8 +2812,8 @@ func enemy(e: Dictionary) -> void:
 		stroke(p, p + trail * radius * (4.0 + 14.0 * fade), Color(INK, .55 * fade))
 	if not boss and born < .35:
 		ring(p, radius * (1.0 + born * 5.0), Color(INK, (1 - born / .35) * .6))
-	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("shock_t"):
-		status_marks(e, p, radius)
+	if e.has("burn_t") or e.has("chill") or e.has("frozen_t") or e.has("shock_t") or e.has("volt_t") or e.has("brittle_t"):
+		build_fx.draw_marks(e, p, radius)
 	if danger > .7 and not boss:
 		if batching:
 			arc_segments(p, radius + 8, -PI * .5, -PI * .5 + TAU * danger, Color(ACCENT, .85))
