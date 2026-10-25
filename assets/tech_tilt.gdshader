@@ -16,6 +16,10 @@ uniform float lens_radius = 120.0;
 uniform float light = 0.0;       // probe lamp strength
 uniform float light_radius = 190.0;
 uniform vec3 light_color = vec3(1.0, 0.82, 0.5);
+uniform vec2 focus = vec2(-9999.0); // camera focus on the canvas, base px
+uniform float dof = 0.0;            // 0..1: how far the camera has pushed in
+uniform float dof_near = 140.0;
+uniform float dof_far = 560.0;
 
 varying float fade;
 
@@ -47,6 +51,19 @@ void fragment() {
 		COLOR = vec4(0.0);
 	} else {
 		vec4 col = textureLod(TEXTURE, uv, 0.0);
+		// Depth of field while pushed in: the focus stays sharp, the rest softens and dims.
+		float blur = dof * smoothstep(dof_near, dof_far, length(p - focus));
+		if (blur > 0.02) {
+			vec2 step_uv = blur * 4.0 / canvas_size;
+			vec4 acc = col * 0.2;
+			for (int i = 0; i < 8; i++) {
+				float a = float(i) * 0.785398;
+				acc += textureLod(TEXTURE, uv + vec2(cos(a), sin(a)) * step_uv, 0.0) * 0.1;
+			}
+			col = acc;
+			col.rgb *= 1.0 - 0.45 * blur;
+		}
+		col.rgb *= 1.0 - dof * 0.4 * smoothstep(0.32, 0.75, length(UV - 0.5));
 		// Probe lamp: lifts what is already there (fine traces surface) plus a faint warm pool.
 		float g = exp(-r * r / (light_radius * light_radius)) * light;
 		col.rgb += col.rgb * g * 1.6 + light_color * g * 0.045 * col.a;
