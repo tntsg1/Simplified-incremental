@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from sfx_recipes import RECIPES  # noqa: E402
 from sfx_specs import SPECS  # noqa: E402
+from sfx_named import NAMED  # noqa: E402
 
 SLICES = json.load(open("G:/audio_library/sonniss/slices.json", encoding="utf-8"))
 SYNTH_NAMES = {"kick": "次低频冲击", "noise": "气流/噪声", "zap": "能量音", "beat": "驻波拍频", "crackle": "电弧噼啪"}
@@ -54,20 +55,22 @@ def describe(spec):
 
 # Game cadence for the "burst" button: seconds between repeats, like the in-game limiter.
 CADENCE = {"turret": .12, "hit_rock": .14, "hit_ship": .14, "kill": .12, "coin": .06, "ui_hover": .08}
-GROUPS = [("ult", "大招", "每个大招分「蓄力/发射」和「命中」两段，游戏里由真实的命中事件衔接，任何加速倍率下都和画面同步。另有大招过程中的逐个事件音：水滴碎裂、一向箔压平、傅里叶音符（游戏里沿五声音阶逐个升高）、质数节拍。"),
+GROUPS = [("named", "新天体武器", "这次新做的 24 个：21 个天体炮台改成按名字设计的新攻击，每种一个专属音效，另有晶体碎裂、类星体喷流、时间回弹三个第二段的声音。按章节顺序排列。"),
+          ("ult", "大招", "每个大招分「蓄力/发射」和「命中」两段，游戏里由真实的命中事件衔接，任何加速倍率下都和画面同步。另有大招过程中的逐个事件音：水滴碎裂、一向箔压平、傅里叶音符（游戏里沿五声音阶逐个升高）、质数节拍。"),
           ("boss", "Boss", "登场警报、倒计时、技能蓄力、七种技能、技能被打断、狂暴、被摧毁、放出护卫、磁星偏转子弹。"),
           ("flow", "流程", "通关、失守、跃迁到下一章。"),
           ("weapon", "武器", "每章一把，开火和命中各一组。点「连发」按游戏里的节奏重复播放。"),
-          ("body", "天体攻击", "十二种天体攻击方式，频繁出现，所以刻意做得短而克制。"),
+          ("body", "天体攻击（原有）", "原来的十二种天体攻击。光束、磁轨贯穿、连锁闪电、棱镜折射已经不再有天体使用，只保留在这里对照。"),
           ("kill", "受击与击毁", "炮塔命中目标时的材质声，以及目标被摧毁。"),
           ("reward", "奖励与进度", "金币到账（连续到账时音调逐步升高）、购买、升级、解锁、过波。"),
           ("ui", "界面", "按钮、面板与提示。")]
 items = []
 for key, info in manifest.items():
     cadence = CADENCE.get(key, .11 if key.startswith("w6") else .34 if key.endswith("_fire") or key.endswith("_hit") else .5)
-    items.append({"key": key, "title": info["title"], "group": info["group"], "files": info["files"], "cadence": cadence,
+    items.append({"key": key, "title": info["title"], "group": "named" if key in NAMED else info["group"], "files": info["files"], "cadence": cadence,
                   "spec": SPECS.get(key, ""), "now": describe(RECIPES[key]) if key in RECIPES else ""})
-items.sort(key=lambda x: x["key"])
+ORDER = list(NAMED)
+items.sort(key=lambda x: (ORDER.index(x["key"]) if x["key"] in NAMED else len(ORDER), x["key"]))
 cand_path = os.path.join(ROOT, "candidates.json")
 cands = []
 if os.path.exists(cand_path):
@@ -125,13 +128,13 @@ button.on{background:var(--amber);color:var(--bg);border-color:var(--amber)}
 <main>
 <header>
   <div class="eyebrow">Skyguard · SFX list</div>
-  <h1>天穹防线 · 天穹防线 · 音效清单</h1>
+  <h1>天穹防线 · 音效清单</h1>
   <p class="lede">武器、击毁和核弹改为自主设计：核心层（次低频冲击、每把武器的标志性能量音色、空气与气压）由程序合成，统一音色风格；只叠一层专业录音提供真实质感。数字按钮是同一个声音的不同变体；「连发」按游戏里的实际节奏、带随机音高重复播放，用来听重复久了烦不烦。</p>
   <div class="bar">
     <div class="vol"><label for="vol">音量</label><input id="vol" type="range" min="0" max="100" value="70"></div>
     <button id="stop" type="button">全部停止</button>
   </div>
-  <p class="note">听完把不满意的写下来就行，比如「w3 的投放太闷」「金币太尖」，用每行下面的编号就能对上。</p>
+  <p class="note">最上面是这次新做的 24 个新天体武器音效。听完把不满意的写下来就行，比如「body_tide 太闷」「猎犬太尖」，用每行下面的编号就能对上。</p>
 </header>
 <section id="pick" class="pick"></section>
 <div id="list"></div>
