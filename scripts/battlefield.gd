@@ -2595,6 +2595,7 @@ func shield_bubble(e: Dictionary, q: Vector2, size: float, flash: float, a: floa
 
 
 const ArtCanvas = preload("res://scripts/art_canvas.gd")
+const STRIKE_CAP: Array[int] = [90, 60, 36]  # strikes kept on screen, per governor level
 const ART_REFRESH: Array[int] = [1, 2, 4]  # frames between re-recording a threat's art, per governor level
 var art_layer: Node2D
 var art_canvases: Dictionary = {}  # enemy id -> canvas
@@ -2654,7 +2655,13 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 			drawn = true
 			canvas.visible = true
 			canvas.used_frame = draw_frame
-			if draw_frame - int(canvas.drawn_frame) >= ART_REFRESH[perf_level] or flash > 0.0 or canvas.key != key:
+			# A hit flash re-records every frame only while the field is light; under load a fresh
+			# blow still shows within two frames and the fade follows the governor's cadence.
+			var age: int = draw_frame - int(canvas.drawn_frame)
+			var due: bool = age >= ART_REFRESH[perf_level] or canvas.key != key
+			if not due and (flash > 0.0 or float(canvas.flash) > 0.0):
+				due = perf_level == 0 or (age >= 2 and flash > float(canvas.flash) + 0.2)
+			if due:
 				canvas.key = key
 				canvas.e = e
 				canvas.size = size
@@ -3164,7 +3171,7 @@ var ulam: PackedVector2Array = PackedVector2Array()
 const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring": .6, "gravity": .3, "wave": .7, "quake": .3, "meteor": .2, "prism": .4, "w_rod": .7, "w_well": .75, "w_jets": .65, "w_lance": .45, "w_web": .55, "w_standing": .45, "w_pulse": .3, "w_sling": .8, "w_resonance": .7, "w_lens_collapse": .7, "w_echo_replay": .5, "w_fold": .6, "w_lens": .3, "w_echo": .3}
 
 func on_weapon_strike(kind: String, index: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
-	if strikes.size() > 90:
+	while strikes.size() > STRIKE_CAP[perf_level]:
 		strikes.pop_front()
 	strikes.append({"kind": "w_" + kind, "age": 0.0, "dur": float(STRIKE_TIME.get("w_" + kind, .5)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": true, "weapon": index})
 	match kind:
@@ -3524,7 +3531,7 @@ func draw_weapon_strike(st: Dictionary, t: float) -> void:
 				draw_circle(q + Vector2(0, half), 1.6, Color(ACCENT, fade))
 
 func on_body_strike(kind: String, body_stage: int, slot: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
-	if strikes.size() > 90:
+	while strikes.size() > STRIKE_CAP[perf_level]:
 		strikes.pop_front()
 	strikes.append({"kind": kind, "age": 0.0, "dur": float(STRIKE_TIME.get(kind, .4)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": body_stage == sim.stage})
 	match kind:

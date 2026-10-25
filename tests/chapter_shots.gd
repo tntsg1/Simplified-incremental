@@ -87,9 +87,18 @@ func run() -> void:
 		# Frame cost in the densest configuration: every weapon, every body, ultimate firing.
 		for s2 in range(stage + 1):
 			sim.bodies[s2] = 0 if mode == "perf_nobodies" else (1 << sim.BODIES[s2].size()) - 1
+		for part in OS.get_environment("SG_HIDE").split(",", false):
+			if part == "ui":
+				game.ui.visible = false
+			elif part == "art" and game.field.art_layer != null:
+				game.field.art_layer.visible = false
+			elif part == "field":
+				game.field.visible = false
 		await wait_real(4.0)
 		game.field.profile.clear()
 		var proc_sum: float = 0.0
+		var cpu_sum: float = 0.0
+		var prims: float = 0.0
 		var frames: Array[float] = []
 		var draws: Array[float] = []
 		var last: int = Time.get_ticks_usec()
@@ -106,12 +115,14 @@ func run() -> void:
 			frames.append((now - last) / 1000.0)
 			draws.append(game.field.draw_ms)
 			proc_sum += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			cpu_sum += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			last = now
 		var prof: Dictionary = game.field.profile
 		var parts: Array[String] = []
 		for key in prof:
 			parts.append("%s=%.1f" % [key, float(prof[key]) / 1000.0 / maxi(1, frames.size())])
-		print("PROFILE drawcalls=%.0f " % (proc_sum / maxi(1, frames.size())), " ".join(parts))
+		print("PROFILE drawcalls=%.0f process=%.1fms prims=%.0f " % [proc_sum / maxi(1, frames.size()), cpu_sum / maxi(1, frames.size()), prims / maxi(1, frames.size())], " ".join(parts))
 		frames.sort()
 		draws.sort()
 		print("PERF stage=%d frames=%d enemies=%d p50=%.1fms p95=%.1fms max=%.1fms draw_p95=%.1fms" % [stage, frames.size(), sim.enemies.size(), frames[frames.size() / 2], frames[int(frames.size() * .95)], frames.back(), draws[int(draws.size() * .95)]])

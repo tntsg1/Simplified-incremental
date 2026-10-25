@@ -957,7 +957,11 @@ func fire_special(mode: String, index: int, target: Dictionary) -> void:
 			fire_driver(index, target, origin, amount, critical, cap)
 			return
 		"lens":
-			# A gravity lens opens on the target and gathers everything near it.
+			# A gravity lens opens on the target and gathers everything near it. At high fire rates
+			# only LENS_MAX fields stay open: further shots bank their damage into the youngest one.
+			if lenses.size() >= LENS_MAX:
+				lenses.back().amount = float(lenses.back().amount) + amount
+				return
 			lenses.append({"pos": Vector2(target.pos), "age": 0.0, "dur": LENS_TIME, "amount": amount, "cap": cap, "weapon": index, "crit": critical, "tick": 0.0})
 			weapon_strike.emit("lens", index, origin, target.pos, points, critical)
 			return
@@ -1129,6 +1133,9 @@ const ECHO_CHAIN_SHARE := 0.4
 const FOLD_RADIUS := 90.0
 const FOLD_BACK := 0.45  # share of the flight path a folded threat is sent back
 const FOLD_SHARE := 0.6
+const FOLD_GAP := 1.5
+const LENS_MAX := 2
+var fold_last: float = -100.0
 var lenses: Array[Dictionary] = []
 var echoes: Array[Dictionary] = []
 
@@ -1209,6 +1216,11 @@ func update_echoes(delta: float) -> void:
 		weapon_strike.emit("echo_replay", int(ec.weapon), Vector2(ec.pos), Vector2(target.pos), points, bool(ec.crit))
 
 func fold_space(index: int, target: Dictionary, origin: Vector2, amount: float, critical: bool, cap: int) -> void:
+	# Space folds at most once per FOLD_GAP; shots in between only strike their target.
+	if elapsed >= fold_last and elapsed - fold_last < FOLD_GAP:
+		source_damage.main += apply_damage(target, amount, cap, index, critical)
+		return
+	fold_last = elapsed
 	# Fold the space around the threat closest to the line: it and its neighbours are sent back
 	# along their own flight path. A colossal threat cannot be moved; it takes a heavier blow.
 	var center: Vector2 = target.pos
