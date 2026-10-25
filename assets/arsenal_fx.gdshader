@@ -265,17 +265,27 @@ vec3 pulse(vec2 px) {
 }
 
 // ---------------------------------------------------------------- fields
-// Lunar tide (x along the Moon's pull): a luminous water bulge whose caustics pour back.
+// Lunar tide (x along the Moon's pull, the Moon toward -x): soft moonlight that swells up,
+// leans toward the Moon while it holds, and ebbs away spreading thin. Everything eased; the
+// fill stays continuous (no bands, no dark gaps).
 vec3 tide(vec2 px, float t, float seed) {
-	float open = smoothstep(0.0, 0.17, t) * (1.0 - smoothstep(0.7, 1.0, t));
-	float r = length(px / vec2(135.0, 72.0));
-	float body = smoothstep(1.05, 0.6, r);
-	vec2 flow = vec2(px.x * 0.035 + time * 2.6, px.y * 0.05);
-	float caustic = pow(max(0.0, 1.0 - abs(fbm(flow + seed * 5.0) * 2.0 - 1.0)), 5.0);
-	float swell = ring_band(r, 0.95 + 0.04 * sin(time * 6.0), 0.06);
-	float crest = ring_band(r, fract(-time * 0.9 + seed), 0.05) * body;
-	vec3 col = mix(ICE, HOT, caustic) * caustic * body * 0.9 + ICE * swell * 0.8 + HOT * crest * 0.5;
-	return col * open;
+	float rise = smoothstep(0.0, 0.38, t);
+	float ebb = 1.0 - smoothstep(0.55, 1.0, t);
+	float grow = mix(0.55, 1.0, rise * rise) * mix(1.0, 1.18, smoothstep(0.55, 1.0, t));
+	vec2 q = px / (vec2(135.0, 72.0) * grow);
+	q.x += 0.18 * t;  // the bulge leans toward the Moon
+	float r2 = dot(q, q);
+	// One falling profile from centre to edge: a broad flat shoulder plus a soft core.
+	float glow = smoothstep(1.15, 0.15, sqrt(r2)) * 0.55 + exp(-r2 * 3.0) * 0.45;
+	// Long, low-contrast streams of light drawn toward the Moon: they modulate, never cut.
+	float streams = fbm(vec2(px.x * 0.012 + time * 1.4, px.y * 0.05 + seed * 7.0));
+	float sheen = 0.75 + 0.5 * streams;
+	vec3 moon = mix(SILVER, HOT, 0.55);
+	vec3 col = mix(moon, ICE, 0.18) * glow * sheen * 0.8;
+	// One slow tidal front rolls across the bulge toward the Moon.
+	float front = exp(-sq((q.x + 1.2 - t * 2.2) / 0.2)) * exp(-q.y * q.y * 1.5) * glow;
+	col += HOT * front * 0.4;
+	return col * rise * ebb;
 }
 
 // Kessler cloud: glints racing round the ring, smeared by their own speed.
