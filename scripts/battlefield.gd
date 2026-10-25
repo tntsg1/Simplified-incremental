@@ -64,6 +64,7 @@ const COIN_CAP: int = 70
 const ULT_COIN_CAP: int = 720
 var glow: Node2D
 var shade: Node2D  # shader layer for the named body weapons (body_arsenal_fx.gd)
+var shade_soft: Node2D  # the same, dimmed, for effects over a boss
 var boss_fx: ColorRect
 var boss_sparks: CPUParticles2D
 const BOSS_FX_KIND: Dictionary = {"star": 0, "magnetar": 1, "asteroid": 3, "planet": 4, "dwarf": 5, "mothership": 6, "cigar": 7, "cathedral": 8, "rift": 9, "brane": 10}
@@ -188,6 +189,13 @@ func _ready() -> void:
 	shade.material = shade_material
 	add_child(shade)
 	shade.draw.connect(func(): BodyArsenalFx.shade(self, shade))
+	shade_soft = Node2D.new()
+	var soft_material := ShaderMaterial.new()
+	soft_material.shader = shade_material.shader
+	soft_material.set_shader_parameter("gain", 0.18)
+	shade_soft.material = soft_material
+	add_child(shade_soft)
+	shade_soft.draw.connect(func(): BodyArsenalFx.shade(self, shade_soft, true))
 	build_fx = BuildFx.new(self)
 	# Threat art draws on canvases behind the battlefield's own layer, so build marks,
 	# reticles, rounds and effects stay on top as before.
@@ -913,7 +921,9 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		glow.queue_redraw()
 	if shade != null:
 		(shade.material as ShaderMaterial).set_shader_parameter("time", clock)
+		(shade_soft.material as ShaderMaterial).set_shader_parameter("time", clock)
 		shade.queue_redraw()
+		shade_soft.queue_redraw()
 	# Rounds whose target died swerve onto the threat the sim retargeted their
 	# shot to (it still deals damage there), or fly off-screen if none is left.
 	var living: Dictionary = {}

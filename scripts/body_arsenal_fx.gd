@@ -20,6 +20,9 @@ const HALF: Dictionary = {1: Vector2(120, 120), 2: Vector2(240, 120), 3: Vector2
 const STACK_CELL := 60.0  # effects of one kind closer than this count as stacked
 const STACK_MAX := 2      # stacked effects drawn per cell; the eye cannot count more
 const MARKS := 12         # small per-threat marks (sparks, focus rings, nanites) per effect
+const CROWD_CELL := 110.0 # any effects at all closer than this count as one crowd
+const CROWD_MAX := 3      # whatever their kind, at most this many light up one spot
+const BOSS_SOFT := 2      # effects drawn (on the dimmed layer) over a boss
 static var white: ImageTexture
 
 static func stacked(seen: Dictionary, kind: String, at: Vector2) -> bool:
@@ -28,6 +31,12 @@ static func stacked(seen: Dictionary, kind: String, at: Vector2) -> bool:
 	var n: int = int(seen.get(key, 0))
 	seen[key] = n + 1
 	return n >= STACK_MAX
+
+static func crowded(seen: Dictionary, at: Vector2) -> bool:
+	var key: String = "*:%d:%d" % [int(floor(at.x / CROWD_CELL)), int(floor(at.y / CROWD_CELL))]
+	var n: int = int(seen.get(key, 0))
+	seen[key] = n + 1
+	return n >= CROWD_MAX
 
 static func quad(node: Node2D, kind: String, at: Vector2, rot: float, t: float, seed: float, extra: float = 1.0) -> void:
 	var id: int = int(KIND[kind])
@@ -65,10 +74,18 @@ static func near(f, at: Vector2, radius: float, key: String) -> Array[Dictionary
 			out.append(e)
 	return out
 
-static func shade(f, node: Node2D) -> void:
+static func over_boss(boss: Dictionary, at: Vector2) -> bool:
+	return not boss.is_empty() and at.distance_to(boss.pos) < float(boss.radius) * 1.4 + 40.0
+
+static func shade(f, node: Node2D, soft: bool = false) -> void:
+	# Two passes share this: the main layer skips whatever sits over a boss; the soft layer
+	# (drawn at a fraction of the light) carries only those, and only a few, so the boss
+	# itself always stays readable under the fire.
 	var sim = f.sim
 	if sim == null or bool(f.reduced_effects):
 		return
+	var boss: Dictionary = sim.boss_actor()
+	var soft_left: int = BOSS_SOFT
 	if white == null:
 		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 		img.fill(Color.WHITE)
@@ -76,7 +93,14 @@ static func shade(f, node: Node2D) -> void:
 	var seen: Dictionary = {}
 	for a in sim.arsenal:
 		var kind: String = str(a.kind)
-		if a.has("pos") and stacked(seen, kind, a.pos):
+		var spot: Vector2 = a.pos if a.has("pos") else a.get("to", Vector2.ZERO)
+		if over_boss(boss, spot) != soft:
+			continue
+		if soft:
+			if soft_left <= 0:
+				break
+			soft_left -= 1
+		if a.has("pos") and (stacked(seen, kind, a.pos) or crowded(seen, a.pos)):
 			continue
 		var t: float = clampf(float(a.age) / float(a.dur), 0.0, 1.0)
 		var sd: float = seed_of(a)
@@ -171,7 +195,7 @@ static func shade(f, node: Node2D) -> void:
 	# Second beats carried as strikes: the crystal shatter and time snapping back.
 	for st in f.strikes:
 		var kind2: String = str(st.kind)
-		if kind2 in ["crystal_burst", "chrono_snap"] and not stacked(seen, kind2, st.from):
+		if kind2 in ["crystal_burst", "chrono_snap"] and over_boss(boss, st.from) == soft and not stacked(seen, kind2, st.from):
 			quad(node, kind2, st.from, 0.0, float(st.age) / float(st.dur), fposmod(float(st.seed) * .01, 1.0))
 	node.draw_set_transform(Vector2.ZERO)
 
@@ -190,10 +214,13 @@ static func glow(f, glow: Node2D) -> void:
 	if sim == null or sim.arsenal.is_empty():
 		return
 	var fx = f.build_fx
+	var boss: Dictionary = sim.boss_actor()
 	var budget: int = [40, 24, 12][int(f.perf_level)]
 	for a in sim.arsenal:
 		if budget <= 0:
 			return
+		if a.has("pos") and over_boss(boss, a.pos):
+			continue
 		budget -= 1
 		var t: float = float(a.age)
 		match str(a.kind):

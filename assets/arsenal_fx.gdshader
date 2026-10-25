@@ -7,6 +7,7 @@ render_mode blend_add;
 //   per-kind value (spin, blast progress...). Each kind has a fixed quad size (half_of below;
 //   the same table is HALF in body_arsenal_fx.gd), so the shader works in pixels.
 uniform float time = 0.0;
+uniform float gain = 1.0;  // the soft layer over a boss draws at a fraction
 const vec3 AMBER = vec3(1.0, 0.76, 0.32);
 const vec3 HOT = vec3(1.0, 0.94, 0.82);
 const vec3 DEEP = vec3(0.95, 0.45, 0.12);
@@ -569,5 +570,8 @@ void fragment() {
 	else if (kind == 26) c = salvo(px, seed);
 	// Nothing may reach the quad edge: fade the last stretch so no square ever shows.
 	float edge = smoothstep(1.0, 0.8, max(abs(p.x), abs(p.y)));
-	COLOR = vec4(max(c, vec3(0.0)) * edge, 1.0);
+	// Roll off the highlights so one effect never burns to flat white, and overlaps stay readable.
+	c = max(c, vec3(0.0));
+	c = c / (1.0 + 0.45 * c);
+	COLOR = vec4(c * edge * gain, 1.0);
 }

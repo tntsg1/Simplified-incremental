@@ -91,6 +91,9 @@ func run() -> void:
 	sim.start_wave()
 	game.field.reset_growth()
 	game.close_modal()
+	if OS.get_environment("SG_NO_SHADE") == "1":
+		game.field.shade.visible = false
+		game.field.shade_soft.visible = false
 	if mode == "boss":
 		sim.start_boss()
 	if mode in ["perf", "perf_nobodies"]:
