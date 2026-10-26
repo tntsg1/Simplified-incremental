@@ -40,7 +40,7 @@ func wants_doom_choice() -> bool:
 
 func begin_run(doom: int) -> void:
 	ensure_meta()
-	game.sim.proto.reset(meta.nodes, clampi(doom, 0, meta.doom_unlocked))
+	game.sim.proto.reset(meta.run_nodes(), clampi(doom, 0, meta.doom_unlocked))
 	run_glow = 0
 	meta.runs += 1
 	persist()

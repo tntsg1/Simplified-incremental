@@ -9,6 +9,7 @@ const Protocol = preload("res://scripts/protocol.gd")
 var afterglow: int = 0
 var earned_total: int = 0
 var nodes: Array[String] = ["core"]
+var novas: Dictionary = {}  # supernova id -> times lit (repeatable stars at each constellation's tip)
 var doom_unlocked: int = 0
 var best_doom_cleared: int = -1
 var victories: int = 0
@@ -42,9 +43,15 @@ func apply(data: Dictionary) -> void:
 	victories = maxi(0, int(data.get("victories", 0)))
 	runs = maxi(0, int(data.get("runs", 0)))
 	reached = clampi(int(data.get("reached", 0)), 0, 9)
+	novas.clear()
+	var saved_novas: Variant = data.get("novas", {})
+	if saved_novas is Dictionary:
+		for id in saved_novas:
+			if Protocol.NODES.has(str(id)) and bool(Protocol.NODES[str(id)].get("nova", false)):
+				novas[str(id)] = maxi(0, int(saved_novas[id]))
 
 func payload() -> Dictionary:
-	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs, "reached": reached}
+	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs, "reached": reached, "novas": novas.duplicate()}
 
 func save(enabled: bool) -> bool:
 	if not enabled or path == "" or preload("res://scripts/save_store.gd").protected(path):
@@ -62,13 +69,33 @@ func gain(amount: int) -> void:
 	afterglow += maxi(0, amount)
 	earned_total += maxi(0, amount)
 
+func is_nova(id: String) -> bool:
+	return Protocol.NODES.has(id) and bool(Protocol.NODES[id].get("nova", false))
+
+func level(id: String) -> int:
+	return int(novas.get(id, 0))
+
+func cost(id: String) -> int:
+	# A supernova climbs in price every time it is lit.
+	if is_nova(id):
+		return int(round(float(Protocol.NODES[id].c) * pow(Protocol.NOVA_GROWTH, level(id))))
+	return int(Protocol.NODES[id].c)
+
+func run_nodes() -> Array[String]:
+	# What a campaign folds in: every lit star, each supernova once per level.
+	var out: Array[String] = nodes.duplicate()
+	for id in novas:
+		for i in range(int(novas[id])):
+			out.append(str(id))
+	return out
+
 func can_buy(id: String) -> bool:
-	if not Protocol.NODES.has(id) or id in nodes:
+	if not Protocol.NODES.has(id) or (id in nodes and not is_nova(id)):
 		return false
 	for need in Protocol.NODES[id].req:
 		if not str(need) in nodes:
 			return false
-	return afterglow >= int(Protocol.NODES[id].c)
+	return afterglow >= cost(id)
 
 func reachable(id: String) -> bool:
 	for need in Protocol.NODES[id].req:
@@ -79,8 +106,11 @@ func reachable(id: String) -> bool:
 func buy(id: String) -> bool:
 	if not can_buy(id):
 		return false
-	afterglow -= int(Protocol.NODES[id].c)
-	nodes.append(id)
+	afterglow -= cost(id)
+	if is_nova(id):
+		novas[id] = level(id) + 1
+	else:
+		nodes.append(id)
 	return true
 
 func record_victory(doom: int) -> void:

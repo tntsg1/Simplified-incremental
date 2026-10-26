@@ -37,10 +37,30 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 	ctx.money += ctx.proto.fx("start_cash")
 	ctx.levels.damage = int(ctx.proto.fx("start_damage"))
 	ctx.levels.turrets = int(ctx.proto.fx("start_turrets"))
-	ctx.ult_charge = ctx.proto.fx("warm_ult")
+	# Keystone chips (star chart, Circuit): powered from the first wave.
+	for key in ctx.proto.cache.keys():
+		var chip: String = str(key).trim_prefix("chip_")
+		if str(key).begins_with("chip_") and ctx.proto.fx(str(key)) > 0.0 and not chip in ctx.proto.held:
+			ctx.proto.held.append(chip)
+	ctx.proto.cache.clear()
+	chapter_head_start(ctx)
 	ctx.start_wave()
 	if ctx.proto.fx("open_draft") > 0.0:
 		ctx.draft("open")
+
+static func chapter_head_start(ctx: RefCounted) -> void:
+	# Star chart head starts that apply as each chapter opens: the ultimate's warm charge,
+	# trunks that open this chapter starting a few levels up, a free first celestial body.
+	ctx.ult_charge = clampf(maxf(ctx.ult_charge, ctx.proto.fx("warm_ult")), 0.0, 1.0)
+	for up in ctx.catalog.upgrades:
+		var key: String = str(up.key)
+		var head: int = int(ctx.proto.fx("start_" + key))
+		if key in ["damage", "turrets"] or head <= 0 or bool(up.retired) or ctx.stage < int(up.unlock_stage):
+			continue
+		ctx.levels[key] = maxi(int(ctx.levels.get(key, 0)), head)
+	if ctx.proto.fx("free_body") > 0.0 and ctx.BODIES[ctx.stage].size() > 0 and not ctx.body_converted_at(ctx.stage, 0):
+		ctx.bodies[ctx.stage] |= 1
+		ctx.body_converted.emit(ctx.stage, 0)
 
 static func advance_phase(ctx: RefCounted) -> bool:
 	if ctx.mode=="intermission":
@@ -60,7 +80,7 @@ static func advance_phase(ctx: RefCounted) -> bool:
 			ctx.start_wave()
 			ctx.grace = ctx.STAGE_GRACE
 			ctx.proto.new_chapter()
-			ctx.ult_charge = maxf(ctx.ult_charge, ctx.proto.fx("warm_ult"))
+			chapter_head_start(ctx)
 			ctx.stage_entered.emit()
 			ctx.breakdown.clear()
 			ctx.draft("boss")

@@ -111,13 +111,13 @@ static func price(sim, id: String) -> float:
 		var units: float = CHIP_PRICE + CHIP_STEP * slot_of(id)
 		if bool(Protocol.CARDS.get(id, {}).get("key", false)):
 			units += KEY_PRICE
-		return sim.upgrade_cost(upgrade_index(sim, str(ROWS[r].trunk))) * units
+		return sim.upgrade_cost(upgrade_index(sim, str(ROWS[r].trunk))) * units * sim.proto.mult("chipcost")
 	if not bridge(id).is_empty():
 		var dearest: float = 0.0
 		for parent in bridge(id).from:
 			var pr: int = row_of(str(parent))
 			dearest = maxf(dearest, sim.upgrade_cost(upgrade_index(sim, str(ROWS[pr].trunk))))
-		return dearest * BRIDGE_PRICE
+		return dearest * BRIDGE_PRICE * sim.proto.mult("chipcost")
 	return sim.upgrade_cost(upgrade_index(sim, "damage")) * CORE_PRICE
 
 static func buy(sim, id: String) -> bool:

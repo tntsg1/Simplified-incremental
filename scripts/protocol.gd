@@ -151,29 +151,146 @@ const EVENTS: Dictionary = {
 
 # Star chart: positions are in a 1600 x 900 canvas. Cost in afterglow.
 const NODES: Dictionary = {
-	"core": {"p": Vector2(800, 450), "c": 0, "req": [], "n": ["余烬核心", "Ember Core"], "d": ["一切从这里开始", "Where every light begins"], "fx": {}},
-	"f_dmg1": {"p": Vector2(640, 330), "c": 6, "req": ["core"], "n": ["火力 I", "Firepower I"], "d": ["伤害 +10%", "Damage +10%"], "fx": {"dmg": 0.1}},
-	"f_crit": {"p": Vector2(540, 380), "c": 12, "req": ["f_dmg1"], "n": ["瞄准学", "Ballistics"], "d": ["暴击率 +5%", "Critical chance +5%"], "fx": {"crit": 0.05}},
-	"f_dmg2": {"p": Vector2(560, 250), "c": 16, "req": ["f_dmg1"], "n": ["火力 II", "Firepower II"], "d": ["伤害 +15%", "Damage +15%"], "fx": {"dmg": 0.15}},
-	"f_start": {"p": Vector2(450, 230), "c": 30, "req": ["f_dmg2"], "n": ["预装弹头", "Primed Warheads"], "d": ["开局弹头伤害 Lv.5", "Start with Warhead Damage Lv.5"], "fx": {"start_damage": 5}},
-	"f_dmg3": {"p": Vector2(470, 140), "c": 40, "req": ["f_dmg2"], "n": ["火力 III", "Firepower III"], "d": ["伤害 +25%", "Damage +25%"], "fx": {"dmg": 0.25}},
-	"e_cash": {"p": Vector2(960, 330), "c": 6, "req": ["core"], "n": ["启动资金", "Seed Funds"], "d": ["每局开局 +$120", "Start each campaign with $120"], "fx": {"start_cash": 120}},
-	"e_auto": {"p": Vector2(1060, 380), "c": 20, "req": ["e_cash"], "n": ["早期自动化", "Early Automation"], "d": ["自动防御从第 3 波开放", "Auto defense opens from wave 3"], "fx": {"early_auto": 1}},
-	"e_eco": {"p": Vector2(1040, 250), "c": 16, "req": ["e_cash"], "n": ["战争经济", "War Economy"], "d": ["资金收益 +10%", "Funds earned +10%"], "fx": {"cash": 0.1}},
-	"e_turret": {"p": Vector2(1150, 230), "c": 30, "req": ["e_eco"], "n": ["遗留炮塔", "Legacy Turrets"], "d": ["开局自带 4 座炮塔", "Start with 4 turrets"], "fx": {"start_turrets": 4}},
-	"e_cost": {"p": Vector2(1130, 140), "c": 40, "req": ["e_eco"], "n": ["采购网络", "Supply Network"], "d": ["升级价格 -8%", "Upgrade prices -8%"], "fx": {"cost": -0.08}},
-	"p_reroll": {"p": Vector2(640, 570), "c": 10, "req": ["core"], "n": ["重新抽取", "Reroll"], "d": ["每章 1 次刷新协议", "One protocol reroll per chapter"], "fx": {"rerolls": 1}},
-	"p_rare": {"p": Vector2(540, 520), "c": 20, "req": ["p_reroll"], "n": ["稀有信号", "Rare Signal"], "d": ["稀有与传奇协议更常出现", "Rare and legendary protocols appear more often"], "fx": {"rare": 1.0}},
-	"p_legend": {"p": Vector2(560, 650), "c": 30, "req": ["p_reroll"], "n": ["传奇协议", "Legendary Protocols"], "d": ["解锁 6 张传奇协议卡", "Unlock the six legendary protocols"], "fx": {}},
-	"p_open": {"p": Vector2(450, 670), "c": 24, "req": ["p_legend"], "n": ["开局协议", "Opening Protocol"], "d": ["战役开始时先抽一次协议", "Draft a protocol as the campaign begins"], "fx": {"open_draft": 1}},
-	"p_four": {"p": Vector2(470, 760), "c": 50, "req": ["p_legend"], "n": ["第四选项", "Fourth Option"], "d": ["每次抽取多出一张可选", "Every draft offers one more card"], "fx": {"choices": 1}},
-	"u_charge": {"p": Vector2(960, 570), "c": 8, "req": ["core"], "n": ["充能 I", "Charge I"], "d": ["大招充能速度 +15%", "Ultimate charges 15% faster"], "fx": {"ult": 0.15}},
-	"u_warm": {"p": Vector2(1060, 520), "c": 20, "req": ["u_charge"], "n": ["余温", "Afterheat"], "d": ["每章开始时大招已充能 30%", "Each chapter starts with 30% ultimate charge"], "fx": {"warm_ult": 0.3}},
-	"u_time": {"p": Vector2(1040, 650), "c": 24, "req": ["u_charge"], "n": ["拦截窗口", "Interception Window"], "d": ["巨型威胁的撞击倒计时 +10%", "Colossal threats take 10% longer to impact"], "fx": {"bosstime": 0.1}},
-	"u_charge2": {"p": Vector2(1150, 670), "c": 36, "req": ["u_time"], "n": ["充能 II", "Charge II"], "d": ["大招充能速度 +25%", "Ultimate charges 25% faster"], "fx": {"ult": 0.25}},
-	"a_glow1": {"p": Vector2(800, 690), "c": 20, "req": ["core"], "n": ["余晖收集", "Afterglow Harvest"], "d": ["余晖收益 +15%", "Afterglow earned +15%"], "fx": {"afterglow": 0.15}},
-	"a_glow2": {"p": Vector2(800, 790), "c": 60, "req": ["a_glow1"], "n": ["恒星余晖", "Stellar Afterglow"], "d": ["余晖收益 +25%", "Afterglow earned +25%"], "fx": {"afterglow": 0.25}},
+	"core": {"r": 0, "o": 0, "c": 0, "req": [], "n": ["余烬核心", "Ember Core"], "d": ["一切从这里开始", "Where every light begins"], "fx": {}},
+	"a_glow1": {"r": 1, "o": 0, "c": 20, "req": ["core"], "n": ["余晖收集", "Afterglow Harvest"], "d": ["余晖收益 +15%", "Afterglow earned +15%"], "fx": {"afterglow": 0.15}},
+	"a_glow2": {"r": 2, "o": -9, "c": 60, "req": ["a_glow1"], "n": ["恒星余晖", "Stellar Afterglow"], "d": ["余晖收益 +25%", "Afterglow earned +25%"], "fx": {"afterglow": 0.25}},
+	"a_lens": {"r": 2, "o": 9, "c": 13, "req": ["a_glow1"], "n": ["余晖透镜", "Afterglow Lens"], "d": ["余晖收益 +10%", "Afterglow earned +10%"], "fx": {"afterglow": 0.1}},
+	"a_dawn": {"r": 3, "o": -14, "c": 20, "req": ["a_glow2"], "n": ["晨星", "Morning Star"], "d": ["通关余晖 +50%", "Victory afterglow +50%"], "fx": {"winglow": 0.5}},
+	"a_wreck": {"r": 3, "o": 0, "c": 20, "req": ["a_lens"], "n": ["巨星残骸", "Giant's Wreck"], "d": ["巨型威胁的余晖 +25%", "Colossal threats pay 25% more afterglow"], "fx": {"bossglow": 0.25}},
+	"a_dust": {"r": 3, "o": 14, "c": 20, "req": ["a_lens"], "n": ["星尘", "Stardust"], "d": ["余晖收益 +10%", "Afterglow earned +10%"], "fx": {"afterglow": 0.1}},
+	"a_echo": {"r": 4, "o": -9, "c": 30, "req": ["a_dawn"], "n": ["末日回响", "Doom Echo"], "d": ["每级末日等级额外 +5% 余晖", "Each doom level pays 5% more afterglow"], "fx": {"doomglow": 0.05}},
+	"a_wreck2": {"r": 4, "o": 9, "c": 30, "req": ["a_dust"], "n": ["巨星残骸 II", "Giant's Wreck II"], "d": ["巨型威胁的余晖再 +25%", "Colossal threats pay another 25% more afterglow"], "fx": {"bossglow": 0.25}},
+	"a_echo2": {"r": 5, "o": -14, "c": 44, "req": ["a_echo"], "n": ["末日回响 II", "Doom Echo II"], "d": ["每级末日等级再额外 +5% 余晖", "Each doom level pays another 5% more afterglow"], "fx": {"doomglow": 0.05}},
+	"a_dawn2": {"r": 5, "o": 0, "c": 44, "req": ["a_echo"], "n": ["晨星 II", "Morning Star II"], "d": ["通关余晖再 +50%", "Victory afterglow another +50%"], "fx": {"winglow": 0.5}},
+	"a_glow3": {"r": 5, "o": 14, "c": 44, "req": ["a_wreck2"], "n": ["余晖收集 II", "Afterglow Harvest II"], "d": ["余晖收益 +15%", "Afterglow earned +15%"], "fx": {"afterglow": 0.15}},
+	"a_echo3": {"r": 6, "o": -7, "c": 62, "req": ["a_echo2"], "n": ["末日回响 III", "Doom Echo III"], "d": ["每级末日等级再额外 +5% 余晖", "Each doom level pays another 5% more afterglow"], "fx": {"doomglow": 0.05}},
+	"a_glow4": {"r": 6, "o": 7, "c": 62, "req": ["a_glow3"], "n": ["恒星余晖 II", "Stellar Afterglow II"], "d": ["余晖收益 +20%", "Afterglow earned +20%"], "fx": {"afterglow": 0.2}},
+	"a_key": {"r": 7, "o": 0, "c": 120, "req": ["a_echo3", "a_glow4"], "n": ["余晖潮汐", "Afterglow Tide"], "d": ["主星：巨型威胁掉落的余晖翻倍", "Keystone: colossal threats pay double afterglow"], "fx": {"bossglow": 1.0}, "key": true},
+	"a_nova": {"r": 8, "o": 0, "c": 80, "req": ["a_key"], "n": ["超新星 · 余晖", "Supernova · Afterglow"], "d": ["每层余晖收益 +3%，可无限点亮", "+3% afterglow per level, no limit"], "fx": {"afterglow": 0.03}, "nova": true},
+	"e_cash": {"r": 1, "o": 0, "c": 6, "req": ["core"], "n": ["启动资金", "Seed Funds"], "d": ["每局开局 +$120", "Start each campaign with $120"], "fx": {"start_cash": 120}},
+	"e_auto": {"r": 2, "o": -9, "c": 20, "req": ["e_cash"], "n": ["早期自动化", "Early Automation"], "d": ["自动防御从第 3 波开放", "Auto defense opens from wave 3"], "fx": {"early_auto": 1}},
+	"e_eco": {"r": 2, "o": 9, "c": 16, "req": ["e_cash"], "n": ["战争经济", "War Economy"], "d": ["资金收益 +10%", "Funds earned +10%"], "fx": {"cash": 0.1}},
+	"e_bonds": {"r": 3, "o": -14, "c": 20, "req": ["e_auto"], "n": ["战时债券", "War Bonds"], "d": ["每局开局再 +$400", "Start each campaign with $400 more"], "fx": {"start_cash": 400}},
+	"e_turret": {"r": 3, "o": 0, "c": 30, "req": ["e_eco"], "n": ["遗留炮塔", "Legacy Turrets"], "d": ["开局自带 4 座炮塔", "Start with 4 turrets"], "fx": {"start_turrets": 4}},
+	"e_cost": {"r": 3, "o": 14, "c": 40, "req": ["e_eco"], "n": ["采购网络", "Supply Network"], "d": ["升级价格 -8%", "Upgrade prices -8%"], "fx": {"cost": -0.08}},
+	"e_lean": {"r": 4, "o": -9, "c": 30, "req": ["e_bonds"], "n": ["精益采购", "Lean Procurement"], "d": ["升级价格 -5%", "Upgrade prices -5%"], "fx": {"cost": -0.05}},
+	"e_mil": {"r": 4, "o": 9, "c": 30, "req": ["e_cost"], "n": ["军工复合体", "Military Industry"], "d": ["资金收益 +12%", "Funds earned +12%"], "fx": {"cash": 0.12}},
+	"e_reserve": {"r": 5, "o": -14, "c": 44, "req": ["e_lean"], "n": ["战略储备", "Strategic Reserve"], "d": ["每局开局再 +$900", "Start each campaign with $900 more"], "fx": {"start_cash": 900}},
+	"e_bulk": {"r": 5, "o": 0, "c": 44, "req": ["e_lean"], "n": ["批量议价", "Bulk Bargaining"], "d": ["升级价格 -5%", "Upgrade prices -5%"], "fx": {"cost": -0.05}},
+	"e_spoils": {"r": 5, "o": 14, "c": 44, "req": ["e_mil"], "n": ["战争红利", "Spoils of War"], "d": ["资金收益 +15%", "Funds earned +15%"], "fx": {"cash": 0.15}},
+	"e_budget": {"r": 6, "o": -7, "c": 62, "req": ["e_reserve"], "n": ["国防预算", "Defense Budget"], "d": ["资金收益 +10%，升级价格 -3%", "Funds +10%, upgrade prices -3%"], "fx": {"cash": 0.1, "cost": -0.03}},
+	"e_chain": {"r": 6, "o": 7, "c": 62, "req": ["e_spoils"], "n": ["供应链", "Supply Chain"], "d": ["升级价格 -7%", "Upgrade prices -7%"], "fx": {"cost": -0.07}},
+	"e_key": {"r": 7, "o": 0, "c": 120, "req": ["e_budget", "e_chain"], "n": ["复利引擎", "Compound Engine"], "d": ["主星：每波开始获得当前资金 3% 的利息（不超过本波收益的 2 倍）", "Keystone: each wave pays 3% interest on your funds (at most twice the wave's income)"], "fx": {"interest": 0.03}, "key": true},
+	"e_nova": {"r": 8, "o": 0, "c": 80, "req": ["e_key"], "n": ["超新星 · 经济", "Supernova · Economy"], "d": ["每层资金收益 +3%，可无限点亮", "+3% funds per level, no limit"], "fx": {"cash": 0.03}, "nova": true},
+	"t_cal1": {"r": 1, "o": 0, "c": 7, "req": ["core"], "n": ["炮台校准", "Turret Calibration"], "d": ["每座炮台伤害 +20%", "Each turret deals 20% more damage"], "fx": {"turret": 0.01}},
+	"t_post": {"r": 2, "o": -9, "c": 13, "req": ["t_cal1"], "n": ["前哨", "Outpost"], "d": ["开局自带 2 座炮台", "Start with 2 turrets"], "fx": {"start_turrets": 2}},
+	"t_cal2": {"r": 2, "o": 9, "c": 13, "req": ["t_cal1"], "n": ["炮台校准 II", "Turret Calibration II"], "d": ["每座炮台伤害再 +20%", "Each turret deals another 20% more damage"], "fx": {"turret": 0.01}},
+	"t_supply": {"r": 3, "o": -14, "c": 20, "req": ["t_post"], "n": ["补给线", "Supply Line"], "d": ["开局再自带 3 座炮台", "Start with 3 more turrets"], "fx": {"start_turrets": 3}},
+	"t_link": {"r": 3, "o": 0, "c": 20, "req": ["t_cal2"], "n": ["联动射击", "Linked Fire"], "d": ["每座炮台伤害再 +20%", "Each turret deals another 20% more damage"], "fx": {"turret": 0.01}},
+	"t_heavy": {"r": 3, "o": 14, "c": 20, "req": ["t_cal2"], "n": ["重型炮管", "Heavy Barrels"], "d": ["每座炮台伤害再 +30%", "Each turret deals another 30% more damage"], "fx": {"turret": 0.015}},
+	"t_base": {"r": 4, "o": -9, "c": 30, "req": ["t_supply"], "n": ["前进基地", "Forward Base"], "d": ["开局再自带 4 座炮台", "Start with 4 more turrets"], "fx": {"start_turrets": 4}},
+	"t_cal3": {"r": 4, "o": 9, "c": 30, "req": ["t_heavy"], "n": ["炮台校准 III", "Turret Calibration III"], "d": ["每座炮台伤害再 +30%", "Each turret deals another 30% more damage"], "fx": {"turret": 0.015}},
+	"t_armor": {"r": 5, "o": -14, "c": 44, "req": ["t_base"], "n": ["加固炮位", "Hardened Emplacements"], "d": ["防线所受伤害 -5%", "Defense takes 5% less damage"], "fx": {"breach": -0.05}},
+	"t_net": {"r": 5, "o": 0, "c": 44, "req": ["t_base"], "n": ["火力网", "Fire Net"], "d": ["每座炮台伤害再 +40%", "Each turret deals another 40% more damage"], "fx": {"turret": 0.02}},
+	"t_works": {"r": 5, "o": 14, "c": 44, "req": ["t_cal3"], "n": ["炮台工业", "Turret Works"], "d": ["开局再自带 4 座炮台", "Start with 4 more turrets"], "fx": {"start_turrets": 4}},
+	"t_cross": {"r": 6, "o": -7, "c": 62, "req": ["t_armor"], "n": ["交叉火力", "Crossfire"], "d": ["每座炮台伤害再 +40%", "Each turret deals another 40% more damage"], "fx": {"turret": 0.02}},
+	"t_wall": {"r": 6, "o": 7, "c": 62, "req": ["t_works"], "n": ["钢铁防线", "Steel Line"], "d": ["开局再自带 6 座炮台", "Start with 6 more turrets"], "fx": {"start_turrets": 6}},
+	"t_key": {"r": 7, "o": 0, "c": 120, "req": ["t_cross", "t_wall"], "n": ["钢铁之环", "Ring of Steel"], "d": ["主星：开局再 +8 座炮台，每座炮台伤害 +60%", "Keystone: start with 8 more turrets, each dealing 60% more damage"], "fx": {"start_turrets": 8, "turret": 0.03}, "key": true},
+	"t_nova": {"r": 8, "o": 0, "c": 80, "req": ["t_key"], "n": ["超新星 · 炮台", "Supernova · Turrets"], "d": ["每层每座炮台伤害 +8%，可无限点亮", "+8% turret damage per level, no limit"], "fx": {"turret": 0.004}, "nova": true},
+	"u_charge": {"r": 1, "o": 0, "c": 8, "req": ["core"], "n": ["充能 I", "Charge I"], "d": ["大招充能速度 +15%", "Ultimate charges 15% faster"], "fx": {"ult": 0.15}},
+	"u_warm": {"r": 2, "o": -9, "c": 20, "req": ["u_charge"], "n": ["余温", "Afterheat"], "d": ["每章开始时大招已充能 30%", "Each chapter starts with 30% ultimate charge"], "fx": {"warm_ult": 0.3}},
+	"u_time": {"r": 2, "o": 9, "c": 24, "req": ["u_charge"], "n": ["拦截窗口", "Interception Window"], "d": ["巨型威胁的撞击倒计时 +10%", "Colossal threats take 10% longer to impact"], "fx": {"bosstime": 0.1}},
+	"u_warm2": {"r": 3, "o": -14, "c": 20, "req": ["u_warm"], "n": ["余温 II", "Afterheat II"], "d": ["每章开始时大招再充能 20%", "Each chapter starts with 20% more ultimate charge"], "fx": {"warm_ult": 0.2}},
+	"u_first": {"r": 3, "o": 0, "c": 20, "req": ["u_time"], "n": ["先发制人", "First Strike"], "d": ["巨型威胁出现时大招充能 20%", "When a colossal threat appears, the ultimate gains 20% charge"], "fx": {"ultboss": 0.2}},
+	"u_charge2": {"r": 3, "o": 14, "c": 36, "req": ["u_time"], "n": ["充能 II", "Charge II"], "d": ["大招充能速度 +25%", "Ultimate charges 25% faster"], "fx": {"ult": 0.25}},
+	"u_refund": {"r": 4, "o": -9, "c": 30, "req": ["u_warm2"], "n": ["奇点回流", "Singular Return"], "d": ["大招结束后返还 20% 充能", "Each ultimate refunds 20% of its charge"], "fx": {"ultrefund": 0.2}},
+	"u_time2": {"r": 4, "o": 9, "c": 30, "req": ["u_charge2"], "n": ["拦截窗口 II", "Interception Window II"], "d": ["巨型威胁的撞击倒计时 +8%", "Colossal threats take 8% longer to impact"], "fx": {"bosstime": 0.08}},
+	"u_charge3": {"r": 5, "o": -14, "c": 44, "req": ["u_refund"], "n": ["充能 III", "Charge III"], "d": ["大招充能速度 +15%", "Ultimate charges 15% faster"], "fx": {"ult": 0.15}},
+	"u_refund2": {"r": 5, "o": 0, "c": 44, "req": ["u_refund"], "n": ["奇点回流 II", "Singular Return II"], "d": ["大招结束后再返还 15% 充能", "Each ultimate refunds 15% more charge"], "fx": {"ultrefund": 0.15}},
+	"u_reactor": {"r": 5, "o": 14, "c": 44, "req": ["u_time2"], "n": ["反应堆", "Reactor"], "d": ["大招充能速度 +10%，巨型威胁出现时充能 15%", "Ultimate charges 10% faster and gains 15% when a colossal threat appears"], "fx": {"ult": 0.1, "ultboss": 0.15}},
+	"u_time3": {"r": 6, "o": -7, "c": 62, "req": ["u_charge3"], "n": ["拦截窗口 III", "Interception Window III"], "d": ["巨型威胁的撞击倒计时 +10%", "Colossal threats take 10% longer to impact"], "fx": {"bosstime": 0.1}},
+	"u_charge4": {"r": 6, "o": 7, "c": 62, "req": ["u_reactor"], "n": ["充能 IV", "Charge IV"], "d": ["大招充能速度 +20%", "Ultimate charges 20% faster"], "fx": {"ult": 0.2}},
+	"u_key": {"r": 7, "o": 0, "c": 120, "req": ["u_time3", "u_charge4"], "n": ["满弦", "Full Draw"], "d": ["主星：每章开始时大招已充满", "Keystone: every chapter starts with the ultimate fully charged"], "fx": {"warm_ult": 1.0}, "key": true},
+	"u_nova": {"r": 8, "o": 0, "c": 80, "req": ["u_key"], "n": ["超新星 · 大招", "Supernova · Ultimate"], "d": ["每层大招充能速度 +3%，可无限点亮", "+3% ultimate charge rate per level, no limit"], "fx": {"ult": 0.03}, "nova": true},
+	"d_armor1": {"r": 1, "o": 0, "c": 7, "req": ["core"], "n": ["装甲 I", "Armor I"], "d": ["防线所受伤害 -5%", "Defense takes 5% less damage"], "fx": {"breach": -0.05}},
+	"d_radar": {"r": 2, "o": -9, "c": 13, "req": ["d_armor1"], "n": ["预警雷达", "Early Warning"], "d": ["巨型威胁的撞击倒计时 +5%", "Colossal threats take 5% longer to impact"], "fx": {"bosstime": 0.05}},
+	"d_weaken1": {"r": 2, "o": 9, "c": 13, "req": ["d_armor1"], "n": ["干扰场", "Jamming Field"], "d": ["敌群生命 -3%", "Threats have 3% less HP"], "fx": {"hp": -0.03}},
+	"d_radar2": {"r": 3, "o": -14, "c": 20, "req": ["d_radar"], "n": ["深空雷达", "Deep Radar"], "d": ["巨型威胁的撞击倒计时 +5%", "Colossal threats take 5% longer to impact"], "fx": {"bosstime": 0.05}},
+	"d_armor2": {"r": 3, "o": 0, "c": 20, "req": ["d_weaken1"], "n": ["装甲 II", "Armor II"], "d": ["防线所受伤害 -7%", "Defense takes 7% less damage"], "fx": {"breach": -0.07}},
+	"d_slow1": {"r": 3, "o": 14, "c": 20, "req": ["d_weaken1"], "n": ["引力拖曳", "Gravity Drag"], "d": ["敌群速度 -3%", "Threats move 3% slower"], "fx": {"speed": -0.03}},
+	"d_giant1": {"r": 4, "o": -9, "c": 30, "req": ["d_radar2"], "n": ["巨人克星", "Giantbane"], "d": ["巨型威胁生命 -5%", "Colossal threats have 5% less HP"], "fx": {"bosshp": -0.05}},
+	"d_weaken2": {"r": 4, "o": 9, "c": 30, "req": ["d_slow1"], "n": ["干扰场 II", "Jamming Field II"], "d": ["敌群生命 -4%", "Threats have 4% less HP"], "fx": {"hp": -0.04}},
+	"d_armor3": {"r": 5, "o": -14, "c": 44, "req": ["d_giant1"], "n": ["装甲 III", "Armor III"], "d": ["防线所受伤害 -8%", "Defense takes 8% less damage"], "fx": {"breach": -0.08}},
+	"d_radar3": {"r": 5, "o": 0, "c": 44, "req": ["d_giant1"], "n": ["预警网", "Warning Net"], "d": ["巨型威胁的撞击倒计时 +6%", "Colossal threats take 6% longer to impact"], "fx": {"bosstime": 0.06}},
+	"d_slow2": {"r": 5, "o": 14, "c": 44, "req": ["d_weaken2"], "n": ["引力拖曳 II", "Gravity Drag II"], "d": ["敌群速度 -3%", "Threats move 3% slower"], "fx": {"speed": -0.03}},
+	"d_giant2": {"r": 6, "o": -7, "c": 62, "req": ["d_armor3"], "n": ["巨人克星 II", "Giantbane II"], "d": ["巨型威胁生命 -6%", "Colossal threats have 6% less HP"], "fx": {"bosshp": -0.06}},
+	"d_weaken3": {"r": 6, "o": 7, "c": 62, "req": ["d_slow2"], "n": ["干扰场 III", "Jamming Field III"], "d": ["敌群生命 -5%", "Threats have 5% less HP"], "fx": {"hp": -0.05}},
+	"d_key": {"r": 7, "o": 0, "c": 120, "req": ["d_giant2", "d_weaken3"], "n": ["最后的光", "Last Light"], "d": ["主星：每章一次，防线将被突破时恢复到 50%", "Keystone: once per chapter, a breach is stopped and the defense recovers to 50%"], "fx": {"phoenix": 1}, "key": true},
+	"d_nova": {"r": 8, "o": 0, "c": 80, "req": ["d_key"], "n": ["超新星 · 守御", "Supernova · Bulwark"], "d": ["每层防线所受伤害 -2%，可无限点亮", "-2% damage taken per level, no limit"], "fx": {"breach": -0.02}, "nova": true},
+	"b_grav1": {"r": 1, "o": 0, "c": 7, "req": ["core"], "n": ["引力学", "Gravitation"], "d": ["天体武器伤害 +10%", "Celestial weapons deal 10% more damage"], "fx": {"body": 0.1}},
+	"b_lease": {"r": 2, "o": -9, "c": 13, "req": ["b_grav1"], "n": ["轨道租约", "Orbital Lease"], "d": ["天体改装价格 -10%", "Converting celestial bodies costs 10% less"], "fx": {"bodycost": -0.1}},
+	"b_grav2": {"r": 2, "o": 9, "c": 13, "req": ["b_grav1"], "n": ["轨道力学", "Orbital Mechanics"], "d": ["天体武器伤害 +10%", "Celestial weapons deal 10% more damage"], "fx": {"body": 0.1}},
+	"b_lease2": {"r": 3, "o": -14, "c": 20, "req": ["b_lease"], "n": ["轨道租约 II", "Orbital Lease II"], "d": ["天体改装价格再 -10%", "Converting celestial bodies costs another 10% less"], "fx": {"bodycost": -0.1}},
+	"b_tide": {"r": 3, "o": 0, "c": 20, "req": ["b_grav2"], "n": ["潮汐锁定", "Tidal Lock"], "d": ["天体武器伤害 +12%", "Celestial weapons deal 12% more damage"], "fx": {"body": 0.12}},
+	"b_grav3": {"r": 3, "o": 14, "c": 20, "req": ["b_grav2"], "n": ["引力弹弓", "Gravity Sling"], "d": ["天体武器伤害 +12%", "Celestial weapons deal 12% more damage"], "fx": {"body": 0.12}},
+	"b_lease3": {"r": 4, "o": -9, "c": 30, "req": ["b_lease2"], "n": ["星系测绘", "System Survey"], "d": ["天体改装价格再 -10%", "Converting celestial bodies costs another 10% less"], "fx": {"bodycost": -0.1}},
+	"b_roche": {"r": 4, "o": 9, "c": 30, "req": ["b_grav3"], "n": ["洛希极限", "Roche Limit"], "d": ["天体武器伤害 +15%", "Celestial weapons deal 15% more damage"], "fx": {"body": 0.15}},
+	"b_halo": {"r": 5, "o": -14, "c": 44, "req": ["b_lease3"], "n": ["光环", "Halo"], "d": ["天体武器伤害 +15%", "Celestial weapons deal 15% more damage"], "fx": {"body": 0.15}},
+	"b_lease4": {"r": 5, "o": 0, "c": 44, "req": ["b_lease3"], "n": ["星系测绘 II", "System Survey II"], "d": ["天体改装价格再 -10%", "Converting celestial bodies costs another 10% less"], "fx": {"bodycost": -0.1}},
+	"b_lagrange": {"r": 5, "o": 14, "c": 44, "req": ["b_roche"], "n": ["拉格朗日点", "Lagrange Point"], "d": ["天体武器伤害 +18%", "Celestial weapons deal 18% more damage"], "fx": {"body": 0.18}},
+	"b_resonance": {"r": 6, "o": -7, "c": 62, "req": ["b_halo"], "n": ["轨道共振", "Orbital Resonance"], "d": ["天体武器伤害 +20%", "Celestial weapons deal 20% more damage"], "fx": {"body": 0.2}},
+	"b_well": {"r": 6, "o": 7, "c": 62, "req": ["b_lagrange"], "n": ["引力深井", "Deep Well"], "d": ["天体武器伤害 +20%", "Celestial weapons deal 20% more damage"], "fx": {"body": 0.2}},
+	"b_key": {"r": 7, "o": 0, "c": 120, "req": ["b_resonance", "b_well"], "n": ["天穹投送", "Sky Drop"], "d": ["主星：每章开始时自动改装该章第一颗天体", "Keystone: each chapter begins with its first celestial body already converted"], "fx": {"free_body": 1}, "key": true},
+	"b_nova": {"r": 8, "o": 0, "c": 80, "req": ["b_key"], "n": ["超新星 · 天体", "Supernova · Celestial"], "d": ["每层天体武器伤害 +3%，可无限点亮", "+3% celestial damage per level, no limit"], "fx": {"body": 0.03}, "nova": true},
+	"c_print1": {"r": 1, "o": 0, "c": 7, "req": ["core"], "n": ["电路蓝图", "Circuit Blueprint"], "d": ["防线电路芯片价格 -5%", "Defense Circuit chips cost 5% less"], "fx": {"chipcost": -0.05}},
+	"c_reload": {"r": 2, "o": -9, "c": 13, "req": ["c_print1"], "n": ["预装供弹", "Primed Feed"], "d": ["开局装填效率 Lv.5", "Start with Reload Lv.5"], "fx": {"start_reload": 5}},
+	"c_print2": {"r": 2, "o": 9, "c": 13, "req": ["c_print1"], "n": ["电路蓝图 II", "Circuit Blueprint II"], "d": ["防线电路芯片价格再 -5%", "Defense Circuit chips cost another 5% less"], "fx": {"chipcost": -0.05}},
+	"c_crit": {"r": 3, "o": -14, "c": 20, "req": ["c_reload"], "n": ["预装瞄具", "Primed Sights"], "d": ["能量暴击开放时直接 Lv.4", "Critical starts at Lv.4 once it opens"], "fx": {"start_crit": 4}},
+	"c_etch": {"r": 3, "o": 0, "c": 20, "req": ["c_print2"], "n": ["蚀刻工艺", "Etching"], "d": ["防线电路芯片价格再 -6%", "Defense Circuit chips cost another 6% less"], "fx": {"chipcost": -0.06}},
+	"c_area": {"r": 3, "o": 14, "c": 20, "req": ["c_print2"], "n": ["预装引信", "Primed Fuses"], "d": ["火力范围开放时直接 Lv.4", "Area starts at Lv.4 once it opens"], "fx": {"start_area": 4}},
+	"c_reload2": {"r": 4, "o": -9, "c": 30, "req": ["c_crit"], "n": ["预装供弹 II", "Primed Feed II"], "d": ["开局装填效率再 +5 级", "Start with 5 more levels of Reload"], "fx": {"start_reload": 5}},
+	"c_pierce": {"r": 4, "o": 9, "c": 30, "req": ["c_area"], "n": ["预装穿甲", "Primed Penetrators"], "d": ["贯穿能力开放时直接 Lv.4", "Pierce starts at Lv.4 once it opens"], "fx": {"start_pierce": 4}},
+	"c_targets": {"r": 5, "o": -14, "c": 44, "req": ["c_reload2"], "n": ["预装锁定", "Primed Lock-on"], "d": ["多重锁定开放时直接 Lv.4", "Targets starts at Lv.4 once it opens"], "fx": {"start_targets": 4}},
+	"c_etch2": {"r": 5, "o": 0, "c": 44, "req": ["c_reload2"], "n": ["蚀刻工艺 II", "Etching II"], "d": ["防线电路芯片价格再 -6%", "Defense Circuit chips cost another 6% less"], "fx": {"chipcost": -0.06}},
+	"c_crit2": {"r": 5, "o": 14, "c": 44, "req": ["c_pierce"], "n": ["预装瞄具 II", "Primed Sights II"], "d": ["能量暴击开放时再 +4 级", "Critical starts 4 levels higher once it opens"], "fx": {"start_crit": 4}},
+	"c_print3": {"r": 6, "o": -7, "c": 62, "req": ["c_targets"], "n": ["量子蓝图", "Quantum Blueprint"], "d": ["防线电路芯片价格再 -8%", "Defense Circuit chips cost another 8% less"], "fx": {"chipcost": -0.08}},
+	"c_area2": {"r": 6, "o": 7, "c": 62, "req": ["c_crit2"], "n": ["预装引信 II", "Primed Fuses II"], "d": ["火力范围开放时再 +4 级", "Area starts 4 levels higher once it opens"], "fx": {"start_area": 4}},
+	"c_key": {"r": 7, "o": 0, "c": 120, "req": ["c_print3", "c_area2"], "n": ["预装电路", "Prewired"], "d": ["主星：每局开局自带 引燃、寒流、导电 三枚芯片", "Keystone: every campaign starts with Ignite, Chill Wave and Conductor powered"], "fx": {"chip_ignite": 1, "chip_chill_wave": 1, "chip_conductor": 1}, "key": true},
+	"c_nova": {"r": 8, "o": 0, "c": 80, "req": ["c_key"], "n": ["超新星 · 电路", "Supernova · Circuit"], "d": ["每层升级价格 -1%，可无限点亮", "-1% upgrade prices per level, no limit"], "fx": {"cost": -0.01}, "nova": true},
+	"f_dmg1": {"r": 1, "o": 0, "c": 6, "req": ["core"], "n": ["火力 I", "Firepower I"], "d": ["伤害 +10%", "Damage +10%"], "fx": {"dmg": 0.1}},
+	"f_crit": {"r": 2, "o": -9, "c": 12, "req": ["f_dmg1"], "n": ["瞄准学", "Ballistics"], "d": ["暴击率 +5%", "Critical chance +5%"], "fx": {"crit": 0.05}},
+	"f_dmg2": {"r": 2, "o": 9, "c": 16, "req": ["f_dmg1"], "n": ["火力 II", "Firepower II"], "d": ["伤害 +15%", "Damage +15%"], "fx": {"dmg": 0.15}},
+	"f_siege1": {"r": 3, "o": -14, "c": 20, "req": ["f_crit"], "n": ["穿甲学", "Penetration"], "d": ["对巨型威胁伤害 +15%", "Damage to colossal threats +15%"], "fx": {"bossdmg": 0.15}},
+	"f_start": {"r": 3, "o": 0, "c": 30, "req": ["f_dmg2"], "n": ["预装弹头", "Primed Warheads"], "d": ["开局弹头伤害 Lv.5", "Start with Warhead Damage Lv.5"], "fx": {"start_damage": 5}},
+	"f_dmg3": {"r": 3, "o": 14, "c": 40, "req": ["f_dmg2"], "n": ["火力 III", "Firepower III"], "d": ["伤害 +25%", "Damage +25%"], "fx": {"dmg": 0.25}},
+	"f_rate1": {"r": 4, "o": -9, "c": 30, "req": ["f_siege1"], "n": ["速射 I", "Rapid Fire I"], "d": ["射速 +8%", "Fire rate +8%"], "fx": {"rate": 0.08}},
+	"f_critx1": {"r": 4, "o": 9, "c": 30, "req": ["f_dmg3"], "n": ["致命一击", "Deadly Strike"], "d": ["暴击伤害 +30%", "Critical damage +30%"], "fx": {"critx": 0.3}},
+	"f_rate2": {"r": 5, "o": -14, "c": 44, "req": ["f_rate1"], "n": ["速射 II", "Rapid Fire II"], "d": ["射速 +12%", "Fire rate +12%"], "fx": {"rate": 0.12}},
+	"f_start2": {"r": 5, "o": 0, "c": 44, "req": ["f_rate1"], "n": ["预装弹头 II", "Primed Warheads II"], "d": ["开局弹头伤害再 +5 级", "Start with 5 more levels of Warhead Damage"], "fx": {"start_damage": 5}},
+	"f_dmg4": {"r": 5, "o": 14, "c": 44, "req": ["f_critx1"], "n": ["火力 IV", "Firepower IV"], "d": ["伤害 +30%", "Damage +30%"], "fx": {"dmg": 0.3}},
+	"f_siege2": {"r": 6, "o": -7, "c": 62, "req": ["f_rate2"], "n": ["攻城学", "Siegecraft"], "d": ["对巨型威胁伤害 +25%", "Damage to colossal threats +25%"], "fx": {"bossdmg": 0.25}},
+	"f_crit2": {"r": 6, "o": 7, "c": 62, "req": ["f_dmg4"], "n": ["致命精度", "Lethal Precision"], "d": ["暴击率 +5%，暴击伤害 +30%", "Critical chance +5%, critical damage +30%"], "fx": {"crit": 0.05, "critx": 0.3}},
+	"f_key": {"r": 7, "o": 0, "c": 120, "req": ["f_siege2", "f_crit2"], "n": ["星核弹头", "Starcore Warheads"], "d": ["主星：暴击伤害 +100%，暴击率 +5%", "Keystone: critical damage +100%, critical chance +5%"], "fx": {"critx": 1.0, "crit": 0.05}, "key": true},
+	"f_nova": {"r": 8, "o": 0, "c": 80, "req": ["f_key"], "n": ["超新星 · 火力", "Supernova · Firepower"], "d": ["每层伤害 +3%，可无限点亮", "+3% damage per level, no limit"], "fx": {"dmg": 0.03}, "nova": true},
+	# The protocol branch only shows with the roguelite layer.
+	"p_reroll": {"r": 1, "o": 0, "c": 10, "req": ["core"], "n": ["重新抽取", "Reroll"], "d": ["每章 1 次刷新协议", "One protocol reroll per chapter"], "fx": {"rerolls": 1}},
+	"p_rare": {"r": 2, "o": -9, "c": 20, "req": ["p_reroll"], "n": ["稀有信号", "Rare Signal"], "d": ["稀有与传奇协议更常出现", "Rare and legendary protocols appear more often"], "fx": {"rare": 1.0}},
+	"p_legend": {"r": 2, "o": 9, "c": 30, "req": ["p_reroll"], "n": ["传奇协议", "Legendary Protocols"], "d": ["解锁 6 张传奇协议卡", "Unlock the six legendary protocols"], "fx": {}},
+	"p_open": {"r": 3, "o": 0, "c": 24, "req": ["p_legend"], "n": ["开局协议", "Opening Protocol"], "d": ["战役开始时先抽一次协议", "Draft a protocol as the campaign begins"], "fx": {"open_draft": 1}},
+	"p_four": {"r": 3, "o": 14, "c": 50, "req": ["p_legend"], "n": ["第四选项", "Fourth Option"], "d": ["每次抽取多出一张可选", "Every draft offers one more card"], "fx": {"choices": 1}},
 }
+# Lighting every star of a constellation (keystone included, supernova aside) adds this.
+const BRANCH_BONUS: Dictionary = {
+	"f": {"n": ["火力圆满：伤害 +20%", "Firepower complete: damage +20%"], "fx": {"dmg": 0.2}},
+	"e": {"n": ["经济圆满：资金收益 +20%", "Economy complete: funds +20%"], "fx": {"cash": 0.2}},
+	"u": {"n": ["大招圆满：大招充能速度 +20%", "Ultimate complete: ultimate charges 20% faster"], "fx": {"ult": 0.2}},
+	"a": {"n": ["余晖圆满：余晖收益 +20%", "Afterglow complete: afterglow +20%"], "fx": {"afterglow": 0.2}},
+	"t": {"n": ["炮台圆满：每座炮台伤害 +100%", "Turrets complete: each turret deals 100% more damage"], "fx": {"turret": 0.05}},
+	"b": {"n": ["天体圆满：天体武器伤害 +25%", "Celestial complete: celestial weapons deal 25% more damage"], "fx": {"body": 0.25}},
+	"c": {"n": ["电路圆满：升级价格 -5%，芯片价格 -10%", "Circuit complete: upgrades 5% cheaper, chips 10% cheaper"], "fx": {"cost": -0.05, "chipcost": -0.1}},
+	"d": {"n": ["守御圆满：防线所受伤害 -15%", "Bulwark complete: defense takes 15% less damage"], "fx": {"breach": -0.15}},
+}
+const NOVA_GROWTH: float = 1.3  # each supernova level costs this much more than the last
 
 const DOOM: Array = [
 	{"n": ["敌群生命 +30%", "Threat HP +30%"], "fx": {"hp": 0.3}},
@@ -244,6 +361,9 @@ func rebuild() -> void:
 	for id in nodes:
 		if NODES.has(id):
 			add(NODES[id].fx)
+	for branch in BRANCH_BONUS:
+		if branch_complete(nodes, branch):
+			add(BRANCH_BONUS[branch].fx)
 	for i in range(mini(doom, DOOM.size())):
 		add(DOOM[i].fx)
 	var per_card: float = float(cache.get("per_card", 0.0))
@@ -285,6 +405,26 @@ func mult(key: String) -> float:
 	if key in MULTIPLY:
 		return float(cache.get(key + "_x", 1.0))
 	return maxf(0.05, 1.0 + float(cache.get(key, 0.0)))
+
+static func branch_of(id: String) -> String:
+	return "" if id == "core" else id.substr(0, 1)
+
+static func branch_ids(branch: String) -> Array[String]:
+	# Every star of a constellation that counts toward completing it (not its supernova).
+	var out: Array[String] = []
+	for id in NODES:
+		if branch_of(id) == branch and not bool(NODES[id].get("nova", false)):
+			out.append(id)
+	return out
+
+static func branch_complete(owned: Array, branch: String) -> bool:
+	var ids: Array[String] = branch_ids(branch)
+	if ids.is_empty():
+		return false
+	for id in ids:
+		if not id in owned:
+			return false
+	return true
 
 static func node_shown(id: String) -> bool:
 	# Without drafts, the star chart's protocol branch has nothing to improve.
@@ -443,10 +583,10 @@ func new_chapter() -> void:
 	phoenix_used = false
 
 func afterglow_for_boss(stage: int) -> int:
-	return int(round(2.0 * (stage + 1) * (1.0 + AFTERGLOW_PER_DOOM * doom) * mult("afterglow")))
+	return int(round(2.0 * (stage + 1) * (1.0 + (AFTERGLOW_PER_DOOM + fx("doomglow")) * doom) * mult("afterglow") * (1.0 + fx("bossglow"))))
 
 func afterglow_for_victory() -> int:
-	return int(round(VICTORY_AFTERGLOW * (1.0 + AFTERGLOW_PER_DOOM * doom) * mult("afterglow")))
+	return int(round(VICTORY_AFTERGLOW * (1.0 + (AFTERGLOW_PER_DOOM + fx("doomglow")) * doom) * mult("afterglow") * (1.0 + fx("winglow"))))
 
 func snapshot() -> Dictionary:
 	return {"held": held.duplicate(), "offer": offer.duplicate(), "doom": doom, "rerolls_left": rerolls_left, "phoenix_used": phoenix_used, "drafted": drafted.duplicate(), "nodes": nodes.duplicate(), "picks_left": picks_left, "fork": fork.duplicate(), "route": route, "route_wave": route_wave, "wave_effect": wave_effect, "wave_fx": wave_fx.duplicate()}

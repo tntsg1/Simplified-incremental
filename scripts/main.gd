@@ -813,7 +813,7 @@ func start_challenge(stage: int) -> void:
 		return
 	sim.challenge = stage
 	protocol_ui.ensure_meta()
-	sim.proto.reset(protocol_ui.meta.nodes, 0)
+	sim.proto.reset(protocol_ui.meta.run_nodes(), 0)
 	sim.paused = false
 	menu = ""
 	ui.show()

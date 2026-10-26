@@ -1593,7 +1593,7 @@ func total_bodies() -> int:
 
 func body_cost() -> float:
 	var base: float = 80.0 if stage == 0 else float(stage_data().weapon_price) * 2.0
-	return base * pow(BODY_PRICE_GROWTH, converted_count(stage))
+	return base * pow(BODY_PRICE_GROWTH, converted_count(stage)) * proto.mult("bodycost")
 
 func convert_body(slot: int) -> bool:
 	if slot < 0 or slot >= BODIES[stage].size() or body_converted_at(stage, slot) or mode in ["title", "transition", "victory"]:
