@@ -161,7 +161,7 @@ func close() -> void:
 		game.title_screen.show()
 		if motion():
 			# The title gathers back out of its core as the journey fades off it.
-			game.title_screen.enter()
+			game.title_screen.settle_back()
 	if closing < 0.0:
 		closing = 0.0
 

@@ -11,6 +11,7 @@ const MENU_STEP := 62.0
 const MENU_ROW := 54.0
 var dialog: Control
 var active_view := ""
+var view_from := Rect2()  # the menu button a page opened from (canvas units); it folds back into it
 var clock := 0.0
 var enemies: Array[Dictionary] = []
 var bodies := [{"r":175.0,"sp":.22,"a":0.0,"sides":5}, {"r":250.0,"sp":-.15,"a":2.4,"sides":0}, {"r":320.0,"sp":.1,"a":4.1,"sides":3}]
@@ -42,6 +43,14 @@ func leave() -> void:
 		scale = Vector2.ONE
 		modulate.a = 1.0
 		mouse_filter = Control.MOUSE_FILTER_STOP)
+
+func settle_back() -> void:
+	# Back from a screen laid over the title (chapter select): the title is already there
+	# underneath; it just eases back into place as that screen fades off it.
+	pivot_offset = core_point()
+	scale = Vector2.ONE * 1.12
+	modulate.a = 1.0
+	create_tween().tween_property(self, "scale", Vector2.ONE, .55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
 func enter() -> void:
 	# Back from the battle: the title gathers out of its core over the battle diving in.
@@ -139,7 +148,7 @@ func refresh() -> void:
 	text(words("最后的光，留给文明。","The last light belongs to civilization."),Vector2(1250,786),340,13,Color("a2a2a2"))
 	arrange()
 	if active_view == "": call_deferred("focus_default")
-	if active_view != "": open_view(active_view)
+	if active_view != "": open_view(active_view, false)
 
 func focus_default() -> void:
 	if is_visible_in_tree() and active_view == "" and game.modal == null and is_instance_valid(new_button) and new_button.is_inside_tree() and new_button.focus_mode == Control.FOCUS_ALL:
@@ -179,7 +188,19 @@ func set_menu_focus(enabled: bool) -> void:
 		if is_instance_valid(dialog) and dialog.is_ancestor_of(item): continue
 		item.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
-func open_view(view: String) -> void:
+func source_rect() -> Rect2:
+	# The menu button under the pointer (a page grows out of it), else the Settings row.
+	var at: Vector2 = canvas.get_local_mouse_position()
+	for b in canvas.find_children("*", "BaseButton", false, false):
+		var r := Rect2(b.position, b.size)
+		if r.has_point(at):
+			return r
+	var fallback: Node = canvas.get_node_or_null("Menu04")
+	return Rect2(fallback.position, fallback.size) if fallback is Control else Rect2(510, 420, 580, 60)
+
+func open_view(view: String, animate: bool = true) -> void:
+	if animate:
+		view_from = source_rect()
 	active_view = view
 	set_menu_focus(false)
 	if is_instance_valid(dialog):
@@ -270,25 +291,42 @@ func open_view(view: String) -> void:
 	var back: Button = game.button(words("返回主页  [Esc]","BACK TO MENU  [Esc]"),dismiss_view,true)
 	v.add_child(back)
 	back.grab_focus()
-	if game.ui_motion:
-		# The veil deepens over the menu and the page settles forward into it.
-		dialog.modulate.a = 0.0
-		panel.pivot_offset = panel.size * .5
-		panel.scale = Vector2.ONE * .94
+	if game.ui_motion and animate and view_from.size.x > 0.0:
+		# The button the page opened from flies to the centre and unfolds into the page;
+		# the contents appear once it has opened, the veil deepens behind it.
+		veil.modulate.a = 0.0
+		v.modulate.a = 0.0
+		panel.pivot_offset = Vector2.ZERO
+		var home: Vector2 = panel.position
+		panel.position = view_from.position
+		panel.scale = view_from.size / panel.size
 		var tw := dialog.create_tween().set_parallel(true)
-		tw.tween_property(dialog, "modulate:a", 1.0, .25)
-		tw.tween_property(panel, "scale", Vector2.ONE, .35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(veil, "modulate:a", 1.0, .35)
+		tw.tween_property(panel, "position", home, .45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(panel, "scale", Vector2.ONE, .45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(v, "modulate:a", 1.0, .22).set_delay(.22)
 
 func dismiss_view() -> void:
 	active_view = ""
 	if is_instance_valid(dialog):
 		var old: Control = dialog
 		dialog = null
-		if game.ui_motion:
+		var page: Control = null
+		for child in old.get_children():
+			if child is PanelContainer:
+				page = child
+		if game.ui_motion and page != null and view_from.size.x > 0.0:
+			# Fold back down into the button it came from, the veil lifting with it.
 			old.propagate_call("set", ["mouse_filter", Control.MOUSE_FILTER_IGNORE])
-			var tw := old.create_tween()
-			tw.tween_property(old, "modulate:a", 0.0, .2)
-			tw.tween_callback(old.queue_free)
+			page.pivot_offset = Vector2.ZERO
+			var tw := old.create_tween().set_parallel(true)
+			if page.get_child_count() > 0:
+				tw.tween_property(page.get_child(0), "modulate:a", 0.0, .1)
+			tw.tween_property(page, "position", view_from.position, .36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(page, "scale", view_from.size / page.size, .36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(old.get_child(0), "modulate:a", 0.0, .4)
+			tw.tween_property(page, "modulate:a", 0.0, .12).set_delay(.3)
+			tw.chain().tween_callback(old.queue_free)
 		else:
 			old.queue_free()
 	set_menu_focus(true)

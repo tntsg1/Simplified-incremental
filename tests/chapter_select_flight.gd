@@ -35,6 +35,17 @@ func run() -> void:
 		if child.get_script() == preload("res://scripts/chapter_select.gd"):
 			cs = child
 	print("FLIGHT target=", cs.target, " view=%.2f" % cs.view)
+	await at_times("settled", [1.0])
 	cs.close()
 	await at_times("back", [0.1, 0.3, 0.7])
+	# Settings: the Settings row flies to the centre and unfolds; Back folds it home.
+	var row: Control = game.title_screen.canvas.get_node("Menu04")
+	game.title_screen.view_from = Rect2(row.position, row.size)
+	game.title_screen.open_view("settings", false)
+	game.title_screen.dismiss_view()
+	await at_times("idle", [0.6])
+	game.title_screen.open_view("settings")
+	await at_times("settings_open", [0.06, 0.15, 0.3, 0.6])
+	game.title_screen.dismiss_view()
+	await at_times("settings_close", [0.08, 0.18, 0.3, 0.5])
 	quit()

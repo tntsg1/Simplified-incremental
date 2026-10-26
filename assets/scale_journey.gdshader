@@ -143,7 +143,7 @@ vec3 oort(vec2 p) {
 		vec2 rel = p - head;
 		float along = dot(rel, dir);
 		float side = dot(rel, vec2(-dir.y, dir.x));
-		col += ICE * exp(-sq(side / (0.004 + along * 0.05))) * smoothstep(0.0, 0.01, along) * exp(-along * 12.0) * (1.0 - ph) * 0.7;
+		col += ICE * exp(-sq(side / (0.004 + max(along, 0.0) * 0.05))) * smoothstep(0.0, 0.01, along) * exp(-max(along, 0.0) * 12.0) * (1.0 - ph) * 0.7;
 	}
 	col += DIM * stars(p, 20.0, 0.04, 6.0) * 0.3;
 	return col;
@@ -234,6 +234,13 @@ vec3 scene(int k, vec2 p) {
 	return brane(p);
 }
 
+varying float fade;
+
+void vertex() {
+	// The screen's own fade (modulate alpha), so the journey can crossfade with the title.
+	fade = COLOR.a;
+}
+
 void fragment() {
 	vec2 p = (UV * res - res * 0.5) / res.y * 2.0 - focus * 2.0;
 	p.y = -p.y;  // scenes are written with y up
@@ -243,11 +250,16 @@ void fragment() {
 	float breathe = 0.92 + 0.08 * sin(time * 0.8);
 	// Ease the crossing so the scales settle when the view rests on a chapter.
 	float e = f * f * (3.0 - 2.0 * f);
-	vec3 near = scene(i, p * pow(ZOOM, e));
-	vec3 col = near * (1.0 - smoothstep(0.55, 1.0, e));
-	if (i < 9) {
-		vec3 far = scene(i + 1, p * pow(ZOOM, e - 1.0));
-		col += far * smoothstep(0.0, 0.6, e);
+	// A scene is only evaluated while it shows: far outside its own scale a formula can
+	// overflow, and inf * 0 is NaN (a black wedge), so a zero weight must not be multiplied.
+	vec3 col = vec3(0.0);
+	float w_near = 1.0 - smoothstep(0.55, 1.0, e);
+	if (w_near > 0.001) {
+		col += scene(i, p * pow(ZOOM, e)) * w_near;
+	}
+	float w_far = smoothstep(0.0, 0.6, e);
+	if (i < 9 && w_far > 0.001) {
+		col += scene(i + 1, p * pow(ZOOM, e - 1.0)) * w_far;
 	}
 	// Streaks of light flowing toward the centre while the view travels.
 	float speed = abs(f - 0.5) < 0.49 ? sin(f * 3.14159) : 0.0;
@@ -260,5 +272,5 @@ void fragment() {
 	float vignette = smoothstep(1.9, 0.4, length((UV - 0.5) * vec2(res.x / res.y, 1.0) * 2.0));
 	col = col * breathe * vignette;
 	col = col / (1.0 + col * 0.5);
-	COLOR = vec4(col + vec3(0.018, 0.018, 0.02), 1.0);
+	COLOR = vec4(col + vec3(0.018, 0.018, 0.02), fade);
 }
