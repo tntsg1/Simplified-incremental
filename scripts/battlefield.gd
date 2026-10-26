@@ -667,6 +667,7 @@ var batch_text: Array = []  # [text, pos, color, size] queued while batching
 # Measurement only (tests): sections of the field draw to leave out, from SG_SKIP.
 var skip: PackedStringArray = OS.get_environment("SG_SKIP").split(",", false)
 var kills_this_frame: int = 0
+var kill_quiet: float = 9.0  # seconds since a frame with kills
 var boss_hit_sum: float = 0.0
 var boss_hit_crit: bool = false
 var boss_hit_clock: float = 0.0
@@ -900,9 +901,14 @@ func govern(real_delta: float) -> void:
 		perf_fast = 0.0
 
 func animate(delta: float, real_delta: float = -1.0) -> void:
-	# Several threats breaking in one frame give the camera a small kick.
-	if kills_this_frame >= 4 and not reduced_effects:
-		punch = maxf(punch, minf(.5, .22 + .03 * kills_this_frame))
+	# A burst of kills after a quiet spell gives the camera a small kick. In a steady fight
+	# threats break every frame, and kicking each time read as the screen shaking non-stop.
+	if kills_this_frame > 0:
+		if kills_this_frame >= 4 and kill_quiet > .9 and not reduced_effects:
+			punch = maxf(punch, minf(.5, .22 + .03 * kills_this_frame))
+		kill_quiet = 0.0
+	else:
+		kill_quiet += delta
 	pops_this_frame = 0
 	kills_this_frame = 0
 	govern(real_delta)

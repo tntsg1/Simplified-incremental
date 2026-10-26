@@ -37,7 +37,7 @@ void fragment() {
 	vec2 c = uv * 2.0 - 1.0;
 	float r2 = dot(c, c);
 	// Edge fringe: red and blue part a little towards the rim.
-	vec2 fringe = (src - 0.5) * 0.006 * r2 * (1.0 + glitch * 2.0);
+	vec2 fringe = (src - 0.5) * 0.0032 * r2 * (1.0 + glitch * 2.0);
 	vec3 col;
 	col.r = textureLod(screen_tex, src + fringe, 0.0).r;
 	col.g = textureLod(screen_tex, src, 0.0).g;
@@ -58,7 +58,7 @@ void fragment() {
 	float sheen = smoothstep(0.9, 0.0, length((uv - vec2(0.18 - m.x * 0.1, 0.12 - m.y * 0.08)) * vec2(1.6, 2.6))) * 0.028;
 	col += vec3(0.85, 0.9, 1.0) * (bands + sheen) * (1.0 - dim);
 	// Vignette towards the curved rim.
-	col *= mix(1.0, 0.55, smoothstep(0.55, 1.9, r2));
+	col *= mix(1.0, 0.74, smoothstep(0.8, 2.0, r2));
 	// Overload heat and breach alarm glow in from the rim.
 	float rim = smoothstep(0.75, 2.0, r2);
 	col += vec3(1.0, 0.62, 0.18) * rim * heat * (0.35 + 0.15 * sin(time * 9.0));

@@ -1,14 +1,14 @@
 extends Control
-# The battle's curved glass (docs/COCKPIT_UI.md): one full-screen layer between the battlefield
-# and the HUD that reads what is drawn below it and bends it (assets/cockpit_glass.gdshader),
-# with edge colour fringing, vignette, reflections that slide with the cursor, scanlines and
-# interference / heat / alarm reactions. No frame around it: the user found any border took them
-# out of the game. It also answers where the cursor really points through the glass (glass_map).
-# Menus and full-screen screens keep their original look (the glass only covers the battle).
+# The battle's curved glass (docs/COCKPIT_UI.md): one full-screen layer over the battlefield and
+# its HUD that reads what is drawn below it and bends it like an old tube screen
+# (assets/cockpit_glass.gdshader), with edge colour fringing, vignette, reflections that slide
+# with the cursor, scanlines and interference / heat / alarm reactions. The HUD's buttons bend
+# with the field, so main.gd hands every battle mouse event on at the point behind the glass
+# (glass_map); things drawn over the glass use glass_unmap / bent_rect to find where a HUD item
+# shows. No frame around it: the user found any border took them out of the game. Menus and
+# full-screen screens keep their original look (the glass only covers the battle).
 
 const BEND := 0.03            # glass curvature (cockpit_glass.gdshader `bend` uses the same)
-const TOP_H := 50.0           # room for the chapter name at the top
-const DECK_H := 140.0         # the HUD band at the bottom (readouts, keycaps, system buttons)
 
 var game: Control
 var glass: ColorRect
@@ -49,17 +49,31 @@ func glass_map(p: Vector2) -> Vector2:
 	c *= 1.0 + BEND * r2 * r2
 	return (c + Vector2.ONE) * .5 * size
 
-func window_rect() -> Rect2:
-	# Where the battlefield is laid out (screen px): between the chapter name and the HUD band.
-	return Rect2(Vector2(18.0, TOP_H), Vector2(size.x - 36.0, size.y - TOP_H - DECK_H))
+func glass_unmap(p: Vector2) -> Vector2:
+	# Where a point of the scene behind the glass shows on screen (inverse of glass_map).
+	if not bend_on or size.x <= 0.0 or not glass.visible:
+		return p
+	var d: Vector2 = p
+	for i in range(5):
+		d -= glass_map(d) - p
+	return d
 
-func on_frame(p: Vector2) -> bool:
-	# Over the bottom HUD band (no battlefield click lands there).
-	return p.y > size.y - DECK_H
+func bent_rect(r: Rect2) -> Rect2:
+	# The on-screen box of a rect behind the glass.
+	var box := Rect2(glass_unmap(r.position), Vector2.ZERO)
+	for q in [Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y)]:
+		box = box.expand(glass_unmap(q))
+	return box
 
-func breach() -> void:
+var breach_rest: float = 0.0
+
+func breach(lost: float) -> void:
+	# A real blow to the line (not a trickle) tears the glass for a moment, at most every 2 s.
+	if lost < 2.0 or breach_rest > 0.0:
+		return
+	breach_rest = 2.0
 	alarm = 1.0
-	glitch = maxf(glitch, .7)
+	glitch = maxf(glitch, .35)
 
 func interference(amount: float) -> void:
 	glitch = maxf(glitch, amount)
@@ -71,6 +85,7 @@ func _process(delta: float) -> void:
 	if game == null:
 		return
 	clock += delta
+	breach_rest = maxf(0.0, breach_rest - delta)
 	glass.visible = active()
 	if not glass.visible:
 		return

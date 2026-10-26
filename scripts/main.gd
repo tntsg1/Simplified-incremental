@@ -240,6 +240,8 @@ func burst(anchor: Control, amber: bool, large: bool) -> void:
 		return
 	var fx := UiFx.ClickBurst.new()
 	var rect: Rect2 = anchor.get_global_rect()
+	if ui.is_ancestor_of(anchor):
+		rect = cockpit.bent_rect(rect)
 	var mouse: Vector2 = get_global_mouse_position()
 	fx.setup(rect, mouse if rect.has_point(mouse) else rect.get_center(), amber, large)
 	add_child(fx)
@@ -363,11 +365,6 @@ func _ready() -> void:
 	dive_tex.fill_to = Vector2(1, .5)
 	dive_glow.draw.connect(draw_dive_glow)
 	add_child(dive_glow)
-	# The battle is seen through curved glass; the HUD sits over it.
-	cockpit = preload("res://scripts/cockpit.gd").new()
-	cockpit.name = "Cockpit"
-	add_child(cockpit)
-	cockpit.setup(self)
 	var face: FontFile = load("res://assets/fonts/ChakraPetch-SemiBold.ttf")
 	display_font = face.duplicate()
 	display_font.fallbacks = [font]
@@ -375,6 +372,11 @@ func _ready() -> void:
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
+	# The battle and its HUD are seen through curved glass, like a tube screen.
+	cockpit = preload("res://scripts/cockpit.gd").new()
+	cockpit.name = "Cockpit"
+	add_child(cockpit)
+	cockpit.setup(self)
 	build_hud()
 	for readout in [stage_label, money_label, loot_label, wave_label, health_label]:
 		readout.add_theme_font_override("font", display_font)
@@ -526,12 +528,15 @@ func cursor_button() -> Button:
 func cursor_target_rect(mouse: Vector2) -> Rect2:
 	var b: Button = cursor_button()
 	if b != null:
-		return b.get_global_rect().grow(7.0)
+		var box: Rect2 = b.get_global_rect()
+		if ui.is_ancestor_of(b):
+			box = cockpit.bent_rect(box)
+		return box.grow(7.0)
 	var center: Vector2 = mouse
 	var radius: float = 13.0
 	if field.show_reticle and field.reticle_lock > 0.0:
 		var lock: float = smoothstep(0.0,1.0,field.reticle_lock)
-		center = mouse.lerp(field.to_global(field.lock_pos),lock)
+		center = mouse.lerp(cockpit.glass_unmap(field.to_global(field.lock_pos)),lock)
 		radius = lerpf(radius,(field.lock_radius+12.0)*field.global_scale.x,lock)
 	return Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.0)
 
@@ -730,17 +735,15 @@ func layout() -> void:
 		return
 	var w: float = size.x
 	var h: float = size.y
-	# The battlefield fills the deck's glass opening (cockpit.gd).
-	var glass: Rect2 = cockpit.window_rect()
-	var zoom: float = minf((glass.size.x-60)/1100,(glass.size.y-40)/620)
+	var zoom: float = minf((w-90)/1100,(h-265)/620)
 	field_zoom = zoom
 	field.scale = Vector2.ONE*zoom
-	field.position = Vector2(w*.5-500*zoom,glass.position.y+(glass.size.y-620*zoom)*.5)
+	field.position = Vector2(w*.5-500*zoom,145)
 	field_origin=field.position
 	# Threats materialise just inside the visible edge of the battlefield, so
 	# every shot the defense fires lands somewhere the player can see.
-	var top_left: Vector2 = (glass.position-field_origin)/zoom
-	var bottom_right: Vector2 = (glass.end-field_origin)/zoom
+	var top_left: Vector2 = (Vector2(0,118)-field_origin)/zoom
+	var bottom_right: Vector2 = (Vector2(w,h-104)-field_origin)/zoom
 	sim.spawn_rect = Rect2(top_left,bottom_right-top_left).grow(-16)
 	# The dot grid covers the whole window (with room for camera shake).
 	var screen: Rect2 = Rect2(-field_origin/zoom,Vector2(w,h)/zoom).grow(90)
@@ -748,30 +751,19 @@ func layout() -> void:
 		field.grid_rect.position = screen.position
 		field.grid_rect.size = screen.size
 		field.grid_material.set_shader_parameter("origin",screen.position)
-	# The chapter name sits centred at the top; the readouts sit on the HUD band's top row.
-	var deck_top: float = h-cockpit.DECK_H
-	stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stage_label.position = Vector2(w*.5-300,4)
-	stage_label.size = Vector2(600,34)
-	stage_label.add_theme_font_size_override("font_size",22)
-	scale_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scale_label.position = Vector2(w*.5-300,34)
-	scale_label.size = Vector2(600,18)
-	scale_label.add_theme_font_size_override("font_size",11)
-	wave_label.position = Vector2(46,deck_top+6)
-	wave_label.add_theme_font_size_override("font_size",17)
-	wave_bar.position = Vector2(48,deck_top+32)
-	wave_bar.size = Vector2(230,3)
-	health_x = 300.0
-	health_label.position = Vector2(health_x,deck_top+7)
-	health_label.add_theme_font_size_override("font_size",16)
-	wave_fx_label.position = Vector2(420,deck_top+9)
-	money_label.add_theme_font_size_override("font_size",24)
-	money_label.position = Vector2(w-560,deck_top+3)
-	rate_label.position = Vector2(w-370,deck_top+11)
-	loot_label.position = Vector2(w-560,deck_top-26)
+	stage_label.position = Vector2(40,26)
+	scale_label.position = Vector2(42,72)
+	money_label.position = Vector2(w*.45,29)
+	rate_label.position = Vector2(w*.45+2,74)
+	loot_label.position = Vector2(w*.45+2,94)
+	wave_label.position = Vector2(w-395,32)
+	health_x = w-180
+	health_label.position = Vector2(health_x,35)
+	wave_bar.position = Vector2(w-395,75)
+	wave_fx_label.position = Vector2(w-395,86)
+	wave_bar.size = Vector2(340,4)
 	var line: Control = ui.get_child(0)
-	line.visible = false
+	line.size.x = w-72
 	place_boss_bar(hud_auto_button.visible)
 	var bottom: Control = ui.get_node("Bottom")
 	bottom.position = Vector2(36,h-101)
@@ -1861,7 +1853,7 @@ func animate_hud(delta: float) -> void:
 	boss_ghost.value = ghost_shown
 	if sim.health < health_seen - .01:
 		health_shake = 1.0
-		cockpit.breach()
+		cockpit.breach(health_seen - sim.health)
 	health_seen = sim.health
 	health_shake = maxf(0, health_shake-delta*3)
 	health_label.position.x = health_x+(0.0 if camera_comfort else sin(Time.get_ticks_msec()*.07)*6*health_shake)
@@ -2426,7 +2418,8 @@ func _process_frame(delta: float) -> void:
 	field.hover = field.to_local(cockpit.glass_map(get_global_mouse_position()))
 	# Preserve combat targeting eligibility while the shared cursor covers all UI.
 	var mouse: Vector2 = get_global_mouse_position()
-	var over_field: bool = menu=="" and sim.mode in ["wave","boss","intermission"] and not cockpit.on_frame(mouse)
+	var seen: Vector2 = cockpit.glass_map(mouse)
+	var over_field: bool = menu=="" and sim.mode in ["wave","boss","intermission"] and seen.y > 118 and seen.y < size.y-104
 	var hovered_button: Button = UiFx.hovered_button(get_viewport())
 	var over_button: bool = ui_motion and hovered_button != null and hovered_button.has_meta("fx") and not hovered_button.disabled
 	field.show_reticle = over_field and not over_button
@@ -2488,6 +2481,22 @@ func _process_frame(delta: float) -> void:
 		if proof_frame==capture_at:
 			capture_frame.call_deferred()
 
+var glass_handoff: bool = false
+
+func _input(event: InputEvent) -> void:
+	# The battle and its HUD sit behind the curved glass: every mouse event is handed on at the
+	# point the cursor sees through it, so buttons, keycaps and the field all answer where they
+	# appear. (Menus over the battle are in front of the glass and get the plain event.)
+	if glass_handoff or not event is InputEventMouse or menu != "" or not cockpit.glass.visible:
+		return
+	var seen: InputEventMouse = event.duplicate()
+	seen.position = cockpit.glass_map(event.position)
+	seen.global_position = seen.position
+	get_viewport().set_input_as_handled()
+	glass_handoff = true
+	get_viewport().push_input(seen, true)
+	glass_handoff = false
+
 func _unhandled_input(event: InputEvent) -> void:
 	if cinema.ending_active():
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
@@ -2534,9 +2543,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not event.pressed:
 			sim.manual_held = false
 		elif menu=="" and sim.mode in ["wave","boss"]:
-			if cockpit.on_frame(event.position):
-				return
-			var point: Vector2 = field.to_local(cockpit.glass_map(event.position))
+			# Battle mouse events already carry the point behind the glass (see _input).
+			var point: Vector2 = field.to_local(event.position)
 			if skill_aim != "":
 				var aimed: String = skill_aim
 				skill_aim = ""

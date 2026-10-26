@@ -87,7 +87,7 @@ func draw_wave_gauge(sim) -> void:
 func draw_shield_gauge(sim) -> void:
 	# Twenty shield cells after the defence readout; lost ones go dark, a hit flashes red.
 	var hl: Control = game.health_label
-	var at: Vector2 = Vector2(float(game.health_x), hl.position.y) - global_position + Vector2(0.0, 27.0)
+	var at: Vector2 = Vector2(float(game.health_x), hl.position.y) - global_position + Vector2(2.0, 28.0)
 	var cells: int = 20
 	var cw: float = 5.0
 	var lit: int = int(ceil(float(sim.health) / 100.0 * cells))
@@ -108,8 +108,8 @@ func draw_money(font: Font) -> void:
 	if not ml.is_visible_in_tree():
 		return
 	var at: Vector2 = ml.global_position - global_position
-	var px: int = 26
-	var pos := Vector2(at.x, at.y + 30.0)
+	var px: int = 28
+	var pos := Vector2(at.x, at.y + 33.0)
 	var e: float = 1.0 - pow(1.0 - roll_t, 3.0)
 	var pulse: float = float(game.money_pulse)
 	var col: Color = INK.lerp(Color(1.0, .84, .45), clampf(pulse * .5, 0.0, 1.0))
@@ -125,4 +125,4 @@ func draw_money(font: Font) -> void:
 			draw_string(font, pos, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 		pos.x += cw
 	# An engraved underline.
-	draw_line(Vector2(at.x, at.y + 37.0), Vector2(pos.x, at.y + 37.0), Color(ACCENT, .25 + .4 * clampf(pulse, 0.0, 1.0)), 1.0)
+	draw_line(Vector2(at.x, at.y + 41.0), Vector2(pos.x, at.y + 41.0), Color(ACCENT, .25 + .4 * clampf(pulse, 0.0, 1.0)), 1.0)

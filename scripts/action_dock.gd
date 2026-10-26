@@ -117,7 +117,11 @@ func refuse(id: String) -> void:
 	deny[id] = 1.0
 
 func pointer() -> Vector2:
-	return get_local_mouse_position() if mouse_override.x < 0.0 else mouse_override
+	# Where the cursor points through the curved glass (the dock sits behind it).
+	if mouse_override.x >= 0.0:
+		return mouse_override
+	var m: Vector2 = get_local_mouse_position()
+	return game.cockpit.glass_map(m) if is_instance_valid(game.cockpit) else m
 
 func collect() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
