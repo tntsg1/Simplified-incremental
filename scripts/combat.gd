@@ -3375,6 +3375,11 @@ func encode_entity(e: Dictionary) -> Dictionary:
 		if out.has(key) and out[key] is Vector2:
 			var p: Vector2 = out[key]
 			out[key] = [p.x, p.y]
+	# Other vectors are written as "(x, y)" text explicitly (decode_entity reads them back).
+	for key in out:
+		if out[key] is Vector2:
+			var q: Vector2 = out[key]
+			out[key] = "(%s, %s)" % [str(q.x), str(q.y)]
 	return out
 
 func decode_entity(e: Dictionary) -> Dictionary:
@@ -3382,7 +3387,21 @@ func decode_entity(e: Dictionary) -> Dictionary:
 	for key in ["pos", "start", "end", "from"]:
 		if out.has(key) and out[key] is Array:
 			out[key] = Vector2(float(out[key][0]), float(out[key][1]))
+	# Any other Vector2 (a sling's "ctrl", ...) went through JSON as "(x, y)": read it back.
+	for key in out:
+		if out[key] is String:
+			var v: Variant = vector_text(str(out[key]))
+			if v != null:
+				out[key] = v
 	return out
+
+static func vector_text(text: String) -> Variant:
+	if not (text.begins_with("(") and text.ends_with(")")):
+		return null
+	var parts: PackedStringArray = text.substr(1, text.length() - 2).split(",")
+	if parts.size() != 2 or not parts[0].strip_edges().is_valid_float() or not parts[1].strip_edges().is_valid_float():
+		return null
+	return Vector2(parts[0].strip_edges().to_float(), parts[1].strip_edges().to_float())
 
 func snapshot() -> Dictionary:
 	var actors: Array = []
