@@ -1,6 +1,6 @@
 extends SceneTree
-# The command deck in each of its four builds (chapters 1, 4, 7, 10), a build sweeping in,
-# and the deck raised behind a menu. The cursor lamp is simulated; the system cursor is never
+# The battle behind the curved glass (chapters 1, 4, 7, 10), a menu over it, and the
+# full-screen menus in their own look. The cursor is simulated; the system cursor is never
 # moved. Saves stay off. Usage: -- <out_prefix>
 var game: Control
 
@@ -47,18 +47,9 @@ func run() -> void:
 	game.dock.mouse_override = Vector2(300, 600)
 	for pair in [[0, "a_ground"], [3, "b_orbital"], [6, "c_bridge"], [9, "d_cosmic"]]:
 		battle(int(pair[0]))
-		game.cockpit.tier = game.cockpit.tier_of(int(pair[0]))
-		game.cockpit.from_tier = game.cockpit.tier
-		game.cockpit.morph = 1.0
 		await frames(150)
 		await shot("%s_%s.png" % [out, pair[1]])
-	# A new build sweeping in (bridge -> cosmic), caught halfway.
-	game.cockpit.from_tier = 2
-	game.cockpit.tier = 3
-	game.cockpit.morph = 0.0
-	await frames(int(game.cockpit.MORPH_TIME * 60.0 * .45))
-	await shot(out + "_e_morph.png")
-	# The deck rises behind a menu.
+	# A menu over the battle.
 	game.open_pause()
 	await frames(60)
 	await shot(out + "_f_menu.png")

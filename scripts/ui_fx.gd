@@ -455,7 +455,7 @@ class ClickBurst extends Control:
 		big = large
 		col = Color("ffc94d") if amber else Color.WHITE
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		z_index = 80
+		z_index = 50
 		var n: int = 16 if large else 10
 		for i in range(n):
 			var a: float = TAU * i / n + randf_range(-.2, .2)

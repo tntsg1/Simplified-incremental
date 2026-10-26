@@ -130,7 +130,6 @@ var overload_button: Button  # core overload, chapters 7-10 (late_game.gd)
 var dock: Control  # action_dock.gd: skills, overload and the ultimate as one row of keycaps
 var bar_fx: Control  # bar_fx.gd: the bottom bar as a live panel (tilt, light, waves)
 var cockpit: Control  # cockpit.gd: curved glass + command-deck housing (docs/COCKPIT_UI.md)
-var glass_ui: Control  # what is projected on the glass (bent with the battlefield)
 var display_font: Font  # Chakra Petch for numbers and titles, the UI font behind it
 var health_x: float = 0.0
 var deck_panel: Control  # deck_panel.gd: gauges, rolling money, console keys
@@ -201,17 +200,6 @@ func panel_style(color: Color, edge: Color = Color("373737"), radius: int = 12) 
 	box.content_margin_bottom = 16
 	return box
 
-func console_key(color: Color, edge: Color, sunk: bool) -> StyleBoxFlat:
-	# A raised deck key: a dark cap with a hard lip below it; pressed, the lip is gone.
-	var box := panel_style(color, edge, 7)
-	box.shadow_color = Color(0, 0, 0, 0.0 if sunk else .6)
-	box.shadow_size = 0 if sunk else 3
-	box.shadow_offset = Vector2(0, 0 if sunk else 3)
-	if sunk:
-		box.content_margin_top += 3
-		box.content_margin_bottom -= 3
-	return box
-
 func label(text: String, size: int = 18, color: Color = Color("eeeeee")) -> Label:
 	var l := Label.new()
 	l.text = TranslationServer.translate(text)
@@ -224,10 +212,10 @@ func button(text: String, callback: Callable, primary: bool = false) -> Button:
 	var b := Button.new()
 	b.text = TranslationServer.translate(text)
 	b.custom_minimum_size = Vector2(0,46)
-	b.add_theme_stylebox_override("normal",console_key(Color("1c1c1c"),Color("8a7448") if primary else Color("3e3e3e"),false))
-	b.add_theme_stylebox_override("hover",console_key(Color("212121"),Color("ededed"),false))
-	b.add_theme_stylebox_override("pressed",console_key(Color("1a1a1a"),Color("ffc94d"),true))
-	b.add_theme_stylebox_override("disabled",console_key(Color("141414"),Color("2a2a2a"),true))
+	b.add_theme_stylebox_override("normal",panel_style(Color("1f1f1f") if primary else Color("181818"),Color("8a8a8a") if primary else Color("3a3a3a"),2))
+	b.add_theme_stylebox_override("hover",panel_style(Color("1f1f1f") if primary else Color("181818"),Color("ededed"),2))
+	b.add_theme_stylebox_override("pressed",panel_style(Color("1f1f1f"),Color("ffffff"),2))
+	b.add_theme_stylebox_override("disabled",panel_style(Color("151515"),Color("2a2a2a"),2))
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color.TRANSPARENT
 	focus.border_color = Color("ededed")
@@ -276,7 +264,7 @@ func celebrate(anchor: Control, text: String) -> void:
 	card.create_tween().tween_property(card, "modulate", Color.WHITE, .35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var tag := label(text, 26, Color("ffc94d"))
 	tag.position = anchor.global_position + Vector2(anchor.size.x * .5 - 16, -6)
-	tag.z_index = 80
+	tag.z_index = 60
 	add_child(tag)
 	tag.pivot_offset = Vector2(16, 14)
 	tag.scale = Vector2.ONE * .4
@@ -375,11 +363,7 @@ func _ready() -> void:
 	dive_tex.fill_to = Vector2(1, .5)
 	dive_glow.draw.connect(draw_dive_glow)
 	add_child(dive_glow)
-	# Projections on the glass sit under it (and bend with the field); the deck sits over it.
-	glass_ui = Control.new()
-	glass_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	glass_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(glass_ui)
+	# The battle is seen through curved glass; the HUD sits over it.
 	cockpit = preload("res://scripts/cockpit.gd").new()
 	cockpit.name = "Cockpit"
 	add_child(cockpit)
@@ -392,8 +376,6 @@ func _ready() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
 	build_hud()
-	# The toast is projected on the glass.
-	toast.reparent(glass_ui, false)
 	for readout in [stage_label, money_label, loot_label, wave_label, health_label]:
 		readout.add_theme_font_override("font", display_font)
 	# The veil reads the frame as bent by the glass.
@@ -407,7 +389,6 @@ func _ready() -> void:
 	veil.shader = preload("res://assets/pause_veil.gdshader")
 	shade.material = veil
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.z_index = cockpit.Z_VEIL
 	add_child(shade)
 	shade.hide()
 	sim.notice.connect(show_notice)
@@ -707,8 +688,6 @@ func build_hud() -> void:
 	deck_panel.game = self
 	deck_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(deck_panel)
-	for key_button in [speed_button, bottom.get_node("ShopButton"), bottom.get_node("PauseButton")]:
-		deck_panel.adopt_key(key_button)
 	dock = preload("res://scripts/action_dock.gd").new()
 	dock.name = "ActionDock"
 	dock.game = self
@@ -769,15 +748,15 @@ func layout() -> void:
 		field.grid_rect.position = screen.position
 		field.grid_rect.size = screen.size
 		field.grid_material.set_shader_parameter("origin",screen.position)
-	# The chapter is engraved on the hanging nameplate; the readouts sit on the deck's top band.
+	# The chapter name sits centred at the top; the readouts sit on the HUD band's top row.
 	var deck_top: float = h-cockpit.DECK_H
 	stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stage_label.position = Vector2(w*.5-cockpit.PLATE_W*.5,1)
-	stage_label.size = Vector2(cockpit.PLATE_W,34)
+	stage_label.position = Vector2(w*.5-300,4)
+	stage_label.size = Vector2(600,34)
 	stage_label.add_theme_font_size_override("font_size",22)
 	scale_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scale_label.position = Vector2(w*.5-cockpit.PLATE_W*.5,34)
-	scale_label.size = Vector2(cockpit.PLATE_W,18)
+	scale_label.position = Vector2(w*.5-300,34)
+	scale_label.size = Vector2(600,18)
 	scale_label.add_theme_font_size_override("font_size",11)
 	wave_label.position = Vector2(46,deck_top+6)
 	wave_label.add_theme_font_size_override("font_size",17)
@@ -912,15 +891,9 @@ func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 		modal.set_meta("origin", modal_origin)
 		modal_origin = Vector2(-1, -1)
 	audio.ui("ui_open")
-	var sheet := panel_style(Color(.045,.045,.05,.86),Color(1,.79,.3,.42),4)
-	sheet.shadow_color = Color(1,.79,.3,.08)
-	sheet.shadow_size = 18
-	modal.add_theme_stylebox_override("panel",sheet)
+	modal.add_theme_stylebox_override("panel",panel_style(Color("161616"),Color("454545"),3))
 	modal.size.x = width
 	add_child(modal)
-	modal.z_index = cockpit.Z_SHEET
-	var projected: PanelContainer = modal
-	projected.draw.connect(func(): draw_projection(projected))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation",16)
 	modal.add_child(v)
@@ -934,21 +907,6 @@ func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 	v.add_child(explanation)
 	call_deferred("center_modal")
 	return v
-
-func draw_projection(panel: Control) -> void:
-	# A projection on the glass: corner brackets, a header rule and fine scanlines.
-	var r := Rect2(Vector2.ZERO, panel.size)
-	var amber := Color(1, .79, .3, .9)
-	var arm: float = 18.0
-	for corner in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
-		var sx: float = 1.0 if corner.x <= r.position.x else -1.0
-		var sy: float = 1.0 if corner.y <= r.position.y else -1.0
-		var c: Vector2 = corner + Vector2(-sx, -sy) * 5.0
-		panel.draw_line(c, c + Vector2(sx * arm, 0), amber, 2.0)
-		panel.draw_line(c, c + Vector2(0, sy * arm), amber, 2.0)
-	for y in range(4, int(r.size.y), 3):
-		panel.draw_line(Vector2(2, y), Vector2(r.size.x - 2, y), Color(1, 1, 1, .018), 1.0)
-	panel.draw_line(Vector2(20, 64), Vector2(r.size.x * .45, 64), Color(1, .79, .3, .35), 1.0)
 
 func current_menu_staggers() -> bool:
 	return menu in ["title","pause","city_pause","result"]
