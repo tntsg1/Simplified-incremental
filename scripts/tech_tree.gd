@@ -101,6 +101,7 @@ var deco_vias := PackedVector2Array()
 var deco_marks: Array = []
 var glow_tex: GradientTexture2D
 var styles: Dictionary = {}
+var cfont: Font  # board text: a distance-field copy of the game font, crisp at any camera zoom
 var panel_box: StyleBoxFlat = box(Color(.035, .035, .035, .96), Color(1, 1, 1, .09), 0, Color(0, 0, 0, 0), 14)
 var clock: float = 0.0
 var intro: float = 0.0
@@ -145,6 +146,8 @@ func setup(owner_game: Control) -> void:
 	glow_tex.fill = GradientTexture2D.FILL_RADIAL
 	glow_tex.fill_from = Vector2(.5, .5)
 	glow_tex.fill_to = Vector2(1.0, .5)
+	cfont = game.font.duplicate()
+	cfont.set("multichannel_signed_distance_field", true)
 	view = SubViewport.new()
 	view.transparent_bg = true
 	view.disable_3d = true
@@ -773,7 +776,7 @@ func arrange() -> void:
 	buttons.back.size = Vector2(384, 40) * s
 	screen.position = at(BOARD.position)
 	screen.size = BOARD.size * s
-	q = clampf(s * zoom * 1.15 * maxf(1.0, res_zoom), .5, 2.6)
+	q = clampf(s * zoom * 1.2 * maxf(1.0, res_zoom), .5, 3.0)
 	view.size = Vector2i(maxi(64, int(canvas.x * q)), maxi(64, int(canvas.y * q)))
 	q = float(view.size.x) / canvas.x
 
@@ -1204,8 +1207,8 @@ func _process(delta: float) -> void:
 		focus_p = focus_p.lerp(node_center(close_id), cs)
 	tilt_mat.set_shader_parameter("focus", focus_p)
 	tilt_mat.set_shader_parameter("dof", maxf(cu * .65, cs * .95) if motion() else 0.0)
-	tilt_mat.set_shader_parameter("dof_near", BOARD.size.x * lerpf(.34, .16, cs) / view_k)
-	tilt_mat.set_shader_parameter("dof_far", BOARD.size.x * lerpf(.95, .5, cs) / view_k)
+	tilt_mat.set_shader_parameter("dof_near", BOARD.size.x * lerpf(.4, .3, cs) / view_k)
+	tilt_mat.set_shader_parameter("dof_far", BOARD.size.x * lerpf(1.1, .85, cs) / view_k)
 	tilt_mat.set_shader_parameter("grain", 1.0 if motion() else 0.0)
 	# Tracking HUD: the chip under the cursor, else the nearest one close by.
 	var lock: String = close_id if close_id != "" else hover
@@ -1493,7 +1496,7 @@ func draw_deco(a: float) -> void:
 	for v in deco_vias:
 		cv.draw_circle(v, 2.0, Color(COPPER, .6 * a))
 	for m in deco_marks:
-		cv.draw_string(game.font, m[0], str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, .1 * a))
+		cv.draw_string(cfont, m[0], str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, .1 * a))
 
 func draw_wafer() -> void:
 	var a: float = board_alpha()
@@ -1538,7 +1541,7 @@ func draw_wafer() -> void:
 		var tid: String = "T:" + key
 		if state(tid) > 0:
 			var lp: Vector2 = c + Vector2.from_angle(float(sector_of[key])) * (r - 20.0)
-			cv.draw_string(game.font, lp + Vector2(-60, 4), title_of(tid), HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(AMBER, .32 * a))
+			cv.draw_string(cfont, lp + Vector2(-60, 4), title_of(tid), HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(AMBER, .32 * a))
 	cv.draw_arc(c, r, 0, TAU, 160, Color(1, 1, 1, .16 * a), 2.0, true)
 	cv.draw_arc(c, r - 9.0, 0, TAU, 160, Color(1, 1, 1, .045 * a), 1.0, true)
 	# The orientation notch at the bottom.
@@ -1611,8 +1614,8 @@ func draw_core_block() -> void:
 	cv.draw_rect(Rect2(Vector2(top.position.x, top.end.y - 6), Vector2(top.size.x, h + 6)), Color(.34, .25, .1, a))
 	cv.draw_style_box(box(Color(.13, .11, .07, a), Color(AMBER, .95 * a), 0, Color(0, 0, 0, 0), 10), top)
 	draw_core_die(top.get_center() + Vector2(34, 4), 11.0, a)
-	cv.draw_string(game.font, top.position + Vector2(14, 28), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK, .92 * a))
-	cv.draw_string(game.font, Vector2(top.position.x + 14, top.end.y - 14), "SG-%02d" % (sim.stage + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, .5 * a))
+	cv.draw_string(cfont, top.position + Vector2(14, 28), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK, .92 * a))
+	cv.draw_string(cfont, Vector2(top.position.x + 14, top.end.y - 14), "SG-%02d" % (sim.stage + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, .5 * a))
 
 func draw_traces() -> void:
 	for id in order:
@@ -1666,7 +1669,7 @@ func draw_chip_face(id: String, r: Rect2, st: int, b: float, title_size: int, le
 				cv.draw_rect(cell, Color(AMBER, (.25 + .6 * wave) * b))
 	else:
 		cv.draw_rect(die, Color(1, 1, 1, (.07 if st == 2 else .035) * b))
-	var font: Font = game.font
+	var font: Font = cfont
 	var ink: Color = Color(INK, (.95 if st >= 2 else .38) * b)
 	var tx: float = die.end.x + (6 if not compact else 5)
 	var w: float = r.end.x - tx - 4
@@ -1690,7 +1693,7 @@ func draw_text_fit(p: Vector2, text: String, w: float, font_size: int, color: Co
 	var fs: int = font_size
 	while fs > 8 and game.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
 		fs -= 1
-	cv.draw_string(game.font, p, text, align, w, fs, color)
+	cv.draw_string(cfont, p, text, align, w, fs, color)
 
 func draw_core_die(c: Vector2, cell: float, a: float) -> void:
 	for cy in range(5):
@@ -1706,7 +1709,7 @@ func draw_core_round() -> void:
 	cv.draw_arc(core_c, core_r + 3.0 * l, 0, TAU, 72, Color(AMBER, .95 * a), 1.6, true)
 	cv.draw_arc(core_c, core_r - 7.0, clock * .6, clock * .6 + PI * 1.3, 48, Color(AMBER, .45 * a), 1.0, true)
 	draw_core_die(core_c + Vector2(0, 4), 10.0, a)
-	cv.draw_string(game.font, core_c + Vector2(-40, -core_r + 22), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(INK, .9 * a))
+	cv.draw_string(cfont, core_c + Vector2(-40, -core_r + 22), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(INK, .9 * a))
 
 func draw_hive() -> void:
 	var a: float = board_alpha()
@@ -1798,7 +1801,7 @@ func draw_cell(id: String) -> void:
 	cv.draw_polyline(rim, rim_col, 1.4 if id != selected else 2.4, true)
 	if turn < .25:
 		return
-	var font: Font = game.font
+	var font: Font = cfont
 	var w: float = r * 1.5
 	var ink: Color = Color(INK, (.95 if st >= 2 else .38) * b * turn)
 	draw_text_fit(centre + Vector2(-w * .5, -2), title_of(id), w, 12 if id.begins_with("T:") else 11, ink, HORIZONTAL_ALIGNMENT_CENTER)
@@ -1833,7 +1836,7 @@ func draw_core_hive() -> void:
 		rim.append(pts[0])
 		cv.draw_polyline(rim, Color(AMBER, .55 * a), 1.2, true)
 	draw_core_die(centre + Vector2(0, 6), 11.0, a)
-	cv.draw_string(game.font, centre + Vector2(-50, -HEX_R * 1.1), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color(INK, .9 * a))
+	cv.draw_string(cfont, centre + Vector2(-50, -HEX_R * 1.1), game.words("核心", "CORE"), HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color(INK, .9 * a))
 
 # --- additive light (inside the viewport) ---
 

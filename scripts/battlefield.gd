@@ -2397,6 +2397,8 @@ func weapon(index: int, point: Vector2, small: bool = false, visual_scale: float
 
 func draw_weapon_inspector() -> void:
 	if sim.stage==0: return
+	# Only while aiming at the field: never over a menu or through a camera dive.
+	if not show_reticle: return
 	if sim.mode in ["title", "transition"] or body_at(hover) >= 0:
 		return
 	for index in range(WEAPONS):

@@ -39,7 +39,7 @@ var preferences_path := "user://skyguard_preferences.cfg"
 var title_screen: Control
 var tech_tree: Control  # the Defense Circuit while it is open
 # Seamless screen changes: the camera dives into the defense core and back out of it.
-const DIVE_ZOOM := 5.0
+const DIVE_ZOOM := 3.2
 const FREEZE := 0.35            # pausing: battle time runs down to a stop over this long
 var dive: float = 0.0           # 0 normal view .. 1 the camera deep inside the defense core
 var dive_goal: float = 0.0
@@ -766,11 +766,12 @@ func draw_dive_glow() -> void:
 		return
 	var p: Vector2 = field_core_screen()
 	if dive > .003:
-		var e: float = dive * dive
-		var r: float = 70.0 + 1500.0 * e
-		dive_glow.draw_texture_rect(dive_tex, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color(1, .8, .45, .7 * e))
-		var core: float = 24.0 + 320.0 * e
-		dive_glow.draw_texture_rect(dive_tex, Rect2(p - Vector2.ONE * core, Vector2.ONE * core * 2.0), false, Color(1, .95, .85, .9 * e))
+		# The light rises early so the magnified field is veiled by the core's glow.
+		var e: float = sqrt(dive)
+		var r: float = 90.0 + 1700.0 * e
+		dive_glow.draw_texture_rect(dive_tex, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color(1, .8, .45, .8 * e))
+		var core: float = 30.0 + 420.0 * e
+		dive_glow.draw_texture_rect(dive_tex, Rect2(p - Vector2.ONE * core, Vector2.ONE * core * 2.0), false, Color(1, .95, .85, .95 * e))
 	# A modal rising out of the core trails a beam of light back to it.
 	if is_instance_valid(modal) and modal.has_meta("origin") and modal.scale.x < .98:
 		var o: Vector2 = modal.get_meta("origin")
