@@ -190,18 +190,37 @@ vec3 flare_head(vec2 px, float seed) {
 	return HOT * core * 2.0 + AMBER * (halo * 0.6 + tw * 0.9 + body);
 }
 
-// Dyson flare landed: a burst ring, then a pool of plasma with flames licking up.
+// Dyson flare landed: a white flash and a crisp shock ring, then coronal loops - thin bright
+// magnetic arches - rise out of the strike with plasma streaming along them, footpoints lit.
+// No noisy fill: the threats under it stay readable.
 vec3 flare_pool(vec2 px, float t, float seed) {
 	float r = length(px);
 	float burst = clamp(t / 0.14, 0.0, 1.0);
-	float ring = ring_band(r, 100.0 * (1.0 - sq(1.0 - burst)), 10.0) * (1.0 - burst);
-	float life = 1.0 - smoothstep(0.55, 1.0, t);
-	float fire = fbm(vec2(px.x * 0.06, px.y * 0.06 + time * 3.2) + seed * 7.0);
-	float tongues = smoothstep(0.45, 0.9, fbm(vec2(px.x * 0.06, px.y * 0.025 + time * 2.2) + seed));
-	float pool = smoothstep(84.0, 40.0, r + (fire - 0.5) * 40.0);
-	vec3 col = mix(DEEP, HOT, sq(fire)) * pool * (0.4 + fire) * life;
-	col += AMBER * tongues * pool * life * 0.8;
-	col += HOT * ring * 1.3 + HOT * exp(-r * r / 400.0) * (1.0 - burst) * 2.0;
+	float shock = ring_band(r, 100.0 * (1.0 - sq(1.0 - burst)), 6.0) * (1.0 - burst);
+	float life = 1.0 - smoothstep(0.5, 1.0, t);
+	float rise = 1.0 - sq(1.0 - clamp(t / 0.35, 0.0, 1.0));
+	vec3 col = vec3(0.0);
+	for (int k = 0; k < 3; k++) {
+		float fk = float(k);
+		float w = 24.0 + fk * 15.0 + seed * 8.0;
+		float h = max(1.0, (28.0 + fk * 20.0) * rise);
+		float xk = (fk - 1.0) * 9.0 + (seed - 0.5) * 14.0;
+		vec2 q = vec2((px.x - xk) / w, px.y / h);
+		float e = length(q);
+		float above = smoothstep(4.0, -3.0, px.y);
+		float line = exp(-sq((e - 1.0) * min(w, h) / 1.5));
+		float flow = 0.55 + 0.45 * sin(atan(-q.y, q.x) * 7.0 - time * 9.0 + fk * 2.1);
+		col += mix(AMBER, HOT, 0.35 + 0.2 * fk) * line * above * flow * (0.95 - fk * 0.2);
+		// The arch's two feet glow where they meet the strike.
+		for (int sgn = -1; sgn <= 1; sgn += 2) {
+			vec2 foot = px - vec2(xk + float(sgn) * w, 0.0);
+			col += HOT * exp(-dot(foot, foot) / 18.0) * 0.6;
+		}
+	}
+	col += HOT * exp(-r * r / 160.0) * (0.3 + 0.7 * (1.0 - burst)) * 1.4;
+	col *= life;
+	col += AMBER * exp(-r * r / 2600.0) * 0.14 * life;
+	col += HOT * shock * 1.2;
 	return col;
 }
 

@@ -245,7 +245,7 @@ static func glow(f, glow: Node2D) -> void:
 			"flare":
 				if bool(a.landed):
 					var k: float = clampf((t - float(a.fly)) / (float(a.dur) - float(a.fly)), 0.0, 1.0)
-					fx.glow_at(glow, a.pos, 90.0, Color(ACCENT, .25 * (1.0 - k)))
+					fx.glow_at(glow, a.pos, 60.0, Color(ACCENT, .16 * (1.0 - k)))
 			"trisolar":
 				# Each sun drags a fading wake of light along its chaotic path.
 				var now: float = t

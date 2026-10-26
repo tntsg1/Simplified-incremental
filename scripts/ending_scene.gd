@@ -411,7 +411,7 @@ func spaced_text(value: String, centre: Vector2, px: int, col: Color, reveal: fl
 		total += w + spacing
 	var x: float = centre.x - total * .5
 	for i in range(value.length()):
-		var a: float = clampf(reveal * value.length() * .9 - i, 0.0, 1.0)
+		var a: float = clampf(reveal * (value.length() + 1.0) - i, 0.0, 1.0)
 		if a > 0.0:
 			art.draw_string(font, Vector2(x, centre.y + (1.0 - ease_out(a)) * 26.0), value[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(col, col.a * a))
 		x += widths[i] + spacing
@@ -589,7 +589,7 @@ func draw_archive(age: float, u_scale: float) -> void:
 	# Ten chapter stamps: hover one for its record.
 	var sy: float = y + 324 * u_scale
 	var step: float = (box.size.x - 88 * u_scale) / 10.0
-	var mouse: Vector2 = get_local_mouse_position()
+	var mouse: Vector2 = cursor
 	var tip := ""
 	for k in range(10):
 		var cx: float = x + step * (k + .5)
@@ -655,7 +655,7 @@ func draw_glow() -> void:
 		glow.draw_multiline(warm, Color(AMBER, .55), 1.8 * u_scale)
 	if cool.size() > 1:
 		glow.draw_multiline(cool, Color(.85, .88, 1.0, .35), 1.4 * u_scale)
-	var mouse: Vector2 = get_local_mouse_position()
+	var mouse: Vector2 = cursor
 	glow_at(mouse, (60.0 if holding else 34.0) * u_scale, Color(AMBER, .22 if holding else .12))
 	# The converging volley just before each threat breaks.
 	var stop: int = stop_of(now)

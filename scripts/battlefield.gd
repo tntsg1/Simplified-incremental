@@ -3917,14 +3917,24 @@ func draw_strikes_batched() -> void:
 				var k: float = clampf(age / float(w.dur), 0, 1)
 				var open: float = minf(1.0, age / .25) * (1.0 - pow(k, 6))
 				var r: float = float(w.radius) * open
-				draw_circle(at, r, Color(0, 0, 0, .45 * open))
-				arc_segments(at, r, clock * 2.0, clock * 2.0 + TAU * .8, Color(INK, .7 * open))
+				# Space dented, seen from above: rings slide inward and bunch toward the
+				# centre, light falls in along spirals, a small horizon glints at the heart.
+				# No dark fill - the threats being pulled in stay readable.
+				arc_segments(at, r, clock * 2.0, clock * 2.0 + TAU * .8, Color(INK, .45 * open))
+				for j in range(5):
+					var u: float = fposmod(j / 5.0 + clock * .45, 1.0)
+					var rr: float = r * pow(1.0 - u, 1.7)
+					if rr > r * .14:
+						arc_segments(at, rr, 0, TAU, Color(INK, .3 * open * smoothstep(0.0, .25, u) * (1.0 - u * .4)))
 				for arm in range(4):
-					var spiral := PackedVector2Array()
-					for j in range(14):
+					var prev: Vector2 = at + Vector2.from_angle(clock * 5.0 + arm * TAU / 4) * r
+					for j in range(1, 14):
 						var q: float = j / 13.0
-						spiral.append(at + Vector2.from_angle(clock * 5.0 + arm * TAU / 4 + q * 3.2) * r * (1.0 - q * .92))
-					draw_polyline(spiral, Color(INK, .55 * open), 1.2, true)
+						var next: Vector2 = at + Vector2.from_angle(clock * 5.0 + arm * TAU / 4 + q * 3.2) * r * (1.0 - q * .86)
+						stroke(prev, next, Color(ACCENT.lerp(INK, .5), (.12 + .5 * q) * open))
+						prev = next
+				ring(at, r * .14, Color(ACCENT, .85 * open), 1.6)
+				draw_circle(at, r * .1, Color(0, 0, 0, .55 * open))
 				for j in range(10):
 					var phase: float = fmod(clock * 1.6 + j * .37, 1.0)
 					var ang: float = j * 2.399 + clock
