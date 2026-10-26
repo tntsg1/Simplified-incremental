@@ -22,6 +22,7 @@ const STACK_MAX := 2      # stacked effects drawn per cell; the eye cannot count
 const MARKS := 12         # small per-threat marks (sparks, focus rings, nanites) per effect
 const CROWD_CELL := 110.0 # any effects at all closer than this count as one crowd
 const CROWD_MAX := 3      # whatever their kind, at most this many light up one spot
+const LEGACY_SOFT := 14  # older chapters' body effects drawn (softly) at once
 const BOSS_SOFT := 2      # effects drawn (on the dimmed layer) over a boss
 static var white: ImageTexture
 
@@ -86,6 +87,9 @@ static func shade(f, node: Node2D, soft: bool = false) -> void:
 		return
 	var boss: Dictionary = sim.boss_actor()
 	var soft_left: int = BOSS_SOFT
+	# Bodies from earlier chapters draw on the soft layer too: the chapter's own bodies
+	# keep the full light, older ones step back so the new scale reads.
+	var legacy_left: int = LEGACY_SOFT
 	if white == null:
 		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 		img.fill(Color.WHITE)
@@ -94,12 +98,19 @@ static func shade(f, node: Node2D, soft: bool = false) -> void:
 	for a in sim.arsenal:
 		var kind: String = str(a.kind)
 		var spot: Vector2 = a.pos if a.has("pos") else a.get("to", Vector2.ZERO)
-		if over_boss(boss, spot) != soft:
+		var over: bool = over_boss(boss, spot)
+		var old: bool = int(a.get("w", sim.stage)) < sim.stage
+		if (over or old) != soft:
 			continue
 		if soft:
-			if soft_left <= 0:
-				break
-			soft_left -= 1
+			if over:
+				if soft_left <= 0:
+					continue
+				soft_left -= 1
+			else:
+				if legacy_left <= 0:
+					continue
+				legacy_left -= 1
 		if a.has("pos") and (stacked(seen, kind, a.pos) or crowded(seen, a.pos)):
 			continue
 		var t: float = clampf(float(a.age) / float(a.dur), 0.0, 1.0)

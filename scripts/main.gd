@@ -113,7 +113,9 @@ var toast_time: float = 0
 var accumulator: float = 0
 const SIM_STEP: float = 1.0 / 60.0
 const MAX_SIM_STEPS: int = 16
-const SIM_BUDGET_USEC: int = 8000
+# Enough for three late-game ticks: the battle keeps real time down to about 20 fps
+# (a smaller budget turned slow frames into slow motion).
+const SIM_BUDGET_USEC: int = 13000
 var sim_steps_this_frame: int = 0
 var save_timer: float = 0
 var ui_timer: float = 0

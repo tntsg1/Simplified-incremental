@@ -17,7 +17,14 @@ const BodyArsenalFx = preload("res://scripts/body_arsenal_fx.gd")
 const GLOW_GAIN := 0.6   # additive attack glow (rounds, hits, beams) - lowered so threats read
 const SHADE_GAIN := 0.65 # named body weapons' shader light
 const HIT_GAIN := 0.5    # hit rings, sparks and strike marks over the threats
-const KEEP_BRIGHT: Array[String] = ["boss_death", "convert", "click", "focus", "mandel"]
+const KEEP_BRIGHT: Array[String] = ["boss_death", "convert", "click", "focus", "mandel", "shards", "flash", "embers", "pop"]
+# Weapons from earlier chapters keep firing but step back visually: only this share of their
+# hit marks is drawn, at this brightness. The chapter's own weapon and bodies stay full.
+const LEGACY_KEEP := 0.25
+const LEGACY_GAIN := 0.45
+const LEGACY_STRIKE_KEEP := 0.4
+const LOD_SIZE := 16.0    # on-screen size (px) below which a dense swarm drops to simple shapes under load
+const POPS_PER_FRAME := 8  # kill pops (the snap of a threat breaking) allowed per frame
 var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
 
@@ -199,7 +206,7 @@ func _ready() -> void:
 	shade_soft = Node2D.new()
 	var soft_material := ShaderMaterial.new()
 	soft_material.shader = shade_material.shader
-	soft_material.set_shader_parameter("gain", 0.18 * SHADE_GAIN)
+	soft_material.set_shader_parameter("gain", 0.25 * SHADE_GAIN)
 	shade_soft.material = soft_material
 	add_child(shade_soft)
 	shade_soft.draw.connect(func(): BodyArsenalFx.shade(self, shade_soft, true))
@@ -312,6 +319,9 @@ func flush_batch() -> void:
 	tri_points.clear()
 	tri_colors.clear()
 	tri_indices.clear()
+	for t in batch_text:
+		draw_string(font, t[1], str(t[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(t[3]), t[2])
+	batch_text.clear()
 
 func shape_squash(center: Vector2, radius: float, sides: int, rotation: float, fill: Color, along: float, across: float, axis: float) -> void:
 	# Squash and stretch: scale `along` the axis and `across` it, then fill.
@@ -349,6 +359,10 @@ func ink(text: String, pos: Vector2, color: Color = DIM, size: int = 12) -> void
 	text = TranslationServer.translate(text)
 	if not scene_transform.is_equal_approx(Transform2D.IDENTITY):
 		return
+	if batching:
+		# Labels wait for the batch and then draw together, on top of the shapes.
+		batch_text.append([text, pos, color, size])
+		return
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func ink_outlined(text: String, pos: Vector2, color: Color, size: int) -> void:
@@ -368,6 +382,37 @@ func arc_segments(center: Vector2, radius: float, from: float, to: float, color:
 		seg_points.append(next)
 		seg_colors.append(color)
 		last = next
+
+func bpoly(points: PackedVector2Array, color: Color) -> void:
+	# A filled polygon that joins the batch (one draw for the lot) while batching.
+	if not batching:
+		draw_colored_polygon(points, color)
+		return
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(points)
+	if idx.is_empty():
+		return
+	var base: int = tri_points.size()
+	for pt in points:
+		tri_points.append(pt)
+		tri_colors.append(color)
+	for k in idx:
+		tri_indices.append(base + k)
+
+func bline(points: PackedVector2Array, color: Color, width: float = 1.4) -> void:
+	# An outline that joins the batch's line set (thick ones still draw on their own).
+	if not batching or width > 2.2:
+		draw_polyline(points, color, width, true)
+		return
+	for k in range(points.size() - 1):
+		seg_points.append(points[k])
+		seg_points.append(points[k + 1])
+		seg_colors.append(color)
+
+func bcircle(center: Vector2, radius: float, color: Color) -> void:
+	if not batching:
+		draw_circle(center, radius, color)
+		return
+	shape(center, radius, clampi(int(radius * .8) + 6, 6, 18), 0.0, color)
 
 func stroke(a: Vector2, b: Vector2, color: Color, width: float = 1.5) -> void:
 	if batching:
@@ -442,6 +487,17 @@ func mandel_orbit(point: Vector2) -> Dictionary:
 			break
 		points.append(q)
 	return {"points": points, "escaped": escaped}
+
+func legacy(index: int) -> bool:
+	# A weapon (or a body) from a chapter before this one.
+	return sim != null and sim.stage > 0 and index < sim.stage
+
+func legacy_skip(index: int) -> bool:
+	return legacy(index) and randf() > LEGACY_KEEP
+
+func dim_last(index: int) -> void:
+	if legacy(index) and not feedback.is_empty():
+		feedback.back()["dim"] = true
 
 func add_feedback(kind: String, point: Vector2, index: int, size: float, duration: float, destination: Vector2 = Vector2.ZERO) -> void:
 	if feedback.size() >= [140, 90, 55][perf_level]:
@@ -562,14 +618,21 @@ func on_fire(index: int, point: Vector2, destination: Vector2, critical: bool) -
 	# Only the silo fires a cosmetic barrage; every later weapon has its own attack art.
 	if index == 0:
 		var count: int = maxi(1, barrage_size(index) / 3) if sim.city_mode == 1 else barrage_size(index)
+		if legacy(index):
+			# The silo is the oldest gun of all: past the city its swarm thins out.
+			count = maxi(1, count / 3)
 		spawn_barrage(index, muzzle, destination, critical, count)
 	core_pulse = 1.0
 	if muzzle_limits[index] > 0:
 		return
 	muzzle_limits[index] = .075
+	if legacy_skip(index):
+		return
 	add_feedback("muzzle", point + Vector2(cos(aims[index]), sin(aims[index])) * 14, index, 7 + index, .12)
+	dim_last(index)
 	if critical:
 		add_feedback("critical", destination, index, 16, .3)
+		dim_last(index)
 
 func on_hit(point: Vector2, index: int, amount: float, critical: bool, boss: bool, _kind: String) -> void:
 	# Rounds pop their own small numbers on arrival; whole-hit numbers are kept
@@ -593,8 +656,16 @@ func on_hit(point: Vector2, index: int, amount: float, critical: bool, boss: boo
 	if spark_limits[index] > 0:
 		return
 	spark_limits[index] = .085
+	if legacy_skip(index):
+		return
 	add_feedback("spark", point, index, 16 if critical else 10, .22)
+	dim_last(index)
 
+var pops_this_frame: int = 0
+var batch_text: Array = []  # [text, pos, color, size] queued while batching
+# Measurement only (tests): sections of the field draw to leave out, from SG_SKIP.
+var skip: PackedStringArray = OS.get_environment("SG_SKIP").split(",", false)
+var kills_this_frame: int = 0
 var boss_hit_sum: float = 0.0
 var boss_hit_crit: bool = false
 var boss_hit_clock: float = 0.0
@@ -645,7 +716,10 @@ func on_pierced(origin: Vector2, destination: Vector2, index: int) -> void:
 	if pierce_limits[index] > 0:
 		return
 	pierce_limits[index] = .14
+	if legacy_skip(index):
+		return
 	add_feedback("pierce", origin, index, 1, .22, destination)
+	dim_last(index)
 
 func on_destroyed(point: Vector2, index: int, members: int, boss: bool, _kind: String) -> void:
 	# These clears have their own physical language. Ordinary explosion rings
@@ -661,6 +735,10 @@ func on_destroyed(point: Vector2, index: int, members: int, boss: bool, _kind: S
 	if boss and feedback.size() >= 140:
 		feedback_pool.append(feedback.pop_front())
 	var size: float = 110 if boss else 18 + minf(20, log(maxf(1, members)) * 2)
+	if not boss and pops_this_frame < POPS_PER_FRAME:
+		pops_this_frame += 1
+		add_feedback("pop", point, index, size, .26)
+		kills_this_frame += 1
 	add_feedback("boss_death" if boss else "shards", point, index, size, 2.2 if boss else .7)
 	add_feedback("flash", point, index, size * (5.0 if boss else 2.6), .9 if boss else .28)
 	add_feedback("embers", point, index, size, 1.6 if boss else 1.0)
@@ -821,6 +899,11 @@ func govern(real_delta: float) -> void:
 		perf_fast = 0.0
 
 func animate(delta: float, real_delta: float = -1.0) -> void:
+	# Several threats breaking in one frame give the camera a small kick.
+	if kills_this_frame >= 4 and not reduced_effects:
+		punch = maxf(punch, minf(.5, .22 + .03 * kills_this_frame))
+	pops_this_frame = 0
+	kills_this_frame = 0
 	govern(real_delta)
 	tend_art_canvases()
 	update_boss_fx(delta)
@@ -1573,7 +1656,13 @@ func draw_glow_layer() -> void:
 		var t: float = float(fx.age) / float(fx.duration)
 		var p: Vector2 = fx.pos
 		var r: float = float(fx.size)
+		if bool(fx.get("dim", false)):
+			continue
 		match str(fx.kind):
+			"pop":
+				# The snap of a kill: a hot core that collapses fast.
+				var core_r: float = r * (1.5 - t)
+				glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * core_r, Vector2.ONE * core_r * 2), false, Color(1, .95, .82, pow(1 - t, 3.0) * .85))
 			"flash":
 				var size: float = r * (.6 + t * .8)
 				glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * size, Vector2.ONE * size * 2), false, Color(1, 1, 1, (1 - t) * (1 - t) * .9))
@@ -1633,12 +1722,22 @@ func draw_feedback() -> void:
 		var fade: float = (1 - t) * (.55 if reduced_effects else 1.0)
 		if not str(fx.kind) in KEEP_BRIGHT:
 			fade *= HIT_GAIN
+		if bool(fx.get("dim", false)):
+			fade *= LEGACY_GAIN
 		var r: float = float(fx.size)
 		var seed_value: int = int(fx.seed)
 		if str(fx.kind).begins_with("st_"):
 			build_fx.draw_event(fx, t, fade)
 			continue
 		match str(fx.kind):
+			"pop":
+				# A kill snaps: a crisp ring punches out, four chunks are flung, all within a beat.
+				var e: float = 1 - pow(1 - t, 3)
+				ring(p, r * (.5 + 1.5 * e), Color(INK, (1 - t) * .95), 1.0 + 3.5 * (1 - t))
+				for j in range(4):
+					var a: float = j * TAU / 4 + seed_value * .37
+					var q: Vector2 = p + Vector2.from_angle(a) * r * (.4 + 1.6 * e)
+					shape(q, 4.5 * (1 - t) + 1.0, 3, a + t * 9.0, Color(INK, 1 - t))
 			"burst":
 				var reach: float = r * (1 - pow(1 - t, 3))
 				var col: Color = ACCENT if int(fx.weapon) == 1 else INK
@@ -1888,7 +1987,10 @@ func on_body_fired(body_stage: int, slot: int, origin: Vector2, destination: Vec
 	if not reduced_effects:
 		radius *= 1.0 + sin(build_t * PI * 3.0) * pow(1.0 - build_t, 2.0) * .15
 	var muzzle: Vector2 = origin + (destination - origin).normalized() * (radius + 7 * scale)
+	if legacy_skip(body_stage):
+		return
 	add_feedback("muzzle", muzzle, style, 7.0 if body_stage == sim.stage else 4.0, .18)
+	dim_last(body_stage)
 
 const SHELL_SIDES: Dictionary = {"twin": 4, "pods": 3, "panels": 4, "dish": 4, "tri": 3, "penta": 5, "octa": 8, "dyson": 6, "node": 6}
 
@@ -1951,9 +2053,12 @@ func shell_shape(form: String, at: Vector2, r: float, spin: float, col: Color, w
 
 func on_shell_burst(point: Vector2, radius: float, body_stage: int, critical: bool) -> void:
 	# Suppression made visible: a ring sweeps the whole blast area.
+	if legacy_skip(body_stage):
+		return
 	add_feedback("burst", point, 1 if critical else 0, radius, .5)
+	dim_last(body_stage)
 	shell_bursts += 1
-	if shell_bursts % 3 == 0:
+	if shell_bursts % 3 == 0 and not legacy(body_stage):
 		add_wave(point, 14.0, .9)
 
 func on_body_converted(body_stage: int, slot: int) -> void:
@@ -2687,6 +2792,10 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 	var arch: String = str(e.get("arch", "swarm"))
 	var launch_open: float = clampf(1.0 - float(e.get("launch_t", 3.0)), 0.0, 1.0) if arch == "mother" and int(e.get("launched", 0)) < sim.MOTHER_LAUNCHES else 0.0
 	var key: String = str(e.get("art", ""))
+	# Under load, in a dense swarm, the smallest ordinary threats skip their full drawing
+	# (each is its own canvas and several draws) for the batched archetype shape.
+	if key != "" and quiet and perf_level >= 1 and size * scale.x < LOD_SIZE and not bool(e.boss) and not bool(e.elite):
+		key = ""
 	if key != "":
 		var head_dir := Vector2.from_angle(heading)
 		if arch == "dart":
@@ -2748,13 +2857,13 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 			# A thin chevron down its curving path, trailing a long speed line.
 			var tip: Vector2 = p + dir * size * 1.7
 			var dart := PackedVector2Array([tip, p - dir * size * .8 + nrm * size * .72, p - dir * size * .3, p - dir * size * .8 - nrm * size * .72])
-			draw_colored_polygon(dart, Color(BG, fill.a) if hollow else fill)
+			bpoly(dart, Color(BG, fill.a) if hollow else fill)
 			if hollow:
 				dart.append(dart[0])
-				draw_polyline(dart, edge, 1.2, true)
+				bline(dart, edge, 1.2)
 			stroke(p - dir * size * .5, p - dir * size * 7.0, Color(fill if not hollow else INK, .4 * fill.a))
 			stroke(p - dir * size * .5, p - dir * size * 3.0, Color(ACCENT, .55 * fill.a))
-			draw_circle(tip, 1.8, Color(ACCENT, fill.a))
+			bcircle(tip, 1.8, Color(ACCENT, fill.a))
 		"armored":
 			# A faceted dark gem: crisp rim, inner facets, a pulsing amber core, and six
 			# separate armour plates with rivets that fall away as it loses health.
@@ -2764,10 +2873,10 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 			for j in range(sides):
 				var jitter: float = 1.0 + (.09 * sin(j * 2.7 + float(e.seed)) if mat == "rock" else 0.0)
 				rim.append(p + Vector2.from_angle(rot + j * TAU / sides) * size * jitter)
-			draw_colored_polygon(rim, Color(DEEP, fill.a))
+			bpoly(rim, Color(DEEP, fill.a))
 			var outline := rim.duplicate()
 			outline.append(rim[0])
-			draw_polyline(outline, Color(edge if mat != "rock" else GREY, fill.a), 1.6, true)
+			bline(outline, Color(edge if mat != "rock" else GREY, fill.a), 1.6)
 			for j in range(0, sides, 2):
 				stroke(p, rim[j], Color(edge, .28 * fill.a))
 			match mat:
@@ -2780,7 +2889,7 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 				_:
 					shape(p, size * .82, sides, -rot, Color(0, 0, 0, 0), Color(INK, .5 * fill.a), 1.0)
 			var pulse: float = .55 + .45 * sin(clock * 3.0 + float(e.seed))
-			draw_circle(p, size * .16 * (1.0 + flash * .5), Color(ACCENT.lerp(Color.WHITE, flash), (.5 + .5 * pulse) * fill.a))
+			bcircle(p, size * .16 * (1.0 + flash * .5), Color(ACCENT.lerp(Color.WHITE, flash), (.5 + .5 * pulse) * fill.a))
 			var health: float = float(e.members) / maxf(1.0, float(e.initial_members)) if int(e.initial_members) > 1 else float(e.hp) / maxf(1.0, float(e.unit_hp))
 			var plates: int = ceili(6.0 * clampf(health, 0.0, 1.0))
 			for j in range(plates):
@@ -2790,10 +2899,10 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 				var r1: float = size * 1.42
 				var plate := PackedVector2Array([p + Vector2.from_angle(mid - span) * r0, p + Vector2.from_angle(mid - span * .8) * r1,
 					p + Vector2.from_angle(mid + span * .8) * r1, p + Vector2.from_angle(mid + span) * r0])
-				draw_colored_polygon(plate, Color(DEEP, fill.a))
+				bpoly(plate, Color(DEEP, fill.a))
 				plate.append(plate[0])
-				draw_polyline(plate, Color(edge, .85 * fill.a), 1.1, true)
-				draw_circle(p + Vector2.from_angle(mid) * size * 1.32, 1.3, Color(ACCENT, .8 * fill.a))
+				bline(plate, Color(edge, .85 * fill.a), 1.1)
+				bcircle(p + Vector2.from_angle(mid) * size * 1.32, 1.3, Color(ACCENT, .8 * fill.a))
 		"splitter":
 			# Three dark shards held together by glowing amber seams.
 			var seam: float = .6 + .35 * sin(clock * 6.0 + float(e.seed))
@@ -2803,13 +2912,13 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 				var shard := PackedVector2Array()
 				for k in range(5):
 					shard.append(c + Vector2.from_angle(a + spin * .2 + k * TAU / 5) * size * (.5 if k % 2 == 0 else .38))
-				draw_colored_polygon(shard, Color(DEEP, fill.a))
+				bpoly(shard, Color(DEEP, fill.a))
 				shard.append(shard[0])
-				draw_polyline(shard, Color(edge if mat != "rock" else GREY, fill.a), 1.2, true)
+				bline(shard, Color(edge if mat != "rock" else GREY, fill.a), 1.2)
 			for j in range(3):
 				var a: float = spin * .6 + j * TAU / 3 + PI / 3
 				stroke(p, p + Vector2.from_angle(a) * size * .9, Color(ACCENT, seam * fill.a))
-			draw_circle(p, 2.0, Color(ACCENT, seam * fill.a))
+			bcircle(p, 2.0, Color(ACCENT, seam * fill.a))
 		"shielded":
 			if hollow:
 				shape(p, size * .85, 5, spin, Color(BG, fill.a), edge, 1.2)
@@ -2819,20 +2928,20 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 			if held > 0.0:
 				var hex := ngon(6, size * 1.8 * (1.0 + flash * .1), clock * .8, p)
 				hex.append(hex[0])
-				draw_polyline(hex, Color(ACCENT.lerp(Color.WHITE, flash), (.35 + .6 * held) * fill.a), 1.2 + 1.4 * held, true)
+				bline(hex, Color(ACCENT.lerp(Color.WHITE, flash), (.35 + .6 * held) * fill.a), 1.2 + 1.4 * held)
 				var inner := ngon(6, size * 1.45, -clock * .5, p)
 				inner.append(inner[0])
-				draw_polyline(inner, Color(ACCENT, .25 * held * fill.a), 1.0, true)
+				bline(inner, Color(ACCENT, .25 * held * fill.a), 1.0)
 		"mother":
 			# A slim dark carrier: keel, ribs, twin engines, running lights, and a hangar
 			# that only glows as it opens to launch.
 			var hull := PackedVector2Array([p + dir * size * 1.5, p + dir * size * .9 + nrm * size * .42, p + dir * size * .1 + nrm * size * .62,
 				p - dir * size * 1.1 + nrm * size * .55, p - dir * size * 1.3 + nrm * size * .25, p - dir * size * 1.3 - nrm * size * .25,
 				p - dir * size * 1.1 - nrm * size * .55, p + dir * size * .1 - nrm * size * .62, p + dir * size * .9 - nrm * size * .42])
-			draw_colored_polygon(hull, Color(DEEP, fill.a))
+			bpoly(hull, Color(DEEP, fill.a))
 			var outline := hull.duplicate()
 			outline.append(hull[0])
-			draw_polyline(outline, Color(edge, fill.a), 1.4, true)
+			bline(outline, Color(edge, fill.a), 1.4)
 			stroke(p + dir * size * 1.35, p - dir * size * 1.2, Color(edge, .35 * fill.a))
 			for j in range(4):
 				var x: float = .7 - j * .45
@@ -2841,19 +2950,19 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 			var bay := PackedVector2Array([p - dir * size * .15 + nrm * size * .26, p - dir * size * .85 + nrm * size * .26,
 				p - dir * size * .85 - nrm * size * .26, p - dir * size * .15 - nrm * size * .26])
 			if open > 0.0:
-				draw_colored_polygon(bay, Color(ACCENT, open * .55 * fill.a))
+				bpoly(bay, Color(ACCENT, open * .55 * fill.a))
 			bay.append(bay[0])
-			draw_polyline(bay, Color(ACCENT if open > 0.0 else edge, (.5 + .5 * open) * fill.a), 1.0, true)
+			bline(bay, Color(ACCENT if open > 0.0 else edge, (.5 + .5 * open) * fill.a), 1.0)
 			for side in [1.0, -1.0]:
 				var engine: Vector2 = p - dir * size * 1.3 + nrm * size * .16 * side
-				draw_circle(engine, 1.8, Color(ACCENT, fill.a))
+				bcircle(engine, 1.8, Color(ACCENT, fill.a))
 				stroke(engine, engine - dir * size * (.35 + .15 * sin(clock * 20.0 + side)), Color(ACCENT, .5 * fill.a))
 			for j in range(5):
 				var lit: bool = int(clock * 4.0) % 5 == j
 				var x: float = 1.0 - j * .48
 				var w: float = .48 if j < 2 else .58
-				draw_circle(p + dir * size * x + nrm * size * w, 1.2, Color(ACCENT if lit else DIM, fill.a))
-				draw_circle(p + dir * size * x - nrm * size * w, 1.2, Color(ACCENT if lit else DIM, fill.a))
+				bcircle(p + dir * size * x + nrm * size * w, 1.2, Color(ACCENT if lit else DIM, fill.a))
+				bcircle(p + dir * size * x - nrm * size * w, 1.2, Color(ACCENT if lit else DIM, fill.a))
 		_:
 			# Swarm: rock chips, metal darts, star sparks or exotic rings.
 			match mat:
@@ -2867,7 +2976,7 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 							stroke(p + Vector2.from_angle(a) * size * .6, p + Vector2.from_angle(a) * size * 1.35, Color(ACCENT, .7 * fill.a))
 				"exotic":
 					ring(p, size * .95, Color(INK, .9 * fill.a), 1.2)
-					draw_circle(p, size * .3, Color(ACCENT, fill.a))
+					bcircle(p, size * .3, Color(ACCENT, fill.a))
 				_:
 					shape_squash(p, size, 4 if int(e.seed) % 2 == 0 else 5, spin, fill, along, across, heading)
 
@@ -2919,9 +3028,9 @@ func enemy(e: Dictionary) -> void:
 		var shard_dk: float = doppler_k()
 		if shard_dk > .01:
 			doppler_ghosts(p, radius, shard_motion, shard_dk)
-		draw_colored_polygon(shard, doppler_tint(GREY.lerp(Color.WHITE, flash), p, shard_motion, shard_dk))
+		bpoly(shard, doppler_tint(GREY.lerp(Color.WHITE, flash), p, shard_motion, shard_dk))
 		shard.append(shard[0])
-		draw_polyline(shard, Color(INK, .9), 1.0, true)
+		bline(shard, Color(INK, .9), 1.0)
 		if float(e.age) < .6:
 			stroke(p, p - (Vector2(e.end) - Vector2(e.start)).normalized() * radius * 3.0 * (1.0 - float(e.age) / .6), Color(1, 1, 1, .6))
 	else:
@@ -2959,7 +3068,7 @@ func enemy(e: Dictionary) -> void:
 				else:
 					draw_arc(p, er, a0, a0 + .75, 8, Color(ACCENT, .85 * fill.a), 1.6, true)
 				if not dense:
-					draw_circle(p + Vector2.from_angle(a0 + .375) * (er + 4.0), 1.2, Color(ACCENT, .7 * fill.a))
+					bcircle(p + Vector2.from_angle(a0 + .375) * (er + 4.0), 1.2, Color(ACCENT, .7 * fill.a))
 		if int(e.id) == intro_id and intro_t > 0.0:
 			# First of a new archetype: a pulsing ring and its name.
 			var k: float = fposmod(clock * 1.6, 1.0)
@@ -3098,22 +3207,23 @@ func _draw_field() -> void:
 		draw_transition_bodies(outgoing, t)
 	else:
 		var prof: int = Time.get_ticks_usec()
-		if not bare:
+		if not bare and not "scene" in skip:
 			stage_scene(idx)
 		profile_add("scene", prof)
 		ultimate_art.domain_background(self)
 		prof = Time.get_ticks_usec()
-		if not bare:
+		if not bare and not "weapons" in skip:
 			for i in range(WEAPONS):
 				if sim.owned[i]:
 					weapon(i, sim.weapon_origin(i), idx > 0 and i < idx)
+		if not bare and not "bodies" in skip:
 			draw_bodies()
 		profile_add("bodies", prof)
 		prof = Time.get_ticks_usec()
 		begin_batch()
 		# Every threat keeps its own drawing; the frame governor only trims build effects.
 		for e in sim.enemies:
-			if not bool(e.dead):
+			if not bool(e.dead) and not "enemies" in skip:
 				enemy(e)
 		flush_batch()
 		profile_add("enemies", prof)
@@ -3122,19 +3232,24 @@ func _draw_field() -> void:
 			if bool(p.beam) and not p.has("mode"):
 				draw_line(p.from, p.end, Color(INK, .06), 9 + int(p.weapon) * 1.5, true)
 				draw_line(p.from, p.end, Color(INK, .85), 1.2 + int(p.weapon) * .2, true)
-		draw_bullets()
-		draw_weapon_rounds()
-		draw_kinetics()
+		if not "bullets" in skip:
+			draw_bullets()
+		if not "rounds" in skip:
+			draw_weapon_rounds()
+		if not "kinetics" in skip:
+			draw_kinetics()
 		profile_add("rounds", prof)
 		prof = Time.get_ticks_usec()
 		draw_sweeps()
 		profile_add("sweeps", prof)
 		prof = Time.get_ticks_usec()
-		draw_shells()
-		draw_swarm()
+		if not "shells" in skip:
+			draw_shells()
+			draw_swarm()
 		profile_add("shells", prof)
 		prof = Time.get_ticks_usec()
-		draw_strikes()
+		if not "strikes" in skip:
+			draw_strikes()
 		profile_add("strikes", prof)
 		prof = Time.get_ticks_usec()
 		draw_boss_skill()
@@ -3171,7 +3286,7 @@ func _draw_field() -> void:
 			var label: String = "%s +%d" % [GROWTH_NAMES.get(g.key, g.key), int(g.gained)]
 			var rise: float = 8 * (1 - pow(1 - minf(1, t * 3), 2))
 			ink_outlined(label, center + Vector2(core_outer + 18, -20 - int(g.slot) * 23 - rise), Color(col, 1 - t * t * t), 15)
-	for n in ([] as Array[Dictionary] if quiet_text else numbers):
+	for n in ([] as Array[Dictionary] if quiet_text or "numbers" in skip else numbers):
 		var t: float = float(n.age) / .75
 		var lift: float = 22 * (1 - pow(1 - t, 2))
 		var grow: float = 1.0 + .35 * maxf(0, 1 - t * 6)
@@ -3223,7 +3338,9 @@ const STRIKE_TIME: Dictionary = {"beam": .34, "rail": .42, "chain": .32, "ring":
 func on_weapon_strike(kind: String, index: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool) -> void:
 	while strikes.size() > STRIKE_CAP[perf_level]:
 		strikes.pop_front()
-	strikes.append({"kind": "w_" + kind, "age": 0.0, "dur": float(STRIKE_TIME.get("w_" + kind, .5)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": true, "weapon": index})
+	if legacy(index) and randf() > LEGACY_STRIKE_KEEP:
+		return
+	strikes.append({"kind": "w_" + kind, "age": 0.0, "dur": float(STRIKE_TIME.get("w_" + kind, .5)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": true, "weapon": index, "legacy": legacy(index)})
 	match kind:
 		"lens_collapse":
 			add_wave(origin, 34.0, 1.2)
@@ -3645,7 +3762,12 @@ func on_body_strike(kind: String, body_stage: int, slot: int, origin: Vector2, d
 		strikes.pop_front()
 	if BodyArsenalFx.Arsenal.handles(kind):
 		return  # the named weapon draws itself from sim.arsenal
-	strikes.append({"kind": kind, "age": 0.0, "dur": float(STRIKE_TIME.get(kind, .4)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": body_stage == sim.stage})
+	var old: bool = legacy(body_stage)
+	if old and randf() > LEGACY_STRIKE_KEEP:
+		return
+	strikes.append({"kind": kind, "age": 0.0, "dur": float(STRIKE_TIME.get(kind, .4)), "from": origin, "to": destination, "points": points, "crit": critical, "seed": randi() % 1000, "big": body_stage == sim.stage, "legacy": old})
+	if old:
+		return  # older bodies keep their mark but not the extra flash and shockwave
 	match kind:
 		"crystal_burst":
 			build_fx.emit("shard", origin, 10, Vector2(110, 280), BodyArsenalFx.ICE, 4.5, Vector2(.35, .7))
@@ -3695,7 +3817,7 @@ func draw_strikes_batched() -> void:
 		var a: Vector2 = st.from
 		var b: Vector2 = st.to
 		var col: Color = ACCENT if bool(st.crit) else INK
-		var fade: float = 1.0 - t
+		var fade: float = (1.0 - t) * (LEGACY_GAIN if bool(st.get("legacy", false)) else 1.0)
 		match str(st.kind):
 			"beam":
 				# Charge for a beat, then a thick lance that thins out.
