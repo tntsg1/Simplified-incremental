@@ -198,6 +198,8 @@ func setup(owner_game: Control) -> void:
 	if not motion():
 		intro = 3.0
 		panel_t = 1.0
+	elif game.call("wiping"):
+		intro = 0.22  # the wipe covers the open: start on an opaque board
 
 static func box(bg: Color, border: Color, shadow: int, shadow_color: Color, radius: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -1037,6 +1039,9 @@ func ignite(id: String, strength: float) -> void:
 		ripples.append({"p": c, "age": 0.0, "big": 1.4})
 
 func close() -> void:
+	if game.call("wiping"):
+		queue_free()
+		return
 	if closing < 0.0:
 		closing = 0.0
 

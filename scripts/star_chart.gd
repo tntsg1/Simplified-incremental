@@ -127,6 +127,8 @@ func setup(owner_game: Control, protocol_ui) -> void:
 	selected = first_choice()
 	if not motion():
 		intro = 3.0
+	elif game.call("wiping"):
+		intro = 0.26  # the wipe covers the open: skip the fade up from black
 
 static func radial(colors: PackedColorArray, stops: PackedFloat32Array) -> GradientTexture2D:
 	var g := Gradient.new()
@@ -270,9 +272,12 @@ func close() -> void:
 	if closing >= 0.0:
 		return
 	game.audio.ui("ui_close")
-	closing = 0.0
+	game.wipe()
 	if is_instance_valid(game.title_screen):
 		game.title_screen.refresh()
+	reveal_under()
+	queue_free()
+	closing = 0.0
 
 func _input(event: InputEvent) -> void:
 	if closing >= 0.0:

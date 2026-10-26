@@ -38,6 +38,7 @@ const LANGUAGE_FONTS: Dictionary = {"ja": ["Yu Gothic UI", "Meiryo UI"], "ko": [
 var preferences_path := "user://skyguard_preferences.cfg"
 var title_screen: Control
 var tech_tree: Control  # the Defense Circuit while it is open
+var screen_wipe: CanvasLayer  # dissolves one screen into the next (screen_wipe.gd)
 var language_button: Button
 var pointer_frame: UiFx.PointerFrame
 var field_origin:=Vector2.ZERO
@@ -444,6 +445,10 @@ func _ready() -> void:
 		audio.set_enabled(sound_on)
 		show_title()
 	if DisplayServer.get_name()=="headless":audio.set_enabled(false)
+	else:
+		# Ready before the first screen change, so its GPU copy target exists in time.
+		screen_wipe = preload("res://scripts/screen_wipe.gd").new()
+		add_child(screen_wipe)
 	if "--silent-output" in OS.get_cmdline_user_args():AudioServer.set_bus_volume_db(0,-80)
 	layout()
 	update_hud()
@@ -703,6 +708,18 @@ func place_boss_bar(auto_visible: bool) -> void:
 		boss_fx.size.x = clampf(size.x - 952, 300.0, 640.0)
 		boss_box.position = Vector2(60, size.y - 176)
 
+func wipe(origin: Vector2 = Vector2(-1, -1)) -> void:
+	# Freeze what is on screen and dissolve it into whatever is built next (screen_wipe.gd).
+	if DisplayServer.get_name() == "headless":
+		return
+	if not is_instance_valid(screen_wipe):
+		screen_wipe = preload("res://scripts/screen_wipe.gd").new()
+		add_child(screen_wipe)
+	screen_wipe.play(origin, not ui_motion)
+
+func wiping() -> bool:
+	return is_instance_valid(screen_wipe) and screen_wipe.active()
+
 func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 	if is_instance_valid(modal):
 		modal.queue_free()
@@ -764,6 +781,8 @@ func show_title() -> void:
 	if OS.has_feature("web"):
 		show_classic_title()
 		return
+	if menu != "title" or (is_instance_valid(title_screen) and not title_screen.visible):
+		wipe()
 	if is_instance_valid(cinema):
 		cinema.skip_ending()
 		ending_skip.hide()
@@ -805,6 +824,7 @@ func start_challenge(stage: int) -> void:
 	var starts: Array = chapter_starts()
 	if stage < 0 or stage >= starts.size():
 		return
+	wipe()
 	close_modal()
 	if is_instance_valid(title_screen):
 		title_screen.hide()
@@ -830,6 +850,7 @@ func show_challenge_result() -> void:
 	v.add_child(button(words("返回主菜单", "Main menu"), func(): sim.challenge = -1; saved = store.read_game(); show_title()))
 
 func open_chapter_select() -> void:
+	wipe()
 	close_modal()
 	sim.paused = true
 	var select = preload("res://scripts/chapter_select.gd").new()
@@ -871,6 +892,7 @@ func show_classic_title() -> void:
 	v.add_child(label(TranslationServer.translate("鼠标优先  ·  U 升级  ·  Esc 暂停  ·  F11 全屏"),13,Color("7f7f7f")))
 
 func open_star_chart() -> void:
+	wipe()
 	var chart = preload("res://scripts/star_chart.gd").new()
 	add_child(chart)
 	chart.setup(self, protocol_ui)
@@ -887,6 +909,7 @@ func start_game(doom: int = -1) -> void:
 	if doom < 0 and protocol_ui.wants_doom_choice():
 		protocol_ui.open_doom_picker()
 		return
+	wipe()
 	close_modal()
 	sim.challenge = -1
 	protocol_ui.begin_run(maxi(doom, 0))
@@ -907,6 +930,7 @@ func play_resume() -> void:
 	cam_focus = sim.defense_position()
 
 func continue_game() -> void:
+	wipe()
 	sim.challenge = -1
 	if sim.restore(saved):
 		field.reset_growth()
@@ -922,6 +946,7 @@ func continue_game() -> void:
 
 func close_modal() -> void:
 	if is_instance_valid(tech_tree):
+		wipe()
 		tech_tree.close()
 		tech_tree = null
 		field.visible = true
@@ -962,6 +987,7 @@ func open_shop() -> void:
 		return
 	if is_instance_valid(tech_tree):
 		tech_tree.queue_free()
+	wipe()
 	menu = "shop"
 	sim.paused = true
 	sim.manual_held = false

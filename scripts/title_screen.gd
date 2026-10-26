@@ -146,6 +146,7 @@ func set_menu_focus(enabled: bool) -> void:
 		item.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
 func open_view(view: String) -> void:
+	game.wipe()
 	active_view = view
 	set_menu_focus(false)
 	if is_instance_valid(dialog):
@@ -238,6 +239,7 @@ func open_view(view: String) -> void:
 	back.grab_focus()
 
 func dismiss_view() -> void:
+	game.wipe()
 	active_view = ""
 	if is_instance_valid(dialog):
 		dialog.queue_free()

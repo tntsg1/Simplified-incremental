@@ -63,6 +63,7 @@ func setup(owner_game: Control) -> void:
 	var replay: Button = game.button("", func(): replay_chapter())
 	var back: Button = game.button(game.words("返回  [Esc]", "Back  [Esc]"), close)
 	var fresh: Button = game.button(game.words("开始新战役（覆盖当前进度）", "New campaign (replaces current progress)"), func():
+		game.wipe()
 		queue_free()
 		if is_instance_valid(game.title_screen):
 			game.title_screen.show()
@@ -121,6 +122,7 @@ func go(i: int) -> void:
 		game.audio.ui("ui_click")
 
 func continue_campaign() -> void:
+	game.wipe()
 	if campaign_stage < 0:
 		game.start_game()
 	else:
@@ -132,13 +134,17 @@ func replay_chapter() -> void:
 		game.play_tone("deny")
 		return
 	var chapter: int = target
+	game.wipe()
 	queue_free()
 	game.start_challenge(chapter)
 
 func close() -> void:
-	if closing < 0.0:
-		closing = 0.0
-		game.audio.ui("ui_close")
+	# Back to the title: dissolve straight into it (no fade through black).
+	game.audio.ui("ui_close")
+	game.wipe()
+	if is_instance_valid(game.title_screen):
+		game.title_screen.show()
+	queue_free()
 
 func _input(event: InputEvent) -> void:
 	if closing >= 0.0:
