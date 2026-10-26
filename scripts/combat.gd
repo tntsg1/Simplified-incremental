@@ -98,6 +98,10 @@ const ULT_TIME: float = 55.0
 const ULT_PER_KILL: float = 0.0016
 const ULT_KILL_RATE_CAP: float = 0.03
 const ULT_BOSS_SHARE: float = 0.2
+# Each further ultimate landing on the same colossus does this much of the last one, so all
+# of them together take at most ULT_BOSS_SHARE / (1 - ULT_BOSS_FADE) (half) of its health.
+const ULT_BOSS_FADE: float = 0.6
+var fixed_boss_hit: bool = false  # an ultimate's share: no damage multipliers apply
 # Each weapon has a readable wind-up before it lands (impact times below).
 const ULT_DURATION: Dictionary = {"nuke": 3.8, "photoid": 3.8, "droplet": 5.4, "foil": 6.6, "fourier": 6.8, "prime": 4.4, "mandelbrot": 5.6, "lightspeed": 7.4, "pi": 4.2, "strings": 6.6}
 const NUKE_IMPACT: float = 1.5
@@ -2065,8 +2069,19 @@ func ult_strike(e: Dictionary, weapon_index: int) -> float:
 	if bool(e.dead):
 		return 0.0
 	if bool(e.boss):
-		return apply_damage(e, boss_max_hp() * ULT_BOSS_SHARE, 1, weapon_index, false, true)
+		return ult_boss_hit(e, 1.0, weapon_index)
 	return apply_damage(e, float(e.hp) + (int(e.members) - 1) * float(e.unit_hp) + 1.0, int(e.members), weapon_index, false, true)
+
+func ult_boss_hit(e: Dictionary, part: float, weapon_index: int) -> float:
+	# An ultimate takes a fixed share of a colossus (bonuses do not stack on it), less with
+	# every ultimate it has already taken: it helps the fight, it never ends it alone.
+	var landed: float = float(e.get("ult_landed", 0.0))
+	var share: float = ULT_BOSS_SHARE * pow(ULT_BOSS_FADE, floorf(landed)) * part
+	e["ult_landed"] = landed + part
+	fixed_boss_hit = true
+	var dealt: float = apply_damage(e, boss_max_hp() * share, 1, weapon_index, false, true)
+	fixed_boss_hit = false
+	return dealt
 
 func queue_ultimate_reward(point: Vector2, members: int, reward: float) -> void:
 	var batch: Dictionary = ult.get("loot", {})
@@ -2163,7 +2178,7 @@ func update_ultimate(delta: float) -> void:
 					if taken >= prime:
 						break
 					if bool(e.boss):
-						apply_damage(e, boss_max_hp() * ULT_BOSS_SHARE / PRIMES.size(), 1, w, false, true)
+						ult_boss_hit(e, 1.0 / PRIMES.size(), w)
 						points.append(e.pos)
 						continue
 					points.append(e.pos)
@@ -2411,21 +2426,24 @@ func add_effect(point: Vector2, kind: String, amount: float = 0.0, weapon: int =
 func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, critical: bool=false, defer_reward: bool=false, target_part: bool=false) -> float:
 	if bool(e.dead):
 		return 0.0
-	amount *= status_amp(e)
-	if e.has("fatigue"):
-		amount *= 1.0 + FATIGUE_AMP * float(e.fatigue)
-	if e.has("mark_t"):
-		amount *= 1.5
-	if e.has("amp_t"):
-		amount *= BodyArsenal.AMP
+	var fixed: bool = fixed_boss_hit and bool(e.boss)
+	if not fixed:
+		amount *= status_amp(e)
+		if e.has("fatigue"):
+			amount *= 1.0 + FATIGUE_AMP * float(e.fatigue)
+		if e.has("mark_t"):
+			amount *= 1.5
+		if e.has("amp_t"):
+			amount *= BodyArsenal.AMP
 	if bool(e.boss):
 		if target_part:
 			amount = CityBoss.damage(self, e, amount)
 		if not skill.is_empty() and str(skill.kind) == "tidal_shield" and str(skill.phase) == "active":
 			amount *= .3
-		amount *= proto.mult("bossdmg")
-		if (proto.fx("execute") > 0.0 or e.has("mark_t")) and float(e.hp) < boss_max_hp() * 0.2:
-			amount *= 1.0 + maxf(proto.fx("execute"), 1.0 if e.has("mark_t") else 0.0)
+		if not fixed:
+			amount *= proto.mult("bossdmg")
+			if (proto.fx("execute") > 0.0 or e.has("mark_t")) and float(e.hp) < boss_max_hp() * 0.2:
+				amount *= 1.0 + maxf(proto.fx("execute"), 1.0 if e.has("mark_t") else 0.0)
 		var used: float = minf(float(e.hp), amount)
 		e.hp = maxf(0.0, float(e.hp) - amount)
 		e["flash"]=.09
