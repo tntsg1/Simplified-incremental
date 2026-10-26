@@ -63,10 +63,7 @@ func setup(owner_game: Control) -> void:
 	var replay: Button = game.button("", func(): replay_chapter())
 	var back: Button = game.button(game.words("返回  [Esc]", "Back  [Esc]"), close)
 	var fresh: Button = game.button(game.words("开始新战役（覆盖当前进度）", "New campaign (replaces current progress)"), func():
-		game.wipe()
-		queue_free()
-		if is_instance_valid(game.title_screen):
-			game.title_screen.show()
+		close()
 		game.confirm_new())
 	for b in [cont, replay, back, fresh]:
 		b.focus_mode = Control.FOCUS_NONE
@@ -76,6 +73,8 @@ func setup(owner_game: Control) -> void:
 	arrange()
 	if not motion():
 		intro = 3.0
+	else:
+		modulate.a = 0.0
 
 func motion() -> bool:
 	return game.get("ui_motion") != false
@@ -122,29 +121,42 @@ func go(i: int) -> void:
 		game.audio.ui("ui_click")
 
 func continue_campaign() -> void:
-	game.wipe()
 	if campaign_stage < 0:
 		game.start_game()
 	else:
 		game.continue_game()
-	queue_free()
+	fly_out()
 
 func replay_chapter() -> void:
 	if not can_replay(target):
 		game.play_tone("deny")
 		return
 	var chapter: int = target
-	game.wipe()
-	queue_free()
+	fly_out()
 	game.start_challenge(chapter)
 
+func fly_out() -> void:
+	# Into the battle: the journey swells past the camera and dissolves as the battle
+	# pulls back out of the defense core behind it.
+	if not motion():
+		queue_free()
+		return
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for b in buttons.values():
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pivot_offset = size * .5
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "scale", Vector2.ONE * 1.5, .55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate:a", 0.0, .45).set_delay(.08)
+	tw.chain().tween_callback(queue_free)
+
 func close() -> void:
-	# Back to the title: dissolve straight into it (no fade through black).
+	# Back to the title: it is already underneath; the journey fades off it.
 	game.audio.ui("ui_close")
-	game.wipe()
 	if is_instance_valid(game.title_screen):
 		game.title_screen.show()
-	queue_free()
+	if closing < 0.0:
+		closing = 0.0
 
 func _input(event: InputEvent) -> void:
 	if closing >= 0.0:
@@ -207,9 +219,9 @@ func _process(delta: float) -> void:
 		closing += delta
 		modulate.a = clampf(1.0 - closing / .3, 0.0, 1.0)
 		if closing > .3:
-			if is_instance_valid(game.title_screen):
-				game.title_screen.show()
 			queue_free()
+	elif motion() and modulate.a < 1.0 and scale.x <= 1.0:
+		modulate.a = clampf(intro / .35, 0.0, 1.0)
 	# A critically damped flight toward the target chapter: long jumps race through the
 	# scales in between, every stop settles softly.
 	var stiffness: float = 26.0

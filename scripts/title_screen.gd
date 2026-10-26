@@ -21,6 +21,40 @@ var grid_tex: ImageTexture
 var grid_size := Vector2i.ZERO
 var draw_usec := 0
 
+var leaving: bool = false
+
+func core_point() -> Vector2:
+	var k := minf(size.x / 1600.0, size.y / 900.0)
+	return (size - Vector2(1600, 900) * k) * .5 + Vector2(1056, 450) * k
+
+func leave() -> void:
+	# Into the battle: the whole title swells into its own core and dissolves while the
+	# battlefield pulls back out of the defense core behind it.
+	leaving = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pivot_offset = core_point()
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "scale", Vector2.ONE * 1.7, .6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate:a", 0.0, .5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(.08)
+	tw.chain().tween_callback(func():
+		hide()
+		leaving = false
+		scale = Vector2.ONE
+		modulate.a = 1.0
+		mouse_filter = Control.MOUSE_FILTER_STOP)
+
+func enter() -> void:
+	# Back from the battle: the title gathers out of its core over the battle diving in.
+	pivot_offset = core_point()
+	scale = Vector2.ONE * 1.6
+	modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "scale", Vector2.ONE, .6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT).set_delay(.15)
+	tw.tween_property(self, "modulate:a", 1.0, .45).set_delay(.15)
+	tw.chain().tween_callback(func():
+		game.dive = 0.0
+		game.dive_goal = 0.0)
+
 func setup(owner_game: Control) -> void:
 	game = owner_game
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -146,7 +180,6 @@ func set_menu_focus(enabled: bool) -> void:
 		item.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
 func open_view(view: String) -> void:
-	game.wipe()
 	active_view = view
 	set_menu_focus(false)
 	if is_instance_valid(dialog):
@@ -237,13 +270,27 @@ func open_view(view: String) -> void:
 	var back: Button = game.button(words("返回主页  [Esc]","BACK TO MENU  [Esc]"),dismiss_view,true)
 	v.add_child(back)
 	back.grab_focus()
+	if game.ui_motion:
+		# The veil deepens over the menu and the page settles forward into it.
+		dialog.modulate.a = 0.0
+		panel.pivot_offset = panel.size * .5
+		panel.scale = Vector2.ONE * .94
+		var tw := dialog.create_tween().set_parallel(true)
+		tw.tween_property(dialog, "modulate:a", 1.0, .25)
+		tw.tween_property(panel, "scale", Vector2.ONE, .35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
 func dismiss_view() -> void:
-	game.wipe()
 	active_view = ""
 	if is_instance_valid(dialog):
-		dialog.queue_free()
+		var old: Control = dialog
 		dialog = null
+		if game.ui_motion:
+			old.propagate_call("set", ["mouse_filter", Control.MOUSE_FILTER_IGNORE])
+			var tw := old.create_tween()
+			tw.tween_property(old, "modulate:a", 0.0, .2)
+			tw.tween_callback(old.queue_free)
+		else:
+			old.queue_free()
 	set_menu_focus(true)
 	new_button.grab_focus()
 

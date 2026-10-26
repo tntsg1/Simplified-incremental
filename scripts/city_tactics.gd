@@ -8,8 +8,10 @@ func setup(owner_game: Control) -> void:
 func open_pause_root() -> void:
 	game.close_body_card()
 	game.menu="city_pause"
-	game.sim.paused=true
+	game.freeze_soon()
 	game.sim.manual_held=false; game.sim.manual_queued=false
+	# The pause panel rises out of the defense core like a hologram.
+	game.modal_origin=game.field_core_screen()
 	var column: VBoxContainer=game.new_modal(minf(640,game.size.x-64),game.words("暂停","Paused"),game.words("战斗与计时已暂停","Battle and timers paused"))
 	column.add_theme_constant_override("separation",10)
 	column.add_child(game.button(game.words("继续","Continue"),game.close_modal,true))

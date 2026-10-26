@@ -125,6 +125,10 @@ var wallet: float = -1.0
 var spawn_clock: float = 0.0
 var kick: float = 0.0
 var rng := RandomNumberGenerator.new()
+var emerge: float = 1.0        # 0..1 the board growing out of the battlefield's core (below 0: waiting)
+var emerge_pt := Vector2(-1, -1)  # the core on screen the board grows from and folds back into
+var retreating: bool = false
+var chrome_a: float = 1.0      # header and panel opacity while the board grows or folds
 
 func setup(owner_game: Control) -> void:
 	game = owner_game
@@ -198,8 +202,7 @@ func setup(owner_game: Control) -> void:
 	if not motion():
 		intro = 3.0
 		panel_t = 1.0
-	elif game.call("wiping"):
-		intro = 0.22  # the wipe covers the open: start on an opaque board
+
 
 static func box(bg: Color, border: Color, shadow: int, shadow_color: Color, radius: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -1038,9 +1041,22 @@ func ignite(id: String, strength: float) -> void:
 		flips[id] = clock
 		ripples.append({"p": c, "age": 0.0, "big": 1.4})
 
+func emerge_from(point: Vector2) -> void:
+	# Opened from the battle: the camera dives into the core first, then the board grows out
+	# of that point with its own core chip pinned to it, and only then does the rest appear.
+	if not motion():
+		return
+	emerge_pt = point
+	emerge = -0.3
+	intro = 0.0
+
 func close() -> void:
-	if game.call("wiping"):
-		queue_free()
+	if motion() and emerge_pt.x >= 0.0:
+		# Fold back into the core the board grew from.
+		if not retreating:
+			retreating = true
+			emerge = minf(emerge, 1.0)
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return
 	if closing < 0.0:
 		closing = 0.0
@@ -1078,7 +1094,19 @@ func ease_to(value: float, goal: float, rate: float, delta: float) -> float:
 
 func _process(delta: float) -> void:
 	clock += delta
-	intro += delta
+	if retreating:
+		emerge -= delta / 0.45
+		if emerge <= 0.0:
+			queue_free()
+			return
+	elif emerge < 1.0:
+		emerge = minf(1.0, emerge + delta / 0.6)
+		if emerge >= 1.0:
+			# The board now covers the screen: stop drawing the paused field beneath it.
+			game.field.visible = false
+	if emerge >= 0.55 and not retreating:
+		intro += delta
+	chrome_a = clampf((emerge - 0.45) / 0.35, 0.0, 1.0) if retreating else 1.0
 	kick = maxf(0.0, kick - delta * 3.0)
 	if closing >= 0.0:
 		closing += delta
@@ -1195,6 +1223,7 @@ func _process(delta: float) -> void:
 	tilt_mat.set_shader_parameter("mouse", lamp)
 	tilt_mat.set_shader_parameter("lens", float(cfg.lens) * lamp_a * (1.0 - .7 * cu) * (1.0 - cs) if motion() else 0.0)
 	tilt_mat.set_shader_parameter("light", float(cfg.light) * lamp_a)
+	apply_emerge()
 	for id in order:
 		var goal: float = 1.0 if id == hover or id == selected else 0.0
 		lift[id] = ease_to(float(lift.get(id, 0.0)), goal * (1.0 if id == hover else .55), 14.0, delta)
@@ -1251,6 +1280,27 @@ func _process(delta: float) -> void:
 
 # --- drawing: flat (header, panel) ---
 
+func apply_emerge() -> void:
+	# Scale the board about its core chip, which travels from the battlefield's core to its
+	# place: the circuit visibly grows out of (and folds back into) the core.
+	var final_pos: Vector2 = at(BOARD.position)
+	screen.size = BOARD.size * k()
+	if emerge >= 1.0 or emerge_pt.x < 0.0:
+		screen.scale = Vector2.ONE
+		screen.position = final_pos
+		screen.modulate.a = 1.0
+		overlay.modulate.a = 1.0
+		return
+	var raw: float = clampf(emerge, 0.0, 1.0)
+	# Growing: fast then settling. Folding back: it is sucked in from the first frame.
+	var e: float = raw * raw if retreating else 1.0 - pow(1.0 - raw, 3.0)
+	var core_scr: Vector2 = project(core_c)
+	screen.pivot_offset = core_scr - final_pos
+	screen.scale = Vector2.ONE * lerpf(0.05, 1.0, e)
+	screen.position = final_pos + (emerge_pt - core_scr) * (1.0 - e)
+	screen.modulate.a = clampf(raw * 3.0, 0.0, 1.0)
+	overlay.modulate.a = e
+
 func boot(id: String) -> float:
 	# 0..1 power-on of a chip during the opening sweep, spreading out from the core.
 	if intro > 3.0:
@@ -1269,14 +1319,16 @@ func chip_rect(id: String) -> Rect2:
 
 func _draw() -> void:
 	var s: float = k()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(.026, .026, .025, clampf(intro / .2, 0.0, 1.0)))
+	# The backdrop closes in behind the growing board (the dived-into core glows under it).
+	var back_a: float = clampf((emerge - 0.3) / 0.45, 0.0, 1.0) if emerge < 1.0 else clampf(intro / .2, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(.026, .026, .025, back_a))
 	draw_set_transform(at(Vector2.ZERO), 0.0, Vector2.ONE * s)
 	draw_header()
 	draw_panel()
 	draw_set_transform(Vector2.ZERO)
 
 func draw_header() -> void:
-	var a: float = clampf(intro / .5, 0.0, 1.0)
+	var a: float = clampf(intro / .5, 0.0, 1.0) * chrome_a
 	var title: String = game.words("防线电路", "DEFENSE CIRCUIT")
 	var shown_chars: int = title.length() if intro > 1.0 or not motion() else int(title.length() * clampf(intro / .6, 0.0, 1.0)) + 1
 	draw_string(game.font, Vector2(40, 72), title.left(shown_chars), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(INK, a))
@@ -1289,9 +1341,11 @@ func draw_header() -> void:
 func draw_panel() -> void:
 	var slide_in: float = 1.0 - clampf((intro - .15) / .5, 0.0, 1.0)
 	slide_in = slide_in * slide_in
-	var a: float = 1.0 - slide_in
+	var a: float = (1.0 - slide_in) * chrome_a
 	var font: Font = game.font
 	var origin := Vector2(PANEL.position.x + slide_in * 60.0, PANEL.position.y)
+	panel_box.bg_color.a = .96 * a
+	panel_box.border_color.a = .09 * a
 	draw_style_box(panel_box, Rect2(origin, PANEL.size))
 	var x: float = origin.x + 24
 	draw_string(font, Vector2(x, 140), "$ " + Catalog.number(wallet), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(INK, a))

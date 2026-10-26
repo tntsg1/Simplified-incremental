@@ -118,17 +118,12 @@ func setup(owner_game: Control, protocol_ui) -> void:
 	fit = minf(MAP.size.x, MAP.size.y) / (2.0 * (RINGS[RINGS.size() - 1] + 70.0))
 	cam_goal = last_zoom
 	# The chart is opaque: stop drawing the title screen and the battlefield underneath.
-	for under in [game.get("title_screen"), game.get("field"), game.get("ui")]:
-		if under is CanvasItem and is_instance_valid(under):
-			covered.append([under, under.visible])
-			under.visible = false
 	tree_exiting.connect(reveal_under)
 	shown_glow = float(ui.meta.afterglow)
 	selected = first_choice()
 	if not motion():
 		intro = 3.0
-	elif game.call("wiping"):
-		intro = 0.26  # the wipe covers the open: skip the fade up from black
+
 
 static func radial(colors: PackedColorArray, stops: PackedFloat32Array) -> GradientTexture2D:
 	var g := Gradient.new()
@@ -142,6 +137,13 @@ static func radial(colors: PackedColorArray, stops: PackedFloat32Array) -> Gradi
 	t.fill_from = Vector2(0.5, 0.5)
 	t.fill_to = Vector2(1.0, 0.5)
 	return t
+
+func cover_under() -> void:
+	# Once the chart has faded fully in over the title, stop drawing what lies beneath.
+	for under in [game.get("title_screen"), game.get("field"), game.get("ui")]:
+		if under is CanvasItem and is_instance_valid(under):
+			covered.append([under, under.visible])
+			under.visible = false
 
 func reveal_under() -> void:
 	for pair in covered:
@@ -272,11 +274,10 @@ func close() -> void:
 	if closing >= 0.0:
 		return
 	game.audio.ui("ui_close")
-	game.wipe()
 	if is_instance_valid(game.title_screen):
 		game.title_screen.refresh()
+	# The title is back underneath at once; the chart fades off it.
 	reveal_under()
-	queue_free()
 	closing = 0.0
 
 func _input(event: InputEvent) -> void:
@@ -429,7 +430,9 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 	else:
-		modulate.a = clampf(intro / 0.25, 0.0, 1.0)
+		modulate.a = clampf(intro / 0.3, 0.0, 1.0)
+		if covered.is_empty() and intro >= 0.32:
+			cover_under()
 	var mouse: Vector2 = get_local_mouse_position() if mouse_override.x < 0.0 else mouse_override
 	var target := Vector2.ZERO
 	if motion() and size.x > 0.0:

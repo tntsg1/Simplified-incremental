@@ -38,7 +38,16 @@ const LANGUAGE_FONTS: Dictionary = {"ja": ["Yu Gothic UI", "Meiryo UI"], "ko": [
 var preferences_path := "user://skyguard_preferences.cfg"
 var title_screen: Control
 var tech_tree: Control  # the Defense Circuit while it is open
-var screen_wipe: CanvasLayer  # dissolves one screen into the next (screen_wipe.gd)
+# Seamless screen changes: the camera dives into the defense core and back out of it.
+const DIVE_ZOOM := 5.0
+const FREEZE := 0.35            # pausing: battle time runs down to a stop over this long
+var dive: float = 0.0           # 0 normal view .. 1 the camera deep inside the defense core
+var dive_goal: float = 0.0
+var dive_rate: float = 3.0
+var dive_glow: Control          # the core's light flooding the screen as the camera dives
+var dive_tex: GradientTexture2D
+var freeze_t: float = 0.0
+var modal_origin := Vector2(-1, -1)  # the next modal rises out of this screen point
 var language_button: Button
 var pointer_frame: UiFx.PointerFrame
 var field_origin:=Vector2.ZERO
@@ -327,13 +336,33 @@ func _ready() -> void:
 	mandel.material = mandel_mat
 	mandel.visible = false
 	add_child(mandel)
+	dive_glow = Control.new()
+	dive_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dive_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glow_add := CanvasItemMaterial.new()
+	glow_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	dive_glow.material = glow_add
+	var glow_grad := Gradient.new()
+	glow_grad.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	glow_grad.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, .45), Color(1, 1, 1, .1), Color(1, 1, 1, 0)])
+	dive_tex = GradientTexture2D.new()
+	dive_tex.gradient = glow_grad
+	dive_tex.fill = GradientTexture2D.FILL_RADIAL
+	dive_tex.fill_from = Vector2(.5, .5)
+	dive_tex.fill_to = Vector2(1, .5)
+	dive_glow.draw.connect(draw_dive_glow)
+	add_child(dive_glow)
 	ui = Control.new()
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
 	build_hud()
 	shade = ColorRect.new()
-	shade.color = Color(0.03,0.03,0.03,0.9)
+	# Menus over the battle drain and dim it instead of blacking it out.
+	shade.color = Color.WHITE
+	var veil := ShaderMaterial.new()
+	veil.shader = preload("res://assets/pause_veil.gdshader")
+	shade.material = veil
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	shade.hide()
@@ -445,10 +474,6 @@ func _ready() -> void:
 		audio.set_enabled(sound_on)
 		show_title()
 	if DisplayServer.get_name()=="headless":audio.set_enabled(false)
-	else:
-		# Ready before the first screen change, so its GPU copy target exists in time.
-		screen_wipe = preload("res://scripts/screen_wipe.gd").new()
-		add_child(screen_wipe)
 	if "--silent-output" in OS.get_cmdline_user_args():AudioServer.set_bus_volume_db(0,-80)
 	layout()
 	update_hud()
@@ -708,17 +733,51 @@ func place_boss_bar(auto_visible: bool) -> void:
 		boss_fx.size.x = clampf(size.x - 952, 300.0, 640.0)
 		boss_box.position = Vector2(60, size.y - 176)
 
-func wipe(origin: Vector2 = Vector2(-1, -1)) -> void:
-	# Freeze what is on screen and dissolve it into whatever is built next (screen_wipe.gd).
-	if DisplayServer.get_name() == "headless":
-		return
-	if not is_instance_valid(screen_wipe):
-		screen_wipe = preload("res://scripts/screen_wipe.gd").new()
-		add_child(screen_wipe)
-	screen_wipe.play(origin, not ui_motion)
+func field_core_screen() -> Vector2:
+	# Where the defense core is on screen right now.
+	return get_global_transform().affine_inverse() * (field.get_global_transform() * sim.defense_position())
 
-func wiping() -> bool:
-	return is_instance_valid(screen_wipe) and screen_wipe.active()
+func arrive_in_battle() -> void:
+	# Out of a menu into the battle: the camera starts deep in the defense core and pulls
+	# back to the field while the HUD comes up.
+	if not ui_motion:
+		return
+	dive = 1.0
+	dive_goal = 0.0
+	dive_rate = 2.3
+	ui.modulate.a = 0.0
+	var tw := ui.create_tween()
+	tw.tween_interval(.35)
+	tw.tween_property(ui, "modulate:a", 1.0, .45)
+
+func dive_into_core(rate: float = 3.2) -> void:
+	dive_goal = 1.0 if ui_motion else 0.0
+	dive_rate = rate
+
+func freeze_soon() -> void:
+	# Battle time runs down to a stop instead of cutting off (pause menus).
+	if not ui_motion or sim.paused:
+		sim.paused = true
+		return
+	freeze_t = FREEZE
+
+func draw_dive_glow() -> void:
+	if not field.visible:
+		return
+	var p: Vector2 = field_core_screen()
+	if dive > .003:
+		var e: float = dive * dive
+		var r: float = 70.0 + 1500.0 * e
+		dive_glow.draw_texture_rect(dive_tex, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color(1, .8, .45, .7 * e))
+		var core: float = 24.0 + 320.0 * e
+		dive_glow.draw_texture_rect(dive_tex, Rect2(p - Vector2.ONE * core, Vector2.ONE * core * 2.0), false, Color(1, .95, .85, .9 * e))
+	# A modal rising out of the core trails a beam of light back to it.
+	if is_instance_valid(modal) and modal.has_meta("origin") and modal.scale.x < .98:
+		var o: Vector2 = modal.get_meta("origin")
+		var top: Vector2 = modal.position + modal.size * .5
+		var a: float = 1.0 - modal.scale.x
+		dive_glow.draw_line(o, top, Color(1, .8, .45, .55 * a), 2.0, true)
+		dive_glow.draw_texture_rect(dive_tex, Rect2(o - Vector2.ONE * 60.0, Vector2.ONE * 120.0), false, Color(1, .8, .45, .5 * a))
 
 func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 	if is_instance_valid(modal):
@@ -732,6 +791,9 @@ func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 		title_screen.set_menu_focus(false)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	modal = PanelContainer.new()
+	if modal_origin.x >= 0.0:
+		modal.set_meta("origin", modal_origin)
+		modal_origin = Vector2(-1, -1)
 	audio.ui("ui_open")
 	modal.add_theme_stylebox_override("panel",panel_style(Color("161616"),Color("454545"),3))
 	modal.size.x = width
@@ -767,12 +829,25 @@ func center_modal() -> void:
 		# Panels spring open instead of popping in.
 		# Panels unfold from a bright hairline into the full sheet.
 		modal.pivot_offset = modal.size*.5
-		modal.scale = Vector2(.6,.012)
-		modal.modulate = Color(2.2,2.2,2.2,0)
-		var tween := modal.create_tween().set_parallel(true)
-		tween.tween_property(modal,"scale:x",1.0,.26).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		tween.tween_property(modal,"scale:y",1.0,.38).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT).set_delay(.12)
-		tween.tween_property(modal,"modulate",Color.WHITE,.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		if modal.has_meta("origin") and ui_motion:
+			# A hologram rising out of the defense core: it starts as a point of light at
+			# the core and swings up into place.
+			var home: Vector2 = modal.position
+			var origin: Vector2 = modal.get_meta("origin")
+			modal.position = origin - modal.pivot_offset
+			modal.scale = Vector2(.04,.04)
+			modal.modulate = Color(1.8,1.4,.7,0)
+			var rise := modal.create_tween().set_parallel(true)
+			rise.tween_property(modal,"position",home,.42).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			rise.tween_property(modal,"scale",Vector2.ONE,.46).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			rise.tween_property(modal,"modulate",Color.WHITE,.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		else:
+			modal.scale = Vector2(.6,.012)
+			modal.modulate = Color(2.2,2.2,2.2,0)
+			var tween := modal.create_tween().set_parallel(true)
+			tween.tween_property(modal,"scale:x",1.0,.26).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			tween.tween_property(modal,"scale:y",1.0,.38).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT).set_delay(.12)
+			tween.tween_property(modal,"modulate",Color.WHITE,.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var body: Node = modal.get_child(0) if modal.get_child_count() > 0 else null
 		if body is VBoxContainer:
 			stagger(body,.03 if current_menu_staggers() else .012)
@@ -781,16 +856,21 @@ func show_title() -> void:
 	if OS.has_feature("web"):
 		show_classic_title()
 		return
-	if menu != "title" or (is_instance_valid(title_screen) and not title_screen.visible):
-		wipe()
+	var from_battle: bool = menu != "title" and is_instance_valid(title_screen) and not title_screen.visible
 	if is_instance_valid(cinema):
 		cinema.skip_ending()
 		ending_skip.hide()
 	if is_instance_valid(modal):
 		modal.queue_free()
 		modal = null
-	shade.hide()
+	if shade.visible and ui_motion:
+		var veil_out := shade.create_tween()
+		veil_out.tween_property(shade, "modulate:a", 0.0, .3)
+		veil_out.tween_callback(func(): if modal == null: shade.hide())
+	else:
+		shade.hide()
 	ui.hide()
+	freeze_t = 0.0
 	menu = "title"
 	sim.paused = true
 	sim.manual_held = false
@@ -802,6 +882,10 @@ func show_title() -> void:
 	else:
 		title_screen.refresh()
 	title_screen.show()
+	if from_battle and ui_motion:
+		# The camera dives into the core while the title rises out of it.
+		dive_into_core(3.0)
+		title_screen.enter()
 
 func persist_preferences() -> void:
 	if OS.has_feature("web") or not store.enabled or SaveStore.protected(preferences_path): return
@@ -824,7 +908,7 @@ func start_challenge(stage: int) -> void:
 	var starts: Array = chapter_starts()
 	if stage < 0 or stage >= starts.size():
 		return
-	wipe()
+	leave_title()
 	close_modal()
 	if is_instance_valid(title_screen):
 		title_screen.hide()
@@ -838,7 +922,7 @@ func start_challenge(stage: int) -> void:
 	menu = ""
 	ui.show()
 	field.reset_growth()
-	play_resume()
+	arrive_in_battle()
 	show_notice(words("第 %d 关 · 重玩挑战 · 不影响主线存档", "Chapter %d · replay challenge · the campaign is untouched") % (stage + 1))
 
 func show_challenge_result() -> void:
@@ -849,9 +933,13 @@ func show_challenge_result() -> void:
 	v.add_child(button(words("返回选关", "Back to chapters"), open_chapter_select))
 	v.add_child(button(words("返回主菜单", "Main menu"), func(): sim.challenge = -1; saved = store.read_game(); show_title()))
 
+func leave_title() -> void:
+	# The title flies apart into its core (title_screen.leave); it hides itself when done.
+	if is_instance_valid(title_screen) and title_screen.visible and ui_motion:
+		title_screen.leave()
+
 func open_chapter_select() -> void:
-	wipe()
-	close_modal()
+	close_modal(true)
 	sim.paused = true
 	var select = preload("res://scripts/chapter_select.gd").new()
 	add_child(select)
@@ -892,7 +980,6 @@ func show_classic_title() -> void:
 	v.add_child(label(TranslationServer.translate("鼠标优先  ·  U 升级  ·  Esc 暂停  ·  F11 全屏"),13,Color("7f7f7f")))
 
 func open_star_chart() -> void:
-	wipe()
 	var chart = preload("res://scripts/star_chart.gd").new()
 	add_child(chart)
 	chart.setup(self, protocol_ui)
@@ -909,12 +996,13 @@ func start_game(doom: int = -1) -> void:
 	if doom < 0 and protocol_ui.wants_doom_choice():
 		protocol_ui.open_doom_picker()
 		return
-	wipe()
+	leave_title()
 	close_modal()
 	sim.challenge = -1
 	protocol_ui.begin_run(maxi(doom, 0))
 	sim.start_new()
 	field.reset_growth()
+	arrive_in_battle()
 	show_notice(TranslationServer.translate("点击或按住来袭目标发射导弹 · 升级面板暂停战斗"))
 
 func play_resume() -> void:
@@ -930,12 +1018,13 @@ func play_resume() -> void:
 	cam_focus = sim.defense_position()
 
 func continue_game() -> void:
-	wipe()
 	sim.challenge = -1
 	if sim.restore(saved):
 		field.reset_growth()
+		leave_title()
 		close_modal()
 		play_resume()
+		arrive_in_battle()
 		show_notice(TranslationServer.translate("战役已恢复 · 没有离线时间结算"))
 		if sim.roguelite and not sim.proto.offer.is_empty():
 			protocol_ui.call_deferred("open_draft", "resume")
@@ -944,14 +1033,17 @@ func continue_game() -> void:
 	else:
 		show_notice(TranslationServer.translate("存档无法读取，请开始新战役"))
 
-func close_modal() -> void:
+func close_modal(keep_title: bool = false) -> void:
+	freeze_t = 0.0
 	if is_instance_valid(tech_tree):
-		wipe()
+		# The circuit folds back into the core and the camera pulls back out of it.
 		tech_tree.close()
 		tech_tree = null
 		field.visible = true
+		dive_goal = 0.0
+		dive_rate = 3.4
 		audio.ui("ui_close")
-	if is_instance_valid(title_screen): title_screen.hide()
+	if is_instance_valid(title_screen) and not keep_title and not title_screen.leaving: title_screen.hide()
 	if is_instance_valid(modal):
 		audio.ui("ui_close")
 		# Fold back into a hairline, then go.
@@ -961,9 +1053,16 @@ func close_modal() -> void:
 		old.propagate_call("set",["mouse_filter",Control.MOUSE_FILTER_IGNORE])
 		old.pivot_offset = old.size*.5
 		var fold := old.create_tween().set_parallel(true)
-		fold.tween_property(old,"scale:y",.012,.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-		fold.tween_property(old,"scale:x",.5,.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN).set_delay(.14)
-		fold.tween_property(old,"modulate",Color(2,2,2,0),.3).set_delay(.06)
+		if old.has_meta("origin") and ui_motion and menu != "title":
+			# Back down into the core it rose from.
+			var origin: Vector2 = field_core_screen()
+			fold.tween_property(old,"position",origin - old.pivot_offset,.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+			fold.tween_property(old,"scale",Vector2(.04,.04),.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+			fold.tween_property(old,"modulate",Color(1.8,1.4,.7,0),.3).set_delay(.05)
+		else:
+			fold.tween_property(old,"scale:y",.012,.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+			fold.tween_property(old,"scale:x",.5,.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN).set_delay(.14)
+			fold.tween_property(old,"modulate",Color(2,2,2,0),.3).set_delay(.06)
 		fold.chain().tween_callback(old.queue_free)
 	if shade.visible:
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -972,6 +1071,8 @@ func close_modal() -> void:
 		fade.tween_callback(func(): if modal == null: shade.hide())
 	menu = ""
 	ui.show()
+	if ui.modulate.a < 1.0 and not (is_instance_valid(title_screen) and title_screen.leaving):
+		ui.create_tween().tween_property(ui, "modulate:a", 1.0, .3)
 	sim.paused = false
 	sim.manual_held = false
 	sim.manual_queued = false
@@ -987,7 +1088,6 @@ func open_shop() -> void:
 		return
 	if is_instance_valid(tech_tree):
 		tech_tree.queue_free()
-	wipe()
 	menu = "shop"
 	sim.paused = true
 	sim.manual_held = false
@@ -995,8 +1095,10 @@ func open_shop() -> void:
 	tech_tree = TechTree.new()
 	add_child(tech_tree)
 	tech_tree.setup(self)
-	# The circuit covers the whole screen and the battle is paused: stop drawing the field.
-	field.visible = false
+	# The camera dives into the defense core and the circuit grows out of it; once the board
+	# covers the screen the tree stops the (paused) field from drawing underneath.
+	tech_tree.emerge_from(field_core_screen())
+	dive_into_core(3.2)
 	ui.hide()
 	audio.ui("ui_open")
 
@@ -2081,9 +2183,21 @@ func _process_frame(delta: float) -> void:
 	update_mandel()
 	stage_cinema()
 	if sim.ult.is_empty() and cam_hold<=0:
-		cam_target=1.0
+		cam_target=.95 if menu in ["city_pause","city_general","pause"] and ui_motion else 1.0
 	cam_zoom=lerpf(cam_zoom,cam_target,1.0-exp(-delta*(2.4 if cam_target>cam_zoom else 4.0)))
 	var time_scale: float=0.0 if hitstop>0 else game_speed*(.2 if slowmo>0 else 1.0)
+	if freeze_t > 0.0:
+		freeze_t = maxf(0.0, freeze_t - delta)
+		var run_down: float = freeze_t / FREEZE
+		time_scale *= run_down * run_down
+		if freeze_t <= 0.0 and menu != "":
+			sim.paused = true
+	var was_diving: bool = dive > 0.0
+	dive = lerpf(dive, dive_goal, 1.0 - exp(-delta * dive_rate)) if ui_motion else dive_goal
+	if absf(dive - dive_goal) < .002:
+		dive = dive_goal
+	if was_diving or dive > 0.0 or (is_instance_valid(modal) and modal.has_meta("origin")):
+		dive_glow.queue_redraw()
 	if is_instance_valid(resume_fx) and resume_fx.active():
 		time_scale*=resume_fx.time_gate()
 	if dev_god:
@@ -2105,6 +2219,11 @@ func _process_frame(delta: float) -> void:
 	var kick: float=(1.0+field.punch*field.punch*.035)*cam_zoom
 	var pivot: Vector2=Vector2(500,320).lerp(cam_focus,clampf((cam_zoom-1.0)/.12,0,1))
 	if camera_comfort: kick = 1.0
+	# Diving into the defense core (menus open out of it): zoom about the core itself.
+	var into: float = dive * dive * (3.0 - 2.0 * dive)
+	if into > 0.0:
+		kick *= lerpf(1.0, 1.6 if camera_comfort else DIVE_ZOOM, into)
+		pivot = pivot.lerp(sim.defense_position(), clampf(dive * 4.0, 0.0, 1.0))
 	field.scale=Vector2.ONE*field_zoom*kick
 	field.position=field_origin+(Vector2.ZERO if camera_comfort else field.shake_offset())-pivot*field_zoom*(kick-1.0)
 	audio.cinematic_cut = cinema.ending_active() and cinema.t >= 50.0
