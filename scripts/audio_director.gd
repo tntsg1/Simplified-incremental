@@ -20,6 +20,10 @@ var music: Array[AudioStreamPlayer]=[]
 var tension: AudioStreamPlayer
 var current_track: int=-1
 var current_music_key: String=""
+# A score that overrides the chapter music (the ending): track key and where it starts.
+var forced_music: String=""
+var forced_from: float=0.0
+var forced_level: float=-11.0
 var active_music: int=1
 var music_gains: Array[float]=[0.0,0.0]
 var music_resume: Dictionary={}
@@ -343,7 +347,7 @@ func music_cue(sim: RefCounted) -> String:
 
 func update_music(sim: RefCounted, delta: float) -> void:
 	current_track = sim.stage
-	var key: String = music_cue(sim)
+	var key: String = forced_music if forced_music != "" else music_cue(sim)
 	if key != current_music_key:
 		active_music = 1 - active_music
 		var player: AudioStreamPlayer = music[active_music]
@@ -355,12 +359,16 @@ func update_music(sim: RefCounted, delta: float) -> void:
 		music_gains[active_music] = 0.0
 		player.volume_db = -80.0
 		var resume: float = float(music_resume.get(player.stream.resource_path,0.0)) if key in TRACKS or key == "bgm_main" else 0.0
+		if key == forced_music:
+			resume = forced_from
 		player.play(resume)
 		current_music_key = key
 	# Linear-amplitude crossfades avoid a dip through inaudible dB values.
 	var level: float = -16.0 + ult_duck * .5
 	if sim.paused or sim.mode == "failed":
 		level -= 7.0
+	if forced_music != "":
+		level = forced_level
 	for i in range(music.size()):
 		music_gains[i] = move_toward(music_gains[i],1.0 if i == active_music else 0.0,delta / 1.2)
 		music[i].volume_db = level + linear_to_db(maxf(.0001,music_gains[i] * music_level))

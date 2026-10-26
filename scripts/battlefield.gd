@@ -14,6 +14,10 @@ const ACCENT := Color("ffc94d")
 const RESONANCE := Color("efe6d2")  # the Resonance Breaker: a warm white
 const BuildFx = preload("res://scripts/build_fx.gd")
 const BodyArsenalFx = preload("res://scripts/body_arsenal_fx.gd")
+const GLOW_GAIN := 0.6   # additive attack glow (rounds, hits, beams) - lowered so threats read
+const SHADE_GAIN := 0.65 # named body weapons' shader light
+const HIT_GAIN := 0.5    # hit rings, sparks and strike marks over the threats
+const KEEP_BRIGHT: Array[String] = ["boss_death", "convert", "click", "focus", "mandel"]
 var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
 
@@ -180,19 +184,22 @@ func _ready() -> void:
 	var additive := CanvasItemMaterial.new()
 	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.material = additive
+	# Attack light stays readable over the threats: every additive glow is scaled down here.
+	glow.modulate = Color(1, 1, 1, GLOW_GAIN)
 	add_child(glow)
 	glow.draw.connect(draw_glow)
 	# Shader light for the named body weapons: one shared material, one quad per effect.
 	shade = Node2D.new()
 	var shade_material := ShaderMaterial.new()
 	shade_material.shader = preload("res://assets/arsenal_fx.gdshader")
+	shade_material.set_shader_parameter("gain", SHADE_GAIN)
 	shade.material = shade_material
 	add_child(shade)
 	shade.draw.connect(func(): BodyArsenalFx.shade(self, shade))
 	shade_soft = Node2D.new()
 	var soft_material := ShaderMaterial.new()
 	soft_material.shader = shade_material.shader
-	soft_material.set_shader_parameter("gain", 0.18)
+	soft_material.set_shader_parameter("gain", 0.18 * SHADE_GAIN)
 	shade_soft.material = soft_material
 	add_child(shade_soft)
 	shade_soft.draw.connect(func(): BodyArsenalFx.shade(self, shade_soft, true))
@@ -1624,6 +1631,8 @@ func draw_feedback() -> void:
 		var t: float = float(fx.age) / float(fx.duration)
 		var p: Vector2 = fx.pos
 		var fade: float = (1 - t) * (.55 if reduced_effects else 1.0)
+		if not str(fx.kind) in KEEP_BRIGHT:
+			fade *= HIT_GAIN
 		var r: float = float(fx.size)
 		var seed_value: int = int(fx.seed)
 		if str(fx.kind).begins_with("st_"):
@@ -1633,9 +1642,9 @@ func draw_feedback() -> void:
 			"burst":
 				var reach: float = r * (1 - pow(1 - t, 3))
 				var col: Color = ACCENT if int(fx.weapon) == 1 else INK
-				ring(p, reach, Color(col, fade * .85), 1.0 + 2.0 * (1 - t))
+				ring(p, reach, Color(col, fade * .85), 1.0 + 1.2 * (1 - t))
 				if t < .35:
-					draw_circle(p, r * .35 * (1 - t / .35), Color(col, .5 * (1 - t / .35)))
+					draw_circle(p, r * .35 * (1 - t / .35), Color(col, .5 * HIT_GAIN * (1 - t / .35)))
 				for j in range(8):
 					var a: float = j * TAU / 8 + seed_value
 					stroke(p + Vector2.from_angle(a) * reach * .8, p + Vector2.from_angle(a) * reach, Color(col, fade * .6), 1.2)

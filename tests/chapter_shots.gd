@@ -96,24 +96,25 @@ func run() -> void:
 		game.field.shade_soft.visible = false
 	if mode == "boss":
 		sim.start_boss()
+	# Hide layers for comparison shots (any mode): ui, art, field, shade, glow, hud.
+	for part in OS.get_environment("SG_HIDE").split(",", false):
+		if part == "ui":
+			game.ui.visible = false
+		elif part == "art" and game.field.art_layer != null:
+			game.field.art_layer.visible = false
+		elif part == "field":
+			game.field.visible = false
+		elif part == "shade":
+			game.field.shade.visible = false
+			game.field.shade_soft.visible = false
+		elif part == "glow":
+			game.field.glow.visible = false
+		elif part == "hud":
+			game.set_process(false)
 	if mode in ["perf", "perf_nobodies"]:
 		# Frame cost in the densest configuration: every weapon, every body, ultimate firing.
 		for s2 in range(stage + 1):
 			sim.bodies[s2] = 0 if mode == "perf_nobodies" else (1 << sim.BODIES[s2].size()) - 1
-		for part in OS.get_environment("SG_HIDE").split(",", false):
-			if part == "ui":
-				game.ui.visible = false
-			elif part == "art" and game.field.art_layer != null:
-				game.field.art_layer.visible = false
-			elif part == "field":
-				game.field.visible = false
-			elif part == "shade":
-				game.field.shade.visible = false
-				game.field.shade_soft.visible = false
-			elif part == "glow":
-				game.field.glow.visible = false
-			elif part == "hud":
-				game.set_process(false)
 		await wait_real(4.0)
 		game.field.profile.clear()
 		sim.arsenal_usec = 0

@@ -1,89 +1,125 @@
 extends SceneTree
+# The ending (ending_scene.gd): the final boss's fall starts it, the per-chapter record is
+# kept, frames from each part (victory, a chapter's threat shattering and its record, the
+# flight, fireworks, finale, Honor Archive), skip goes to the archive, the archive's buttons
+# work, presentation never writes the campaign. Saves stay off. Usage: -- <out_dir>
+var game: Control
+var out: String
 var failures := 0
+
 func check(ok: bool, message: String) -> void:
 	if not ok:
 		failures += 1
 		push_error(message)
+		print("ENDING_FAIL ", message)
+
 func _initialize() -> void:
 	call_deferred("run")
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/ending_%s.png" % [out, name])
+
+func play_from(t0: float, seconds: float) -> void:
+	# Drive the ending's clock by hand so frames land on the same moments every run.
+	game.cinema.t = t0
+	var frames: int = int(seconds * 60.0)
+	for i in range(frames):
+		game.cinema.t += 1.0 / 60.0
+		await process_frame
+
 func run() -> void:
-	var game = preload("res://scenes/main.tscn").instantiate()
+	out = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "res://proofs"
+	DirAccess.make_dir_recursive_absolute(out)
+	game = preload("res://scenes/main.tscn").instantiate()
 	game.store.enabled = false
 	root.add_child(game)
 	await process_frame
+	game.saved = {}
 	game.start_game()
 	game.audio.set_enabled(false)
-	game.set_process(false)
-	await create_timer(.6).timeout
-	game.sim.stage = 5
-	game.sim.wave = 10
-	game.sim.automation = true
-	game.sim.start_boss()
-	game.sim.enemies[0].hp = 1.0
-	game.sim.boss_remaining = 300.0
-	game.sim.enemies[0].lifetime = 300.0
-	var boss_file := FileAccess.open("res://proofs/ending_boss_seed.json",FileAccess.WRITE)
-	boss_file.store_string(JSON.stringify(game.sim.snapshot()))
-	boss_file.close()
+	var sim = game.sim
+	# The per-chapter record.
+	sim.mark_chapter()
+	sim.elapsed += 300.0
+	sim.kills += 1200
+	sim.weapon_damage[0] += 5e6
+	sim.chapter_mark["boss_at"] = sim.elapsed - 40.0
+	sim.log_chapter()
+	var entry: Dictionary = sim.chapter_log.back() if not sim.chapter_log.is_empty() else {}
+	check(not entry.is_empty() and is_equal_approx(float(entry.seconds), 300.0) and int(entry.kills) == 1200 and int(entry.weapon) == 0 and is_equal_approx(float(entry.boss_seconds), 40.0), "a cleared chapter logs its time, kills, weapon and boss fight")
+	var round_trip = preload("res://scripts/combat.gd").new()
+	round_trip.restore(JSON.parse_string(JSON.stringify(sim.snapshot())))
+	check(round_trip.chapter_log.size() == sim.chapter_log.size(), "the chapter record survives a save")
+	# Fill in a plausible record for every chapter, then win the last one for real.
+	sim.chapter_log.clear()
+	for k in range(10):
+		sim.chapter_log.append({"stage": k, "seconds": 300.0 + k * 90.0, "kills": 1500 * (k + 1), "retries": 1 if k == 7 else 0, "weapon": k, "damage": pow(10.0, 6 + k * 3), "boss_seconds": 30.0 + k * 4.0})
+	sim.chapter_log.remove_at(2)  # one chapter fought before records began
+	sim.elapsed = 4710.0
+	sim.kills = 2864193
+	sim.attempts = 1
+	sim.stage = sim.LAST_STAGE
+	sim.wave = 10
+	sim.automation = true
+	for i in range(sim.STAGE_COUNT):
+		sim.owned[i] = true
+	sim.levels.damage = 400
+	sim.start_boss()
+	sim.enemies[0].hp = 1.0
+	sim.mark_chapter()
 	game.cine_mode = "boss"
-	for i in range(600):
-		game.sim.advance(1.0/60.0)
-		if game.sim.mode == "victory":
+	for i in range(900):
+		sim.advance(1.0 / 60.0)
+		if sim.mode == "victory":
 			break
-	check(game.sim.mode == "victory", "Combat damage must defeat final boss")
+	check(sim.mode == "victory", "combat damage defeats the final boss")
 	game._process(.016)
-	check(game.cinema.ending_active(),"Actual final-boss defeat must start ending")
-	check(game.menu == "", "Victory modal must wait for ending")
+	check(game.cinema.ending_active(), "the final boss's defeat starts the ending")
+	check(game.menu == "", "the victory result waits for the ending")
 	game.cinema.set_process(false)
-	var snapshot := JSON.stringify(game.sim.snapshot())
-	for sample in [[1.5,"silence"],[7.0,"collapse"],[12.5,"singularity"],[15.0,"bang"],[23.0,"cosmos"],[29.0,"life"],[33.5,"galaxy"],[37.7,"solar"],[41.5,"earth"],[45.5,"city"],[49.8,"meteor"],[50.5,"cut"]]:
-		game.cinema.t = sample[0]
-		game.ending_skip.visible = sample[0] < 50.0
-		game.pointer_frame.visible = sample[0] < 50.0
-		game.pointer_frame.suppressed = sample[0] >= 50.0
-		game.cinema.queue_redraw()
-		await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://proofs/ending_%s.png" % sample[1])
-	check(snapshot == JSON.stringify(game.sim.snapshot()), "Rendering must preserve campaign state")
-	game.cinema.reduced_effects = true
-	game.cinema.t = 15.0
-	game.cinema.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://proofs/ending_soft.png")
-	game.cinema.reduced_effects = false
+	var before := JSON.stringify(sim.snapshot())
+	var scene = game.cinema.ending_scene
+	await play_from(0.0, 0.5)
+	await shot("01_victory_flash")
+	await play_from(1.5, 0.6)
+	await shot("02_victory_title")
+	await play_from(5.0, 1.15)
+	await shot("03_ch10_threat")
+	await play_from(5.0 + 1.0, 0.75)
+	await shot("04_ch10_shatter")
+	await play_from(5.0 + 2.4, 1.0)
+	await shot("05_ch10_record")
+	scene.launch(scene.size * Vector2(.3, .3), false)
+	scene.launch(scene.size * Vector2(.75, .25), false)
+	await play_from(5.0 + 4.0, 1.4)
+	await shot("06_flight_fireworks")
+	await play_from(5.0 + 6.0 * 3 + 1.2, 2.4)
+	await shot("07_ch7_record")
+	await play_from(5.0 + 6.0 * 7 + 1.2, 2.4)
+	await shot("08_ch3_unrecorded")
+	await play_from(65.0, 3.0)
+	await shot("09_finale")
+	check(before == JSON.stringify(sim.snapshot()), "the ending never writes the campaign")
+	# Skip: straight to the archive; it holds, with its buttons.
+	game.cinema.t = 20.0
 	game.cinema.skip_ending()
+	check(float(game.cinema.t) >= scene.ARCHIVE_AT, "skip jumps to the Honor Archive")
+	await play_from(float(game.cinema.t), 2.5)
+	await shot("10_archive")
+	check(scene.buttons.size() == 3, "the archive offers its three choices")
 	game._process(.016)
-	check(game.menu == "result", "Skip must reveal victory result")
-	game.play_ending()
-	check(game.cinema.ending_active() and game.menu == "", "Replay must start ending without resetting campaign")
-	game.cinema.t = 51.99
-	game.cinema._process(.3)
-	game._process(.016)
-	check(game.menu == "result" and not game.cinema.ending_active(),"Natural completion must reveal victory result")
-	var save: Dictionary = game.sim.snapshot()
-	var c = preload("res://scripts/combat.gd").new()
-	c.restore(save)
-	check(c.mode == "victory" and c.stage == 5,"Completed campaign must survive restore")
-	var f := FileAccess.open("res://proofs/ending_seed.json",FileAccess.WRITE)
-	f.store_string(JSON.stringify(save))
-	f.close()
-	game.close_modal()
-	game.cine_mode = "victory"
-	game.sim.restore(save)
-	game._process(.016)
-	check(not game.cinema.ending_active() and game.menu == "result","Restoring victory must offer replay without forcing cinematic")
-	game.play_ending()
-	game.show_title()
-	check(not game.cinema.ending_active() and not game.ending_skip.visible and not game.pointer_frame.suppressed,"Returning home during ending must clear presentation state")
+	check(game.cinema.ending_active() and game.menu == "", "the archive holds until the player chooses")
+	game.ending_action("replay")
+	check(game.cinema.ending_active() and float(game.cinema.t) < 1.0, "replay starts the ending again")
+	game.ending_action("menu")
+	await process_frame
+	check(not game.cinema.ending_active() and game.menu == "title" and not game.ending_skip.visible, "main menu leaves the ending cleanly")
+	# A finished campaign loaded later offers the result without forcing the film.
+	var save: Dictionary = JSON.parse_string(before)
 	game.saved = save
 	game.continue_game()
 	game._process(.016)
-	check(game.menu == "result", "Continue in same instance must return to victory result")
-	await create_timer(.7).timeout
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://proofs/ending_result.png")
-	print("ENDING_CHECK failures=",failures)
-	game.audio.free()
+	check(not game.cinema.ending_active() and game.menu == "result", "continuing a finished campaign shows the victory result")
+	print("ENDING_CHECK failures=", failures)
 	quit(failures)

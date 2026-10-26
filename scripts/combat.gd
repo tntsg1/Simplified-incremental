@@ -284,6 +284,28 @@ var enemy_pool: Array[Dictionary] = []
 var shot_pool: Array[Dictionary] = []
 var effect_pool: Array[Dictionary] = []
 var weapon_damage: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+# Per-chapter record for the ending: one entry per chapter cleared, and the counters as the
+# current chapter began (chapter_mark). Saved with the campaign.
+var chapter_log: Array = []
+var chapter_mark: Dictionary = {}
+
+func mark_chapter() -> void:
+	chapter_mark = {"stage": stage, "elapsed": elapsed, "kills": kills, "attempts": attempts, "damage": weapon_damage.duplicate(), "boss_at": -1.0}
+
+func log_chapter() -> void:
+	# The chapter just cleared: its time, kills, retries, boss fight and strongest weapon.
+	if chapter_mark.is_empty() or int(chapter_mark.get("stage", -1)) != stage:
+		return
+	var before: Array = chapter_mark.get("damage", [])
+	var best: int = -1
+	var best_damage: float = 0.0
+	for i in range(weapon_damage.size()):
+		var gained: float = weapon_damage[i] - (float(before[i]) if i < before.size() else 0.0)
+		if gained > best_damage:
+			best_damage = gained
+			best = i
+	var boss_at: float = float(chapter_mark.get("boss_at", -1.0))
+	chapter_log.append({"stage": stage, "seconds": elapsed - float(chapter_mark.elapsed), "kills": kills - int(chapter_mark.kills), "retries": attempts - int(chapter_mark.attempts), "weapon": best, "damage": best_damage, "boss_seconds": elapsed - boss_at if boss_at >= 0.0 else -1.0})
 var last_reward: float = 0.0
 var boss_spawned: int = 0
 
@@ -3416,7 +3438,7 @@ func snapshot() -> Dictionary:
 		actors.append(encode_entity(e))
 	for p in shots:
 		projectiles.append(encode_entity(p))
-	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "enemies": actors, "shots": projectiles}
+	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "enemies": actors, "shots": projectiles}
 
 # Version 2: ten chapters. Version 1 saves (six chapters) are migrated on load.
 const SAVE_VERSION: int = 2
@@ -3617,6 +3639,8 @@ func restore(data: Dictionary) -> bool:
 	enraged = bool(data.get("boss_enraged",false))
 	transition_from = int(data.transition_from)
 	priority_id = int(data.priority_id)
+	chapter_log = (data.get("chapter_log", []) as Array).duplicate(true) if data.get("chapter_log", []) is Array else []
+	chapter_mark = (data.get("chapter_mark", {}) as Dictionary).duplicate(true) if data.get("chapter_mark", {}) is Dictionary else {}
 	rng.state = int(str(data.rng_state))
 	for e in data.get("enemies", []):
 		var restored_enemy: Dictionary = decode_entity(e)

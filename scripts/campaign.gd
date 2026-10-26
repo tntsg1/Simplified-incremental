@@ -44,6 +44,8 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 			ctx.proto.held.append(chip)
 	ctx.proto.cache.clear()
 	chapter_head_start(ctx)
+	ctx.chapter_log.clear()
+	ctx.mark_chapter()
 	ctx.start_wave()
 	if ctx.proto.fx("open_draft") > 0.0:
 		ctx.draft("open")
@@ -81,6 +83,7 @@ static func advance_phase(ctx: RefCounted) -> bool:
 			ctx.grace = ctx.STAGE_GRACE
 			ctx.proto.new_chapter()
 			chapter_head_start(ctx)
+			ctx.mark_chapter()
 			ctx.stage_entered.emit()
 			ctx.breakdown.clear()
 			ctx.draft("boss")
@@ -132,6 +135,8 @@ static func start_boss(ctx: RefCounted) -> void:
 	ctx.city_mode = ctx.city_mode_next
 	ctx.mode = "boss"
 	ctx.mode_time = 0.0
+	if not ctx.chapter_mark.is_empty() and float(ctx.chapter_mark.get("boss_at", -1.0)) < 0.0:
+		ctx.chapter_mark["boss_at"] = ctx.elapsed
 	ctx.wave_elapsed = 0.0
 	ctx.leaks.clear()
 	ctx.boss_spawned += 1
@@ -161,6 +166,8 @@ static func finish_boss(ctx: RefCounted) -> void:
 		ctx.money += float(ctx.stage_data().boss_reward) * ctx.reward_scale()
 	ctx.boss_reward_queued = false
 	ctx.stage_bosses += 1
+	if int(ctx.challenge) < 0:
+		ctx.log_chapter()
 	ctx.afterglow_gained.emit(ctx.proto.afterglow_for_boss(ctx.stage), "boss")
 	ctx.clear_battle()
 	ctx.health = 100.0

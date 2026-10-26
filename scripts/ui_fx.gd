@@ -497,18 +497,37 @@ class ClickBurst extends Control:
 # Screen-space cinematics for the big beats: boss entrance, boss destroyed and
 # the scale jump (destroyed stamp, then hyperspace and the new chapter card).
 class Cinema extends Control:
-	const EndingArt = preload("res://scripts/ending_art.gd")
-	var ending_art: RefCounted
+	const EndingScene = preload("res://scripts/ending_scene.gd")
+	var ending_scene: Control  # the ending (ending_scene.gd) while it plays or holds its archive
 	var reduced_effects := false
 
 	func ending_active() -> bool:
-		return kind == "ending" and t >= 0.0
+		return kind == "ending" and is_instance_valid(ending_scene)
 
 	func skip_ending() -> void:
+		# Esc / Skip: jump to the Honor Archive.
 		if ending_active():
+			ending_scene.skip()
+
+	func start_ending(game: Control, record: Dictionary) -> void:
+		stop_ending()
+		kind = "ending"
+		t = 0.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ending_scene = EndingScene.new()
+		add_child(ending_scene)
+		move_child(ending_scene, 0)
+		ending_scene.setup(game, self, record)
+
+	func stop_ending() -> void:
+		if is_instance_valid(ending_scene):
+			ending_scene.queue_free()
+		ending_scene = null
+		if kind == "ending":
+			kind = ""
 			t = -1.0
-			mouse_filter = Control.MOUSE_FILTER_IGNORE
-			queue_redraw()
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		queue_redraw()
 	var kind: String = ""
 	var t: float = -1.0
 	var dur: float = 2.5
@@ -541,9 +560,9 @@ class Cinema extends Control:
 			streaks.append(Vector3(randf() * TAU, randf(), randf_range(.4, 1.0)))
 
 	func play(what: String, length: float, a: String, b: String, c: String = "", n: String = "", from: String = "", to: String = "") -> void:
-		if what == "ending" and ending_art == null:
-			ending_art = EndingArt.new()
-		mouse_filter = Control.MOUSE_FILTER_STOP if what == "ending" else Control.MOUSE_FILTER_IGNORE
+		if ending_active():
+			return
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		kind = what
 		dur = length
 		title = a
@@ -558,6 +577,11 @@ class Cinema extends Control:
 		if t < 0.0:
 			return
 		t += delta
+		if kind == "ending":
+			# The ending holds on its archive until the player picks what next.
+			if not is_instance_valid(ending_scene):
+				t = -1.0
+			return
 		if t > dur + .2:
 			t = -1.0
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -636,7 +660,6 @@ class Cinema extends Control:
 		if t < 0.0:
 			return
 		if kind == "ending":
-			ending_art.render(self, t, reduced_effects)
 			return
 		var w: float = size.x
 		var h: float = size.y

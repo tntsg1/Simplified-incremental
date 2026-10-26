@@ -859,7 +859,7 @@ func show_title() -> void:
 		return
 	var from_battle: bool = menu != "title" and is_instance_valid(title_screen) and not title_screen.visible
 	if is_instance_valid(cinema):
-		cinema.skip_ending()
+		cinema.stop_ending()
 		ending_skip.hide()
 	if is_instance_valid(modal):
 		modal.queue_free()
@@ -951,7 +951,7 @@ func open_chapter_select() -> void:
 
 func show_classic_title() -> void:
 	if is_instance_valid(cinema):
-		cinema.skip_ending()
+		cinema.stop_ending()
 		ending_skip.hide()
 	if is_instance_valid(pointer_frame):
 		pointer_frame.suppressed = false
@@ -1570,8 +1570,40 @@ func play_ending() -> void:
 	sim.manual_held = false
 	toast_time = 0.0
 	cinema.reduced_effects = reduced_effects or camera_comfort
-	cinema.play("ending",UiFx.Cinema.EndingArt.LENGTH,"","")
+	cinema.start_ending(self, ending_record())
 	ending_skip.visible = true
+	# The ending's own score: Solar Wind's long climb, timed to crest on the finale.
+	audio.forced_music = "music/solar_wind"
+	audio.forced_from = 150.0
+	audio.current_music_key = ""
+
+func ending_record() -> Dictionary:
+	# Everything the ending shows off: the ten scales, this campaign's totals and the
+	# per-chapter record (sim.chapter_log; chapters fought before it existed show "—").
+	var stages: Array = []
+	for st in sim.catalog.stages:
+		stages.append({"title": TranslationServer.translate(st.title), "subtitle": st.subtitle, "scale_label": TranslationServer.translate(st.scale_label), "boss_title": TranslationServer.translate(st.boss_title), "boss_kind": st.boss_kind, "accent": st.accent})
+	var weapons: Array = []
+	for w in sim.catalog.weapons:
+		weapons.append(TranslationServer.translate(w.title))
+	var total: float = 0.0
+	for d in sim.weapon_damage:
+		total += d
+	protocol_ui.ensure_meta()
+	return {"stages": stages, "weapons": weapons, "chapters": sim.chapter_log.duplicate(true), "seconds": sim.elapsed, "kills": sim.kills, "attempts": sim.attempts, "damage": total, "doom": sim.proto.doom, "afterglow": protocol_ui.run_glow, "doom_unlocked": protocol_ui.meta.doom_unlocked}
+
+func ending_action(action: String) -> void:
+	# The Honor Archive's buttons.
+	cinema.stop_ending()
+	audio.forced_music = ""
+	ending_skip.hide()
+	if action == "replay":
+		play_ending()
+		return
+	saved = store.read_game()
+	show_title()
+	if action == "chart":
+		open_star_chart()
 
 func update_lens() -> void:
 	var on: bool = not sim.ult.is_empty() and str(sim.ult.kind) == "photoid" and not reduced_effects
@@ -2229,7 +2261,7 @@ func _process_frame(delta: float) -> void:
 		pivot = pivot.lerp(sim.defense_position(), clampf(dive * 4.0, 0.0, 1.0))
 	field.scale=Vector2.ONE*field_zoom*kick
 	field.position=field_origin+(Vector2.ZERO if camera_comfort else field.shake_offset())-pivot*field_zoom*(kick-1.0)
-	audio.cinematic_cut = cinema.ending_active() and cinema.t >= 50.0
+	audio.cinematic_cut = false
 	audio.update(sim,delta)
 	field.hover = field.to_local(get_global_mouse_position())
 	# Preserve combat targeting eligibility while the shared cursor covers all UI.
@@ -2278,8 +2310,11 @@ func _process_frame(delta: float) -> void:
 		store.save_game_async(sim,settings_payload())
 	# A boss can fall during advance_frame: start its ending before opening results.
 	stage_cinema()
-	ending_skip.visible = cinema.ending_active() and cinema.t < 50.0
-	pointer_frame.suppressed = cinema.ending_active() and cinema.t >= 50.0
+	ending_skip.visible = cinema.ending_active() and cinema.t < UiFx.Cinema.EndingScene.ARCHIVE_AT
+	# The ending draws its own targeting reticle as the cursor.
+	pointer_frame.suppressed = cinema.ending_active()
+	if not cinema.ending_active() and audio.forced_music != "":
+		audio.forced_music = ""
 	pointer_frame.visible = not pointer_frame.suppressed
 	if sim.mode in ["failed","victory","cleared"] and menu=="" and not cinema.ending_active():
 		show_result()

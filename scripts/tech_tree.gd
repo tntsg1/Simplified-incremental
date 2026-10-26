@@ -35,6 +35,8 @@ const SECTORS: Array[String] = ["damage", "reload", "turrets", "area", "pierce",
 const PERIPHERALS: Array[String] = ["deploy", "auto", "war_bonds", "bulk_order"]
 const HEX_R := 47.0
 const HEX_DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
+# Each branch of the circuit wears its own glyph and tint, so a chip says what it is for.
+const BRANCH_TINT := {"damage": Color("ff9d4d"), "reload": Color("6fd3ff"), "crit": Color("b99bff"), "area": Color("ff6f5a"), "pierce": Color("ffc94d"), "targets": Color("9fe8ff"), "turrets": Color("9be07a"), "react": Color("f2f2f2"), "deploy": Color("ffc94d"), "auto": Color("ffc94d"), "econ": Color("e8d27a"), "core": Color("ffc94d")}
 const CHAMFER := 9.0
 const DASH_GAP := 24.0
 const CAM_MIN := 1.0
@@ -868,6 +870,100 @@ func trunk_progress(id: String) -> Array:
 		prev = need
 	return [1.0, lv, ""]
 
+func branch_of(id: String) -> String:
+	# Which glyph a chip wears: its trunk, a reaction, or a peripheral's own.
+	if id == "core":
+		return "core"
+	if id.begins_with("T:"):
+		return trunk_key(id)
+	if not Data.bridge(id).is_empty():
+		return "react"
+	if id == "deploy" or id == "auto":
+		return id
+	if id in ["war_bonds", "bulk_order"]:
+		return "econ"
+	var key: String = trunk_of(id)
+	return key if key != "" else "core"
+
+func tint_of(id: String) -> Color:
+	return BRANCH_TINT.get(branch_of(id), AMBER)
+
+func draw_glyph(ci: CanvasItem, branch: String, c: Vector2, r: float, col: Color) -> void:
+	# Line icons, drawn in r (about half the icon's size); width scales with it.
+	var w: float = maxf(1.2, r * .16)
+	match branch:
+		"damage":
+			# A warhead: nose cone, body, fins.
+			var nose := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * .42, -r * .35), c + Vector2(r * .42, r * .55), c + Vector2(-r * .42, r * .55), c + Vector2(-r * .42, -r * .35)])
+			ci.draw_colored_polygon(nose, Color(col, col.a * .35))
+			nose.append(nose[0])
+			ci.draw_polyline(nose, col, w, true)
+			ci.draw_line(c + Vector2(-r * .42, r * .55), c + Vector2(-r * .75, r * .95), col, w, true)
+			ci.draw_line(c + Vector2(r * .42, r * .55), c + Vector2(r * .75, r * .95), col, w, true)
+		"reload":
+			# Two arrows chasing round a circle.
+			ci.draw_arc(c, r * .72, -2.6, .3, 12, col, w, true)
+			ci.draw_arc(c, r * .72, .55, 3.45, 12, col, w, true)
+			for a in [.3, 3.45]:
+				var tip: Vector2 = c + Vector2.from_angle(a) * r * .72
+				var back: Vector2 = Vector2.from_angle(a + PI * .5)
+				ci.draw_colored_polygon(PackedVector2Array([tip + back * r * .3, tip + Vector2.from_angle(a) * r * .28, tip - Vector2.from_angle(a) * r * .28]), col)
+		"crit":
+			var bolt := PackedVector2Array([c + Vector2(r * .25, -r), c + Vector2(-r * .45, r * .1), c + Vector2(r * .02, r * .1), c + Vector2(-r * .25, r), c + Vector2(r * .5, -r * .15), c + Vector2(r * .02, -r * .15)])
+			ci.draw_colored_polygon(bolt, col)
+		"area":
+			ci.draw_circle(c, r * .22, col)
+			ci.draw_arc(c, r * .55, 0, TAU, 16, col, w, true)
+			for j in range(8):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 8.0 + .2)
+				ci.draw_line(c + d * r * .72, c + d * r, col, w, true)
+		"pierce":
+			# A flame: an outer tongue and a hot inner one.
+			var outer := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * .3, -r * .45), c + Vector2(r * .6, r * .1), c + Vector2(r * .5, r * .62), c + Vector2(0, r * .9), c + Vector2(-r * .5, r * .62), c + Vector2(-r * .6, r * .15), c + Vector2(-r * .3, -r * .2), c + Vector2(-r * .12, -r * .55)])
+			ci.draw_colored_polygon(outer, Color(col, col.a * .85))
+			var inner := PackedVector2Array([c + Vector2(0, -r * .2), c + Vector2(r * .28, r * .3), c + Vector2(0, r * .72), c + Vector2(-r * .28, r * .3)])
+			ci.draw_colored_polygon(inner, Color(1, .96, .85, col.a))
+		"targets":
+			# A snowflake.
+			for j in range(3):
+				var d: Vector2 = Vector2.from_angle(j * PI / 3.0 + PI * .5)
+				ci.draw_line(c - d * r, c + d * r, col, w, true)
+				for sgn in [-1.0, 1.0]:
+					var at: Vector2 = c + d * r * .6 * sgn
+					ci.draw_line(at, at + (d * sgn * .5 + d.orthogonal() * .45).normalized() * r * .32, col, w * .8, true)
+					ci.draw_line(at, at + (d * sgn * .5 - d.orthogonal() * .45).normalized() * r * .32, col, w * .8, true)
+		"turrets":
+			ci.draw_rect(Rect2(c + Vector2(-r * .7, r * .2), Vector2(r * 1.4, r * .55)), col)
+			ci.draw_arc(c + Vector2(0, r * .2), r * .45, PI, TAU, 10, col, w, true)
+			ci.draw_line(c + Vector2(0, r * .05), c + Vector2(r * .8, -r * .75), col, w * 1.4, true)
+		"react":
+			# An atom: three orbits round a nucleus.
+			for j in range(3):
+				var ang: float = j * PI / 3.0
+				var pts := PackedVector2Array()
+				for q in range(17):
+					var t: float = q * TAU / 16.0
+					pts.append(c + Vector2(cos(t) * r, sin(t) * r * .38).rotated(ang))
+				ci.draw_polyline(pts, col, w * .8, true)
+			ci.draw_circle(c, r * .2, col)
+		"deploy":
+			var body := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * .35, -r * .3), c + Vector2(r * .35, r * .5), c + Vector2(-r * .35, r * .5), c + Vector2(-r * .35, -r * .3)])
+			body.append(body[0])
+			ci.draw_polyline(body, col, w, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * .2, r * .55), c + Vector2(r * .2, r * .55), c + Vector2(0, r * 1.0)]), Color(col, col.a * .7))
+		"auto":
+			ci.draw_arc(c, r * .55, 0, TAU, 16, col, w, true)
+			ci.draw_circle(c, r * .18, col)
+			for j in range(8):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 8.0)
+				ci.draw_line(c + d * r * .62, c + d * r * .92, col, w * 1.3, true)
+		"econ":
+			ci.draw_arc(c, r * .85, 0, TAU, 18, col, w, true)
+			ci.draw_string(cfont, c + Vector2(-r * .4, r * .45), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, int(maxf(8.0, r * 1.3)), col)
+		_:
+			for j in range(4):
+				ci.draw_rect(Rect2(c + Vector2((j % 2) * r * .6 - r * .55, (j / 2) * r * .6 - r * .55), Vector2(r * .45, r * .45)), col)
+
 func trunk_of(id: String) -> String:
 	if id.begins_with("T:"):
 		return trunk_key(id)
@@ -1381,7 +1477,8 @@ func draw_panel() -> void:
 		kind = game.words("反应芯片", "Reaction chip")
 	else:
 		kind = game.words("机制芯片", "Mechanic chip")
-	draw_string(font, Vector2(x + dx, y + 2), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(AMBER, .85 * pa))
+	draw_glyph(self, branch_of(id), Vector2(x + dx + 7, y - 2), 7.0, Color(tint_of(id), .95 * pa))
+	draw_string(font, Vector2(x + dx + 20, y + 2), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(tint_of(id), .9 * pa))
 	draw_string(font, Vector2(x + dx, y + 34), decrypt(title_of(id), shown_t, 26.0) if motion() else title_of(id), HORIZONTAL_ALIGNMENT_LEFT, 384, 24, Color(INK, pa))
 	draw_line(Vector2(x + dx, y + 48), Vector2(x + dx + 384 * p, y + 48), Color(AMBER, .35 * pa), 1.0)
 	var brief: String = detail_of(id)
@@ -1658,20 +1755,19 @@ func draw_chip_face(id: String, r: Rect2, st: int, b: float, title_size: int, le
 	if id == selected or l > .05:
 		cv.draw_rect(r.grow(3.0), Color(AMBER if st == 3 else INK, .35 * l + (.25 if id == selected else 0.0)), false, 1.2)
 	var compact: bool = r.size.x < 100.0 and not trunk
-	var die := Rect2(r.position + Vector2(6, 6), Vector2(14, r.size.y - 12)) if not compact else Rect2(r.position + Vector2(3, 5), Vector2(2.5, r.size.y - 10))
-	if compact:
-		cv.draw_rect(die, Color(AMBER, (.55 + .35 * sin(clock * 4.0 + r.position.y * .03)) * b) if st == 3 else Color(1, 1, 1, (.12 if st == 2 else .05) * b))
-	elif st == 3:
-		for cy in range(3):
-			for cx in range(2):
-				var wave: float = .5 + .5 * sin(clock * 4.0 - (cy + cx * 2) * .8 + r.position.y * .03)
-				var cell := Rect2(die.position + Vector2(cx * 7.0, cy * (die.size.y / 3.0)), Vector2(5.0, die.size.y / 3.0 - 2.0))
-				cv.draw_rect(cell, Color(AMBER, (.25 + .6 * wave) * b))
-	else:
-		cv.draw_rect(die, Color(1, 1, 1, (.07 if st == 2 else .035) * b))
+	# The branch's tint runs down the left edge; its glyph sits beside the name.
+	var tint: Color = tint_of(id)
+	var hum: float = .55 + .35 * sin(clock * 4.0 + r.position.y * .03)
+	cv.draw_rect(Rect2(r.position + Vector2(2, 4), Vector2(2.5, r.size.y - 8)), Color(tint, (hum if st == 3 else (.45 if st == 2 else .18)) * b))
+	var icon_r: float = clampf(r.size.y * (.2 if trunk else .19), 5.0, 11.0) if not compact else clampf(r.size.y * .17, 4.5, 7.0)
+	var die := Rect2(r.position + Vector2(7, r.size.y * .5 - icon_r - 2.0), Vector2(icon_r * 2.0 + 4.0, icon_r * 2.0 + 4.0))
+	var glyph_col: Color = Color(tint, (.95 if st == 3 else (.75 if st == 2 else .3)) * b)
+	if st == 3:
+		cv.draw_circle(die.get_center(), icon_r * 1.25, Color(tint, .12 * b))
+	draw_glyph(cv, branch_of(id), die.get_center(), icon_r, glyph_col)
 	var font: Font = cfont
 	var ink: Color = Color(INK, (.95 if st >= 2 else .38) * b)
-	var tx: float = die.end.x + (6 if not compact else 5)
+	var tx: float = die.end.x + (5 if not compact else 3)
 	var w: float = r.end.x - tx - 4
 	var tall: bool = r.size.y >= 38.0
 	draw_text_fit(Vector2(tx, r.position.y + (r.size.y * .44 if tall else r.size.y * .5 + title_size * .36)), title_of(id), w, title_size, ink)
@@ -1818,10 +1914,9 @@ func draw_cell(id: String) -> void:
 		line = "Lv.%d" % Data.need_level(id)
 	if line != "":
 		cv.draw_string(font, centre + Vector2(-w * .5, 16), line, HORIZONTAL_ALIGNMENT_CENTER, w, 11 if not id.begins_with("T:") else 13, Color(line_col, line_col.a * turn))
-	if st == 3:
-		for i in range(3):
-			var wave: float = .5 + .5 * sin(clock * 4.0 - i * .9 + c.x * .02)
-			cv.draw_rect(Rect2(centre + Vector2(-10 + i * 8, -r * .62), Vector2(5, 4)), Color(AMBER, (.25 + .6 * wave) * b * turn))
+	# The branch glyph crowns the cell.
+	var tint: Color = tint_of(id)
+	draw_glyph(cv, branch_of(id), centre + Vector2(0, -r * .5), r * .16, Color(tint, (.95 if st == 3 else (.7 if st == 2 else .3)) * b * turn))
 
 func draw_core_hive() -> void:
 	var a: float = board_alpha()
