@@ -20,6 +20,7 @@ var target: int = 0         # chapter the camera is flying to
 var velocity: float = 0.0
 var clock: float = 0.0
 var intro: float = 0.0
+var opening_flight: bool = true
 var closing: float = -1.0
 var furthest: int = 0       # highest chapter unlocked
 var campaign_stage: int = -1  # chapter the saved campaign stands in (-1: no campaign)
@@ -45,7 +46,9 @@ func setup(owner_game: Control) -> void:
 		campaign_wave = int(game.saved.get("wave", 1))
 	furthest = 9 if all_clear else maxi(int(meta.reached), maxi(campaign_stage, 0))
 	target = maxi(campaign_stage, 0)
-	view = float(target)
+	# Opening flies the whole journey: from the city out through every scale to the chapter
+	# you are on (the critically damped flight below races through the ones in between).
+	view = 0.0 if game.get("ui_motion") != false else float(target)
 	backdrop = ColorRect.new()
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	material_ = ShaderMaterial.new()
@@ -115,6 +118,7 @@ func stage_res(i: int) -> Resource:
 	return sim.catalog.stages[i]
 
 func go(i: int) -> void:
+	opening_flight = false
 	var to: int = clampi(i, 0, 9)
 	if to != target:
 		target = to
@@ -155,6 +159,9 @@ func close() -> void:
 	game.audio.ui("ui_close")
 	if is_instance_valid(game.title_screen):
 		game.title_screen.show()
+		if motion():
+			# The title gathers back out of its core as the journey fades off it.
+			game.title_screen.enter()
 	if closing < 0.0:
 		closing = 0.0
 
@@ -221,10 +228,14 @@ func _process(delta: float) -> void:
 		if closing > .3:
 			queue_free()
 	elif motion() and modulate.a < 1.0 and scale.x <= 1.0:
-		modulate.a = clampf(intro / .35, 0.0, 1.0)
+		modulate.a = clampf(intro / .6, 0.0, 1.0)
 	# A critically damped flight toward the target chapter: long jumps race through the
 	# scales in between, every stop settles softly.
-	var stiffness: float = 26.0
+	# The opening flight is slower, so the trip out through the scales reads as a journey;
+	# browsing afterwards keeps the quick, settled flight.
+	if opening_flight and (absf(float(target) - view) < .05 or intro > 3.0):
+		opening_flight = false
+	var stiffness: float = 7.0 if opening_flight else 26.0
 	var accel: float = (float(target) - view) * stiffness - velocity * 2.0 * sqrt(stiffness)
 	velocity += accel * delta
 	view += velocity * delta

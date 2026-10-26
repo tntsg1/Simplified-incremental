@@ -940,6 +940,8 @@ func leave_title() -> void:
 
 func open_chapter_select() -> void:
 	close_modal(true)
+	# The title dives into its core while the journey of scales fades up over it.
+	leave_title()
 	sim.paused = true
 	var select = preload("res://scripts/chapter_select.gd").new()
 	add_child(select)
