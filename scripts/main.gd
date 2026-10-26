@@ -126,6 +126,10 @@ var cards: Array[Dictionary] = []
 var auto_button: Button
 var hud_auto_button: Button
 var ult_button: Button
+var overload_button: Button  # core overload, chapters 7-10 (late_game.gd)
+var dock: Control  # action_dock.gd: skills, overload and the ultimate as one row of keycaps
+var overload_fill: ColorRect
+var weak_hint_seen: bool = false
 var ult_fill: ColorRect
 var ult_ready_seen: bool = false
 # Fast-forward: the fixed 60 Hz sim simply takes more steps per frame, so a run
@@ -402,6 +406,9 @@ func _ready() -> void:
 	sim.fourier_hit.connect(audio.fourier_hit)
 	sim.prime_strike.connect(audio.prime_strike)
 	sim.boss_skill.connect(audio.boss_skill)
+	sim.late_event.connect(audio.late_event)
+	sim.late_event.connect(field.on_late_event)
+	sim.late_event.connect(on_late_event)
 	sim.boss_launched.connect(audio.boss_launched)
 	sim.shot_deflected.connect(audio.deflected)
 	sim.body_strike.connect(audio.body_strike)
@@ -607,7 +614,6 @@ func build_hud() -> void:
 		skill_buttons[tag] = b
 	ult_button = button("",fire_ultimate_from_hud,true)
 	ult_button.name = "UltButton"
-	ult_button.tooltip_text = TranslationServer.translate("毁灭性打击：战斗时间与击毁共同充能  [Q]")
 	ult_button.clip_contents = true
 	ult_fill = ColorRect.new()
 	ult_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -615,6 +621,16 @@ func build_hud() -> void:
 	ult_button.add_child(ult_fill)
 	ult_button.move_child(ult_fill,0)
 	bottom.add_child(ult_button)
+	overload_button = button("", fire_overload, true)
+	overload_button.name = "OverloadButton"
+	overload_button.focus_mode = Control.FOCUS_NONE
+	overload_button.clip_contents = true
+	overload_button.visible = false
+	overload_fill = ColorRect.new()
+	overload_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overload_button.add_child(overload_fill)
+	overload_button.move_child(overload_fill, 0)
+	ui.add_child(overload_button)
 	speed_button = button("",cycle_speed)
 	speed_button.name = "SpeedButton"
 	speed_button.tooltip_text = TranslationServer.translate("加速游戏：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "加速游戏：×1 / ×2")
@@ -641,6 +657,14 @@ func build_hud() -> void:
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(toast)
+	dock = preload("res://scripts/action_dock.gd").new()
+	dock.name = "ActionDock"
+	dock.game = self
+	ui.add_child(dock)
+	for tag in skill_buttons:
+		dock.adopt(skill_buttons[tag])
+	dock.adopt(overload_button)
+	dock.adopt(ult_button)
 	ult_overlay = UiFx.UltOverlay.new()
 	ui.add_child(ult_overlay)
 	cinema = UiFx.Cinema.new()
@@ -696,19 +720,24 @@ func layout() -> void:
 	bottom.size = Vector2(w-72,72)
 	hud_auto_button.position = Vector2(24,13)
 	hud_auto_button.size = Vector2(320,46)
-	var shop: Control = bottom.get_node("ShopButton")
-	shop.position = Vector2(w-504,13)
-	shop.size = Vector2(222,46)
+	# System buttons: one compact group at the right end of the bar.
 	var pause: Control = bottom.get_node("PauseButton")
-	pause.position = Vector2(w-263,13)
-	pause.size = Vector2(167,46)
-	speed_button.position = Vector2(w-686,13)
-	speed_button.size = Vector2(166,46)
+	pause.size = Vector2(140,46)
+	pause.position = Vector2(w-72-20-pause.size.x,13)
+	var shop: Control = bottom.get_node("ShopButton")
+	shop.size = Vector2(192,46)
+	shop.position = Vector2(pause.position.x-8-shop.size.x,13)
+	speed_button.size = Vector2(124,46)
+	speed_button.position = Vector2(shop.position.x-8-speed_button.size.x,13)
 	for fixed in [shop, pause, speed_button]:
 		fit_text(fixed, 16)
-	ult_button.position = Vector2(w-912,13)
+	# Battle actions: the dock, centred, keycaps standing on the bar's button line.
+	dock.position = Vector2.ZERO
+	dock.size = Vector2(w,h)
+	dock.baseline = h-101+13+46+6
+	dock.right_limit = 36+speed_button.position.x
+	dock.left_limit = 36+(360.0 if hud_auto_button.visible else 24.0)
 	place_skill_buttons()
-	ult_button.size = Vector2(210,46)
 	dev_bar.position = Vector2(36,h-150)
 	if is_instance_valid(ult_overlay):
 		ult_overlay.position = Vector2.ZERO
@@ -727,7 +756,9 @@ func place_boss_bar(auto_visible: bool) -> void:
 	# The boss bar lives in the bottom row, left of the ultimate button, and shrinks to fit.
 	# When the automation offer leaves too little room, it sits just above the bottom row.
 	var x: float = 36 + (360 if auto_visible else 24)
-	var room: float = size.x - 892 - x
+	if is_instance_valid(dock):
+		dock.left_limit = x
+	var room: float = (dock.rest_left - 24.0 if is_instance_valid(dock) and dock.rest_left > 0.0 else size.x - 892.0) - x
 	if room >= 300.0:
 		boss_fx.size.x = minf(room, 640.0)
 		boss_box.position = Vector2(x, size.y - 87)
@@ -1425,7 +1456,7 @@ func update_hud() -> void:
 		hint.add_theme_font_size_override("font_size",15)
 	# Long weapon lists end in an ellipsis before the ultimate button instead of running under it.
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	hint.size.x = maxf(0.0, size.x-912-hint.position.x-14)
+	hint.size.x = maxf(0.0, (dock.rest_left-36.0 if dock.rest_left > 0.0 else size.x-912.0)-hint.position.x-24.0)
 
 const ARCH_LABEL: Dictionary = {"swarm": "蜂群", "dart": "飞镖", "armored": "重甲", "splitter": "分裂者", "shielded": "护盾者", "mother": "母舰"}
 const ARCH_HINT: Dictionary = {"dart": "速度快，走弧线", "armored": "血厚、行动慢，装甲会一块块剥落", "splitter": "打碎后会裂成两块", "shielded": "先打破护盾才能伤到本体", "mother": "途中会不断放出小型敌人"}
@@ -1435,7 +1466,22 @@ func on_arch_introduced(arch: String, title: String, id: int) -> void:
 	field.intro_id = id
 	field.intro_t = 3.0
 	var cjk: bool = language in ["zh", "zh_TW", "ja"]
+	if arch in sim.LateGame.NAMES:
+		show_notice(late_intro(arch))
+		return
 	show_notice(TranslationServer.translate("新威胁 · ") + TranslationServer.translate(title) + ("（" if cjk else " (") + TranslationServer.translate(ARCH_LABEL.get(arch, arch)) + ("）—— " if cjk else ") — ") + TranslationServer.translate(ARCH_HINT.get(arch, "")))
+
+func late_intro(kind: String) -> String:
+	match kind:
+		"jammer":
+			return words("新威胁 · 干扰体 —— 会让最近的主炮停火，点它集火击落", "New threat · Jammer — silences the nearest gun; click it to focus fire")
+		"bastion":
+			return words("新威胁 · 护盾母舰 —— 罩内敌人只受 20% 伤害：击落它，或按 E 核心过载", "New threat · Bastion — threats in its dome take 20% damage: shoot it down or overload [E]")
+		"runner":
+			return words("新威胁 · 突袭者 —— 红色预警线亮起后高速冲向核心，伤害很高", "New threat · Runner — after its red warning line it dashes at the core and hits hard")
+		"rift":
+			return words("新威胁 · 裂隙 —— 不断放出敌人直到被关闭，点它集火", "New threat · Rift — keeps releasing threats until closed; click it to focus")
+	return ""
 
 func show_notice(message: String) -> void:
 	toast.text = message
@@ -1446,22 +1492,10 @@ func show_notice(message: String) -> void:
 func place_skill_buttons() -> void:
 	var open: Array[String] = sim.skills_open() if sim != null else []
 	# A row above the right half of the bottom bar, shared evenly by the opened skills.
-	var x: float = size.x - 876.0
-	var room: float = size.x - 36.0 - x
-	var gap: float = 8.0
-	var width: float = minf(168.0, (room - gap * maxi(0, open.size() - 1)) / maxi(1, open.size()))
+	# The dock (action_dock.gd) places and paints them; here only which ones show.
 	for tag in skill_buttons:
 		var b: Button = skill_buttons[tag]
-		var slot: int = open.find(tag)
-		b.visible = slot >= 0 and sim.mode in ["wave", "boss"] and menu == ""
-		if slot < 0:
-			continue
-		b.size = Vector2(width, 40)
-		b.position = Vector2(x + slot * (width + gap), size.y - 101.0 - 50.0)
-		var px := 15
-		while px > 10 and font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width - 16:
-			px -= 1
-		b.add_theme_font_size_override("font_size", px)
+		b.visible = open.has(tag) and sim.mode in ["wave", "boss"] and menu == ""
 
 func update_skill_buttons() -> void:
 	place_skill_buttons()
@@ -1476,12 +1510,13 @@ func update_skill_buttons() -> void:
 		b.text = ("%s  [%s]" % [name, key]) if cd <= 0.0 else ("%s  %.0fs" % [name, ceil(cd)])
 		b.disabled = cd > 0.0
 		b.modulate = Color(1, .9, .6) if skill_aim == tag else Color.WHITE
-		b.tooltip_text = protocol_ui.t(sim.SKILLS[tag].d)
 
 func activate_skill(tag: String) -> void:
 	if not sim.skill_ready(tag):
 		play_tone("deny")
+		dock.refuse(tag)
 		return
+	dock.flash(tag)
 	if bool(sim.SKILLS[tag].aim):
 		# Aimed skills wait for a click on the battlefield; right click or Esc cancels.
 		skill_aim = "" if skill_aim == tag else tag
@@ -1526,7 +1561,7 @@ func update_ult_button() -> void:
 	ult_button.disabled = not ready
 	if ready and not ult_ready_seen:
 		show_notice(name+TranslationServer.translate("已就绪 · 按 Q 或点击按钮发动"))
-		spring(ult_button,1.12,.25)
+		dock.flash("ult")
 	ult_ready_seen = ready
 
 const ULT_ENGLISH: Dictionary = {"nuke":"NUCLEAR STRIKE","photoid":"PHOTOID STRIKE","droplet":"DROPLET  ·  STRONG INTERACTION","foil":"ONE-VECTOR FOIL","fourier":"FOURIER DECOMPOSITION","prime":"PRIME STRIKE","mandelbrot":"MANDELBROT  z → z² + c","lightspeed":"LIGHT SPEED · LOWERED","pi":"REWRITE  π  =  3","strings":"DIMENSIONAL RESONANCE"}
@@ -1676,20 +1711,71 @@ func on_ult_impact(_kind: String, _point: Vector2) -> void:
 	cam_target = 1.0
 	cam_zoom = 1.2
 
+func fire_overload() -> void:
+	if menu != "" or not sim.LateGame.fire_overload(sim):
+		if sim.LateGame.overload_open(sim):
+			play_tone("deny")
+			dock.refuse("overload")
+		return
+	dock.flash("overload")
+
+func update_overload_button() -> void:
+	var LateGame = sim.LateGame
+	var show: bool = sim.mode in ["wave", "boss"] and LateGame.overload_open(sim) and menu == ""
+	overload_button.visible = show
+	if not show:
+		return
+	var title: String = words("核心过载", "Core Overload")
+	var ready: bool = LateGame.overload_ready(sim)
+	var k: float = float(sim.overload_charge)
+	if float(sim.overload_t) > 0.0:
+		overload_button.text = title + "  %.1fs" % float(sim.overload_t)
+		k = float(sim.overload_t) / LateGame.OVERLOAD_TIME
+	elif float(sim.overload_cd) > 0.0:
+		overload_button.text = title + "  " + words("冷却", "cooling") + " %ds" % ceili(float(sim.overload_cd))
+		k = 0.0
+	elif ready:
+		overload_button.text = title + "  [E]"
+	else:
+		overload_button.text = title + "  %d%%" % int(k * 100.0)
+	var px := 15
+	while px > 10 and font.get_string_size(overload_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > overload_button.size.x - 16:
+		px -= 1
+	overload_button.add_theme_font_size_override("font_size", px)
+	overload_button.disabled = not ready and float(sim.overload_t) <= 0.0
+	overload_fill.size = Vector2(overload_button.size.x * clampf(k, 0.0, 1.0), overload_button.size.y)
+	var glow: float = .5 + .5 * sin(Time.get_ticks_msec() * .008)
+	overload_fill.color = Color(1, .62, .2, .35 + .2 * glow) if float(sim.overload_t) > 0.0 else (Color(1, .79, .3, .18 + .14 * glow) if ready else Color(1, 1, 1, .1))
+
+func on_late_event(kind: String, _point: Vector2) -> void:
+	match kind:
+		"overload":
+			show_notice(words("核心过载 · 5 秒内全部武器射速翻倍，护盾母舰的护盾被击穿", "Core overload · every gun fires twice as fast for 5 s; bastion shields burst"))
+		"weak_open":
+			if not weak_hint_seen:
+				weak_hint_seen = true
+				show_notice(words("巨像弱点暴露 · 点击 3 个亮点：每个扣 4% 血，全中打断技能并眩晕", "Colossus weak points · click all 3: each takes 4%, all three break its skill and stun it"))
+		"weak_break":
+			show_notice(words("弱点全破 · 技能被打断，巨像眩晕", "All weak points hit · skill broken, colossus stunned"))
+
 func fire_ultimate_from_hud() -> void:
 	fire_ultimate_at(Vector2.INF)
 
 func fire_ultimate_at(point: Vector2) -> void:
 	if menu!="" or not sim.fire_ultimate(point):
+		if menu=="" and sim.mode in ["wave","boss"]:
+			dock.refuse("ult")
 		return
 	# Ultimates with their own designed sound carry themselves; the rest get a cue.
 	if not audio.SFX.has("ult_"+str(sim.ult.get("kind",""))):
 		audio.play("milestone",-6)
 	toast_time = 0
-	spring(ult_button,.92,.08)
+	dock.flash("ult")
 	update_ult_button()
 
 func animate_hud(delta: float) -> void:
+	if is_instance_valid(overload_button):
+		update_overload_button()
 	if is_instance_valid(ult_button) and ult_button.has_meta("fx"):
 		ult_button.get_meta("fx").amber = sim.ultimate_ready()
 	if is_instance_valid(ult_fill):
@@ -1724,7 +1810,16 @@ func animate_hud(delta: float) -> void:
 		wave_label.scale = Vector2.ONE*1.25
 		wave_label.create_tween().tween_property(wave_label,"scale",Vector2.ONE,.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var enter: float = clampf((5.0-toast_time)/.3,0,1)
-	toast.position.y = size.y-142+(1-enter)*(1-enter)*18
+	# Clear of the action dock as it swells.
+	var lift: float = 36.0*dock.open if is_instance_valid(dock) and not dock.tiles.is_empty() else 0.0
+	toast.position.y = size.y-142-lift+(1-enter)*(1-enter)*18
+	# Away from the bottom the bar fades back so the battlefield reads; hotkeys still work.
+	if is_instance_valid(dock):
+		var o: float = dock.open
+		ui.get_node("Bottom").self_modulate.a = lerpf(.3, 1.0, o)
+		for b in [speed_button, ui.get_node("Bottom/ShopButton"), ui.get_node("Bottom/PauseButton")]:
+			b.modulate.a = lerpf(.5, 1.0, o)
+		hint.modulate.a = lerpf(.55, 1.0, o)
 
 func open_body_card(slot: int) -> void:
 	close_body_card()
@@ -1966,7 +2061,6 @@ func apply_language(value: String, rebuild: bool = true) -> void:
 	fit_text(ui.get_node("Bottom/ShopButton"), 16)
 	fit_text(ui.get_node("Bottom/PauseButton"), 16)
 	ending_skip.text = TranslationServer.translate("跳过结局  Esc")
-	ult_button.tooltip_text = TranslationServer.translate("毁灭性打击：战斗时间与击毁共同充能  [Q]")
 	speed_button.tooltip_text = TranslationServer.translate("加速游戏：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "加速游戏：×1 / ×2")
 	var dev_labels := ["开发：资金 ×10", "上一波", "跳过本波", "击毁 Boss", "上一章", "直达下一章"]
 	for i in range(dev_labels.size()):
@@ -2350,6 +2444,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				activate_skill(open[slot])
 		elif event.keycode==KEY_ESCAPE and skill_aim != "":
 			skill_aim = ""
+		elif event.keycode==KEY_E and menu=="" and sim.mode in ["wave","boss"]:
+			fire_overload()
 		elif event.keycode==KEY_Q and menu=="" and sim.mode in ["wave","boss"]:
 			fire_ultimate_at(field.hover if field.show_reticle else Vector2.INF)
 		elif event.keycode==KEY_ESCAPE and is_instance_valid(body_card):
@@ -2384,6 +2480,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					play_tone("deny")
 				return
 			if sim.sling_point().distance_to(point) < 28.0 and sim.release_sling():
+				return
+			if sim.LateGame.hit_weak(sim, point) > 0:
 				return
 			field.on_click(point)
 			var body: int = field.body_at(point)

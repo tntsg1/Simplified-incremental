@@ -2,6 +2,7 @@ extends RefCounted
 const BodyFireModes = preload("res://scripts/body_fire_modes.gd")
 const Protocol = preload("res://scripts/protocol.gd")
 const BodyArsenal = preload("res://scripts/body_arsenal.gd")
+const LateGame = preload("res://scripts/late_game.gd")
 # Last Light Protocol: cards held this run, star chart, doom level (see docs/LAST_LIGHT_PROTOCOL.md).
 var proto = Protocol.new()
 var roguelite: bool = Protocol.ROGUELITE  # see Protocol.ROGUELITE
@@ -102,6 +103,19 @@ const ULT_BOSS_SHARE: float = 0.2
 # of them together take at most ULT_BOSS_SHARE / (1 - ULT_BOSS_FADE) (half) of its health.
 const ULT_BOSS_FADE: float = 0.6
 var fixed_boss_hit: bool = false  # an ultimate's share: no damage multipliers apply
+# Chapters 7-10 (see late_game.gd): core overload, the new threats, colossus weak points.
+signal late_event(kind: String, point: Vector2)
+var overload_charge: float = 0.0
+var overload_t: float = 0.0
+var overload_cd: float = 0.0
+var late_kills: int = 0
+var fire_clock: float = 0.0  # turret and body beats; runs double during an overload
+var special_clock: float = 6.0
+var jammed: Dictionary = {}  # weapon index -> jammer id
+var bastions: PackedVector2Array = []  # shields up this tick
+var weak: Dictionary = {}
+var weak_clock: float = 6.0
+var boss_stun: float = 0.0
 # Each weapon has a readable wind-up before it lands (impact times below).
 const ULT_DURATION: Dictionary = {"nuke": 3.8, "photoid": 3.8, "droplet": 5.4, "foil": 6.6, "fourier": 6.8, "prime": 4.4, "mandelbrot": 5.6, "lightspeed": 7.4, "pi": 4.2, "strings": 6.6}
 const NUKE_IMPACT: float = 1.5
@@ -415,18 +429,32 @@ func clear_battle() -> void:
 	ult = {}
 	spawn_hold = 0.0
 	priority_id = -1
+	jammed = {}
+	bastions.clear()
+	weak = {}
+	weak_clock = 6.0
+	boss_stun = 0.0
+	special_clock = 6.0
+	overload_t = 0.0
 	manual_held = false
 
 func start_wave() -> void:
 	Campaign.start_wave(self)
 
+# Chapters 7-10 ask more of the player (late_game.gd): threats and colossi are this much tougher
+# (tuned with tests/late_balance_probe.gd: the bot, which never uses weak points or the overload,
+# fails about twice per chapter),
+# without raising income (rewards follow the base curve).
+static var LATE_HP: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 1.65, 1.3, 2.4]
+static var LATE_BOSS: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.6, 1.4, 1.2, 1.9]
+
 func hp_scale(at_wave: int = -1) -> float:
 	var w: int = wave if at_wave < 0 else at_wave
-	return float(stage_data().hp_base_scale) * pow(float(stage_data().hp_growth), w - 1) * proto.mult("hp")
+	return float(stage_data().hp_base_scale) * pow(float(stage_data().hp_growth), w - 1) * proto.mult("hp") * LATE_HP[clampi(stage, 0, LAST_STAGE)]
 
 func reward_scale() -> float:
 	# Doom HP must not raise income, so rewards follow the base curve; cards scale cash.
-	return pow(hp_scale() / proto.mult("hp"), REWARD_HP_EXPONENT) * proto.mult("cash")
+	return pow(hp_scale() / proto.mult("hp") / LATE_HP[clampi(stage, 0, LAST_STAGE)], REWARD_HP_EXPONENT) * proto.mult("cash")
 
 func wave_seconds() -> float:
 	if stage > 0:
@@ -809,7 +837,7 @@ func fire_boss_skill(kind: String, boss: Dictionary) -> void:
 
 func breach_damage(e: Dictionary) -> float:
 	var fraction: float = float(e.members) / maxi(1, int(e.initial_members))
-	return maxf(1.0, (25.0 if int(e.initial_members) > 1 or bool(e.elite) else 10.0) * fraction) * proto.mult("breach")
+	return maxf(1.0, (25.0 if int(e.initial_members) > 1 or bool(e.elite) else 10.0) * fraction) * proto.mult("breach") * float(e.get("breach_x", 1.0))
 
 func update_escorts(delta: float) -> void:
 	if boss_actor().is_empty():
@@ -2464,6 +2492,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			deferred_kill = false
 		return used
 	event_mat = str(e.get("mat", "metal" if str(e.kind).contains("ship") else "rock"))
+	if not bastions.is_empty():
+		amount *= LateGame.shield_factor(self, e)
 	if critical and proto.fx("chain") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and rng.randf() < proto.fx("chain"):
 		pending_strikes.append({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * 0.5, "weapon": weapon_index})
 	var shield: float = float(e.get("shield", 0.0))
@@ -2516,6 +2546,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		money += reward
 	last_reward = reward
 	kills += removed
+	late_kills += removed
 	if removed>1 and not bool(e.dead):members_removed.emit(e.pos,weapon_index,removed,str(e.kind))
 	wave_killed += removed
 	weapon_damage[weapon_index] += minf(initial_budget, consumed)
@@ -2546,6 +2577,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 	if mode in ["failed", "victory"]:
 		return
 	elapsed += delta
+	# Turret and body beats: in step with elapsed, twice as fast during a core overload.
+	fire_clock += delta * LateGame.fire_rate(self)
 	mode_time += delta
 	for i in range(effects.size() - 1, -1, -1):
 		var fx: Dictionary = effects[i]
@@ -2572,6 +2605,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 	if mode not in ["wave", "boss"]:
 		return
 	update_storm(delta)
+	var fire_step: float = delta * LateGame.fire_rate(self)
+	LateGame.update(self, delta)
 	if mode == "boss":
 		update_escorts(delta)
 		if mode != "boss":
@@ -2647,6 +2682,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 			e.amp_t = float(e.amp_t) - delta
 			if float(e.amp_t) <= 0.0:
 				e.erase("amp_t")
+		if (e.has("special") and LateGame.holding(e)) or (bool(e.boss) and boss_stun > 0.0):
+			pace = 0.0
 		e.age = maxf(0.0, float(e.age) + delta * pace)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
@@ -2661,8 +2698,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 	pt = sim_mark("move", pt)
 	# Ready heavy weapons reserve group damage first; fast legacy launchers fill gaps.
 	for i in range(LAST_STAGE, -1, -1):
-		cooldowns[i] -= delta
-		if not owned[i] or cooldowns[i] > 0.0:
+		cooldowns[i] -= fire_step
+		if not owned[i] or cooldowns[i] > 0.0 or jammed.has(i):
 			continue
 		if automation or manual_held or manual_queued:
 			var target: Dictionary = target_for_weapon() if automation else find_enemy(priority_id)
@@ -2692,7 +2729,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 		var lanes_built: bool = false
 		for k in range(turret_total):
 			var phase: float = TURRET_PERIOD * k / turret_total
-			if floor((elapsed + phase) / TURRET_PERIOD) > floor((elapsed - delta + phase) / TURRET_PERIOD):
+			if floor((fire_clock + phase) / TURRET_PERIOD) > floor((fire_clock - fire_step + phase) / TURRET_PERIOD):
 				var target: Dictionary = {}
 				if not lanes_built:
 					lanes = turret_lanes()
@@ -2717,9 +2754,9 @@ func advance(delta: float, visuals: bool = true) -> void:
 					continue
 				var phase: float = BODY_PERIOD * beat / body_total
 				beat += 1
-				var tick_now: float = floor((elapsed + phase) / BODY_PERIOD)
+				var tick_now: float = floor((fire_clock + phase) / BODY_PERIOD)
 				var every: int = int(ATTACK_EVERY.get(body_attack(s, k), 1))
-				if tick_now > floor((elapsed - delta + phase) / BODY_PERIOD) and int(tick_now) % every == 0:
+				if tick_now > floor((fire_clock - fire_step + phase) / BODY_PERIOD) and int(tick_now) % every == 0:
 					if not body_lanes_built:
 						body_lanes = turret_lanes()
 						body_lanes_built = true
@@ -3339,7 +3376,7 @@ const BOSS_CHILL_SLOW := 0.08  # per ice mark on a colossal threat
 var leaks: Dictionary = {}  # what broke through this wave, by kind, weighted by defense damage
 
 func note_leak(e: Dictionary) -> void:
-	var kind: String = "elite" if bool(e.elite) else str(e.get("arch", "swarm"))
+	var kind: String = "elite" if bool(e.elite) else str(e.get("special", e.get("arch", "swarm")))
 	leaks[kind] = float(leaks.get(kind, 0.0)) + breach_damage(e)
 
 func leak_report() -> Dictionary:
@@ -3456,7 +3493,7 @@ func snapshot() -> Dictionary:
 		actors.append(encode_entity(e))
 	for p in shots:
 		projectiles.append(encode_entity(p))
-	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "enemies": actors, "shots": projectiles}
+	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "late": {"charge": overload_charge, "t": overload_t, "cd": overload_cd, "fire_clock": fire_clock, "special_clock": special_clock, "weak": weak.duplicate(true), "weak_clock": weak_clock, "stun": boss_stun}, "enemies": actors, "shots": projectiles}
 
 # Version 2: ten chapters. Version 1 saves (six chapters) are migrated on load.
 const SAVE_VERSION: int = 2
@@ -3659,6 +3696,17 @@ func restore(data: Dictionary) -> bool:
 	priority_id = int(data.priority_id)
 	chapter_log = (data.get("chapter_log", []) as Array).duplicate(true) if data.get("chapter_log", []) is Array else []
 	chapter_mark = (data.get("chapter_mark", {}) as Dictionary).duplicate(true) if data.get("chapter_mark", {}) is Dictionary else {}
+	var late: Dictionary = data.get("late", {}) if data.get("late", {}) is Dictionary else {}
+	overload_charge = clampf(float(late.get("charge", 0.0)), 0.0, 1.0)
+	overload_t = clampf(float(late.get("t", 0.0)), 0.0, LateGame.OVERLOAD_TIME)
+	overload_cd = clampf(float(late.get("cd", 0.0)), 0.0, LateGame.OVERLOAD_COOLDOWN)
+	fire_clock = float(late.get("fire_clock", elapsed))
+	special_clock = float(late.get("special_clock", 6.0))
+	weak = (late.get("weak", {}) as Dictionary).duplicate(true) if late.get("weak", {}) is Dictionary and (late.get("weak", {}) as Dictionary).get("angles", []).size() == 3 else {}
+	weak_clock = float(late.get("weak_clock", 6.0))
+	boss_stun = clampf(float(late.get("stun", 0.0)), 0.0, LateGame.WEAK_STUN)
+	jammed = {}
+	late_kills = 0
 	rng.state = int(str(data.rng_state))
 	for e in data.get("enemies", []):
 		var restored_enemy: Dictionary = decode_entity(e)
@@ -3678,4 +3726,4 @@ func restore(data: Dictionary) -> bool:
 	return true
 
 func boss_max_hp() -> float:
-	return float(stage_data().boss_hp) * hp_scale(10) * proto.mult("bosshp")
+	return float(stage_data().boss_hp) * hp_scale(10) * proto.mult("bosshp") * LATE_BOSS[clampi(stage, 0, LAST_STAGE)]

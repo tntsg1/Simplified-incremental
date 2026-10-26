@@ -298,6 +298,25 @@ func boss_skill(event: String, kind: String, _point: Vector2) -> void:
 		"broken":sfx("boss_broken",LEVEL.boss,1.0,true)
 		"enrage":sfx("boss_enrage",LEVEL.boss,1.0,true)
 
+func late_event(kind: String, _point: Vector2) -> void:
+	# Chapters 7-10's hand-skill layer (late_game.gd), voiced from the existing library.
+	match kind:
+		"overload": sfx("body_quasar", LEVEL.ult_event, 1.15, true)
+		"weak_open": sfx("boss_tick", LEVEL.boss, 1.25, true)
+		"weak_hit": sfx("shield_break", LEVEL.boss, 1.2, true)
+		"weak_break": sfx("boss_broken", LEVEL.boss + 2.0, 1.0, true)
+		"jam":
+			if not limited("late_jam", .5):
+				sfx("deflect", LEVEL.hit, .7)
+		"runner_go":
+			if not limited("late_runner", .25):
+				sfx("body_rail", LEVEL.body + 3.0, 1.3)
+		"spawn_rift": sfx("body_vortex", LEVEL.boss, .7, true)
+		"spawn_bastion":
+			if not limited("late_bastion", .5):
+				sfx("boss_tidal_shield", LEVEL.boss - 4.0, 1.1)
+		"rift_closed": sfx("shield_break", LEVEL.hit, .7)
+
 func boss_launched(_point: Vector2, _count: int) -> void:
 	if not limited("boss_escort",.4):
 		sfx("boss_escort",LEVEL.boss-4.0)

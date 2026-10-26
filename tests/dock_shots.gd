@@ -1,0 +1,81 @@
+extends SceneTree
+# The battle action dock: tucked (cursor up in the field), swelling under the cursor with its
+# card (overload ready, a skill cooling, the ultimate charging). The cursor is simulated
+# (mouse_override), never moved. Saves stay off. Usage: -- <out_prefix>
+const Protocol = preload("res://scripts/protocol.gd")
+var game: Control
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func shot(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+
+func frames(n: int) -> void:
+	for i in range(n):
+		game.sim.health = 100.0
+		game.sim.special_clock = 999.0
+		await process_frame
+
+func run() -> void:
+	var out: String = OS.get_cmdline_user_args()[0]
+	game = preload("res://scenes/main.tscn").instantiate()
+	game.store.enabled = false
+	root.add_child(game)
+	await process_frame
+	game.saved = {}
+	game.start_game()
+	if is_instance_valid(game.title_screen):
+		game.title_screen.hide()
+	game.menu = ""
+	game.ui.show()
+	var sim = game.sim
+	sim.stage = 6
+	sim.wave = 3
+	sim.automation = true
+	for i in range(sim.STAGE_COUNT):
+		sim.owned[i] = i <= 6
+	sim.mode = "wave"
+	sim.spawn_left = 100000
+	game.close_modal()
+	game.field.reset_growth()
+	# Three build keystones open three skills.
+	sim.roguelite = true
+	if sim.roguelite:
+		var want: Array = ["burn", "frost", "shock"]
+		for id in Protocol.CARDS:
+			var tag: String = str(Protocol.CARDS[id].t)
+			if tag in want and bool(Protocol.CARDS[id].get("key", false)):
+				sim.proto.held.append(id)
+				want.erase(tag)
+		sim.proto.cache.clear()
+	sim.skill_cd["frost"] = 14.0
+	sim.overload_charge = 1.0
+	sim.ult_charge = .64
+	game.layout()
+	var dock = game.dock
+	dock.mouse_override = Vector2(800, 330)
+	await frames(150)
+	await shot(out + "_a_tucked.png")
+	var t: Dictionary = {}
+	for tile in dock.tiles:
+		if str(tile.id) == "overload":
+			t = tile
+	if not t.is_empty():
+		dock.mouse_override = Rect2(t.rect).get_center()
+	await frames(40)
+	print("HOVER ", dock.hover_id, " card ", dock.card_a)
+	await shot(out + "_b_overload.png")
+	for tile in dock.tiles:
+		if str(tile.id) == "frost":
+			dock.mouse_override = Rect2(tile.rect).get_center() + Vector2(18, 0)
+	await frames(40)
+	await shot(out + "_c_skill.png")
+	for tile in dock.tiles:
+		if str(tile.id) == "ult":
+			dock.mouse_override = Rect2(tile.rect).get_center()
+	await frames(40)
+	await shot(out + "_d_ult.png")
+	print("DOCK tiles=", dock.tiles.size(), " open=", dock.open)
+	quit()

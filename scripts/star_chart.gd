@@ -445,8 +445,10 @@ func _process(delta: float) -> void:
 	var goal_anchor: Vector2 = anchor
 	if key_anchor.x >= 0.0:
 		goal_anchor = key_anchor
-	elif MAP.has_point(mb) and closing < 0.0:
-		goal_anchor = mb
+	elif closing < 0.0:
+		# Outside the chart (title strip, side panel) the cursor still steers along the nearest
+		# edge, so the view never freezes and never jumps when the cursor comes back in.
+		goal_anchor = mb.clamp(MAP.position, MAP.end)
 	if anchor.x < 0.0:
 		anchor = MAP.get_center()
 	anchor = anchor.lerp(goal_anchor, 1.0 - exp(-5.0 * delta)) if motion() else goal_anchor

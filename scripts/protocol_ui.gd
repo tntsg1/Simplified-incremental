@@ -318,10 +318,13 @@ func review_lines(v: VBoxContainer) -> void:
 			tip = game.words("试试：把炮台换成单发、拿破甲弹或处决；冰霜叠层能拖慢撞击倒计时，能量流可以在它出现时直接放大招", "Try: single-shot installations, Armor Piercer or Cull; ice marks slow its countdown, and Energy cards let you open with the ultimate")
 		else:
 			tip = game.words("试试：提高弹头伤害与暴击，炮台改单发，并把大招留到巨型威胁出现时放", "Try: more warhead damage and crit, single-shot installations, and save the ultimate for the colossal threat")
+		if sim.LateGame.overload_open(sim):
+			# From chapter 7 the colossus fight is won by hand.
+			tip = game.words("试试：巨像亮出 3 个弱点时全部点中（每个 4%，全中打断并眩晕），过载时弱点伤害翻倍", "Try: hit all 3 weak points when the colossus shows them (4% each; all three break and stun it), doubled during an overload")
 	else:
 		var report: Dictionary = sim.leak_report()
 		var kind: String = str(report.kind)
-		var names: Dictionary = {"elite": game.words("精英", "elites"), "dart": game.words("高速飞镖", "darts"), "armored": game.words("重甲", "armored threats"), "splitter": game.words("分裂者", "splitters"), "shielded": game.words("护盾舰", "shielded threats"), "mother": game.words("母舰", "motherships"), "swarm": game.words("成群的敌人", "swarms")}
+		var names: Dictionary = {"elite": game.words("精英", "elites"), "dart": game.words("高速飞镖", "darts"), "armored": game.words("重甲", "armored threats"), "splitter": game.words("分裂者", "splitters"), "shielded": game.words("护盾舰", "shielded threats"), "mother": game.words("母舰", "motherships"), "swarm": game.words("成群的敌人", "swarms"), "jammer": game.words("干扰体", "jammers"), "bastion": game.words("护盾母舰", "bastions"), "runner": game.words("突袭者", "runners"), "rift": game.words("裂隙", "rifts")}
 		if kind != "":
 			lines.append(game.words("突破防线的主要是 %s（占 %d%%）", "Most of the breach came from %s (%d%%)") % [names.get(kind, kind), int(round(float(report.share) * 100.0))])
 		var tips: Dictionary = {
@@ -332,6 +335,13 @@ func review_lines(v: VBoxContainer) -> void:
 			"shielded": game.words("试试：提高贯穿，或用三连发多次命中先打掉护盾", "Try: more pierce, or bursts that hit several times to strip shields"),
 			"mother": game.words("试试：优先集火母舰，别让它不断放出小怪", "Try: focus motherships first before they keep launching more"),
 			"swarm": game.words("试试：提高范围和装填，或用爆破、雷电清群", "Try: more coverage and reload, or Blast and Shock to clear groups"),
+		}
+		# Chapters 7-10's threats are answered with the hand, not the shop.
+		var late_tips: Dictionary = {
+			"jammer": game.words("试试：干扰体一出现就点它集火，被它停火的主炮会立刻恢复", "Try: click a jammer as soon as it appears; the gun it silenced comes straight back"),
+			"bastion": game.words("试试：按 E 核心过载击穿护盾，或先点护盾母舰集火", "Try: press E to overload and burst the dome, or focus the bastion first"),
+			"runner": game.words("试试：看到红色预警线就点突袭者集火，它冲刺前最好打", "Try: click a runner the moment its red warning line shows; it is easiest before the dash"),
+			"rift": game.words("试试：点裂隙集火把它关掉，过载时打得更快", "Try: click the rift to close it, faster during an overload"),
 		}
 		if not sim.roguelite:
 			# Without builds, point at weapons, upgrades and targeting only.
@@ -344,6 +354,7 @@ func review_lines(v: VBoxContainer) -> void:
 				"mother": game.words("试试：优先集火母舰，别让它不断放出小怪", "Try: focus motherships first before they keep launching more"),
 				"swarm": game.words("试试：提高范围和装填", "Try: more coverage and reload"),
 			}
+		tips.merge(late_tips)
 		tip = tips.get(kind, tips.swarm)
 	var report: String = game.chapter_report()
 	if report != "":

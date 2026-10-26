@@ -14,6 +14,7 @@ const ACCENT := Color("ffc94d")
 const RESONANCE := Color("efe6d2")  # the Resonance Breaker: a warm white
 const BuildFx = preload("res://scripts/build_fx.gd")
 const BodyArsenalFx = preload("res://scripts/body_arsenal_fx.gd")
+const LateArt = preload("res://scripts/late_game_art.gd")
 const GLOW_GAIN := 0.6   # additive attack glow (rounds, hits, beams) - lowered so threats read
 const SHADE_GAIN := 0.65 # named body weapons' shader light
 const HIT_GAIN := 0.5    # hit rings, sparks and strike marks over the threats
@@ -1215,6 +1216,22 @@ func track_growth(delta: float) -> void:
 				add_wave(sim.weapon_origin(i), 24.0, 1.2)
 				trauma = minf(.5, trauma + .2)
 				punch = maxf(punch, .5)
+
+func on_late_event(kind: String, point: Vector2) -> void:
+	match kind:
+		"overload":
+			add_wave(point, 40.0, 1.4)
+			core_pulse = 1.0
+			trauma = minf(.6, trauma + .25)
+		"weak_hit":
+			add_wave(point, 18.0, .7)
+			punch = maxf(punch, .35)
+		"weak_break":
+			add_wave(point, 46.0, 1.3)
+			trauma = minf(.7, trauma + .4)
+			punch = maxf(punch, .8)
+		"runner_go":
+			add_wave(point, 10.0, .5)
 
 func shake_offset() -> Vector2:
 	if reduced_effects:
@@ -3033,6 +3050,12 @@ func enemy(e: Dictionary) -> void:
 		bline(shard, Color(INK, .9), 1.0)
 		if float(e.age) < .6:
 			stroke(p, p - (Vector2(e.end) - Vector2(e.start)).normalized() * radius * 3.0 * (1.0 - float(e.age) / .6), Color(1, 1, 1, .6))
+	elif e.has("special"):
+		LateArt.threat(self, e, p, radius, flash)
+		if int(e.id) == intro_id and intro_t > 0.0:
+			var k: float = fposmod(clock * 1.6, 1.0)
+			ring(p, radius * (2.0 + k * 1.6), Color(LateArt.HOSTILE_HOT, (1.0 - k) * .9 * minf(1.0, intro_t)), 1.5)
+			ink(str(e.get("title", "")), p + Vector2(-20, -radius * 2.2 - 6), Color(LateArt.HOSTILE_HOT, minf(1.0, intro_t)), 12)
 	else:
 		var size: float = radius * .78 * appear * (1 + flash * .08)
 		var spin: float = clock * (.6 + float(int(e.seed) % 7) * .15) + int(e.seed)
@@ -3253,6 +3276,7 @@ func _draw_field() -> void:
 		profile_add("strikes", prof)
 		prof = Time.get_ticks_usec()
 		draw_boss_skill()
+		LateArt.overlay(self)
 		draw_ultimate()
 		profile_add("ultimate", prof)
 		var rewards_left: int = 16

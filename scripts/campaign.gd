@@ -23,6 +23,7 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 	ctx.paused = false
 	ctx.manual_held = false
 	ctx.elapsed = 0.0
+	ctx.fire_clock = 0.0
 	ctx.kills = 0
 	ctx.attempts = 0
 	ctx.stage_bosses = 0
