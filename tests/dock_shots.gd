@@ -75,7 +75,18 @@ func run() -> void:
 	for tile in dock.tiles:
 		if str(tile.id) == "ult":
 			dock.mouse_override = Rect2(tile.rect).get_center()
+	# A real hover too (an event pushed into the window, the system cursor stays put): the stock
+	# button hover pour must not paint over the keycap.
+	var motion := InputEventMouseMotion.new()
+	motion.position = dock.mouse_override
+	motion.global_position = dock.mouse_override
+	root.push_input(motion)
 	await frames(40)
+	var fx_left: int = 0
+	for child in game.ult_button.get_children():
+		if child.get_class() == "BackBufferCopy" or child.has_method("pour_ease"):
+			fx_left += 1
+	print("ULT hovered=", game.ult_button.is_hovered(), " fx_layers=", fx_left)
 	await shot(out + "_d_ult.png")
 	print("DOCK tiles=", dock.tiles.size(), " open=", dock.open)
 	quit()

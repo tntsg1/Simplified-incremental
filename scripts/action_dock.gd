@@ -53,6 +53,15 @@ func adopt(b: Button) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = ""
 	b.clip_contents = false
+	# The stock hover pour (ui_fx FxLayer + its screen copy) re-shows itself every frame and would
+	# paint over the keycap: drop it; the dock does its own hover. Charge fills just stay hidden.
+	if b.has_meta("fx"):
+		var fx: Node = b.get_meta("fx")
+		b.remove_meta("fx")
+		if fx.buffer != null:
+			fx.buffer.queue_free()
+		fx.queue_free()
+	b.scale = Vector2.ONE
 	for child in b.get_children():
 		if child is CanvasItem:
 			child.visible = false
