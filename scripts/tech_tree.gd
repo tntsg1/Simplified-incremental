@@ -38,6 +38,7 @@ const HEX_DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, 
 # Each branch of the circuit wears its own glyph and tint, so a chip says what it is for.
 const BRANCH_TINT := {"damage": Color("ff9d4d"), "reload": Color("6fd3ff"), "crit": Color("b99bff"), "area": Color("ff6f5a"), "pierce": Color("ffc94d"), "targets": Color("9fe8ff"), "turrets": Color("9be07a"), "react": Color("f2f2f2"), "deploy": Color("ffc94d"), "auto": Color("ffc94d"), "econ": Color("e8d27a"), "core": Color("ffc94d")}
 const CHAMFER := 9.0
+const PICK_SLACK := 14.0  # screen px around a chip that still pick it
 const DASH_GAP := 24.0
 const CAM_MIN := 1.0
 const CAM_MAX := 2.4
@@ -976,7 +977,25 @@ func chip_at(p: Vector2) -> String:
 	for id in order:
 		if state(id) > 0 and inside(id, p):
 			return id
-	return "core" if inside("core", p) else ""
+	if inside("core", p):
+		return "core"
+	# A near miss still counts: the closest chip whose edge is within a few screen pixels.
+	var reach: float = PICK_SLACK / maxf(.01, k() * view_k)
+	var best: String = ""
+	var best_d: float = reach
+	for id in order:
+		if state(id) <= 0:
+			continue
+		var d: float
+		if layout_name == "hive":
+			d = p.distance_to(node_center(id)) - HEX_R * .9
+		else:
+			var r: Rect2 = rects[id]
+			d = Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
+		if d < best_d:
+			best_d = d
+			best = id
+	return best
 
 func _gui_input(event: InputEvent) -> void:
 	if closing >= 0.0:
@@ -986,7 +1005,13 @@ func _gui_input(event: InputEvent) -> void:
 		hover = chip_at(c)
 		if layout_name == "hive" and BOARD.has_point(base_of(event.position)):
 			ripples.append({"p": c, "age": 0.0, "big": 1.0})
-		if hover != "":
+		if event.double_click and selected != "" and (hover == "" or hover == selected):
+			# A double-click buys what the first click picked, even if the camera moved
+			# under the pointer in between.
+			if state(selected) >= 2:
+				try_buy(selected)
+			accept_event()
+		elif hover != "":
 			if hover == selected and state(hover) >= 2:
 				try_buy(hover)
 			else:
@@ -994,12 +1019,12 @@ func _gui_input(event: InputEvent) -> void:
 				game.audio.ui("ui_click")
 			close_up(hover)
 			accept_event()
-		elif close_id != "" and BOARD.has_point(base_of(event.position)):
-			release_close()
+		elif close_id != "":
+			# A stray click in a close-up keeps the shot (right click / Esc leave it).
 			accept_event()
 	elif event is InputEventMouseButton and event.pressed and BOARD.has_point(base_of(event.position)):
 		if close_id != "":
-			# In a close-up only right click (or Esc / empty board) leaves it.
+			# In a close-up only right click (or Esc) leaves it.
 			if event.button_index == MOUSE_BUTTON_RIGHT:
 				release_close()
 			accept_event()
@@ -1538,7 +1563,7 @@ func dossier_code(id: String) -> String:
 	return "SG-%02d / %d%d-%03d" % [sim.stage + 1, t, maxi(0, Data.slot_of(id)) + 1, absi(hash(id)) % 1000]
 
 func hint_text() -> String:
-	return game.words("移动鼠标侦察  ·  滚轮缩放  ·  单击芯片特写，再点接通  ·  右键 / Esc 退出特写，或看全图  ·  Tab 切换版式", "Move the mouse to survey  ·  wheel zooms  ·  click a chip for a close-up, again to power  ·  right-click / Esc leaves it, or shows the whole board  ·  Tab switches layout")
+	return game.words("移动鼠标侦察  ·  滚轮缩放  ·  单击芯片特写，再点或双击接通  ·  右键 / Esc 退出特写，或看全图  ·  Tab 切换版式", "Move the mouse to survey  ·  wheel zooms  ·  click a chip for a close-up, click again or double-click to power  ·  right-click / Esc leaves it, or shows the whole board  ·  Tab switches layout")
 
 func visible_texts() -> Array[String]:
 	var out: Array[String] = [hint_text(), game.words("防线电路", "DEFENSE CIRCUIT"), game.words("战斗已暂停 · 主干升级 · 接通机制芯片 · 双线供电点亮反应芯片", "Battle paused · raise trunks · power mechanic chips · feed two lines to light a reaction")]

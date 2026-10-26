@@ -2800,10 +2800,10 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 		var head_dir := Vector2.from_angle(heading)
 		if arch == "dart":
 			stroke(p - head_dir * size * .6, p - head_dir * size * 5.5, Color(INK, .3 * fill.a))
-		# Hit: the body is knocked back along its path, squashed against the blow and bulging
-		# sideways, then springs back; newborn threats stay stretched by their entry speed.
+		# Hit: a small nudge back along its path (the pose itself only swells, see enemy());
+		# newborn threats stay stretched by their entry speed.
 		var kick: float = flash * flash
-		var q: Vector2 = p - head_dir * size * .22 * kick
+		var q: Vector2 = p - head_dir * size * .06 * kick
 		var axis := Transform2D(heading, Vector2.ZERO)
 		var squash: Transform2D = axis * Transform2D.IDENTITY.scaled(Vector2(along, across)) * axis.affine_inverse()
 		var drawn: bool = false
@@ -3034,7 +3034,7 @@ func enemy(e: Dictionary) -> void:
 		if float(e.age) < .6:
 			stroke(p, p - (Vector2(e.end) - Vector2(e.start)).normalized() * radius * 3.0 * (1.0 - float(e.age) / .6), Color(1, 1, 1, .6))
 	else:
-		var size: float = radius * .78 * appear * (1 + flash * .18)
+		var size: float = radius * .78 * appear * (1 + flash * .08)
 		var spin: float = clock * (.6 + float(int(e.seed) % 7) * .15) + int(e.seed)
 		var ship: bool = str(e.kind).contains("ship")
 		var mat: String = str(e.get("mat", "metal" if ship else "rock"))
@@ -3052,11 +3052,11 @@ func enemy(e: Dictionary) -> void:
 		fill.a *= smoothstep(0.0, 1.0, float(e.age) / .45)
 		if dense and not focused:
 			fill.a = clampf(.5 + danger * .5 + flash, .5, 1)
-		# Hit: squashed along the flight line and bulging sideways; newborn
-		# threats are stretched along it, carrying their entry speed.
 		var young: float = clampf(1.0 - float(e.age) / .4, 0, 1)
-		var along: float = 1.0 - .26 * flash + .55 * young
-		var across: float = 1.0 + .22 * flash - .2 * young
+		# A hit swells the threat a touch and flashes it (no squash: it read as shrinking);
+		# newborn threats stay stretched along their entry.
+		var along: float = 1.0 + .55 * young
+		var across: float = 1.0 - .2 * young
 		arch_body(e, p, size * float(ARCH_SIZE.get(arch_name, 1.0)), heading, spin, fill, along, across, flash, mat, dense and not focused)
 		if bool(e.elite):
 			# Elite: the game's own four-segment reticle in amber, turning and breathing.
