@@ -5,10 +5,26 @@ extends Control
 # with the cursor, scanlines and interference / heat / alarm reactions. The HUD's buttons bend
 # with the field, so main.gd hands every battle mouse event on at the point behind the glass
 # (glass_map); things drawn over the glass use glass_unmap / bent_rect to find where a HUD item
-# shows. No frame around it: the user found any border took them out of the game. Menus and
+# shows. It also carries the tube's character (phosphor halation, a grade per chapter) and
+# light: the core rims nearby threats, big blasts light their surroundings (light_field).
+# No frame around it: the user found any border took them out of the game. Menus and
 # full-screen screens keep their original look (the glass only covers the battle).
 
 const BEND := 0.03            # glass curvature (cockpit_glass.gdshader `bend` uses the same)
+# Each chapter's grade: [shadow tint, highlight gain, saturation]. Warm on Earth, golden near
+# the Sun, cold past the planets, teal in the galaxy, violet towards the cosmos and the brane.
+const GRADES: Array = [
+	[Vector3(.018, .010, .000), Vector3(1.05, 1.00, .94), 1.00],  # city
+	[Vector3(.016, .010, .002), Vector3(1.04, 1.00, .95), 1.00],  # Earth
+	[Vector3(.028, .014, .000), Vector3(1.06, 1.00, .90), 1.04],  # inner Sun
+	[Vector3(.004, .010, .020), Vector3(1.00, 1.00, 1.02), .98],  # outer planets
+	[Vector3(.000, .012, .030), Vector3(.96, 1.00, 1.06), .94],  # Oort cloud
+	[Vector3(.002, .014, .028), Vector3(.98, 1.00, 1.05), .98],  # stellar neighbourhood
+	[Vector3(.000, .018, .026), Vector3(1.00, 1.01, 1.04), 1.00],  # galaxy
+	[Vector3(.014, .000, .032), Vector3(1.00, .98, 1.05), 1.00],  # supercluster
+	[Vector3(.020, .000, .036), Vector3(1.02, .97, 1.06), 1.02],  # observable universe
+	[Vector3(.030, .000, .034), Vector3(1.04, .96, 1.05), 1.04],  # the brane
+]
 
 var game: Control
 var glass: ColorRect
@@ -19,6 +35,12 @@ var alarm: float = 0.0
 var heat: float = 0.0
 var clock: float = 0.0
 var bend_on: bool = true
+var grade_low := Vector3.ZERO
+var grade_high := Vector3.ONE
+var grade_sat: float = 1.0
+var light: float = 0.0
+var light_pos := Vector2.ZERO
+var light_r: float = 400.0
 
 func setup(main: Control) -> void:
 	game = main
@@ -75,6 +97,18 @@ func breach(lost: float) -> void:
 	alarm = 1.0
 	glitch = maxf(glitch, .35)
 
+func light_at(scene_pos: Vector2, strength: float, radius: float) -> void:
+	# A blast lights its surroundings for a moment (scene px, i.e. where it is behind the glass).
+	if strength >= light * .6:
+		light_pos = scene_pos
+		light_r = radius
+	light = maxf(light, strength)
+
+func light_field(point: Vector2, strength: float, radius: float) -> void:
+	# The same for a battlefield point (field px); the radius scales with the field.
+	var xf: Transform2D = game.field.get_global_transform_with_canvas()
+	light_at(xf * point, strength, radius * xf.get_scale().x)
+
 func interference(amount: float) -> void:
 	glitch = maxf(glitch, amount)
 
@@ -92,6 +126,15 @@ func _process(delta: float) -> void:
 	var motion: bool = bool(game.ui_motion)
 	var sim = game.sim
 	heat = lerpf(heat, 1.0 if float(sim.overload_t) > 0.0 else 0.0, 1.0 - exp(-6.0 * delta))
+	light = maxf(0.0, light - delta * 1.6)
+	# The chapter's grade eases in over a couple of seconds.
+	var g: Array = GRADES[clampi(int(sim.stage), 0, GRADES.size() - 1)]
+	var k: float = 1.0 - exp(-1.5 * delta)
+	grade_low = grade_low.lerp(g[0], k)
+	grade_high = grade_high.lerp(g[1], k)
+	grade_sat = lerpf(grade_sat, float(g[2]), k)
+	var xf: Transform2D = game.field.get_global_transform_with_canvas()
+	var fighting: bool = sim.mode in ["wave", "boss", "intermission"]
 	glitch = maxf(0.0, glitch - delta * 1.8)
 	alarm = maxf(0.0, alarm - delta * 1.5)
 	glass_mat.set_shader_parameter("view_size", size)
@@ -103,3 +146,12 @@ func _process(delta: float) -> void:
 	glass_mat.set_shader_parameter("heat", heat)
 	glass_mat.set_shader_parameter("alarm", alarm)
 	glass_mat.set_shader_parameter("scan", 1.0 if motion else .4)
+	glass_mat.set_shader_parameter("grade_low", grade_low)
+	glass_mat.set_shader_parameter("grade_high", grade_high)
+	glass_mat.set_shader_parameter("sat", grade_sat)
+	glass_mat.set_shader_parameter("halo", 1.0)
+	glass_mat.set_shader_parameter("core", xf * sim.defense_position())
+	glass_mat.set_shader_parameter("core_r", 170.0 * xf.get_scale().x if fighting else 0.0)
+	glass_mat.set_shader_parameter("light_pos", light_pos)
+	glass_mat.set_shader_parameter("light", light)
+	glass_mat.set_shader_parameter("light_r", light_r)

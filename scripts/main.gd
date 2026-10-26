@@ -131,6 +131,7 @@ var dock: Control  # action_dock.gd: skills, overload and the ultimate as one ro
 var bar_fx: Control  # bar_fx.gd: the bottom bar as a live panel (tilt, light, waves)
 var cockpit: Control  # cockpit.gd: curved glass + command-deck housing (docs/COCKPIT_UI.md)
 var display_font: Font  # Chakra Petch for numbers and titles, the UI font behind it
+var depth: RefCounted  # depth_layers.gd: parallax backdrop behind the field, motes in front
 var health_x: float = 0.0
 var deck_panel: Control  # deck_panel.gd: gauges, rolling money, console keys
 var overload_fill: ColorRect
@@ -365,6 +366,9 @@ func _ready() -> void:
 	dive_tex.fill_to = Vector2(1, .5)
 	dive_glow.draw.connect(draw_dive_glow)
 	add_child(dive_glow)
+	# Depth: stars and nebula behind the field (right after the background), motes in front of it.
+	depth = preload("res://scripts/depth_layers.gd").new()
+	depth.setup(self, bg.get_index() + 1)
 	var face: FontFile = load("res://assets/fonts/ChakraPetch-SemiBold.ttf")
 	display_font = face.duplicate()
 	display_font.fallbacks = [font]
@@ -440,6 +444,11 @@ func _ready() -> void:
 	sim.hit.connect(field.on_hit)
 	sim.destroyed.connect(field.on_destroyed)
 	sim.destroyed.connect(dock.on_kill)
+	# Big blasts light their surroundings on the glass; sounds sit where they happen.
+	sim.destroyed.connect(light_boss_fall)
+	sim.ultimate_impact.connect(light_ultimate)
+	sim.late_event.connect(light_late_event)
+	audio.pan_of = func(point: Vector2) -> float: return (field.get_global_transform_with_canvas() * point).x / maxf(1.0, size.x)
 	sim.members_removed.connect(field.on_members_removed)
 	sim.pierced.connect(field.on_pierced)
 	sim.status_fx.connect(field.on_status_fx)
@@ -518,6 +527,20 @@ func _ready() -> void:
 	add_child(pointer_frame)
 	field.unified_cursor = true
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func light_boss_fall(point: Vector2, _weapon: int, _members: int, boss: bool, _kind: String) -> void:
+	if boss:
+		cockpit.light_field(point, 1.0, 520.0)
+
+func light_ultimate(_kind: String, point: Vector2) -> void:
+	cockpit.light_field(point, 1.0, 640.0)
+
+func light_late_event(kind: String, point: Vector2) -> void:
+	match kind:
+		"weak_break":
+			cockpit.light_field(point, .8, 260.0)
+		"overload":
+			cockpit.light_field(point, .7, 360.0)
 
 func cursor_button() -> Button:
 	var b: Button = UiFx.hovered_button(get_viewport())
@@ -2413,6 +2436,8 @@ func _process_frame(delta: float) -> void:
 	field.scale=Vector2.ONE*field_zoom*kick
 	field.position=field_origin+(Vector2.ZERO if camera_comfort else field.shake_offset())-pivot*field_zoom*(kick-1.0)
 	audio.cinematic_cut = false
+	audio.muffled = menu != "" and menu != "title"
+	depth.update(delta)
 	audio.update(sim,delta)
 	# The cursor looks through the curved glass: the field sees where it points (cockpit.gd).
 	field.hover = field.to_local(cockpit.glass_map(get_global_mouse_position()))

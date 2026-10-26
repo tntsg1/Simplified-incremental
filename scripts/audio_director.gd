@@ -58,6 +58,16 @@ var alarm_second: int=-1
 var random:=RandomNumberGenerator.new()
 var music_level: float=.55
 var effects_level: float=.65
+# Space in the mix (default_bus_layout.tres): field sounds sit left or right where they happen
+# (five panned lanes into "Skyguard SFX"); the lead (interface, ultimates) stays centred and clear.
+const PAN_BUSES: Array[String]=["SFX L2","SFX L1","SFX C","SFX R1","SFX R2"]
+var pan_of: Callable  # field point -> 0..1 across the screen (main.gd)
+# Behind a menu the battle sounds as if through the glass: low-passed, music a little less.
+var muffled: bool=false
+var muffle: float=0.0
+# An ultimate's wind-up hushes the field and the music; its impact brings everything back at once.
+var hush: float=0.0
+var ult_landed: bool=true
 var cinematic_cut: bool=false
 
 func _exit_tree() -> void:
@@ -142,7 +152,7 @@ func play(key: String, volume: float=-10, pitch: float=1.0, vary: bool=false, im
 		"milestone":sfx("milestone",LEVEL.reward,1.0,true)
 		"wave_clear":sfx("wave_clear",LEVEL.reward,1.0,true)
 
-func sfx(key: String, volume: float=0.0, pitch: float=1.0, important: bool=false) -> void:
+func sfx(key: String, volume: float=0.0, pitch: float=1.0, important: bool=false, pan: float=-1.0) -> void:
 	if not enabled or effects_level<=0 or not SFX.has(key):
 		return
 	var same: int=0
@@ -168,6 +178,7 @@ func sfx(key: String, volume: float=0.0, pitch: float=1.0, important: bool=false
 	var duck: float=0.0 if important else -minf(9.0,3.0*log(1.0+pressure/3.0)/log(2.0))+(0.0 if key=="coin" else ult_duck)
 	pressure+=1.0
 	voice.stop()
+	voice.bus=lane(key,pan)
 	voice.stream=get_stream("sfx/"+key+"_"+str(pick))
 	voice.volume_db=volume+duck+linear_to_db(maxf(.01,effects_level))
 	voice.pitch_scale=pitch*(1.0 if key=="coin" else random.randf_range(.97,1.03))
@@ -176,13 +187,23 @@ func sfx(key: String, volume: float=0.0, pitch: float=1.0, important: bool=false
 	played[key]=int(played.get(key,0))+1
 	last_voice=voice
 
+func lane(key: String, pan: float) -> String:
+	if key.begins_with("ult_") or key.begins_with("ui_"):
+		return "Skyguard Lead"
+	if pan<0.0:
+		return "SFX C"
+	return PAN_BUSES[clampi(int(pan*5.0),0,4)]
+
+func pan_at(point: Vector2) -> float:
+	return clampf(float(pan_of.call(point)),0.0,1.0) if pan_of.is_valid() else -1.0
+
 func fire(index: int, _point: Vector2, _end: Vector2, _critical: bool) -> void:
 	if index<0 or index>=fire_limits.size() or fire_limits[index]>0:
 		return
 	var focus: bool=index==focus_weapon
 	# The pulsar lighthouse fires in fours: its beat must survive the limiter.
 	fire_limits[index]=(.075 if index==6 else .11) if focus else .34
-	sfx("w%d_fire" %index,LEVEL.fire if focus else LEVEL.fire_side)
+	sfx("w%d_fire" %index,LEVEL.fire if focus else LEVEL.fire_side,1.0,false,pan_at(_point))
 
 func turret(_slot: int, _origin: Vector2, _end: Vector2, _critical: bool) -> void:
 	if turret_limit>0:
@@ -208,7 +229,7 @@ func impact(_point: Vector2, index: int, _amount: float, critical: bool, boss: b
 		var mat: String=str(sim_ref.event_mat) if sim_ref!=null else ("metal" if kind.contains("ship") else "rock")
 		key={"metal":"hit_ship","energy":"hit_energy","exotic":"hit_exotic"}.get(mat,"hit_rock")
 	hit_limit=.035
-	sfx(key,LEVEL.hit+(2.0 if critical or boss else 0.0),.94 if critical else 1.0)
+	sfx(key,LEVEL.hit+(2.0 if critical or boss else 0.0),.94 if critical else 1.0,false,pan_at(_point))
 
 func destruction(_point: Vector2, _index: int, members: int, boss: bool, kind: String) -> void:
 	if boss:
@@ -219,13 +240,13 @@ func destruction(_point: Vector2, _index: int, members: int, boss: bool, kind: S
 	elif kind.contains("elite") or kind=="heavy" or members>=20:
 		if big_limit<=0:
 			big_limit=.25
-			sfx("kill_big",LEVEL.kill_big)
+			sfx("kill_big",LEVEL.kill_big,1.0,false,pan_at(_point))
 	elif ult_duck<-6.0:
 		return
 	elif destruction_limit<=0:
 		destruction_limit=.05
 		var mat: String=str(sim_ref.event_mat) if sim_ref!=null else "rock"
-		sfx({"metal":"kill_metal","energy":"kill_energy","exotic":"kill_exotic"}.get(mat,"kill"),LEVEL.kill)
+		sfx({"metal":"kill_metal","energy":"kill_energy","exotic":"kill_exotic"}.get(mat,"kill"),LEVEL.kill,1.0,false,pan_at(_point))
 
 func coins(count: int, ult_count: int=0) -> void:
 	# Loot landing in the wallet. Ordinary coins climb a little in pitch and reset; an ultimate's
@@ -244,12 +265,16 @@ func coins(count: int, ult_count: int=0) -> void:
 		sfx("coin",LEVEL.coin,1.0+minf(.3,coin_streak*.012))
 
 func ultimate(kind: String, _point: Vector2) -> void:
+	ult_landed=false
 	if SFX.has("ult_"+kind):
 		sfx("ult_"+kind,LEVEL.ult,1.0,true)
 		ult_voice=last_voice
 
 func ultimate_impact(kind: String, _point: Vector2) -> void:
 	# The blast cuts the launch dead: silence-then-boom, in sync at any game speed.
+	# The field and music come back at once with it.
+	ult_landed=true
+	hush=0.0
 	if not SFX.has("ult_"+kind+"_boom"):
 		return
 	if is_instance_valid(ult_voice) and ult_voice.playing and str(ult_voice.get_meta("key",""))=="ult_"+kind:
@@ -330,25 +355,41 @@ func body_strike(kind: String, _stage: int, _slot: int, _origin: Vector2, _end: 
 		return
 	# Every named body weapon has its own voice; a missing one borrows the closest, pitched apart.
 	var voice: String = kind if SFX.has("body_"+kind) else str(BodyArsenal.SOUND.get(kind, kind))
-	sfx("body_"+voice,LEVEL.body,1.0 if voice == kind else 0.82 + float(absi(hash(kind)) % 37) / 100.0)
+	sfx("body_"+voice,LEVEL.body,1.0 if voice == kind else 0.82 + float(absi(hash(kind)) % 37) / 100.0,false,pan_at(_end))
 
 func shell_burst(_point: Vector2, _radius: float, _stage: int, _critical: bool) -> void:
 	if not limited("body_shell",.14):
-		sfx("body_shell",LEVEL.body)
+		sfx("body_shell",LEVEL.body,1.0,false,pan_at(_point))
 
 func shield_broken(_point: Vector2, _radius: float) -> void:
 	if ult_duck<-6.0:
 		return
 	if not limited("shield_break",.12):
-		sfx("shield_break",LEVEL.kill)
+		sfx("shield_break",LEVEL.kill,1.0,false,pan_at(_point))
 
 func enemy_split(_point: Vector2, _pieces: int) -> void:
 	if not limited("enemy_split",.1):
-		sfx("enemy_split",LEVEL.kill)
+		sfx("enemy_split",LEVEL.kill,1.0,false,pan_at(_point))
 
 func minion_launched(_point: Vector2) -> void:
 	if not limited("minion_launch",.25):
-		sfx("minion_launch",LEVEL.kill-3.0)
+		sfx("minion_launch",LEVEL.kill-3.0,1.0,false,pan_at(_point))
+
+func apply_space() -> void:
+	# Bus-level space: the hush lowers the field and music; the muffle closes their high end.
+	var sfx_bus: int=AudioServer.get_bus_index("Skyguard SFX")
+	var music_bus: int=AudioServer.get_bus_index("Skyguard Music")
+	if sfx_bus<0 or music_bus<0:
+		return
+	var h: float=hush*hush*(3.0-2.0*hush)
+	AudioServer.set_bus_volume_db(sfx_bus,-26.0*h)
+	AudioServer.set_bus_volume_db(music_bus,5.0-22.0*h)
+	for pair in [[sfx_bus,700.0],[music_bus,1600.0]]:
+		if AudioServer.get_bus_effect_count(int(pair[0]))>0:
+			var lp=AudioServer.get_bus_effect(int(pair[0]),0)
+			if lp is AudioEffectLowPassFilter:
+				# Sweep in log frequency so the close and open both sound even.
+				lp.cutoff_hz=exp(lerpf(log(20000.0),log(float(pair[1])),muffle))
 
 func ui(key: String) -> void:
 	sfx(key,LEVEL.ui,1.0,true)
@@ -416,6 +457,12 @@ func update(sim: RefCounted, delta: float) -> void:
 	pressure*=pow(.06,delta)
 	var ult_on: bool=sim.ult is Dictionary and not sim.ult.is_empty()
 	ult_duck=move_toward(ult_duck,-14.0 if ult_on else 0.0,delta*(60.0 if ult_on else 10.0))
+	if not ult_on:
+		ult_landed=true
+	# The wind-up draws the field and the music down towards silence (the lead keeps the launch).
+	hush=move_toward(hush,1.0 if ult_on and not ult_landed else 0.0,delta*(.9 if ult_on and not ult_landed else 6.0))
+	muffle=move_toward(muffle,1.0 if muffled else 0.0,delta*4.0)
+	apply_space()
 	coin_quiet+=delta
 	if coin_quiet>.3 and ult_stream>=20:
 		sfx("coin_jackpot",LEVEL.reward-2.0,1.0,true)

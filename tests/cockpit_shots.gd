@@ -49,6 +49,13 @@ func run() -> void:
 		battle(int(pair[0]))
 		await frames(150)
 		await shot("%s_%s.png" % [out, pair[1]])
+	# A blast lights its surroundings (an ultimate's impact on a threat).
+	var lit: Array = game.sim.enemies.filter(func(e): return not bool(e.dead))
+	if not lit.is_empty():
+		game.cockpit.light_field(Vector2(lit[0].pos), 1.0, 640.0)
+	await frames(3)
+	await shot(out + "_e_light.png")
+	await frames(40)
 	# A menu over the battle.
 	game.open_pause()
 	await frames(60)

@@ -4,6 +4,10 @@ shader_type canvas_item;
 // glass_map is the same formula, so clicks land where things are seen). Adds edge colour
 // fringing, vignette, reflections that slide with the cursor, fine scanlines, interference
 // bands on hits, a darkening veil for menus and an amber edge heat for the core overload.
+// The tube's own character: bright things bleed a soft phosphor glow (halation) and each chapter
+// has its own grade (warm Earth, cold space, violet cosmos). Light: the defence core rims the
+// threats near it in amber, and big blasts briefly light the threats' edges around them and
+// flare the reflections on the glass.
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform vec2 view_size = vec2(1600.0, 900.0);
@@ -15,8 +19,18 @@ uniform float dim = 0.0;            // 0..1 menu veil
 uniform float heat = 0.0;           // 0..1 overload edge heat
 uniform float alarm = 0.0;          // 0..1 breach flash (red edge)
 uniform float scan = 1.0;           // scanline strength (0 with interface motion off)
+uniform vec3 grade_low = vec3(0.0);   // tint lifted into the shadows
+uniform vec3 grade_high = vec3(1.0);  // gain on the highlights
+uniform float sat = 1.0;
+uniform float halo = 1.0;           // phosphor glow strength
+uniform vec2 core = vec2(800.0, 450.0);   // the defence core, scene px
+uniform float core_r = 0.0;               // its rim-light reach (0 = off)
+uniform vec2 light_pos = vec2(800.0, 450.0);
+uniform float light = 0.0;          // 0..1 a blast's light, fading
+uniform float light_r = 400.0;
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
+float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 
 vec2 bent(vec2 uv) {
 	vec2 c = uv * 2.0 - 1.0;
@@ -42,6 +56,23 @@ void fragment() {
 	col.r = textureLod(screen_tex, src + fringe, 0.0).r;
 	col.g = textureLod(screen_tex, src, 0.0).g;
 	col.b = textureLod(screen_tex, src - fringe, 0.0).b;
+	// Halation: what is bright bleeds a soft warm glow, tight and wide.
+	vec3 soft = textureLod(screen_tex, src, 3.0).rgb;
+	vec3 wide = textureLod(screen_tex, src, 5.0).rgb;
+	col += (max(soft - 0.3, 0.0) * 0.5 + max(wide - 0.12, 0.0) * 0.55) * vec3(1.0, 0.86, 0.62) * halo;
+	// Light: the core rims nearby threats; a blast lights its surroundings and their edges.
+	vec2 sp = src * view_size;
+	vec2 to_l = sp - light_pos;
+	float lit = light * exp(-dot(to_l, to_l) / (light_r * light_r));
+	float rim_core = core_r > 0.0 ? smoothstep(core_r, core_r * 0.3, length(sp - core)) : 0.0;
+	if (lit + rim_core > 0.01) {
+		vec2 px1 = 1.5 / view_size;
+		float gx = lum(textureLod(screen_tex, src + vec2(px1.x, 0.0), 0.0).rgb) - lum(textureLod(screen_tex, src - vec2(px1.x, 0.0), 0.0).rgb);
+		float gy = lum(textureLod(screen_tex, src + vec2(0.0, px1.y), 0.0).rgb) - lum(textureLod(screen_tex, src - vec2(0.0, px1.y), 0.0).rgb);
+		float edges = clamp((abs(gx) + abs(gy)) * 2.2, 0.0, 1.0);
+		col += vec3(1.0, 0.78, 0.42) * edges * (rim_core * 0.28 + lit * 0.85);
+		col += vec3(1.0, 0.9, 0.75) * lit * 0.09;
+	}
 	// Outside the bent glass: the dark of the housing.
 	vec2 edge = smoothstep(vec2(0.0), vec2(0.004), src) * smoothstep(vec2(0.0), vec2(0.004), 1.0 - src);
 	col *= edge.x * edge.y;
@@ -56,7 +87,12 @@ void fragment() {
 	float f2 = abs(fract(d * 1.3 + 0.37 + time * 0.012) - 0.5);
 	float bands = smoothstep(0.02, 0.0, f1 - 0.004) * 0.022 + smoothstep(0.006, 0.0, f2) * 0.018;
 	float sheen = smoothstep(0.9, 0.0, length((uv - vec2(0.18 - m.x * 0.1, 0.12 - m.y * 0.08)) * vec2(1.6, 2.6))) * 0.028;
-	col += vec3(0.85, 0.9, 1.0) * (bands + sheen) * (1.0 - dim);
+	col += vec3(0.85, 0.9, 1.0) * (bands + sheen) * (1.0 + light * 2.2) * (1.0 - dim);
+	// The chapter's grade.
+	float l0 = lum(col);
+	col = mix(vec3(l0), col, sat);
+	col += grade_low * (1.0 - smoothstep(0.0, 0.55, l0));
+	col *= mix(vec3(1.0), grade_high, smoothstep(0.2, 1.0, l0));
 	// Vignette towards the curved rim.
 	col *= mix(1.0, 0.74, smoothstep(0.8, 2.0, r2));
 	// Overload heat and breach alarm glow in from the rim.
