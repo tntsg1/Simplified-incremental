@@ -88,5 +88,24 @@ func run() -> void:
 			fx_left += 1
 	print("ULT hovered=", game.ult_button.is_hovered(), " fx_layers=", fx_left)
 	await shot(out + "_d_ult.png")
+	var away := InputEventMouseMotion.new()
+	away.position = Vector2(800, 300)
+	away.global_position = away.position
+	root.push_input(away)
+	# Sweep the cursor along the bar: tilt, top-edge light, trail and rippling grid.
+	for i in range(24):
+		dock.mouse_override = Vector2(lerpf(1300, 900, i / 23.0), 845 + 10 * sin(i * .7))
+		await frames(1)
+	await shot(out + "_e_sweep.png")
+	game.bar_fx.ripple(1000.0)
+	await frames(12)
+	await shot(out + "_f_wave.png")
+	# Kills send charge sparks into the charging ultimate.
+	dock.mouse_override = Vector2(800, 300)
+	for i in range(36):
+		dock.on_kill(Vector2(200 + (i * 137) % 600, 150 + (i * 59) % 300), 0, 1, false, "rock")
+		await frames(1)
+	await shot(out + "_g_sparks.png")
+	print("BAR tilt=", game.bar_fx.tilt, " trail=", game.bar_fx.trail.size(), " sparks=", dock.sparks.size())
 	print("DOCK tiles=", dock.tiles.size(), " open=", dock.open)
 	quit()

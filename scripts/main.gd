@@ -128,6 +128,7 @@ var hud_auto_button: Button
 var ult_button: Button
 var overload_button: Button  # core overload, chapters 7-10 (late_game.gd)
 var dock: Control  # action_dock.gd: skills, overload and the ultimate as one row of keycaps
+var bar_fx: Control  # bar_fx.gd: the bottom bar as a live panel (tilt, light, waves)
 var overload_fill: ColorRect
 var weak_hint_seen: bool = false
 var ult_fill: ColorRect
@@ -418,6 +419,7 @@ func _ready() -> void:
 	sim.fired.connect(field.on_fire)
 	sim.hit.connect(field.on_hit)
 	sim.destroyed.connect(field.on_destroyed)
+	sim.destroyed.connect(dock.on_kill)
 	sim.members_removed.connect(field.on_members_removed)
 	sim.pierced.connect(field.on_pierced)
 	sim.status_fx.connect(field.on_status_fx)
@@ -586,10 +588,16 @@ func build_hud() -> void:
 	boss_fx.size = Vector2(640,70)
 	boss_box.add_child(boss_fx)
 	boss_bar.add_theme_stylebox_override("background",panel_style(Color(0,0,0,0),Color(0,0,0,0),2))
+	# The bar is painted by bar_fx (under it); the panel only holds its buttons.
+	bar_fx = preload("res://scripts/bar_fx.gd").new()
+	bar_fx.name = "BarFx"
+	bar_fx.game = self
+	ui.add_child(bar_fx)
 	var bottom := Panel.new()
 	bottom.name = "Bottom"
-	bottom.add_theme_stylebox_override("panel",panel_style(Color("161616"),Color("323232"),12))
+	bottom.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	ui.add_child(bottom)
+	bar_fx.bar = bottom
 	ui.move_child(boss_box,-1)
 	hint = label("",15,Color("a6a6a6"))
 	bottom.add_child(hint)
@@ -661,6 +669,19 @@ func build_hud() -> void:
 	dock.name = "ActionDock"
 	dock.game = self
 	ui.add_child(dock)
+	dock.bar_fx = bar_fx
+	bar_fx.dock = dock
+	var bar_front := Control.new()
+	bar_front.name = "BarFront"
+	bar_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_front.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(bar_front)
+	bar_front.draw.connect(func(): bar_fx.draw_front(bar_front))
+	bar_fx.front = bar_front
+	for b in [speed_button, bottom.get_node("ShopButton"), bottom.get_node("PauseButton")]:
+		var pressed_button: Control = b
+		b.pressed.connect(func(): bar_fx.ripple(pressed_button.get_global_rect().get_center().x - bar_fx.get_global_rect().position.x))
+	bar_fx.magnets.assign([speed_button, bottom.get_node("ShopButton"), bottom.get_node("PauseButton")])
 	for tag in skill_buttons:
 		dock.adopt(skill_buttons[tag])
 	dock.adopt(overload_button)
@@ -731,6 +752,10 @@ func layout() -> void:
 	speed_button.position = Vector2(shop.position.x-8-speed_button.size.x,13)
 	for fixed in [shop, pause, speed_button]:
 		fit_text(fixed, 16)
+		fixed.set_meta("base_pos", fixed.position)
+	bar_fx.position = Vector2.ZERO
+	bar_fx.size = Vector2(w,h)
+	bar_fx.bar_rect = Rect2(36,h-101,w-72,72)
 	# Battle actions: the dock, centred, keycaps standing on the bar's button line.
 	dock.position = Vector2.ZERO
 	dock.size = Vector2(w,h)
@@ -1816,7 +1841,6 @@ func animate_hud(delta: float) -> void:
 	# Away from the bottom the bar fades back so the battlefield reads; hotkeys still work.
 	if is_instance_valid(dock):
 		var o: float = dock.open
-		ui.get_node("Bottom").self_modulate.a = lerpf(.3, 1.0, o)
 		for b in [speed_button, ui.get_node("Bottom/ShopButton"), ui.get_node("Bottom/PauseButton")]:
 			b.modulate.a = lerpf(.5, 1.0, o)
 		hint.modulate.a = lerpf(.55, 1.0, o)

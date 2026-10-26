@@ -5,6 +5,9 @@ extends Control
 # (a smooth wave, never a jump) and the keycap under it raises a card that says what it does
 # and what state it is in. With the cursor away from the bottom the row tucks down and the
 # bottom bar fades, so the battlefield reads; hotkeys keep working all the while.
+# Around it (with bar_fx.gd, which paints the bar itself): kills send sparks of charge flying into
+# the keycap they fill, hovering the overload lights every gun it will drive and hovering the
+# ultimate marks where it will land, and a soft sheen follows the cursor across any bar button.
 # The keycaps are the game's own Buttons (main.gd keeps their logic and text); the dock only
 # places them and paints them, so clicks, keys and tests behave exactly as before.
 
@@ -35,9 +38,47 @@ var hover_id: String = ""
 var card_id: String = ""
 var card_a: float = 0.0
 var clock: float = 0.0
+var bar_fx: Control                 # bar_fx.gd: tilt, light and waves of the bar under the dock
+var sparks: Array[Dictionary] = []  # charge flying from a kill into a keycap
+var kill_points: Array[Vector2] = []  # recent kills (field px), newest last
+var kill_fresh: int = 0
+var spark_budget: float = 0.0
+var absorb: Dictionary = {}         # id -> 1..0 as a spark lands
+var aim_point := Vector2.INF        # where the ultimate would land (field px), refreshed while hovered
+var aim_clock: float = 0.0
+var sheen: GradientTexture2D
+const SPARK_RATE := 9.0             # sparks per second at most
+const SPARK_CAP := 28
+const FIELD_WIDE: Array[String] = ["photoid", "prime", "lightspeed", "pi", "droplet", "fourier", "mandelbrot", "strings"]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, .16))
+	g.set_color(1, Color(1, 1, 1, 0))
+	sheen = GradientTexture2D.new()
+	sheen.gradient = g
+	sheen.fill = GradientTexture2D.FILL_RADIAL
+	sheen.fill_from = Vector2(.5, .5)
+	sheen.fill_to = Vector2(1.0, .5)
+	sheen.width = 160
+	sheen.height = 160
+
+func on_kill(point: Vector2, _weapon: int, _members: int, _boss: bool, _kind: String) -> void:
+	# Kills arrive by the thousand: keep only a few recent spots to launch charge sparks from.
+	kill_fresh += 1
+	if kill_points.size() >= 8:
+		kill_points.remove_at(0)
+	kill_points.append(point)
+
+func field_to_local(point: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * (game.field.get_global_transform_with_canvas() * point)
+
+func tile_of(id: String) -> Dictionary:
+	for t in tiles:
+		if str(t.id) == id:
+			return t
+	return {}
 
 func adopt(b: Button) -> void:
 	# A keycap: the Button keeps its text (for logic, tests and screen readers) but draws nothing.
@@ -68,6 +109,9 @@ func adopt(b: Button) -> void:
 
 func flash(id: String) -> void:
 	pulse[id] = 1.0
+	var t: Dictionary = tile_of(id)
+	if bar_fx != null and t.has("rect"):
+		bar_fx.ripple(Rect2(t.rect).get_center().x)
 
 func refuse(id: String) -> void:
 	deny[id] = 1.0
@@ -153,6 +197,8 @@ func _process(delta: float) -> void:
 				walk += GAP
 				grown += GAP
 		x = lerpf(x, mx - grown, prox * open)
+	if bar_fx != null:
+		x += bar_fx.lean()
 	hover_id = ""
 	for t in tiles:
 		var s: float = float(scale_of[t.id])
@@ -172,15 +218,134 @@ func _process(delta: float) -> void:
 		if ready and not bool(was_ready.get(t.id, true)):
 			pulse[t.id] = maxf(float(pulse.get(t.id, 0.0)), .7)
 		was_ready[t.id] = ready
-	for d in [pulse, deny]:
+	for d in [pulse, deny, absorb]:
 		for id in d.keys():
-			d[id] = float(d[id]) - delta * (1.6 if is_same(d, pulse) else 3.0)
+			d[id] = float(d[id]) - delta * (3.0 if is_same(d, deny) else (1.6 if is_same(d, pulse) else 4.0))
 			if float(d[id]) <= 0.0:
 				d.erase(id)
+	update_sparks(delta)
+	if hover_id == "ult":
+		aim_clock -= delta
+		if aim_clock <= 0.0:
+			aim_clock = .3
+			aim_point = Vector2.INF if game.sim.ultimate_kind() in FIELD_WIDE else game.sim.densest_point()
+	else:
+		aim_clock = 0.0
 	if hover_id != "":
 		card_id = hover_id
 	card_a = lerpf(card_a, 1.0 if hover_id != "" else 0.0, 1.0 - exp(-(16.0 if hover_id != "" else 10.0) * delta))
 	queue_redraw()
+
+func spark_target() -> String:
+	# Sparks feed whatever is still charging: the ultimate first, then the overload.
+	var sim = game.sim
+	if not tile_of("ult").is_empty() and not sim.ultimate_ready() and sim.ult.is_empty():
+		return "ult"
+	if not tile_of("overload").is_empty() and float(sim.overload_t) <= 0.0 and float(sim.overload_cd) <= 0.0 and float(sim.overload_charge) < 1.0:
+		return "overload"
+	return ""
+
+func update_sparks(delta: float) -> void:
+	var target: String = spark_target()
+	if kill_fresh > 0 and target != "" and not kill_points.is_empty() and game.sim.mode in ["wave", "boss"]:
+		spark_budget = minf(2.0, spark_budget + delta * SPARK_RATE)
+	kill_fresh = 0
+	while spark_budget >= 1.0 and sparks.size() < SPARK_CAP and target != "":
+		spark_budget -= 1.0
+		var from: Vector2 = field_to_local(kill_points[randi() % kill_points.size()])
+		if not Rect2(Vector2.ZERO, size).has_point(from):
+			continue
+		sparks.append({"from": from, "id": target, "age": 0.0, "dur": randf_range(.7, 1.0), "side": randf_range(-1.0, 1.0)})
+	for i in range(sparks.size() - 1, -1, -1):
+		var sp: Dictionary = sparks[i]
+		sp.age = float(sp.age) + delta
+		if float(sp.age) >= float(sp.dur):
+			absorb[sp.id] = 1.0
+			sparks.remove_at(i)
+		elif tile_of(str(sp.id)).is_empty():
+			sparks.remove_at(i)
+
+func spark_at(sp: Dictionary, u: float) -> Vector2:
+	var t: Dictionary = tile_of(str(sp.id))
+	var to: Vector2 = Rect2(t.rect).get_center() if t.has("rect") else Vector2(size.x * .5, baseline)
+	var from: Vector2 = sp.from
+	var ctrl: Vector2 = (from + to) * .5 + Vector2(float(sp.side) * 140.0, -150.0)
+	var e: float = u * u * (3.0 - 2.0 * u)
+	return from.lerp(ctrl, e).lerp(ctrl.lerp(to, e), e)
+
+func draw_sparks() -> void:
+	for sp in sparks:
+		var u: float = float(sp.age) / float(sp.dur)
+		var a: float = clampf(u / .15, 0.0, 1.0)
+		var pts := PackedVector2Array()
+		var cs := PackedColorArray()
+		for k in range(5):
+			var uk: float = maxf(0.0, u - .05 * (4 - k))
+			pts.append(spark_at(sp, uk))
+			cs.append(Color(ACCENT, a * .55 * k / 4.0))
+		draw_polyline_colors(pts, cs, 1.6, true)
+		draw_circle(pts[4], 2.4, Color(ACCENT.lerp(Color.WHITE, .5), a))
+
+func draw_preview() -> void:
+	# Hovering a keycap shows what it will touch on the field.
+	if card_a < .02:
+		return
+	var a: float = card_a
+	var t: Dictionary = tile_of(card_id)
+	if not t.has("rect"):
+		return
+	var from: Vector2 = Vector2(Rect2(t.rect).get_center().x, Rect2(t.rect).position.y)
+	var sim = game.sim
+	if card_id == "overload":
+		for i in range(sim.STAGE_COUNT):
+			if not sim.owned[i]:
+				continue
+			var at: Vector2 = field_to_local(sim.weapon_origin(i))
+			var ctrl: Vector2 = (from + at) * .5 + Vector2(0, -90)
+			var pts := PackedVector2Array()
+			for k in range(17):
+				var e: float = k / 16.0
+				pts.append(from.lerp(ctrl, e).lerp(ctrl.lerp(at, e), e))
+			# A dashed line whose dashes flow up from the keycap to each gun.
+			var flow: int = int(clock * 6.0)
+			for k in range(16):
+				if (k - flow) % 4 < 2:
+					draw_line(pts[k], pts[k + 1], Color(ACCENT, .45 * a), 1.4, true)
+			var r: float = 15.0 + 3.0 * sin(clock * 6.0 + i)
+			draw_arc(at, r, 0, TAU, 28, Color(ACCENT, .85 * a), 2.0, true)
+			draw_arc(at, r + 6.0, clock * 2.0, clock * 2.0 + 1.6, 12, Color(ACCENT, .5 * a), 1.4, true)
+	elif card_id == "ult":
+		if aim_point == Vector2.INF:
+			# Field-wide strikes: rings sweep out from the core.
+			var core: Vector2 = field_to_local(sim.defense_position())
+			for k in range(3):
+				var f: float = fposmod(clock * .6 + k / 3.0, 1.0)
+				draw_arc(core, 60.0 + f * 520.0, 0, TAU, 96, Color(ACCENT, (1.0 - f) * .5 * a), 2.0, true)
+		else:
+			var at: Vector2 = field_to_local(aim_point)
+			var spin: float = clock * 1.4
+			for k in range(4):
+				var a0: float = spin + k * PI * .5
+				draw_arc(at, 46.0, a0, a0 + .9, 12, Color(ACCENT, .9 * a), 2.2, true)
+			var f2: float = fposmod(clock * 1.2, 1.0)
+			draw_arc(at, 20.0 + f2 * 70.0, 0, TAU, 48, Color(ACCENT, (1.0 - f2) * .6 * a), 1.6, true)
+			draw_circle(at, 3.0, Color(ACCENT, a))
+			draw_line(from, at, Color(ACCENT, .25 * a), 1.0, true)
+
+func draw_sheen() -> void:
+	# A soft light under the cursor on whichever bar button it is over.
+	var m: Vector2 = pointer()
+	var rects: Array[Rect2] = []
+	for t in tiles:
+		rects.append(t.rect)
+	if bar_fx != null:
+		for b in bar_fx.magnets:
+			if is_instance_valid(b) and b.visible:
+				rects.append(Rect2(b.get_global_rect().position - get_global_rect().position, b.size))
+	for r in rects:
+		if r.has_point(m):
+			var half: Vector2 = Vector2(sheen.width, sheen.height) * .5
+			draw_texture_rect_region(sheen, r, Rect2(r.position - (m - half), r.size))
 
 # --- what each keycap shows ---
 
@@ -248,8 +413,11 @@ func _draw() -> void:
 	pb.set_border_width_all(1)
 	pb.set_corner_radius_all(12)
 	draw_style_box(pb, plate)
+	draw_preview()
 	for t in tiles:
 		draw_tile(t, font)
+	draw_sheen()
+	draw_sparks()
 	if card_a > .02:
 		for t in tiles:
 			if str(t.id) == card_id:
@@ -263,6 +431,9 @@ func draw_tile(t: Dictionary, font: Font) -> void:
 	var beat: float = .5 + .5 * sin(clock * 4.0)
 	var p: float = float(pulse.get(t.id, 0.0))
 	var no: float = float(deny.get(t.id, 0.0))
+	var took: float = float(absorb.get(t.id, 0.0))
+	if bar_fx != null:
+		took = maxf(took, bar_fx.wave_light(r.get_center().x) * .8)
 	var amber: bool = bool(st.ready) or bool(st.active)
 	var box := StyleBoxFlat.new()
 	box.set_corner_radius_all(int(9.0 * s))
@@ -280,8 +451,13 @@ func draw_tile(t: Dictionary, font: Font) -> void:
 		# Ready or running: the keycap breathes a soft amber light.
 		box.shadow_color = Color(ACCENT, (.18 + .2 * beat) * (1.0 if bool(st.ready) else .7) + .4 * p)
 		box.shadow_size = int((8.0 + 6.0 * p) * s)
+	if took > 0.0 and not amber:
+		box.shadow_color = Color(ACCENT, .35 * took)
+		box.shadow_size = int(6.0 * s)
 	draw_style_box(box, r)
 	var inner: Rect2 = r.grow(-3.0 * s)
+	if took > 0.0:
+		draw_rect(inner, Color(ACCENT, .1 * took))
 	var k: float = clampf(float(st.k), 0.0, 1.0)
 	if not bool(st.ready) or bool(st.active):
 		# Charge rises from the bottom; a running effect drains from the top.
