@@ -2372,10 +2372,22 @@ func save_game() -> void:
 	persist_preferences()
 	store.save_game(sim,settings_payload())
 
+func play_upgrade(branch: String) -> void:
+	# Each branch of the Defense Circuit has its own fixed upgrade sound
+	# (tools/sfx_upgrade_specs.py): weapon deploys, automation and the core share the grandest,
+	# the economy chips ring like coins.
+	if branch in ["deploy", "auto"]:
+		branch = "core"
+	if branch == "econ":
+		audio.play("purchase")
+		return
+	var key: String = "upgrade_" + branch
+	audio.sfx(key if audio.SFX.has(key) else "upgrade", audio.LEVEL.reward, 1.0, true)
+
 func play_tone(kind: String) -> void:
 	match kind:
 		"buy":audio.play("purchase")
-		"upgrade":audio.sfx("upgrade",audio.LEVEL.reward,1.0,true)
+		"upgrade":play_upgrade("core")
 		"deny":audio.ui("ui_deny")
 
 func advance_frame(delta: float, time_scale: float) -> float:

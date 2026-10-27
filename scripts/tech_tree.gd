@@ -1130,7 +1130,7 @@ func try_buy(id: String) -> void:
 		deny[id] = .35
 		game.play_tone("deny")
 		return
-	game.play_tone("upgrade")
+	game.play_upgrade(branch_of(id))
 	launch(id, surge)
 	if id.begins_with("T:"):
 		bump[id] = 1.0

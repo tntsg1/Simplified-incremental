@@ -35,6 +35,7 @@ var parents: Dictionary = {}  # ids that some other star requires
 var clock: float = 0.0
 var intro: float = 0.0
 var closing: float = -1.0
+const STAR_SOUND := {"f": "damage", "e": "econ", "u": "core", "a": "crit", "t": "turrets", "b": "react", "c": "targets", "p": "react", "d": "area"}
 const CLOSE_TIME := 0.55  # leaving: the camera pulls back out of the chart while the title eases in
 var hover: String = ""
 var selected: String = "core"
@@ -409,7 +410,8 @@ func ignite(id: String) -> void:
 			sparks.append({"p": p + dir * 8.0, "v": dir * rng.randf_range(140.0, 460.0), "t": 0.0, "life": life, "hot": rng.randf() < 0.35})
 		kick = 1.0
 		screen_flash = 1.0
-	game.play_tone("upgrade")
+	# Each constellation lights with its own sound, the same family as the Defense Circuit's.
+	game.play_upgrade(STAR_SOUND.get(Protocol.branch_of(id), "core"))
 	for child in Protocol.NODES:
 		if id in Protocol.NODES[child].req and not child in ui.meta.nodes:
 			unlock[child] = -0.18

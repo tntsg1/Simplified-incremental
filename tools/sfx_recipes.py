@@ -254,3 +254,12 @@ _apply_glory(RECIPES)
 from sfx_named import apply as _apply_named  # noqa: E402
 
 _apply_named(RECIPES)
+
+# The Defense Circuit's upgrade sounds: one fixed sound per branch (tools/sfx_upgrade_specs.py).
+from sfx_upgrade_specs import BRANCH_SOUND, CANDIDATES  # noqa: E402
+
+for _branch, _letter in BRANCH_SOUND.items():
+    _spec = dict(CANDIDATES[_letter])
+    _spec["group"] = R
+    _spec["title"] = "升级 · " + _branch + " · " + _spec.pop("note")
+    RECIPES["upgrade_" + _branch] = _spec
