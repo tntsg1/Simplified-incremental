@@ -201,6 +201,18 @@ func panel_style(color: Color, edge: Color = Color("373737"), radius: int = 12) 
 	box.content_margin_bottom = 16
 	return box
 
+const KEY_RADIUS := 10
+
+func soft_key(color: Color, edge: Color, glow: bool) -> StyleBoxFlat:
+	# The game's button: a rounded dark-glass key with a warm hairline; main actions glow softly.
+	var box := panel_style(color, edge, KEY_RADIUS)
+	box.anti_aliasing = true
+	box.corner_detail = 10
+	if glow:
+		box.shadow_color = Color(1, .79, .3, .1)
+		box.shadow_size = 10
+	return box
+
 func label(text: String, size: int = 18, color: Color = Color("eeeeee")) -> Label:
 	var l := Label.new()
 	l.text = TranslationServer.translate(text)
@@ -213,10 +225,10 @@ func button(text: String, callback: Callable, primary: bool = false) -> Button:
 	var b := Button.new()
 	b.text = TranslationServer.translate(text)
 	b.custom_minimum_size = Vector2(0,46)
-	b.add_theme_stylebox_override("normal",panel_style(Color("1f1f1f") if primary else Color("181818"),Color("8a8a8a") if primary else Color("3a3a3a"),2))
-	b.add_theme_stylebox_override("hover",panel_style(Color("1f1f1f") if primary else Color("181818"),Color("ededed"),2))
-	b.add_theme_stylebox_override("pressed",panel_style(Color("1f1f1f"),Color("ffffff"),2))
-	b.add_theme_stylebox_override("disabled",panel_style(Color("151515"),Color("2a2a2a"),2))
+	b.add_theme_stylebox_override("normal",soft_key(Color(.12,.12,.125,.92) if primary else Color(.09,.09,.095,.9),Color(1,.82,.45,.5) if primary else Color(1,.86,.6,.16),primary))
+	b.add_theme_stylebox_override("hover",soft_key(Color(.13,.13,.135,.95),Color("ededed"),primary))
+	b.add_theme_stylebox_override("pressed",soft_key(Color(.12,.12,.12,.95),Color("ffffff"),false))
+	b.add_theme_stylebox_override("disabled",soft_key(Color(.07,.07,.075,.8),Color(1,1,1,.08),false))
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color.TRANSPARENT
 	focus.border_color = Color("ededed")
@@ -240,9 +252,7 @@ func burst(anchor: Control, amber: bool, large: bool) -> void:
 	if not is_instance_valid(anchor):
 		return
 	var fx := UiFx.ClickBurst.new()
-	var rect: Rect2 = anchor.get_global_rect()
-	if ui.is_ancestor_of(anchor):
-		rect = cockpit.bent_rect(rect)
+	var rect: Rect2 = cockpit.bent_rect(anchor.get_global_rect())
 	var mouse: Vector2 = get_global_mouse_position()
 	fx.setup(rect, mouse if rect.has_point(mouse) else rect.get_center(), amber, large)
 	add_child(fx)
@@ -551,9 +561,7 @@ func cursor_button() -> Button:
 func cursor_target_rect(mouse: Vector2) -> Rect2:
 	var b: Button = cursor_button()
 	if b != null:
-		var box: Rect2 = b.get_global_rect()
-		if ui.is_ancestor_of(b):
-			box = cockpit.bent_rect(box)
+		var box: Rect2 = cockpit.bent_rect(b.get_global_rect())
 		return box.grow(7.0)
 	var center: Vector2 = mouse
 	var radius: float = 13.0
@@ -744,6 +752,10 @@ func build_hud() -> void:
 	resume_fx = UiFx.Resume.new()
 	resume_fx.hide()
 	add_child(resume_fx)
+	# Chapter cards, boss arrivals and the resume count play on the screen, behind the curved
+	# glass like the rest of the battle (the glass steps aside for the ending film itself).
+	move_child(cinema, cockpit.get_index())
+	move_child(resume_fx, cockpit.get_index())
 	ending_skip = button(TranslationServer.translate("跳过结局  Esc"),func():cinema.skip_ending())
 	ending_skip.custom_minimum_size = Vector2(154,36)
 	ending_skip.visible = false
@@ -906,7 +918,7 @@ func new_modal(width: float, title: String, subtitle: String) -> VBoxContainer:
 		modal.set_meta("origin", modal_origin)
 		modal_origin = Vector2(-1, -1)
 	audio.ui("ui_open")
-	modal.add_theme_stylebox_override("panel",panel_style(Color("161616"),Color("454545"),3))
+	modal.add_theme_stylebox_override("panel",panel_style(Color("161616"),Color("454545"),14))
 	modal.size.x = width
 	add_child(modal)
 	var v := VBoxContainer.new()
@@ -2505,22 +2517,6 @@ func _process_frame(delta: float) -> void:
 				print("BENCH_PROGRESS frame=",proof_frame," fps=",Engine.get_frames_per_second()," actors=",sim.enemies.size()," process_ms=",(Time.get_ticks_usec()-started)/1000.0," draw_ms=",field.draw_ms," shots=",sim.shots.size()," bullets=",field.b_age.size())
 		if proof_frame==capture_at:
 			capture_frame.call_deferred()
-
-var glass_handoff: bool = false
-
-func _input(event: InputEvent) -> void:
-	# The battle and its HUD sit behind the curved glass: every mouse event is handed on at the
-	# point the cursor sees through it, so buttons, keycaps and the field all answer where they
-	# appear. (Menus over the battle are in front of the glass and get the plain event.)
-	if glass_handoff or not event is InputEventMouse or menu != "" or not cockpit.glass.visible:
-		return
-	var seen: InputEventMouse = event.duplicate()
-	seen.position = cockpit.glass_map(event.position)
-	seen.global_position = seen.position
-	get_viewport().set_input_as_handled()
-	glass_handoff = true
-	get_viewport().push_input(seen, true)
-	glass_handoff = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if cinema.ending_active():

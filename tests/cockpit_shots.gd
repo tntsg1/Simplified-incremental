@@ -49,6 +49,14 @@ func run() -> void:
 		battle(int(pair[0]))
 		await frames(150)
 		await shot("%s_%s.png" % [out, pair[1]])
+	# Cinema cards play behind the glass too: a boss arrival, then a scale jump.
+	game.cinema.play("boss", 2.9, "外星巨构战舰", "CATHEDRAL")
+	await frames(50)
+	await shot(out + "_j_card.png")
+	game.cinema.play("jump", 3.0, "地球", "EARTH / ORBITAL WATCH", "+ $1.2K", "02", "10 km", "12,742 km")
+	await frames(70)
+	await shot(out + "_k_jump.png")
+	await frames(140)
 	# A blast lights its surroundings (an ultimate's impact on a threat).
 	var lit: Array = game.sim.enemies.filter(func(e): return not bool(e.dead))
 	if not lit.is_empty():
@@ -70,6 +78,14 @@ func run() -> void:
 	game.show_title()
 	await frames(120)
 	await shot(out + "_h_title.png")
+	game.open_chapter_select()
+	await frames(150)
+	await shot(out + "_l_select.png")
+	for child in game.get_children():
+		if child.get_script() == preload("res://scripts/chapter_select.gd"):
+			child.queue_free()
+	game.show_title()
+	await frames(60)
 	game.open_star_chart()
 	await frames(120)
 	await shot(out + "_i_chart.png")

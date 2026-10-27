@@ -8,7 +8,10 @@ extends Control
 # shows. It also carries the tube's character (phosphor halation, a grade per chapter) and
 # light: the core rims nearby threats, big blasts light their surroundings (light_field).
 # No frame around it: the user found any border took them out of the game. Menus and
-# full-screen screens keep their original look (the glass only covers the battle).
+# The glass covers the title, chapter select, the battle and menus; the Defense Circuit and
+# the star chart (cursor-driven cameras) are shown flat. It keeps itself the last layer, and
+# its _input (which runs before any other screen's) hands each mouse event on at the point
+# behind the glass, so every button and screen answers where it is seen.
 
 const BEND := 0.03            # glass curvature (cockpit_glass.gdshader `bend` uses the same)
 # Each chapter's grade: [shadow tint, highlight gain, saturation]. Warm on Earth, golden near
@@ -57,10 +60,33 @@ func setup(main: Control) -> void:
 	glass.material = glass_mat
 	add_child(glass)
 
+const StarChart = preload("res://scripts/star_chart.gd")
+var handing_on: bool = false
+
 func active() -> bool:
-	# Only the battle (and menus opened over it) sits behind the glass.
-	var film: bool = is_instance_valid(game.cinema) and game.cinema.ending_active()
-	return not film and str(game.menu) not in ["title", "shop"]
+	# Everything sits behind the glass except the ending film, the Defense Circuit and the star
+	# chart (their cameras follow the true cursor).
+	if is_instance_valid(game.cinema) and game.cinema.ending_active():
+		return false
+	if is_instance_valid(game.tech_tree) and game.tech_tree.is_visible_in_tree():
+		return false
+	for child in game.get_children():
+		if child.get_script() == StarChart and child.visible:
+			return false
+	return true
+
+func _input(event: InputEvent) -> void:
+	# Hand every mouse event on at the point the cursor sees through the glass. This node is
+	# the last layer, so it hears input before any screen does; the original is swallowed.
+	if handing_on or not event is InputEventMouse or not glass.visible:
+		return
+	var seen: InputEventMouse = event.duplicate()
+	seen.position = glass_map(event.position)
+	seen.global_position = seen.position
+	get_viewport().set_input_as_handled()
+	handing_on = true
+	get_viewport().push_input(seen, true)
+	handing_on = false
 
 func glass_map(p: Vector2) -> Vector2:
 	# What the cursor at screen point p sees through the glass (screen px of the scene below).
@@ -120,6 +146,10 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	breach_rest = maxf(0.0, breach_rest - delta)
+	# Stay the last layer: screens opened later (title, chapter select, menus) go behind it.
+	var parent: Node = get_parent()
+	if get_index() != parent.get_child_count() - 1:
+		parent.move_child(self, -1)
 	glass.visible = active()
 	if not glass.visible:
 		return
@@ -128,7 +158,8 @@ func _process(delta: float) -> void:
 	heat = lerpf(heat, 1.0 if float(sim.overload_t) > 0.0 else 0.0, 1.0 - exp(-6.0 * delta))
 	light = maxf(0.0, light - delta * 1.6)
 	# The chapter's grade eases in over a couple of seconds.
-	var g: Array = GRADES[clampi(int(sim.stage), 0, GRADES.size() - 1)]
+	# Title and chapter select stay neutral; the battle (and its menus) wear the chapter's grade.
+	var g: Array = [Vector3.ZERO, Vector3.ONE, 1.0] if str(game.menu) == "title" else GRADES[clampi(int(sim.stage), 0, GRADES.size() - 1)]
 	var k: float = 1.0 - exp(-1.5 * delta)
 	grade_low = grade_low.lerp(g[0], k)
 	grade_high = grade_high.lerp(g[1], k)

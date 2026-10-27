@@ -117,6 +117,8 @@ class FxLayer extends Control:
 		# Moving or reversing the pour never teleports its origin.
 		center = center.lerp(center_target, 1.0-exp(-delta*12.0))
 		mat.set_shader_parameter("rect_size", host.size)
+		var face: StyleBox = host.get_theme_stylebox("normal")
+		mat.set_shader_parameter("corner", float(face.corner_radius_top_left) if face is StyleBoxFlat else 0.0)
 		mat.set_shader_parameter("fill_center", center)
 		mat.set_shader_parameter("fill_radius", radius)
 		mat.set_shader_parameter("spot", pointer)

@@ -9,6 +9,7 @@ uniform float fill_radius = 0.0;
 uniform vec2 spot = vec2(-999.0);
 uniform float spot_alpha = 0.0;
 uniform vec4 tint : source_color = vec4(1.0);
+uniform float corner = 0.0;   // the key's corner radius (px)
 
 void fragment() {
 	vec2 p = UV * rect_size;
@@ -21,5 +22,7 @@ void fragment() {
 	float edge = (1.0 - smoothstep(0.0, 1.8, border)) * spot_alpha * (1.0 - smoothstep(0.0, 120.0, distance(p, spot)));
 	vec3 lit = min(vec3(1.0), under + vec3(glow + edge * 0.85));
 	vec3 inverted = (vec3(1.0) - under) * tint.rgb;
-	COLOR = vec4(mix(lit, inverted, inside), 1.0);
+	vec2 q = abs(p - rect_size * 0.5) - (rect_size * 0.5 - vec2(corner));
+	float rounded = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+	COLOR = vec4(mix(lit, inverted, inside), 1.0 - smoothstep(-0.8, 0.8, rounded));
 }

@@ -102,7 +102,7 @@ func refresh() -> void:
 	nav.position = Vector2(28,22)
 	nav.size = Vector2(1544,52)
 	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nav.add_theme_stylebox_override("panel",game.panel_style(Color(.035,.035,.035,.85),Color(1,1,1,.11),0))
+	nav.add_theme_stylebox_override("panel",game.panel_style(Color(.035,.035,.035,.85),Color(1,1,1,.11),game.KEY_RADIUS))
 	canvas.add_child(nav)
 	text("✦  S K Y G U A R D",Vector2(52,35),350,14)
 	# Star chart, achievements, language and exit live in the menu list below.
@@ -139,7 +139,7 @@ func refresh() -> void:
 		b.add_theme_color_override("font_color",Color("9a9a9a"))
 		b.add_theme_color_override("font_hover_color",Color("ededed"))
 		for state in ["normal","hover","pressed","focus"]:
-			b.add_theme_stylebox_override(state,game.panel_style(Color(0,0,0,0),Color(1,1,1,.0 if state == "normal" else .25),0))
+			b.add_theme_stylebox_override(state,game.panel_style(Color(0,0,0,0),Color(1,1,1,.0 if state == "normal" else .25),8))
 		canvas.add_child(b)
 		lx += 112.0
 	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 4 + 64),580,12,Color("898989"))
@@ -161,9 +161,9 @@ func row(index: String, caption: String, tag: String, y: float, callback: Callab
 	b.size = Vector2(440,MENU_ROW)
 	b.custom_minimum_size = Vector2(440,MENU_ROW)
 	var ink := Color("0b0b0b") if primary else Color("ededed")
-	b.add_theme_stylebox_override("normal",game.panel_style(Color("ededed") if primary else Color(.045,.045,.045,.94),Color("ededed") if primary else Color("2a2a2a"),0))
-	b.add_theme_stylebox_override("hover",game.panel_style(Color("ffffff") if primary else Color("242424"),Color("ededed"),0))
-	b.add_theme_stylebox_override("pressed",game.panel_style(Color("b4b4b4") if primary else Color("383838"),Color.WHITE,0))
+	b.add_theme_stylebox_override("normal",game.panel_style(Color("ededed") if primary else Color(.045,.045,.045,.94),Color("ededed") if primary else Color(1,.86,.6,.16),game.KEY_RADIUS))
+	b.add_theme_stylebox_override("hover",game.panel_style(Color("ffffff") if primary else Color("242424"),Color("ededed"),game.KEY_RADIUS))
+	b.add_theme_stylebox_override("pressed",game.panel_style(Color("b4b4b4") if primary else Color("383838"),Color.WHITE,game.KEY_RADIUS))
 	canvas.add_child(b)
 	for data in [[index,Vector2(20,0),28,10],[caption,Vector2(50,0),240,17],[tag,Vector2(255,0),163,10]]:
 		var l: Label = game.label(str(data[0]),int(data[3]),ink if data[0] == caption else (Color("777777") if primary else Color("999999")))
@@ -216,7 +216,7 @@ func open_view(view: String, animate: bool = true) -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(510,150)
 	panel.size = Vector2(580,600)
-	panel.add_theme_stylebox_override("panel",game.panel_style(Color("111111"),Color("454545"),0))
+	panel.add_theme_stylebox_override("panel",game.panel_style(Color("111111"),Color("454545"),14))
 	dialog.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation",18)
