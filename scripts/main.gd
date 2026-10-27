@@ -39,11 +39,15 @@ var preferences_path := "user://skyguard_preferences.cfg"
 var title_screen: Control
 var tech_tree: Control  # the Defense Circuit while it is open
 # Seamless screen changes: the camera dives into the defense core and back out of it.
-const DIVE_ZOOM := 3.2
+const DIVE_ZOOM := 2.4
 const FREEZE := 0.35            # pausing: battle time runs down to a stop over this long
 var dive: float = 0.0           # 0 normal view .. 1 the camera deep inside the defense core
 var dive_goal: float = 0.0
 var dive_rate: float = 3.0
+# The dive runs on a timed ease-in-out (slow start, glide, soft landing), never a lunge.
+var dive_from: float = 0.0
+var dive_t: float = 1.0
+var dive_len: float = 1.0
 var dive_glow: Control          # the core's light flooding the screen as the camera dives
 var dive_tex: GradientTexture2D
 var freeze_t: float = 0.0
@@ -865,16 +869,21 @@ func arrive_in_battle() -> void:
 	if not ui_motion:
 		return
 	dive = 1.0
-	dive_goal = 0.0
-	dive_rate = 2.3
+	dive_to(0.0, 1.1)
 	ui.modulate.a = 0.0
 	var tw := ui.create_tween()
 	tw.tween_interval(.35)
 	tw.tween_property(ui, "modulate:a", 1.0, .45)
 
 func dive_into_core(rate: float = 3.2) -> void:
-	dive_goal = 1.0 if ui_motion else 0.0
-	dive_rate = rate
+	# `rate` 3.2 is a one-second dive; larger is quicker.
+	dive_to(1.0 if ui_motion else 0.0, 3.2 / maxf(rate, .1))
+
+func dive_to(goal: float, length: float) -> void:
+	dive_from = dive
+	dive_goal = goal
+	dive_len = maxf(length, .05)
+	dive_t = 0.0
 
 func freeze_soon() -> void:
 	# Battle time runs down to a stop instead of cutting off (pause menus).
@@ -1165,8 +1174,7 @@ func close_modal(keep_title: bool = false) -> void:
 		tech_tree.close()
 		tech_tree = null
 		field.visible = true
-		dive_goal = 0.0
-		dive_rate = 3.4
+		dive_to(0.0, 1.0)
 		audio.ui("ui_close")
 	if is_instance_valid(title_screen) and not keep_title and not title_screen.leaving: title_screen.hide()
 	if is_instance_valid(modal):
@@ -1224,7 +1232,12 @@ func open_shop() -> void:
 	# covers the screen the tree stops the (paused) field from drawing underneath.
 	tech_tree.emerge_from(field_core_screen())
 	dive_into_core(3.2)
-	ui.hide()
+	if ui_motion:
+		var hud_out := ui.create_tween()
+		hud_out.tween_property(ui, "modulate:a", 0.0, .35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		hud_out.tween_callback(func(): if menu == "shop": ui.hide())
+	else:
+		ui.hide()
 	audio.ui("ui_open")
 
 func open_classic_shop() -> void:
@@ -2414,9 +2427,13 @@ func _process_frame(delta: float) -> void:
 		if freeze_t <= 0.0 and menu != "":
 			sim.paused = true
 	var was_diving: bool = dive > 0.0
-	dive = lerpf(dive, dive_goal, 1.0 - exp(-delta * dive_rate)) if ui_motion else dive_goal
-	if absf(dive - dive_goal) < .002:
+	if ui_motion and dive_t < 1.0:
+		dive_t = minf(1.0, dive_t + delta / dive_len)
+		var e: float = dive_t * dive_t * dive_t * (dive_t * (dive_t * 6.0 - 15.0) + 10.0)
+		dive = lerpf(dive_from, dive_goal, e)
+	else:
 		dive = dive_goal
+		dive_t = 1.0
 	if was_diving or dive > 0.0 or (is_instance_valid(modal) and modal.has_meta("origin")):
 		dive_glow.queue_redraw()
 	if is_instance_valid(resume_fx) and resume_fx.active():
@@ -2441,7 +2458,7 @@ func _process_frame(delta: float) -> void:
 	var pivot: Vector2=Vector2(500,320).lerp(cam_focus,clampf((cam_zoom-1.0)/.12,0,1))
 	if camera_comfort: kick = 1.0
 	# Diving into the defense core (menus open out of it): zoom about the core itself.
-	var into: float = dive * dive * (3.0 - 2.0 * dive)
+	var into: float = dive  # already eased (dive_to)
 	if into > 0.0:
 		kick *= lerpf(1.0, 1.6 if camera_comfort else DIVE_ZOOM, into)
 		pivot = pivot.lerp(sim.defense_position(), clampf(dive * 4.0, 0.0, 1.0))

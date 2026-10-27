@@ -1171,7 +1171,7 @@ func emerge_from(point: Vector2) -> void:
 	if not motion():
 		return
 	emerge_pt = point
-	emerge = -0.3
+	emerge = -0.55
 	intro = 0.0
 
 func close() -> void:
@@ -1224,7 +1224,7 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 	elif emerge < 1.0:
-		emerge = minf(1.0, emerge + delta / 0.6)
+		emerge = minf(1.0, emerge + delta / 0.8)
 		if emerge >= 1.0:
 			# The board now covers the screen: stop drawing the paused field beneath it.
 			game.field.visible = false
@@ -1416,8 +1416,8 @@ func apply_emerge() -> void:
 		overlay.modulate.a = 1.0
 		return
 	var raw: float = clampf(emerge, 0.0, 1.0)
-	# Growing: fast then settling. Folding back: it is sucked in from the first frame.
-	var e: float = raw * raw if retreating else 1.0 - pow(1.0 - raw, 3.0)
+	# Growing: eases in and out (no snap). Folding back: it is sucked in from the first frame.
+	var e: float = raw * raw if retreating else raw * raw * (3.0 - 2.0 * raw)
 	var core_scr: Vector2 = project(core_c)
 	screen.pivot_offset = core_scr - final_pos
 	screen.scale = Vector2.ONE * lerpf(0.05, 1.0, e)

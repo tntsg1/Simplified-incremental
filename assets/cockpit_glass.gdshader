@@ -19,6 +19,7 @@ uniform float dim = 0.0;            // 0..1 menu veil
 uniform float heat = 0.0;           // 0..1 overload edge heat
 uniform float alarm = 0.0;          // 0..1 breach flash (red edge)
 uniform float scan = 1.0;           // scanline strength (0 with interface motion off)
+uniform float amount = 1.0;         // 0..1 how much of the glass is there (fades in and out)
 uniform vec3 grade_low = vec3(0.0);   // tint lifted into the shadows
 uniform vec3 grade_high = vec3(1.0);  // gain on the highlights
 uniform float sat = 1.0;
@@ -101,5 +102,5 @@ void fragment() {
 	col += vec3(1.0, 0.2, 0.12) * rim * alarm * 0.6;
 	// Menus: the glass dims and cools behind the projection.
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * 0.35, dim);
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(mix(textureLod(screen_tex, SCREEN_UV, 0.0).rgb, col, amount), 1.0);
 }

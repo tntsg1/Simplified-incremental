@@ -38,6 +38,7 @@ var alarm: float = 0.0
 var heat: float = 0.0
 var clock: float = 0.0
 var bend_on: bool = true
+var amount: float = 1.0  # the glass fades in and out (0.4 s) instead of switching
 var grade_low := Vector3.ZERO
 var grade_high := Vector3.ONE
 var grade_sat: float = 1.0
@@ -94,7 +95,7 @@ func glass_map(p: Vector2) -> Vector2:
 		return p
 	var c: Vector2 = p / size * 2.0 - Vector2.ONE
 	var r2: float = c.dot(c)
-	c *= 1.0 + BEND * r2 * r2
+	c *= 1.0 + BEND * amount * r2 * r2
 	return (c + Vector2.ONE) * .5 * size
 
 func glass_unmap(p: Vector2) -> Vector2:
@@ -150,7 +151,9 @@ func _process(delta: float) -> void:
 	var parent: Node = get_parent()
 	if get_index() != parent.get_child_count() - 1:
 		parent.move_child(self, -1)
-	glass.visible = active()
+	var want: float = 1.0 if active() else 0.0
+	amount = move_toward(amount, want, delta / .4) if bool(game.ui_motion) else want
+	glass.visible = amount > .001
 	if not glass.visible:
 		return
 	var motion: bool = bool(game.ui_motion)
@@ -169,7 +172,8 @@ func _process(delta: float) -> void:
 	glitch = maxf(0.0, glitch - delta * 1.8)
 	alarm = maxf(0.0, alarm - delta * 1.5)
 	glass_mat.set_shader_parameter("view_size", size)
-	glass_mat.set_shader_parameter("bend", BEND if bend_on else 0.0)
+	glass_mat.set_shader_parameter("bend", BEND * amount if bend_on else 0.0)
+	glass_mat.set_shader_parameter("amount", amount)
 	glass_mat.set_shader_parameter("mouse", get_local_mouse_position())
 	glass_mat.set_shader_parameter("time", clock)
 	glass_mat.set_shader_parameter("glitch", glitch if motion else 0.0)
