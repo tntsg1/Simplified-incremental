@@ -40,14 +40,21 @@ func run(c: RefCounted, seconds: float) -> void:
 		c.advance(1.0 / 60.0, false)
 
 func _initialize() -> void:
-	# Before chapter 7 nothing of this exists.
-	var early = battle(5)
+	# Chapters 1-2 have none of this; chapters 3-6 preview one threat each, weakened, with no
+	# overload or weak points.
+	var early = battle(1)
 	early.special_clock = 0.0
 	run(early, 30.0)
 	var specials: int = 0
 	for e in early.enemies:
 		specials += 1 if e.has("special") else 0
-	check(specials == 0 and not LateGame.overload_open(early), "chapter 6 has no specials and no overload")
+	check(specials == 0 and not LateGame.overload_open(early), "chapter 2 has no specials and no overload")
+	for pair in [[2, "runner"], [3, "jammer"], [4, "bastion"], [5, "rift"]]:
+		var pre = battle(int(pair[0]))
+		check(LateGame.kind_now(pre) == str(pair[1]) and LateGame.preview(pre) and not LateGame.overload_open(pre), "chapter %d previews the %s, without the overload" % [int(pair[0]) + 1, pair[1]])
+	var pre5 = battle(5)
+	var full6 = battle(9)
+	check(absf(LateGame.special_hp(pre5, "rift") / maxf(1.0, pre5.nominal_dps()) - LateGame.special_hp(full6, "rift") / maxf(1.0, full6.nominal_dps()) * .5) < .01, "the preview rift is half as tough")
 
 	# Jammer: once in place it silences the nearest gun until it falls.
 	var c = battle(6)

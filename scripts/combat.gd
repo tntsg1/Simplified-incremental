@@ -441,20 +441,41 @@ func clear_battle() -> void:
 func start_wave() -> void:
 	Campaign.start_wave(self)
 
-# Chapters 7-10 ask more of the player (late_game.gd): threats and colossi are this much tougher
-# (tuned with tests/late_balance_probe.gd: the bot, which never uses weak points or the overload,
-# fails about twice per chapter),
-# without raising income (rewards follow the base curve).
-static var LATE_HP: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 1.65, 1.3, 2.4]
-static var LATE_BOSS: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.6, 1.4, 1.2, 1.9]
+# How tough threats are, per chapter and wave, and each chapter's colossus: data/difficulty.json,
+# tuned by tools/tune_difficulty.py with tests/difficulty_probe.gd so that a sharp player (Circuit
+# chips lit as they open, the ultimate fired when charged) only just holds through waves 4-7 and
+# 10, crushes waves 8-9, and downs the colossus late in its window. Never touches income.
+const DIFFICULTY_PATH := "res://data/difficulty.json"
+static var WAVE_HP: Array = []
+static var BOSS_HP: Array = []
+
+static func load_difficulty(path: String = DIFFICULTY_PATH) -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	WAVE_HP = data.waves if data is Dictionary and data.has("waves") else []
+	BOSS_HP = data.boss if data is Dictionary and data.has("boss") else []
+
+func wave_mult(w: int) -> float:
+	if WAVE_HP.is_empty():
+		load_difficulty()
+	var s: int = clampi(stage, 0, LAST_STAGE)
+	if s >= WAVE_HP.size():
+		return 1.0
+	var row: Array = WAVE_HP[s]
+	return float(row[clampi(w - 1, 0, row.size() - 1)]) if not row.is_empty() else 1.0
+
+func boss_mult() -> float:
+	if BOSS_HP.is_empty():
+		load_difficulty()
+	var s: int = clampi(stage, 0, LAST_STAGE)
+	return float(BOSS_HP[s]) if s < BOSS_HP.size() else 1.0
 
 func hp_scale(at_wave: int = -1) -> float:
 	var w: int = wave if at_wave < 0 else at_wave
-	return float(stage_data().hp_base_scale) * pow(float(stage_data().hp_growth), w - 1) * proto.mult("hp") * LATE_HP[clampi(stage, 0, LAST_STAGE)]
+	return float(stage_data().hp_base_scale) * pow(float(stage_data().hp_growth), w - 1) * proto.mult("hp") * wave_mult(w)
 
 func reward_scale() -> float:
 	# Doom HP must not raise income, so rewards follow the base curve; cards scale cash.
-	return pow(hp_scale() / proto.mult("hp") / LATE_HP[clampi(stage, 0, LAST_STAGE)], REWARD_HP_EXPONENT) * proto.mult("cash")
+	return pow(hp_scale() / proto.mult("hp") / wave_mult(wave), REWARD_HP_EXPONENT) * proto.mult("cash")
 
 func wave_seconds() -> float:
 	if stage > 0:
@@ -3728,4 +3749,6 @@ func restore(data: Dictionary) -> bool:
 	return true
 
 func boss_max_hp() -> float:
-	return float(stage_data().boss_hp) * hp_scale(10) * proto.mult("bosshp") * LATE_BOSS[clampi(stage, 0, LAST_STAGE)]
+	# The colossus has its own chapter multiplier, apart from the waves'.
+	var base: float = hp_scale(10) / wave_mult(10)
+	return float(stage_data().boss_hp) * base * proto.mult("bosshp") * boss_mult()

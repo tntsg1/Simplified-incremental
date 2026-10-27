@@ -11,6 +11,8 @@ extends RefCounted
 # - Colossus weak points (stages 6+): every WEAK_EVERY s three points light on the rim for
 #   WEAK_TIME s; each click takes WEAK_SHARE of the boss (double in an overload), all three
 #   break its skill and stun it (the countdown pauses).
+# - Chapters 3-6 (stages 2-5) preview one threat each, weakened (half as often, half as tough,
+#   half the rift's brood): runner, jammer, bastion, rift. No overload or weak points yet.
 # Presentation lives in battlefield.gd; state lives on the sim (combat.gd) and is saved.
 
 const FIRST_STAGE := 6
@@ -19,6 +21,9 @@ const OVERLOAD_CHARGE := 25.0   # seconds of fighting for a full charge (kills s
 const OVERLOAD_PER_KILL := 0.004
 const OVERLOAD_COOLDOWN := 30.0
 const KIND_OF_STAGE: Array[String] = ["jammer", "bastion", "runner", "rift"]
+const PREVIEW_OF_STAGE := {2: "runner", 3: "jammer", 4: "bastion", 5: "rift"}
+const PREVIEW_EVERY := 2.0
+const PREVIEW_HP := 0.5
 const NAMES := {"jammer": "干扰体", "bastion": "护盾母舰", "runner": "突袭者", "rift": "裂隙"}
 # Toughness in seconds of the defense's whole nominal fire: they scale with the player's power
 # (wave HP climbs threefold a wave, so a share of the boss would be unkillable early on).
@@ -42,7 +47,13 @@ const WEAK_PICK := 30.0
 
 static func kind_now(ctx: RefCounted) -> String:
 	var i: int = int(ctx.stage) - FIRST_STAGE
-	return KIND_OF_STAGE[i] if i >= 0 and i < KIND_OF_STAGE.size() else ""
+	if i < 0:
+		return str(PREVIEW_OF_STAGE.get(int(ctx.stage), ""))
+	return KIND_OF_STAGE[i] if i < KIND_OF_STAGE.size() else ""
+
+static func preview(ctx: RefCounted) -> bool:
+	# Chapters 3-6 meet the late threats in a weaker form.
+	return int(ctx.stage) < FIRST_STAGE
 
 # --- overload ---
 
@@ -80,7 +91,7 @@ static func update(ctx: RefCounted, delta: float) -> void:
 		else:
 			ctx.overload_charge = minf(1.0, float(ctx.overload_charge) + delta / OVERLOAD_CHARGE + float(ctx.late_kills) * OVERLOAD_PER_KILL)
 	ctx.late_kills = 0
-	if int(ctx.stage) < FIRST_STAGE or ctx.mode not in ["wave", "boss"]:
+	if kind_now(ctx) == "" or ctx.mode not in ["wave", "boss"]:
 		ctx.bastions.clear()
 		ctx.jammed = {}
 		return
@@ -109,7 +120,8 @@ static func update(ctx: RefCounted, delta: float) -> void:
 						ctx.late_event.emit("runner_go", Vector2(e.start))
 	refresh_jams(ctx)
 	refresh_bastions(ctx)
-	update_weak(ctx, delta)
+	if not preview(ctx):
+		update_weak(ctx, delta)
 
 static func holding(e: Dictionary) -> bool:
 	# Hoverers stop at HOVER_AT of their path while their hold lasts; runners wait out the warning.
@@ -133,7 +145,7 @@ static func spawn_beat(ctx: RefCounted, delta: float) -> void:
 	ctx.special_clock = float(ctx.special_clock) - delta
 	if float(ctx.special_clock) > 0.0:
 		return
-	ctx.special_clock = float(EVERY[kind]) * (1.6 if ctx.mode == "boss" else 1.0)
+	ctx.special_clock = float(EVERY[kind]) * (1.6 if ctx.mode == "boss" else 1.0) * (PREVIEW_EVERY if preview(ctx) else 1.0)
 	var alive: int = 0
 	for e in ctx.enemies:
 		if not bool(e.dead) and str(e.get("special", "")) == kind:
@@ -143,7 +155,7 @@ static func spawn_beat(ctx: RefCounted, delta: float) -> void:
 	spawn_special(ctx, kind)
 
 static func special_hp(ctx: RefCounted, kind: String) -> float:
-	return maxf(1.0, ctx.nominal_dps()) * float(HP_SECONDS[kind])
+	return maxf(1.0, ctx.nominal_dps()) * float(HP_SECONDS[kind]) * (PREVIEW_HP if preview(ctx) else 1.0)
 
 static func spawn_special(ctx: RefCounted, kind: String) -> Dictionary:
 	ctx.spawn_enemy(1)
@@ -177,7 +189,7 @@ static func spawn_special(ctx: RefCounted, kind: String) -> Dictionary:
 			e.lifetime = ctx.rng.randf_range(18.0, 22.0)
 			e["hover_t"] = HOVER_TIME + 8.0
 			e["rift_t"] = .8
-			e["rift_left"] = RIFT_CHILDREN
+			e["rift_left"] = RIFT_CHILDREN / 2 if preview(ctx) else RIFT_CHILDREN
 		"runner":
 			e.lifetime = RUNNER_DASH
 			e["warn_t"] = RUNNER_WARN

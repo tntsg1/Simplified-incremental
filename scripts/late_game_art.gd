@@ -82,7 +82,7 @@ static func threat(f: Node2D, e: Dictionary, p: Vector2, radius: float, flash: f
 static func overlay(f: Node2D) -> void:
 	# Drawn above threats and rounds, unbatched.
 	var sim = f.sim
-	if int(sim.stage) < 6 or not sim.mode in ["wave", "boss"]:
+	if int(sim.stage) < 2 or not sim.mode in ["wave", "boss"]:  # chapters 3-6 preview the threats
 		return
 	var clock: float = float(f.clock)
 	for e in sim.enemies:
