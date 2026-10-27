@@ -1348,5 +1348,9 @@
  "潮汐隆起 · 已集火": "Protuberância de maré · em foco",
  "潮汐隆起 · 点击集火": "Protuberância de maré · clique para focar",
  "破绽": "Brecha",
- "完美打断 %d/%d": "Interrupções perfeitas %d/%d"
+ "完美打断 %d/%d": "Interrupções perfeitas %d/%d",
+ "俘获卫星 · 已集火": "Lua capturada · em foco",
+ "俘获卫星 · 点击集火": "Lua capturada · clique para focar",
+ "卫星击落": "Lua derrubada",
+ "这一侧不再甩出碎块": "Não vem mais crosta deste lado"
 }

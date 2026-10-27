@@ -778,10 +778,13 @@ func spawn_escorts(count: int, opening: bool) -> void:
 	var boss: Dictionary = boss_actor()
 	if boss.is_empty():
 		return
-	var at: Vector2 = boss.pos
 	var core: Vector2 = defense_position()
-	var r: float = float(boss.radius)
+	var anchors: Array = [boss] + BossMoves.sats(self)
 	for i in range(count):
+		# With satellites up, the retinue pours in from every side of the ring.
+		var from: Dictionary = anchors[i % anchors.size()]
+		var at: Vector2 = from.pos
+		var r: float = float(from.radius) * (1.0 if from == boss else 1.8)
 		serial += 1
 		var e: Dictionary = enemy_pool.pop_back() if not enemy_pool.is_empty() else {}
 		e.clear()
@@ -907,6 +910,8 @@ func update_escorts(delta: float) -> void:
 			if bool(e.get("fragment", false)):
 				add_effect(e.pos, "impact", 8.0)
 				continue
+			if e.has("sat"):
+				continue  # a satellite rides the colossus's countdown; it never breaches
 			if e.has("hit"):
 				# A signature move's projectile: its share of the move's blow, no countdown penalty.
 				health = maxf(0.0, health - float(e.hit) * proto.mult("breach"))

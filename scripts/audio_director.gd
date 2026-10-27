@@ -337,6 +337,9 @@ func boss_skill(event: String, kind: String, _point: Vector2) -> void:
 			sfx("kill_big",LEVEL.boss,.6,true)
 		"struck":
 			if not limited("boss_struck",.12): sfx("hit_rock",LEVEL.boss,.7)
+		"sat_down":
+			sfx("kill_big",LEVEL.boss,.8,true)
+			sfx("shield_break",LEVEL.boss-2.0,.7,true)
 		"enrage":
 			if stage_now == 0: sfx("boss_enrage",LEVEL.boss,1.0,true)  # later chapters voice the "phase" event
 

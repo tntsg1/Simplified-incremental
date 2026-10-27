@@ -163,6 +163,7 @@ static func start_boss(ctx: RefCounted) -> void:
 	if ctx.stage == 0: ctx.CityBoss.setup(e, hp)
 	ctx.enemies.append(e)
 	ctx.enemies_by_id[int(e.id)] = e
+	ctx.BossMoves.spawn_sats(ctx, e)
 	ctx.notice.emit(TranslationServer.translate("巨型威胁接近 · ") + TranslationServer.translate(ctx.stage_data().boss_title))
 	ctx.checkpoint.emit()
 
@@ -173,6 +174,9 @@ static func finish_boss(ctx: RefCounted) -> void:
 	ctx.boss_reward_queued = false
 	ctx.stage_bosses += 1
 	# "Perfect breaks x/y" heads the chapter's closing notice; all of at least two is a perfect fight.
+	# The colossus is down: its satellites break apart with it.
+	for s in ctx.BossMoves.sats(ctx):
+		ctx.add_effect(s.pos, "boss_burst", float(s.radius) * 2.0, 0)
 	var tally: String = ""
 	if int(ctx.boss_bigs) > 0:
 		tally = TranslationServer.translate("完美打断 %d/%d") % [ctx.boss_breaks, ctx.boss_bigs] + "  ·  "

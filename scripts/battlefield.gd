@@ -4482,6 +4482,9 @@ func draw_escort(e: Dictionary, p: Vector2, flash: float) -> void:
 	if e.has("crust"):
 		draw_crust(e, p, flash)
 		return
+	if e.has("sat"):
+		draw_satellite(e, p, flash)
+		return
 	var stage: int = int(e.escort)
 	var kind: String = str(sim.catalog.stages[clampi(stage, 0, sim.LAST_STAGE)].boss_kind)
 	var heading: float = (Vector2(e.end) - Vector2(e.start)).angle()
@@ -4581,6 +4584,12 @@ func on_boss_skill(event: String, kind: String, point: Vector2) -> void:
 			punch = maxf(punch, .7)
 			add_wave(point, 70.0, 1.8)
 			add_feedback("burst", point, 0, 320.0, .8)
+		"sat_down":
+			skill_pop = {"text": TranslationServer.translate("卫星击落"), "sub": TranslationServer.translate("这一侧不再甩出碎块"), "age": 0.0, "col": INK, "above": true}
+			add_feedback("burst", point, 0, 200.0, .7)
+			add_wave(point, 36.0, 1.2)
+			trauma = maxf(trauma, .5)
+			punch = maxf(punch, .5)
 		"struck":
 			trauma = maxf(trauma, .6)
 			punch = maxf(punch, .5)
@@ -4591,6 +4600,24 @@ func on_boss_skill(event: String, kind: String, point: Vector2) -> void:
 			add_wave(point, 55.0, 1.6)
 			if sim.BossMoves.phases(sim.stage) < 2:
 				skill_pop = {"text": "狂暴", "sub": "BOSS ENRAGED", "age": 0.0, "col": WARN}
+
+func draw_satellite(e: Dictionary, p: Vector2, flash: float) -> void:
+	# A captured moon closing in from its side of the ring; it glows while NOMAD winds a tear up.
+	var r: float = float(e.radius) * pop(float(e.age))
+	var charging: bool = sim.BossMoves.charging_big(sim)
+	var glow: float = .5 + .5 * absf(sin(clock * 9.0)) if charging else 0.0
+	draw_circle(p, r * 1.5, Color(ACCENT, .08 + .14 * glow))
+	draw_circle(p, r, SHADE.lerp(INK, flash * .3))
+	draw_arc(p, r, 0, TAU, 48, Color(0, 0, 0, .85), 6.0, true)
+	draw_arc(p, r, 0, TAU, 48, ACCENT.lerp(INK, .4) if charging else INK, 2.5, true)
+	for j in range(5):
+		var q: Vector2 = p + Vector2.from_angle(j * 2.399 + int(e.seed)) * r * (.2 + (j % 3) * .22)
+		draw_arc(q, r * (.12 + (j % 2) * .07), 0, TAU, 14, Color(GREY, .9), 1.2, true)
+	# Its health: an arc just outside the rim.
+	var share: float = clampf(float(e.hp) / maxf(1.0, float(e.unit_hp)), 0.0, 1.0)
+	draw_arc(p, r + 8, -PI / 2, -PI / 2 + TAU * share, 48, Color(INK, .85), 2.0, true)
+	if hover.distance_to(p) < r + 14 or int(e.id) == sim.priority_id:
+		ink_outlined(TranslationServer.translate("俘获卫星 · 已集火" if int(e.id) == sim.priority_id else "俘获卫星 · 点击集火"), p + Vector2(r + 14, -r - 6), INK, 14)
 
 func draw_crust(e: Dictionary, p: Vector2, flash: float) -> void:
 	# A torn crust chunk: a jagged plate with a molten underside and a short ember trail.
