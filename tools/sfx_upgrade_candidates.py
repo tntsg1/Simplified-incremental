@@ -32,6 +32,12 @@ SERVO = "set57,camera mechanics"
 THICK = "set34,mechanical,subtle"
 GEARS = "click_complex_011"
 COUNTER = "UIData_Counter mid 54"
+RETRO = "retrofuturistic_computer_button_013"
+BEEP = "high_tech_beep_038"
+DING = "set17,schick,mechanical"
+PANEL = "Spaceship Interface 74"
+PRESS = "Button_Press-007"
+TOGGLE = "switch_on_042"
 
 CANDIDATES = {
     "a": {"note": "锁定接通：深沉机械锁扣 + 高科技按钮 + 低沉钢板撞击 + 一点电能余韵", "len": .8, "pitches": [0, 1, -1], "room": .2,
@@ -53,6 +59,28 @@ CANDIDATES = {
                      {"src": GEARS, "len": .25, "gain": -6, "delay": .03, "snap": True},
                      {"src": IGNITION, "len": .2, "gain": -8, "snap": True},
                      {"src": COUNTER, "off": 1.3, "len": .3, "gain": -12, "delay": .04}]},
+    # The user leaned to D (precise, short): five turns of it.
+    "e": {"note": "精密 + 分量：D 再加一点很低的钢板落位声，更沉", "len": .55, "pitches": [0, 2, -1], "room": .14,
+          "layers": [{"src": THICK, "len": .45, "gain": 0, "snap": True},
+                     {"src": GEARS, "len": .25, "gain": -6, "delay": .03, "snap": True},
+                     {"src": IGNITION, "len": .2, "gain": -8, "snap": True},
+                     {"src": BULKHEAD, "len": .45, "gain": -14, "lp": 900, "snap": True},
+                     {"src": COUNTER, "off": 1.3, "len": .3, "gain": -13, "delay": .04}]},
+    "f": {"note": "复古电脑：复古科幻电脑的实体按键 + 齿轮 + 一声很短的确认「嘀」", "len": .42, "pitches": [0, 2, -1], "room": .12,
+          "layers": [{"src": RETRO, "len": .3, "gain": 0, "snap": True},
+                     {"src": GEARS, "len": .25, "gain": -7, "delay": .02, "snap": True},
+                     {"src": BEEP, "len": .08, "gain": -11, "delay": .045, "snap": True}]},
+    "g": {"note": "机械叮：机械「咔嚓」后接一声清脆的金属「叮」，奖励感更强", "len": .62, "pitches": [0, 2, -1], "room": .16,
+          "layers": [{"src": DING, "len": .62, "gain": 0},
+                     {"src": GEARS, "len": .25, "gain": -9, "snap": True}]},
+    "h": {"note": "太空舱面板：控制面板按键声 + 厚实机械键 + 按钮下压", "len": .45, "pitches": [0, 2, -1], "room": .14,
+          "layers": [{"src": PANEL, "len": .41, "gain": 0, "snap": True},
+                     {"src": THICK, "len": .4, "gain": -7, "snap": True},
+                     {"src": PRESS, "len": .25, "gain": -9, "snap": True}]},
+    "i": {"note": "拨动开关：实体拨动开关「啪」+ 机械锁扣 + 齿轮，最干脆", "len": .45, "pitches": [0, 2, -1], "room": .12, "peak": -3.0,
+          "layers": [{"src": TOGGLE, "len": .35, "gain": 0, "snap": True},
+                     {"src": LATCH, "len": .3, "gain": -6, "snap": True},
+                     {"src": GEARS, "len": .25, "gain": -9, "delay": .015, "snap": True}]},
 }
 
 
