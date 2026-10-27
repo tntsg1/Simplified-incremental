@@ -814,3 +814,524 @@
 994	Kausalecho-Kanone
 996	Raumfalter
 1010	Induktionssatellit
+810	Lineare Durchdringung / kinetisches Geschoss
+812	Lädt um den Stern / schwerer Einschlag
+814	Strukturermüdung / Resonanzbruch
+816	Bedrohungen strömen entlang der Spiralarme heran. Der Resonanzbrecher stapelt mit rhythmischen Impulsen Strukturermüdung, bis das Ziel zerbricht.
+817	Der Raum zwischen den nahen Sternen beginnt zu brodeln. Die Orbitalschleuder holt um den Stern Schwung; mehr Runden treffen härter, und ein Klick löst sie früher aus.
+818	Fremde Triebwerke wühlen den Asteroidengürtel auf. Das schwere Geschoss des Massebeschleunigers durchschlägt die ganze Linie: Ziele dort, wo Bedrohungen in einer Reihe stehen.
+819	Verteidigungseinstellungen
+820	Hauptmenü
+821	Fortschritt speichern und zum Hauptmenü
+822	Schnell geräumt · %d%% früher · Bonus $
+823	Brand: Verbrennungen wachsen mit jedem Treffer
+824	Schock: Bogenchance +%.1f%%
+825	Hinrichtung: Hinrichtungslinie +%.1f%%
+826	Explosion: Explosionsradius +%d%%
+827	Frost: %d Stapel weniger zum Einfrieren (einer pro 10 Stufen)
+828	Schock: Bögen springen %d-mal mehr (einmal pro 10 Stufen)
+829	Weit vor deinen anderen Kern-Upgrades: Preis +%d%%
+830	Nur diese Anlage ändert sich. Einzelschuss: voller Schaden mit einem Treffer, am besten gegen Bosse und zähe Ziele. Salve: 30% pro Schuss (insgesamt 90%), aber drei Treffer, also greifen Brand, Frost, Bögen und Krits öfter. Gilt ab der nächsten Salve.
+831	Routenbelohnung: Wähle ein Protokoll. Der Kampf ist pausiert.
+832	Doppelstern: Nimm zwei dieser Karten
+833	Eine weitere entwickelt sie: eine zusätzliche Kopie des Effekts, zählt doppelt für ihre Richtung
+834	Reaktion:
+835	Öffnet eine Richtung:
+836	 (ihre Unterstützungskarten tauchen nun auf)
+837	Schaltet frei
+838	Protokoll entwickelt ·
+839	Richtung aktiv ·
+840	Routengabelung
+841	Welle %d: Wähle eine Route. Sie prägt diese Welle und ihre Belohnung.
+842	HOHES RISIKO
+843	SICHER
+844	Diese Welle:
+845	Los
+846	Route ·
+847	Ereignis ·
+848	Die kolossale Bedrohung hatte noch %d%% LP: etwa %.1f× mehr Schaden nötig
+849	Probiere: Einzelschuss-Anlagen, Panzerbrecher oder Hinrichtung; Eismarken verlangsamen ihren Countdown, und Energiekarten lassen dich mit dem Ultimate eröffnen
+850	Elite
+851	Pfeile
+852	Schildträger
+853	Schwärme
+854	Der Durchbruch kam vor allem von %s (%d%%)
+855	Probiere: Klicke Elite an, um das Feuer zu bündeln, oder richte sie mit Hinrichtung hin
+856	Probiere: Frost verlangsamt, mehr Geschossgeschwindigkeit oder Ziele, damit sie auf halbem Weg fallen
+857	Probiere: mehr Sprengkopf-Schaden, Einzelschuss-Anlagen oder Brand, um sie zu zermürben
+858	Probiere: Abdeckung, Explosion oder Schockketten, um die Bruchstücke auf einmal zu räumen
+859	Probiere: mehr Durchschlag oder Salven, die mehrfach treffen und Schilde abziehen
+860	Probiere: Bündle das Feuer zuerst auf Mutterschiffe, bevor sie weitere starten
+861	Probiere: mehr Abdeckung und Nachladen, oder Explosion und Schock gegen Gruppen
+862	Gurtzuführung
+863	Feuerrate +10%, Schaden +6%
+864	Kondensatorbank
+865	Ultimate lädt 15% schneller, Schaden +8%
+866	Schildfeld
+867	Verteidigung nimmt 15% weniger Schaden, kolossale Bedrohungen schlagen 5% später ein
+868	Salvenbefehl
+869	Feuerrate +25%, jedes Geschütz erhöht die Gesamtfeuerkraft um weitere 1%
+870	Stoßkern
+871	Ultimate lädt 40% schneller und erhält 25%, wenn eine kolossale Bedrohung erscheint
+872	Gegenbatterie
+873	Schaden gegen kolossale Bedrohungen +25%, Verteidigung nimmt 10% weniger Schaden
+874	Entzünden
+875	Treffer setzen Bedrohungen in Brand: 45% des Treffers erneut über 3 s, stapelt 3-mal (6-mal bei kolossalen Bedrohungen)
+876	Brandbeschleuniger
+877	Brandschaden +40%
+878	Napalm
+879	Brände halten 50% länger und stapeln 2-mal mehr
+880	Flächenbrand
+881	Brennende Bedrohungen übertragen ihr Feuer beim Tod auf 2 Nachbarn
+882	Sengend
+883	Schaden gegen brennende Bedrohungen +30%
+884	Kaltfront
+885	Treffer verlangsamen um 12%; fünf Stapel frieren 1,5 s ein. Kolossale Bedrohungen frieren nie ein, aber jede Eismarke verlangsamt ihren Countdown um 8%
+886	Tiefkühlung
+887	Einfrieren hält 1 s länger
+888	Spröde
+889	Schaden gegen eingefrorene Bedrohungen +40%
+890	Permafrost
+891	Jeder Stapel verlangsamt 6% mehr; ein Stapel weniger zum Einfrieren
+892	Eisspitzen
+893	Eingefrorene Bedrohungen zerplatzen beim Tod in Eisspitzen und treffen 5 Nachbarn
+894	Leiter
+895	Treffer werfen mit 20% Chance einen Bogen, der zweimal zwischen Bedrohungen springt (60% Schaden)
+896	Hochspannung
+897	Bogenschaden +50%
+898	Relaisspule
+899	Bögen springen 2-mal mehr
+900	Statisches Feld
+901	Von einem Bogen getroffene Bedrohungen erleiden 3 s lang 25% mehr Schaden
+902	Zeitzünder
+903	Abschüsse detonieren mit 20% Chance und treffen 4 Nachbarn
+904	Sprengkapsel
+905	Explosionsschaden +50%
+906	Kettendetonation
+907	Explosionsradius +40%, Detonationschance +10%
+908	Hinrichtungslinie
+909	Bedrohungen unter 10% LP werden sofort zerstört (außer kolossale Bedrohungen)
+910	Kopfgeldjäger
+911	Jede Hinrichtung zahlt das Geld eines weiteren Abschusses
+912	Phasenantrieb
+913	Phasenwechsel verursacht doppelten Schaden (braucht Entzünden + Kaltfront)
+914	Plasmakern
+915	Plasmastoß verursacht 80% mehr und stößt weiter zurück (braucht Entzünden + Leiter)
+916	Kryospule
+917	Gitterbruch macht Bedrohungen auf größerer Fläche 40% verwundbarer (braucht Kaltfront + Leiter)
+918	Katalysator
+919	Jede Elementarreaktion verursacht 50% mehr
+920	Magmakern
+921	Bedrohungen, die verbrennen, explodieren immer (braucht Entzünden + Zeitzünder)
+922	Sternenschmiede
+923	Brandschaden ×2, jeder Treffer setzt volle Stapel
+924	Absoluter Nullpunkt
+925	Treffer frieren sofort 0,6 s ein (nicht Elite oder kolossale Bedrohungen), Schaden gegen Eingefrorene +50%
+926	Gewittersturm
+927	Alle 1,5 s schlagen 3 Blitze zufällig ein, je 40% deines Schadens pro Sekunde
+928	Brand
+929	Brennende Bedrohungen übertragen ihr Feuer beim Tod auf 1 Nachbarn
+930	Bedrohungen, die verbrennen, explodieren
+931	Brandschaden ×2
+932	Frost
+933	Einfrieren hält 0,5 s länger, jeder Stapel verlangsamt 3% mehr
+934	Eingefrorene Bedrohungen zerplatzen in Eisspitzen; eine kolossale Bedrohung mit vollen Eismarken bricht für einen schweren Treffer auf
+935	Schaden gegen Eingefrorene um weitere +100%
+936	Schock
+937	Bogenchance +10%
+938	Von einem Bogen getroffene Bedrohungen erleiden 3 s lang 20% mehr Schaden
+939	Alle 1,5 s schlagen 2 Blitze ein; ist eine kolossale Bedrohung da, trifft sie die Hälfte
+940	Explosion
+941	Detonationschance +10%
+942	Explosionsradius +40%, Schaden +50%, und Explosionen treffen auch kolossale Bedrohungen
+943	Explosionsschaden um weitere +100%
+944	Hinrichtung
+945	Hinrichtungslinie +5%
+946	Kritische Treffer verdoppeln die Hinrichtungslinie; kolossale Bedrohungen unter 20% erleiden 50% mehr
+947	Hinrichtungslinie um weitere +10%; kolossale Bedrohungen unter 20% erleiden weitere 100% mehr
+948	Feuer
+949	Eis
+950	Volt
+951	PHASENWECHSEL
+952	Feuer + Eis: plötzliche Hitze auf gefrorener Materie, der restliche Brand bricht für etwa dreifachen Schaden aus
+953	PLASMASTOSS
+954	Feuer + Volt: Die Bedrohung ionisiert und platzt, trifft die Umgebung und stößt Bedrohungen zurück
+955	GITTERBRUCH
+956	Eis + Volt: Strom knackt das gefrorene Gitter; die Bedrohung und ihre Nachbarn erleiden 4 s lang 40% mehr Schaden
+957	STICHFLAMME
+958	Explosion + Feuer: Die Explosion entzündet, was sie trifft, und verursacht 50% mehr
+959	KRYOSTOSS
+960	Explosion + Eis: Gekühlte oder eingefrorene Bedrohungen erleiden doppelten Explosionsschaden
+961	EMP
+962	Explosion + Volt: Geladene Bedrohungen und ihre Nachbarn werden 0,8 s betäubt
+963	Elitejagd
+964	In dieser Welle schwärmen Elite-Bedrohungen
+965	Belohnung: eine Wahl ohne gewöhnliche Karten
+966	Tresor
+967	Abschüsse zahlen in dieser Welle ×2,5
+968	Belohnung: eine Protokollwahl
+969	Anomalie
+970	LP der Bedrohungen +60% und Tempo +20% in dieser Welle
+971	Belohnung: vier Karten, eine davon legendär
+972	LP der Bedrohungen +30% in dieser Welle
+973	Belohnung: nimm zwei von vier Karten
+974	Versorgungsdepot
+975	LP der Bedrohungen -25% in dieser Welle
+976	Belohnung: eine Wahl und ein zusätzlicher Neuzug
+977	Goldrausch
+978	Verdientes Geld ×2 in dieser Welle
+979	Meteorschauer
+980	Bedrohungen sind 30% schneller und zahlen 50% mehr in dieser Welle
+981	Eliteangriff
+982	Doppelt so viele Elite in dieser Welle
+983	Finsternis
+984	Kritische Chance +20% in dieser Welle
+985	Energiestoß
+986	Ultimate lädt in dieser Welle doppelt so schnell
+987	Schwarm
+988	LP der Bedrohungen -30% und Tempo +25% in dieser Welle
+989	Routengabelungen bieten nur zwei Routen
+990	Galaxien fallen entlang Laniakea auf den Großen Attraktor zu. Die Gravitationslinse zieht Bedrohungen in einen Punkt; je mehr sie sammelt, desto härter ihr Kollaps.
+991	Das ganze kosmische Netz brennt. Jeder Schlag der Kausalecho-Kanone wiederholt sich einen Moment später, und das Echo setzt ebenfalls Zustände und löst Reaktionen aus.
+992	Unser Universum ist eine Bran in einem höheren Raum, und eine andere nähert sich. Der Faltantrieb schickt Bedrohungen an der Linie zurück in die Ferne.
+993	Sammelt Bedrohungen / Kollapsschlag
+995	Verzögerte Wiederholung / zweiter Einschlag
+997	Faltet den Raum / schickt Bedrohungen zurück
+998	Schaden im letzten Kapitel:
+999	Klicke aufs Feld zum Wirken:
+1000	Reaktionen
+1001	Fähigkeiten
+1002	Probiere: mehr Sprengkopf-Schaden und Krit, Einzelschuss-Anlagen, und spare das Ultimate für die kolossale Bedrohung
+1003	Probiere: Klicke Elite an, um das Feuer zu bündeln, und erhöhe den Sprengkopf-Schaden
+1004	Probiere: mehr Geschossgeschwindigkeit und Ziele, damit sie auf halbem Weg fallen
+1005	Probiere: mehr Sprengkopf-Schaden und Einzelschuss-Anlagen
+1006	Probiere: mehr Abdeckung, um die Bruchstücke auf einmal zu räumen
+1007	Probiere: mehr Abdeckung und Nachladen
+1008	Schaden in diesem Kapitel:
+1009	Bedrohungen sind 15% schneller
+1011	Klicke aufs Feld · Rechtsklick bricht ab
+1012	Abkühlung %ds
+1013	Bereit · drücke %s
+1014	Überlastung %.1fs
+1015	Bereit · drücke E
+1016	Lädt %d%% · Kämpfen und Abschüsse laden auf
+1017	Schlägt zu
+1018	Bereit · drücke Q
+1019	Lädt %d%% · Kampfzeit und Abschüsse laden auf
+1020	Kernüberlastung
+1021	Jede Waffe feuert 5 s lang doppelt so schnell, und Bastion-Schilde zerbrechen. Danach 30 s Abkühlung.
+1022	Der Vernichtungsschlag dieses Kapitels. Gegen einen Koloss nimmt er einen festen Anteil, weniger mit jedem weiteren Treffer.
+1023	BEREIT
+1024	Neue Kampagne (ersetzt den aktuellen Fortschritt)
+1025	Kampagne fortsetzen · Welle %d
+1026	Kampagne starten
+1027	Herausforderung wiederholen · Standardstart · bringt Nachglühen
+1028	REISE DURCH DIE GRÖSSENORDNUNGEN
+1029	Mausrad / Pfeiltasten zum Blättern · Markierung anklicken zum Hinfliegen
+1030	Unerforschte Größenordnung
+1031	Geschafft · wiederholen für Nachglühen
+1032	Kampagne hier · Welle %d
+1033	Erreicht
+1034	Schließe das vorige Kapitel ab, um freizuschalten
+1035	Bewegen teilt den Sternenstaub · halten sammelt · klicken startet Feuerwerk
+1036	DIE LINIE HAT GEHALTEN
+1037	ZEHN LINIEN · ALLE GEHALTEN
+1038	BESIEGT
+1039	ZEIT
+1040	ZERSTÖRT
+1041	HAUPTWAFFE
+1042	KOLOSSKAMPF
+1043	VERSUCHE
+1044	Gekämpft, bevor Aufzeichnungen begannen
+1045	Vom ersten Silo der Stadt bis jenseits des Universums
+1046	EHRENARCHIV
+1047	en
+1048	GESAMTZEIT
+1049	ZERSTÖRT
+1050	GESAMTSCHADEN
+1051	NACHGLÜHEN
+1052	Nachglühen in der Sternenkarte gutgeschrieben · Untergang %d freigeschaltet
+1053	Sternenkarte
+1054	Ende erneut abspielen
+1055	Störer
+1056	Bastion
+1057	Stürmer
+1058	Kapitel %d · Herausforderung · die Kampagne bleibt unberührt
+1059	Kapitel %d geschafft
+1060	Nachglühen in der Sternenkarte gutgeschrieben · Kampagne unverändert
+1061	Nachglühen gespeichert: %d
+1062	Nochmal spielen
+1063	Zurück zu den Kapiteln
+1064	Overdrive: %d zusätzliche schwere Geschosse pro Salve
+1065	Über der Feuerraten-Grenze fügen Salven schwere Overdrive-Geschosse hinzu
+1066	Voll
+1067	Sanft
+1068	Benutzerdefiniert
+1069	Bildschirmeffekte:
+1070	Kapitel-Farbtöne
+1071	Original S/W
+1072	Graustufen
+1073	Filter:
+1074	Neue Bedrohung · Störer — legt das nächste Geschütz lahm; klicke ihn an, um das Feuer zu bündeln
+1075	Neue Bedrohung · Bastion — Bedrohungen in ihrer Kuppel nehmen nur 20% Schaden: klicke sie an, um sie abzuschießen
+1076	Neue Bedrohung · Bastion — Bedrohungen in ihrer Kuppel nehmen nur 20% Schaden: schieß sie ab oder überlaste [E]
+1077	Neue Bedrohung · Stürmer — nach seiner roten Warnlinie rast er auf den Kern zu und trifft hart
+1078	Neue Bedrohung · Riss — setzt Bedrohungen frei, bis er geschlossen wird; klicke ihn an, um das Feuer zu bündeln
+1079	kühlt ab
+1080	Kernüberlastung · jede Waffe feuert 5 s lang doppelt so schnell; Bastion-Schilde zerbrechen
+1081	Schwachstellen des Kolosses · klicke alle 3: jede nimmt 4%, alle drei brechen seine Fähigkeit und betäuben ihn
+1082	Alle Schwachstellen getroffen · Fähigkeit gebrochen, Koloss betäubt
+1083	Probiere: Triff alle 3 Schwachstellen, wenn der Koloss sie zeigt (je 4%; alle drei brechen und betäuben ihn), doppelt während einer Überlastung
+1084	Probiere: Klicke einen Störer an, sobald er erscheint; das lahmgelegte Geschütz feuert sofort wieder
+1085	Probiere: Drücke E zum Überlasten und Brechen der Kuppel, oder bündle das Feuer zuerst auf die Bastion
+1086	Probiere: Klicke einen Stürmer an, sobald seine rote Warnlinie erscheint; vor dem Sprint ist er am leichtesten
+1087	Probiere: Klicke den Riss an, um ihn zu schließen, schneller während einer Überlastung
+1088	Maus bewegen zum Erkunden  ·  Mausrad zoomt  ·  klicken zum Entzünden  ·  Rechtsklick / Esc zurück
+1089	HIMMELSKÖRPER
+1090	SCHALTKREIS
+1091	BOLLWERK
+1092	SCHLUSSSTEIN
+1093	SUPERNOVA Stufe %d
+1094	MAX
+1095	EINSCHALTEN
+1096	Zurück  [U]
+1097	Kommandokern
+1098	Automatisierung
+1099	Versorgt jeden Schaltkreis. Jeder Strang ist ein Wert, den du immer weiter erhöhen kannst; erreicht ein Strang die Stufe eines Chips, kann dieser Mechanik-Chip eingeschaltet werden. Reaktions-Chips brauchen zwei oder drei Leitungen gleichzeitig unter Strom.
+1100	Raketen suchen ihre Ziele selbst; kein Klicken mehr zum Feuern.
+1101	VERTEIDIGUNGSSCHALTKREIS
+1102	Kampf pausiert · Stränge erhöhen · Mechanik-Chips einschalten · zwei Leitungen speisen für eine Reaktion
+1103	AKTIV
+1104	VERFÜGBAR
+1105	GESPERRT
+1106	GEHEIMDOSSIER
+1107	Kommando-Chip
+1108	Strang-Chip · wiederholbar
+1109	Peripherie
+1110	Reaktions-Chip
+1111	Mechanik-Chip
+1112	Stufe %d
+1113	Stufe %d schaltet ein: %s
+1114	VERBESSERN
+1115	Maus bewegen zum Erkunden  ·  Mausrad zoomt  ·  Chip anklicken für Nahansicht, erneut klicken oder doppelklicken zum Einschalten  ·  Rechtsklick / Esc verlässt sie, erneut für zurück  ·  Tab wechselt das Layout
+1116	%s auf Stufe %d
+1117	%s eingeschaltet
+1118	Öffnet sich später in der Kampagne
+1119	KERN
+1120	Kapitel
+1121	Aktuell: benutzerdefiniert
+1122	BILDSCHIRMEFFEKTE
+1123	Der Kampf läuft auf einem alten Röhrenbildschirm: gewölbtes Glas, Zeilen, Farbsäume. Wähle eine Stufe oder stelle unten jede Eigenschaft einzeln ein. Aus ist der flache Originalbildschirm, mit dem Filter zurück auf das ursprüngliche Schwarzweiß.
+1124	Bildschirmwölbung
+1125	Farbsäume am Rand
+1126	Bildzeilen
+1127	Phosphorglühen
+1128	Eckenabdunklung
+1129	Glasspiegelungen
+1130	Trefferstörung
+1131	FARBFILTER
+1132	Kapitel-Farbtöne: jedes Kapitel hat seinen eigenen Ton (warme Erde, kalter Weltraum). Original: keine Farbkorrektur und kein warmes Licht, der erste Schwarzweiß-Look. Graustufen: jede Farbe wird grau.
+1133	Kapitel-Farbkorrektur
+1134	Warmes Licht (Glühen, Kern, Explosionen)
+1135	Farbsättigung
+1136	BILD
+1137	Sternenfeld-Tiefe
+1138	Helligkeit
+1139	Treibende Lichtflecken im Vordergrund
+1140	Kamerabewegung aus (Wackeln, Zoom)
+1141	OBERFLÄCHE
+1142	Nachglühen-Linse
+1143	Verdientes Nachglühen +10%
+1144	Morgenstern
+1145	Sieges-Nachglühen +50%
+1146	Wrack des Riesen
+1147	Kolossale Bedrohungen zahlen 25% mehr Nachglühen
+1148	Sternenstaub
+1149	Untergangsecho
+1150	Jede Untergangsstufe zahlt 5% mehr Nachglühen
+1151	Wrack des Riesen II
+1152	Kolossale Bedrohungen zahlen weitere 25% mehr Nachglühen
+1153	Untergangsecho II
+1154	Jede Untergangsstufe zahlt weitere 5% mehr Nachglühen
+1155	Morgenstern II
+1156	Sieges-Nachglühen um weitere +50%
+1157	Nachglühen-Ernte II
+1158	Untergangsecho III
+1159	Stellares Nachglühen II
+1160	Verdientes Nachglühen +20%
+1161	Nachglühen-Flut
+1162	Schlussstein: Kolossale Bedrohungen zahlen doppeltes Nachglühen
+1163	Supernova · Nachglühen
+1164	+3% Nachglühen pro Stufe, ohne Grenze
+1165	Kriegsanleihen
+1166	Starte jede Kampagne mit 400 $ mehr
+1167	Schlanke Beschaffung
+1168	Upgrade-Preise -5%
+1169	Rüstungsindustrie
+1170	Verdientes Geld +12%
+1171	Strategische Reserve
+1172	Starte jede Kampagne mit 900 $ mehr
+1173	Mengenrabatt
+1174	Kriegsbeute
+1175	Verdientes Geld +15%
+1176	Verteidigungshaushalt
+1177	Geld +10%, Upgrade-Preise -3%
+1178	Lieferkette
+1179	Upgrade-Preise -7%
+1180	Zinseszins-Motor
+1181	Schlussstein: Jede Welle zahlt 3% Zinsen auf dein Geld (höchstens das Doppelte des Welleneinkommens)
+1182	Supernova · Wirtschaft
+1183	+3% Geld pro Stufe, ohne Grenze
+1184	Geschützkalibrierung
+1185	Jedes Geschütz verursacht 20% mehr Schaden
+1186	Außenposten
+1187	Starte mit 2 Geschützen
+1188	Geschützkalibrierung II
+1189	Jedes Geschütz verursacht weitere 20% mehr Schaden
+1190	Nachschublinie
+1191	Starte mit 3 weiteren Geschützen
+1192	Verbundfeuer
+1193	Schwere Läufe
+1194	Jedes Geschütz verursacht weitere 30% mehr Schaden
+1195	Vorgeschobene Basis
+1196	Starte mit 4 weiteren Geschützen
+1197	Geschützkalibrierung III
+1198	Gehärtete Stellungen
+1199	Verteidigung nimmt 5% weniger Schaden
+1200	Feuernetz
+1201	Jedes Geschütz verursacht weitere 40% mehr Schaden
+1202	Geschützwerk
+1203	Kreuzfeuer
+1204	Stahllinie
+1205	Starte mit 6 weiteren Geschützen
+1206	Stahlring
+1207	Schlussstein: Starte mit 8 weiteren Geschützen, jedes mit 60% mehr Schaden
+1208	Supernova · Geschütze
+1209	+8% Geschützschaden pro Stufe, ohne Grenze
+1210	Nachwärme II
+1211	Jedes Kapitel beginnt mit 20% mehr Ultimate-Ladung
+1212	Erstschlag
+1213	Erscheint eine kolossale Bedrohung, erhält das Ultimate 20% Ladung
+1214	Singuläre Rückkehr
+1215	Jedes Ultimate erstattet 20% seiner Ladung
+1216	Abfangfenster II
+1217	Kolossale Bedrohungen schlagen 8% später ein
+1218	Ladung III
+1219	Singuläre Rückkehr II
+1220	Jedes Ultimate erstattet 15% mehr Ladung
+1221	Reaktor
+1222	Ultimate lädt 10% schneller und erhält 15%, wenn eine kolossale Bedrohung erscheint
+1223	Abfangfenster III
+1224	Ladung IV
+1225	Ultimate lädt 20% schneller
+1226	Voller Auszug
+1227	Schlussstein: Jedes Kapitel beginnt mit voll geladenem Ultimate
+1228	Supernova · Ultimate
+1229	+3% Ultimate-Laderate pro Stufe, ohne Grenze
+1230	Panzerung I
+1231	Frühwarnung
+1232	Kolossale Bedrohungen schlagen 5% später ein
+1233	Störfeld
+1234	Bedrohungen haben 3% weniger LP
+1235	Tiefenradar
+1236	Panzerung II
+1237	Verteidigung nimmt 7% weniger Schaden
+1238	Gravitationssog
+1239	Bedrohungen sind 3% langsamer
+1240	Riesentöter
+1241	Kolossale Bedrohungen haben 5% weniger LP
+1242	Störfeld II
+1243	Bedrohungen haben 4% weniger LP
+1244	Panzerung III
+1245	Verteidigung nimmt 8% weniger Schaden
+1246	Warnnetz
+1247	Kolossale Bedrohungen schlagen 6% später ein
+1248	Gravitationssog II
+1249	Riesentöter II
+1250	Kolossale Bedrohungen haben 6% weniger LP
+1251	Störfeld III
+1252	Bedrohungen haben 5% weniger LP
+1253	Schlussstein: Einmal pro Kapitel wird ein Durchbruch gestoppt und die Verteidigung erholt sich auf 50%
+1254	Supernova · Bollwerk
+1255	-2% erlittener Schaden pro Stufe, ohne Grenze
+1256	Gravitation
+1257	Himmelswaffen verursachen 10% mehr Schaden
+1258	Orbitalpacht
+1259	Umbau von Himmelskörpern kostet 10% weniger
+1260	Orbitalmechanik
+1261	Orbitalpacht II
+1262	Umbau von Himmelskörpern kostet weitere 10% weniger
+1263	Gebundene Rotation
+1264	Himmelswaffen verursachen 12% mehr Schaden
+1265	Gravitationsschleuder
+1266	Systemvermessung
+1267	Roche-Grenze
+1268	Himmelswaffen verursachen 15% mehr Schaden
+1269	Halo
+1270	Systemvermessung II
+1271	Lagrange-Punkt
+1272	Himmelswaffen verursachen 18% mehr Schaden
+1273	Bahnresonanz
+1274	Himmelswaffen verursachen 20% mehr Schaden
+1275	Tiefer Schacht
+1276	Himmelsabwurf
+1277	Schlussstein: Jedes Kapitel beginnt mit seinem ersten Himmelskörper bereits umgebaut
+1278	Supernova · Himmelskörper
+1279	+3% Himmelsschaden pro Stufe, ohne Grenze
+1280	Schaltplan
+1281	Chips des Verteidigungsschaltkreises kosten 5% weniger
+1282	Vorgeladene Zuführung
+1283	Starte mit Nachladen Stufe 5
+1284	Schaltplan II
+1285	Chips des Verteidigungsschaltkreises kosten weitere 5% weniger
+1286	Voreingestellte Visiere
+1287	Kritisch beginnt bei Stufe 4, sobald es sich öffnet
+1288	Ätzverfahren
+1289	Chips des Verteidigungsschaltkreises kosten weitere 6% weniger
+1290	Vorbereitete Zünder
+1291	Fläche beginnt bei Stufe 4, sobald sie sich öffnet
+1292	Vorgeladene Zuführung II
+1293	Starte mit 5 weiteren Stufen Nachladen
+1294	Vorbereitete Penetratoren
+1295	Durchschlag beginnt bei Stufe 4, sobald er sich öffnet
+1296	Vorbereitete Zielerfassung
+1297	Ziele beginnt bei Stufe 4, sobald es sich öffnet
+1298	Ätzverfahren II
+1299	Voreingestellte Visiere II
+1300	Kritisch beginnt 4 Stufen höher, sobald es sich öffnet
+1301	Quantenschaltplan
+1302	Chips des Verteidigungsschaltkreises kosten weitere 8% weniger
+1303	Vorbereitete Zünder II
+1304	Fläche beginnt 4 Stufen höher, sobald sie sich öffnet
+1305	Vorverdrahtet
+1306	Schlussstein: Jede Kampagne beginnt mit Entzünden, Kaltfront und Leiter eingeschaltet
+1307	Supernova · Schaltkreis
+1308	-1% Upgrade-Preise pro Stufe, ohne Grenze
+1309	Durchdringung
+1310	Schaden gegen kolossale Bedrohungen +15%
+1311	Schnellfeuer I
+1312	Feuerrate +8%
+1313	Tödlicher Schlag
+1314	Kritischer Schaden +30%
+1315	Schnellfeuer II
+1316	Feuerrate +12%
+1317	Vorbereitete Sprengköpfe II
+1318	Starte mit 5 weiteren Stufen Sprengkopf-Schaden
+1319	Feuerkraft IV
+1320	Schaden +30%
+1321	Belagerungskunst
+1322	Schaden gegen kolossale Bedrohungen +25%
+1323	Tödliche Präzision
+1324	Kritische Chance +5%, kritischer Schaden +30%
+1325	Sternenkern-Sprengköpfe
+1326	Schlussstein: Kritischer Schaden +100%, kritische Chance +5%
+1327	Supernova · Feuerkraft
+1328	+3% Schaden pro Stufe, ohne Grenze
+1329	Feuerkraft komplett: Schaden +20%
+1330	Wirtschaft komplett: Geld +20%
+1331	Ultimate komplett: Ultimate lädt 20% schneller
+1332	Nachglühen komplett: Nachglühen +20%
+1333	Geschütze komplett: Jedes Geschütz verursacht 100% mehr Schaden
+1334	Himmelskörper komplett: Himmelswaffen verursachen 25% mehr Schaden
+1335	Schaltkreis komplett: Upgrades 5% billiger, Chips 10% billiger
+1336	Bollwerk komplett: Verteidigung nimmt 15% weniger Schaden

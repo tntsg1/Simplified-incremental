@@ -814,3 +814,524 @@
 994	Canon à écho causal
 996	Plieur d'espace
 1010	Satellite à induction
+810	Perforation en ligne / projectile cinétique
+812	Se charge autour de l'étoile / impact lourd
+814	Fatigue structurelle / rupture par résonance
+816	Les menaces affluent le long des bras spiraux. Le Briseur de résonance accumule la fatigue structurelle par impulsions rythmées jusqu'à ce que la cible se disloque.
+817	L'espace entre les étoiles voisines se met à bouillonner. La Fronde orbitale prend de l'élan autour de l'étoile ; plus elle fait de tours, plus elle frappe fort, et un clic la libère plus tôt.
+818	Des propulseurs extraterrestres agitent la ceinture d'astéroïdes. Le lourd projectile du Canon de masse traverse toute la ligne : visez là où les menaces s'alignent.
+819	Paramètres de défense
+820	Menu principal
+821	Sauvegarder et revenir au menu principal
+822	Nettoyage rapide · %d%% d'avance · bonus $
+823	Brûlure : les brûlures croissent à chaque coup
+824	Choc : chance d'arc +%.1f%%
+825	Exécution : seuil d'exécution +%.1f%%
+826	Explosion : rayon d'explosion +%d%%
+827	Givre : %d cumuls de moins pour geler (un par 10 niveaux)
+828	Choc : les arcs rebondissent %d fois de plus (une par 10 niveaux)
+829	Très en avance sur vos autres améliorations du noyau : prix +%d%%
+830	Seule cette installation change. Tir unique : tous les dégâts en un coup, idéal contre les boss et les cibles coriaces. Rafale : 30% par tir (90% au total) mais trois coups, donc brûlure, givre, arcs et critiques s'appliquent plus souvent. Prend effet à la prochaine salve.
+831	Récompense de route : choisissez un protocole. Le combat est en pause.
+832	Étoiles jumelles : prenez deux de ces cartes
+833	Encore une et elle évolue : une copie de plus de l'effet, compte double pour sa voie
+834	Réaction :
+835	Ouvre une voie :
+836	 (ses cartes de soutien commencent à apparaître)
+837	Débloque
+838	Protocole évolué ·
+839	Voie active ·
+840	Bifurcation
+841	Vague %d : choisissez une route. Elle façonne cette vague et sa récompense.
+842	RISQUE ÉLEVÉ
+843	SÛR
+844	Cette vague :
+845	Aller
+846	Route ·
+847	Événement ·
+848	La menace colossale avait encore %d%% de PV : il fallait environ %.1f× plus de dégâts
+849	Essayez : installations en tir unique, Perce-blindage ou Exécution ; les marques de glace ralentissent son compte à rebours, et les cartes d'énergie permettent d'ouvrir avec l'ultime
+850	élites
+851	fléchettes
+852	menaces blindées
+853	essaims
+854	La percée venait surtout de %s (%d%%)
+855	Essayez : cliquez les élites pour concentrer le tir, ou une voie Exécution pour les achever
+856	Essayez : le givre ralentit, plus de vitesse de projectile ou de cibles pour les abattre à mi-chemin
+857	Essayez : plus de dégâts d'ogive, des installations en tir unique, ou la Brûlure pour les user
+858	Essayez : couverture, Explosion ou chaînes de Choc pour nettoyer les fragments d'un coup
+859	Essayez : plus de perforation, ou des rafales qui frappent plusieurs fois pour arracher les boucliers
+860	Essayez : concentrez d'abord le tir sur les vaisseaux-mères avant qu'ils n'en lancent d'autres
+861	Essayez : plus de couverture et de rechargement, ou Explosion et Choc contre les groupes
+862	Alimentation par bande
+863	Cadence +10%, dégâts +6%
+864	Banc de condensateurs
+865	L'ultime se charge 15% plus vite, dégâts +8%
+866	Réseau de boucliers
+867	La défense subit 15% de dégâts en moins, les menaces colossales mettent 5% plus de temps à frapper
+868	Ordre de salve
+869	Cadence +25%, chaque tourelle ajoute 1% à la puissance de feu totale
+870	Noyau de surtension
+871	L'ultime se charge 40% plus vite et gagne 25% quand une menace colossale apparaît
+872	Contre-batterie
+873	Dégâts contre les menaces colossales +25%, la défense subit 10% de dégâts en moins
+874	Embrasement
+875	Les coups enflamment les menaces : 45% du coup à nouveau sur 3 s, cumulable 3 fois (6 sur les menaces colossales)
+876	Accélérant
+877	Dégâts de brûlure +40%
+878	Napalm
+879	Les brûlures durent 50% plus longtemps et se cumulent 2 fois de plus
+880	Feu de forêt
+881	Les menaces en feu propagent leur feu à 2 voisines à leur mort
+882	Brûlant
+883	Dégâts contre les menaces en feu +30%
+884	Front froid
+885	Les coups ralentissent les menaces de 12% ; cinq cumuls les gèlent 1,5 s. Les menaces colossales ne gèlent jamais, mais chaque marque de glace ralentit leur compte à rebours de 8%
+886	Surgélation
+887	Le gel dure 1 s de plus
+888	Fragilité
+889	Dégâts contre les menaces gelées +40%
+890	Pergélisol
+891	Chaque cumul ralentit de 6% de plus ; un cumul de moins pour geler
+892	Pics de glace
+893	Les menaces gelées éclatent en pics de glace à leur mort et touchent 5 voisines
+894	Conducteur
+895	Les coups ont 20% de chance de lancer un arc qui rebondit deux fois entre les menaces (60% des dégâts)
+896	Haute tension
+897	Dégâts des arcs +50%
+898	Bobine relais
+899	Les arcs rebondissent 2 fois de plus
+900	Champ statique
+901	Les menaces frappées par un arc subissent 25% de dégâts en plus pendant 3 s
+902	Fusée à retard
+903	Les éliminations ont 20% de chance d'exploser et de toucher 4 voisines
+904	Amorce
+905	Dégâts d'explosion +50%
+906	Détonation par sympathie
+907	Rayon d'explosion +40%, chance de détonation +10%
+908	Seuil d'exécution
+909	Les menaces sous 10% de PV sont détruites net (sauf les menaces colossales)
+910	Chasseur de têtes
+911	Chaque exécution rapporte les fonds d'une élimination de plus
+912	Moteur de phase
+913	Le Changement de phase inflige le double (nécessite Embrasement + Front froid)
+914	Noyau à plasma
+915	L'Éclat de plasma inflige 80% de plus et repousse plus loin (nécessite Embrasement + Conducteur)
+916	Bobine cryo
+917	La Rupture de réseau rend les menaces 40% plus vulnérables sur une zone plus large (nécessite Front froid + Conducteur)
+918	Catalyseur
+919	Chaque réaction élémentaire inflige 50% de plus
+920	Noyau de magma
+921	Les menaces qui meurent brûlées explosent toujours (nécessite Embrasement + Fusée à retard)
+922	Forge stellaire
+923	Dégâts de brûlure ×2, chaque coup applique tous les cumuls
+924	Zéro absolu
+925	Les coups gèlent net 0,6 s (pas les élites ni les menaces colossales), dégâts contre les gelées +50%
+926	Orage
+927	Toutes les 1,5 s, 3 éclairs frappent au hasard pour 40% de vos dégâts par seconde
+928	Brûlure
+929	Les menaces en feu propagent leur feu à 1 voisine à leur mort
+930	Les menaces qui meurent brûlées explosent
+931	Dégâts de brûlure ×2
+932	Givre
+933	Le gel dure 0,5 s de plus, chaque cumul ralentit de 3% de plus
+934	Les menaces gelées éclatent en pics de glace ; une menace colossale aux marques de glace pleines se fissure pour un coup lourd
+935	Dégâts contre les gelées encore +100%
+936	Choc
+937	Chance d'arc +10%
+938	Les menaces frappées par un arc subissent 20% de dégâts en plus pendant 3 s
+939	Toutes les 1,5 s, 2 éclairs frappent ; avec une menace colossale présente, la moitié la touchent
+940	Explosion
+941	Chance de détonation +10%
+942	Rayon d'explosion +40%, dégâts +50%, et les explosions touchent aussi les menaces colossales
+943	Dégâts d'explosion encore +100%
+944	Exécution
+945	Seuil d'exécution +5%
+946	Les coups critiques doublent le seuil d'exécution ; les menaces colossales sous 20% subissent 50% de plus
+947	Seuil d'exécution encore +10% ; les menaces colossales sous 20% subissent encore 100% de plus
+948	Feu
+949	Glace
+950	Volt
+951	CHANGEMENT DE PHASE
+952	Feu + Glace : chaleur soudaine sur matière gelée, la brûlure restante éclate pour environ le triple des dégâts
+953	ÉCLAT DE PLASMA
+954	Feu + Volt : la menace s'ionise et éclate, touche la zone et repousse les menaces
+955	RUPTURE DE RÉSEAU
+956	Glace + Volt : le courant fend le réseau gelé ; la menace et ses voisines subissent 40% de dégâts en plus pendant 4 s
+957	EMBRASEMENT ÉCLAIR
+958	Explosion + Feu : l'explosion enflamme ce qu'elle touche et inflige 50% de plus
+959	CRYO-EXPLOSION
+960	Explosion + Glace : les menaces refroidies ou gelées subissent le double des dégâts d'explosion
+961	IEM
+962	Explosion + Volt : les menaces chargées et leurs voisines sont étourdies 0,8 s
+963	Chasse aux élites
+964	Les élites pullulent dans cette vague
+965	Récompense : un choix sans cartes communes
+966	Coffre
+967	Les éliminations rapportent ×2,5 dans cette vague
+968	Récompense : un choix de protocole
+969	Anomalie
+970	PV des menaces +60% et vitesse +20% dans cette vague
+971	Récompense : quatre cartes, dont une légendaire
+972	PV des menaces +30% dans cette vague
+973	Récompense : prenez deux cartes sur quatre
+974	Dépôt de ravitaillement
+975	PV des menaces -25% dans cette vague
+976	Récompense : un choix et un retirage en plus
+977	Ruée vers l'or
+978	Fonds gagnés ×2 dans cette vague
+979	Pluie de météores
+980	Les menaces vont 30% plus vite et rapportent 50% de plus dans cette vague
+981	Raid d'élites
+982	Deux fois plus d'élites dans cette vague
+983	Éclipse
+984	Chance critique +20% dans cette vague
+985	Surtension
+986	L'ultime se charge deux fois plus vite dans cette vague
+987	Essaim
+988	PV des menaces -30% et vitesse +25% dans cette vague
+989	Les bifurcations n'offrent que deux routes
+990	Les galaxies tombent le long de Laniakea vers le Grand Attracteur. La Lentille gravitationnelle attire les menaces en un point ; plus elle en rassemble, plus son effondrement frappe fort.
+991	Toute la toile cosmique brûle. Chaque frappe du Canon à écho causal se rejoue un instant plus tard, et l'écho applique aussi des états et déclenche des réactions.
+992	Notre univers est une brane dans un espace supérieur, et une autre approche. Le Moteur de pliage renvoie au loin les menaces arrivées sur la ligne.
+993	Rassemble les menaces / frappe d'effondrement
+995	Répétition différée / second impact
+997	Plie l'espace / renvoie les menaces au loin
+998	Dégâts du chapitre précédent :
+999	Cliquez sur le terrain pour lancer :
+1000	Réactions
+1001	Compétences
+1002	Essayez : plus de dégâts d'ogive et de critiques, des installations en tir unique, et gardez l'ultime pour la menace colossale
+1003	Essayez : cliquez les élites pour concentrer le tir, et augmentez les dégâts d'ogive
+1004	Essayez : plus de vitesse de projectile et de cibles pour les abattre à mi-chemin
+1005	Essayez : plus de dégâts d'ogive et des installations en tir unique
+1006	Essayez : plus de couverture pour nettoyer les fragments d'un coup
+1007	Essayez : plus de couverture et de rechargement
+1008	Dégâts de ce chapitre :
+1009	Les menaces vont 15% plus vite
+1011	Cliquez sur le terrain · clic droit pour annuler
+1012	Recharge %ds
+1013	Prêt · appuyez sur %s
+1014	Surcharge %.1fs
+1015	Prêt · appuyez sur E
+1016	Charge %d%% · les combats et les éliminations la chargent
+1017	Frappe en cours
+1018	Prêt · appuyez sur Q
+1019	Charge %d%% · le temps de combat et les éliminations la chargent
+1020	Surcharge du noyau
+1021	Toutes les armes tirent deux fois plus vite pendant 5 s, et les boucliers des bastions éclatent. Puis 30 s de recharge.
+1022	La frappe apocalyptique de ce chapitre. Contre un colosse elle retire une part fixe, moindre à chaque coup suivant.
+1023	PRÊT
+1024	Nouvelle campagne (remplace la progression actuelle)
+1025	Continuer la campagne · vague %d
+1026	Lancer la campagne
+1027	Rejouer le défi · départ standard · rapporte de la rémanence
+1028	VOYAGE DES ÉCHELLES
+1029	Molette / flèches pour parcourir · cliquez un repère pour y voler
+1030	Échelle inexplorée
+1031	Terminé · rejouez pour de la rémanence
+1032	Campagne ici · vague %d
+1033	Atteint
+1034	Terminez le chapitre précédent pour débloquer
+1035	Bougez pour écarter la poussière d'étoiles · maintenez pour la rassembler · cliquez pour lancer un feu d'artifice
+1036	LA LIGNE A TENU
+1037	DIX LIGNES · TOUTES TENUES
+1038	VAINCU
+1039	TEMPS
+1040	DÉTRUITS
+1041	ARME PRINCIPALE
+1042	COMBAT DU COLOSSE
+1043	ESSAIS
+1044	Combattu avant le début des archives
+1045	Du premier silo de la ville jusqu'au-delà de l'univers
+1046	ARCHIVES D'HONNEUR
+1047	en
+1048	TEMPS TOTAL
+1049	DÉTRUITS
+1050	DÉGÂTS TOTAUX
+1051	RÉMANENCE
+1052	Rémanence versée à la carte stellaire · apocalypse %d débloquée
+1053	Carte stellaire
+1054	Revoir la fin
+1055	Brouilleur
+1056	Bastion
+1057	Coureur
+1058	Chapitre %d · défi rejoué · la campagne reste intacte
+1059	Chapitre %d terminé
+1060	Rémanence versée à la carte stellaire · campagne inchangée
+1061	Rémanence en réserve : %d
+1062	Rejouer
+1063	Retour aux chapitres
+1064	Surrégime : %d projectiles lourds de plus par salve
+1065	Au-delà du plafond de cadence, les salves ajoutent des projectiles lourds de surrégime
+1066	Max
+1067	Doux
+1068	Personnalisé
+1069	Effets d'écran :
+1070	Teintes des chapitres
+1071	N&B d'origine
+1072	Niveaux de gris
+1073	Filtre :
+1074	Nouvelle menace · Brouilleur — fait taire le canon le plus proche ; cliquez-le pour concentrer le tir
+1075	Nouvelle menace · Bastion — les menaces sous son dôme ne subissent que 20% des dégâts : cliquez-le pour l'abattre
+1076	Nouvelle menace · Bastion — les menaces sous son dôme ne subissent que 20% des dégâts : abattez-le ou surchargez [E]
+1077	Nouvelle menace · Coureur — après sa ligne d'alerte rouge, il fonce sur le noyau et frappe fort
+1078	Nouvelle menace · Faille — libère des menaces jusqu'à sa fermeture ; cliquez-la pour concentrer le tir
+1079	recharge
+1080	Surcharge du noyau · toutes les armes tirent deux fois plus vite pendant 5 s ; les boucliers des bastions éclatent
+1081	Points faibles du colosse · cliquez les 3 : chacun retire 4%, les trois brisent sa compétence et l'étourdissent
+1082	Tous les points faibles touchés · compétence brisée, colosse étourdi
+1083	Essayez : touchez les 3 points faibles quand le colosse les montre (4% chacun ; les trois le brisent et l'étourdissent), doublé pendant une surcharge
+1084	Essayez : cliquez un brouilleur dès qu'il apparaît ; le canon réduit au silence repart aussitôt
+1085	Essayez : appuyez sur E pour surcharger et faire éclater le dôme, ou concentrez d'abord le tir sur le bastion
+1086	Essayez : cliquez un coureur dès que sa ligne d'alerte rouge apparaît ; il est plus facile à abattre avant sa ruée
+1087	Essayez : cliquez la faille pour la refermer, plus vite pendant une surcharge
+1088	Bougez la souris pour explorer  ·  la molette zoome  ·  cliquez pour allumer  ·  clic droit / Échap pour revenir
+1089	CÉLESTE
+1090	CIRCUIT
+1091	REMPART
+1092	CLÉ DE VOÛTE
+1093	SUPERNOVA Niv. %d
+1094	MAX
+1095	ALIMENTER
+1096	Retour  [U]
+1097	Noyau de commandement
+1098	Automatisation
+1099	Alimente tous les circuits. Chaque tronc est une valeur que vous pouvez augmenter encore et encore ; quand un tronc atteint le niveau d'une puce, cette puce de mécanique peut être alimentée. Les puces de réaction exigent deux ou trois lignes sous tension à la fois.
+1100	Les missiles choisissent leurs cibles ; plus besoin de cliquer pour tirer.
+1101	CIRCUIT DE DÉFENSE
+1102	Combat en pause · montez les troncs · alimentez les puces de mécanique · deux lignes sous tension allument une réaction
+1103	EN LIGNE
+1104	DISPONIBLE
+1105	VERROUILLÉ
+1106	DOSSIER DE RENSEIGNEMENT
+1107	Puce de commandement
+1108	Puce de tronc · répétable
+1109	Périphérique
+1110	Puce de réaction
+1111	Puce de mécanique
+1112	Niveau %d
+1113	Niv. %d alimente : %s
+1114	AMÉLIORER
+1115	Bougez la souris pour explorer  ·  la molette zoome  ·  cliquez une puce pour un gros plan, recliquez ou double-cliquez pour l'alimenter  ·  clic droit / Échap pour sortir, encore pour revenir  ·  Tab change la disposition
+1116	%s au niv. %d
+1117	%s alimentée
+1118	S'ouvre plus tard dans la campagne
+1119	NOYAU
+1120	Chapitres
+1121	Actuel : personnalisé
+1122	EFFETS D'ÉCRAN
+1123	Le combat s'affiche sur un vieil écran cathodique : verre bombé, lignes de balayage, franges colorées. Choisissez un niveau, ou réglez chaque trait ci-dessous. Désactivé donne l'écran plat d'origine, avec le filtre revenu au noir et blanc d'origine.
+1124	Courbure de l'écran
+1125	Franges colorées en bordure
+1126	Lignes de balayage
+1127	Lueur du phosphore
+1128	Vignettage des coins
+1129	Reflets sur le verre
+1130	Parasites à l'impact
+1131	FILTRE DE COULEUR
+1132	Teintes des chapitres : chaque chapitre a sa propre teinte (Terre chaude, espace froid). Origine : sans étalonnage ni lumière chaude, le premier rendu noir et blanc. Niveaux de gris : toutes les couleurs deviennent grises.
+1133	Étalonnage des chapitres
+1134	Lumière chaude (lueur, noyau, explosions)
+1135	Saturation des couleurs
+1136	IMAGE
+1137	Profondeur du champ d'étoiles
+1138	Luminosité
+1139	Taches lumineuses flottant au premier plan
+1140	Désactiver les mouvements de caméra (secousses, zoom)
+1141	INTERFACE
+1142	Lentille de rémanence
+1143	Rémanence gagnée +10%
+1144	Étoile du matin
+1145	Rémanence de victoire +50%
+1146	Épave du géant
+1147	Les menaces colossales rapportent 25% de rémanence en plus
+1148	Poussière d'étoiles
+1149	Écho de l'apocalypse
+1150	Chaque niveau d'apocalypse rapporte 5% de rémanence en plus
+1151	Épave du géant II
+1152	Les menaces colossales rapportent encore 25% de rémanence en plus
+1153	Écho de l'apocalypse II
+1154	Chaque niveau d'apocalypse rapporte encore 5% de rémanence en plus
+1155	Étoile du matin II
+1156	Rémanence de victoire encore +50%
+1157	Récolte de rémanence II
+1158	Écho de l'apocalypse III
+1159	Rémanence stellaire II
+1160	Rémanence gagnée +20%
+1161	Marée de rémanence
+1162	Clé de voûte : les menaces colossales rapportent le double de rémanence
+1163	Supernova · Rémanence
+1164	+3% de rémanence par niveau, sans limite
+1165	Bons de guerre
+1166	Commencez chaque campagne avec 400 $ de plus
+1167	Achats rationalisés
+1168	Prix des améliorations -5%
+1169	Complexe militaro-industriel
+1170	Fonds gagnés +12%
+1171	Réserve stratégique
+1172	Commencez chaque campagne avec 900 $ de plus
+1173	Négociation en gros
+1174	Butin de guerre
+1175	Fonds gagnés +15%
+1176	Budget de la défense
+1177	Fonds +10%, prix des améliorations -3%
+1178	Chaîne d'approvisionnement
+1179	Prix des améliorations -7%
+1180	Moteur à intérêts composés
+1181	Clé de voûte : chaque vague verse 3% d'intérêts sur vos fonds (au plus le double du revenu de la vague)
+1182	Supernova · Économie
+1183	+3% de fonds par niveau, sans limite
+1184	Calibrage des tourelles
+1185	Chaque tourelle inflige 20% de dégâts en plus
+1186	Avant-poste
+1187	Commencez avec 2 tourelles
+1188	Calibrage des tourelles II
+1189	Chaque tourelle inflige encore 20% de dégâts en plus
+1190	Ligne de ravitaillement
+1191	Commencez avec 3 tourelles de plus
+1192	Tir coordonné
+1193	Canons lourds
+1194	Chaque tourelle inflige encore 30% de dégâts en plus
+1195	Base avancée
+1196	Commencez avec 4 tourelles de plus
+1197	Calibrage des tourelles III
+1198	Emplacements renforcés
+1199	La défense subit 5% de dégâts en moins
+1200	Filet de feu
+1201	Chaque tourelle inflige encore 40% de dégâts en plus
+1202	Usine de tourelles
+1203	Feux croisés
+1204	Ligne d'acier
+1205	Commencez avec 6 tourelles de plus
+1206	Anneau d'acier
+1207	Clé de voûte : commencez avec 8 tourelles de plus, chacune infligeant 60% de dégâts en plus
+1208	Supernova · Tourelles
+1209	+8% de dégâts de tourelle par niveau, sans limite
+1210	Chaleur résiduelle II
+1211	Chaque chapitre commence avec 20% de charge d'ultime en plus
+1212	Frappe préventive
+1213	Quand une menace colossale apparaît, l'ultime gagne 20% de charge
+1214	Retour singulier
+1215	Chaque ultime rembourse 20% de sa charge
+1216	Fenêtre d'interception II
+1217	Les menaces colossales mettent 8% plus de temps à frapper
+1218	Charge III
+1219	Retour singulier II
+1220	Chaque ultime rembourse 15% de charge en plus
+1221	Réacteur
+1222	L'ultime se charge 10% plus vite et gagne 15% quand une menace colossale apparaît
+1223	Fenêtre d'interception III
+1224	Charge IV
+1225	L'ultime se charge 20% plus vite
+1226	Pleine tension
+1227	Clé de voûte : chaque chapitre commence avec l'ultime pleinement chargé
+1228	Supernova · Ultime
+1229	+3% de vitesse de charge de l'ultime par niveau, sans limite
+1230	Blindage I
+1231	Alerte précoce
+1232	Les menaces colossales mettent 5% plus de temps à frapper
+1233	Champ de brouillage
+1234	Les menaces ont 3% de PV en moins
+1235	Radar profond
+1236	Blindage II
+1237	La défense subit 7% de dégâts en moins
+1238	Traînée gravitationnelle
+1239	Les menaces vont 3% moins vite
+1240	Fléau des géants
+1241	Les menaces colossales ont 5% de PV en moins
+1242	Champ de brouillage II
+1243	Les menaces ont 4% de PV en moins
+1244	Blindage III
+1245	La défense subit 8% de dégâts en moins
+1246	Réseau d'alerte
+1247	Les menaces colossales mettent 6% plus de temps à frapper
+1248	Traînée gravitationnelle II
+1249	Fléau des géants II
+1250	Les menaces colossales ont 6% de PV en moins
+1251	Champ de brouillage III
+1252	Les menaces ont 5% de PV en moins
+1253	Clé de voûte : une fois par chapitre, une percée est stoppée et la défense remonte à 50%
+1254	Supernova · Rempart
+1255	-2% de dégâts subis par niveau, sans limite
+1256	Gravitation
+1257	Les armes célestes infligent 10% de dégâts en plus
+1258	Bail orbital
+1259	Convertir les corps célestes coûte 10% de moins
+1260	Mécanique orbitale
+1261	Bail orbital II
+1262	Convertir les corps célestes coûte encore 10% de moins
+1263	Rotation synchrone
+1264	Les armes célestes infligent 12% de dégâts en plus
+1265	Fronde gravitationnelle
+1266	Relevé du système
+1267	Limite de Roche
+1268	Les armes célestes infligent 15% de dégâts en plus
+1269	Halo
+1270	Relevé du système II
+1271	Point de Lagrange
+1272	Les armes célestes infligent 18% de dégâts en plus
+1273	Résonance orbitale
+1274	Les armes célestes infligent 20% de dégâts en plus
+1275	Puits profond
+1276	Largage céleste
+1277	Clé de voûte : chaque chapitre commence avec son premier corps céleste déjà converti
+1278	Supernova · Céleste
+1279	+3% de dégâts célestes par niveau, sans limite
+1280	Plan de circuit
+1281	Les puces du Circuit de défense coûtent 5% de moins
+1282	Alimentation amorcée
+1283	Commencez avec Rechargement niv. 5
+1284	Plan de circuit II
+1285	Les puces du Circuit de défense coûtent encore 5% de moins
+1286	Viseurs préréglés
+1287	Critique commence au niv. 4 dès son ouverture
+1288	Gravure
+1289	Les puces du Circuit de défense coûtent encore 6% de moins
+1290	Fusées amorcées
+1291	Zone commence au niv. 4 dès son ouverture
+1292	Alimentation amorcée II
+1293	Commencez avec 5 niveaux de Rechargement de plus
+1294	Pénétrateurs amorcés
+1295	Perforation commence au niv. 4 dès son ouverture
+1296	Verrouillage amorcé
+1297	Cibles commence au niv. 4 dès son ouverture
+1298	Gravure II
+1299	Viseurs préréglés II
+1300	Critique commence 4 niveaux plus haut dès son ouverture
+1301	Plan quantique
+1302	Les puces du Circuit de défense coûtent encore 8% de moins
+1303	Fusées amorcées II
+1304	Zone commence 4 niveaux plus haut dès son ouverture
+1305	Précâblé
+1306	Clé de voûte : chaque campagne commence avec Embrasement, Front froid et Conducteur alimentés
+1307	Supernova · Circuit
+1308	-1% sur le prix des améliorations par niveau, sans limite
+1309	Pénétration
+1310	Dégâts contre les menaces colossales +15%
+1311	Tir rapide I
+1312	Cadence +8%
+1313	Coup mortel
+1314	Dégâts critiques +30%
+1315	Tir rapide II
+1316	Cadence +12%
+1317	Ogives amorcées II
+1318	Commencez avec 5 niveaux de Dégâts d'ogive de plus
+1319	Puissance de feu IV
+1320	Dégâts +30%
+1321	Art du siège
+1322	Dégâts contre les menaces colossales +25%
+1323	Précision mortelle
+1324	Chance critique +5%, dégâts critiques +30%
+1325	Ogives à cœur stellaire
+1326	Clé de voûte : dégâts critiques +100%, chance critique +5%
+1327	Supernova · Puissance de feu
+1328	+3% de dégâts par niveau, sans limite
+1329	Puissance de feu complète : dégâts +20%
+1330	Économie complète : fonds +20%
+1331	Ultime complet : l'ultime se charge 20% plus vite
+1332	Rémanence complète : rémanence +20%
+1333	Tourelles complètes : chaque tourelle inflige 100% de dégâts en plus
+1334	Céleste complet : les armes célestes infligent 25% de dégâts en plus
+1335	Circuit complet : améliorations 5% moins chères, puces 10% moins chères
+1336	Rempart complet : la défense subit 15% de dégâts en moins
