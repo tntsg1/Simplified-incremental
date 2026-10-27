@@ -53,14 +53,14 @@ func update(delta: float) -> void:
 	if not battle:
 		return
 	var size: Vector2 = game.size
-	var tint: Color = TINTS[clampi(int(game.sim.stage), 0, TINTS.size() - 1)]
+	var tint: Color = tint_now()
 	var m: Vector2 = game.get_global_mouse_position()
 	backdrop_mat.set_shader_parameter("view_size", size)
 	backdrop_mat.set_shader_parameter("mouse", m)
 	backdrop_mat.set_shader_parameter("time", clock)
 	backdrop_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-	backdrop_mat.set_shader_parameter("strength", 1.0)
-	if bool(game.ui_motion):
+	backdrop_mat.set_shader_parameter("strength", float(game.cockpit.fx.depth))
+	if bool(game.ui_motion) and float(game.cockpit.fx.motes) > .5:
 		spawn_t -= delta
 		if spawn_t <= 0.0 and motes.size() < MOTE_MAX:
 			spawn_t = randf_range(5.0, 10.0)
@@ -78,8 +78,13 @@ func draw_front() -> void:
 	# Near motes slide the most against the cursor (they are closest to the glass).
 	var size: Vector2 = game.size
 	var m: Vector2 = game.get_global_mouse_position() - size * .5
-	var tint: Color = TINTS[clampi(int(game.sim.stage), 0, TINTS.size() - 1)]
+	var tint: Color = tint_now()
 	for mo in motes:
 		var r: float = float(mo.r)
 		var at: Vector2 = Vector2(mo.pos) - m * .07
 		front.draw_texture_rect(blur, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(tint, float(mo.a)))
+
+func tint_now() -> Color:
+	# The chapter's tint, faded to neutral by the colour filter's warm light.
+	var t: Color = TINTS[clampi(int(game.sim.stage), 0, TINTS.size() - 1)]
+	return Color(.86, .86, .86).lerp(t, clampf(float(game.cockpit.fx.warm), 0.0, 1.0))

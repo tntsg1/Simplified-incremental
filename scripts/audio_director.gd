@@ -188,7 +188,9 @@ func sfx(key: String, volume: float=0.0, pitch: float=1.0, important: bool=false
 	last_voice=voice
 
 func lane(key: String, pan: float) -> String:
-	if key.begins_with("ult_") or key.begins_with("ui_"):
+	# Upgrades and purchases sound inside the Defense Circuit and the star chart, where the
+	# field's bus is muffled: they take the clear lead so their bright click is heard.
+	if key.begins_with("ult_") or key.begins_with("ui_") or key.begins_with("upgrade") or key=="purchase":
 		return "Skyguard Lead"
 	if pan<0.0:
 		return "SFX C"

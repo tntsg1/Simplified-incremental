@@ -514,6 +514,7 @@ func _ready() -> void:
 		audio.music_level=clampf(float(saved.get("settings",{}).get("music_level",.55)),0,1)
 		audio.effects_level=clampf(float(saved.get("settings",{}).get("effects_level",.65)),0,1)
 		game_speed=int(saved.get("settings",{}).get("game_speed",1))
+		cockpit.load_settings(saved.get("settings",{}).get("screen_fx",{}))
 		if game_speed not in allowed_speeds():
 			game_speed=1
 		if not OS.has_feature("web") and preferences.has_section("ui"):
@@ -524,6 +525,7 @@ func _ready() -> void:
 			ui_motion = bool(preferences.get_value("ui","ui_motion",ui_motion))
 			audio.music_level = clampf(float(preferences.get_value("ui","music_level",audio.music_level)),0,1)
 			audio.effects_level = clampf(float(preferences.get_value("ui","effects_level",audio.effects_level)),0,1)
+			cockpit.load_settings(preferences.get_value("ui","screen_fx",{}))
 		refresh_speed_button()
 		audio.set_enabled(sound_on)
 		show_title()
@@ -1454,6 +1456,20 @@ func open_pause(general: bool=false) -> void:
 		v.add_child(button(words("战斗文字提示：开启","Combat text hints: On") if city_combat_hints else words("战斗文字提示：关闭","Combat text hints: Off"),func():city_combat_hints=not city_combat_hints; field.city_combat_hints=city_combat_hints; open_pause(true); save_game()))
 		if OS.is_debug_build():
 			v.add_child(button(words("开发者模式：开启  [~]","Developer mode: On  [~]") if dev_mode else words("开发者模式：关闭  [~]","Developer mode: Off  [~]"),func():toggle_dev_mode(false); open_pause(true)))
+	# The tube screen, one press per level (the title's Settings page tunes each trait).
+	var tube: String = cockpit.preset_name()
+	var tube_name: String = {"max": words("最高","Full"), "soft": words("柔和","Soft"), "off": words("关闭","Off")}.get(tube, words("自定义","Custom"))
+	v.add_child(button(words("屏幕效果：","Screen effects: ") + tube_name + "  ▸",func():
+		cockpit.apply_preset({"max": "soft", "soft": "off"}.get(cockpit.preset_name(), "max"))
+		persist_preferences()
+		open_pause(sim.stage==0)
+		save_game()))
+	var tone_name: String = {"chapter": words("章节色调","Chapter tones"), "mono": words("原版黑白","Original B&W"), "gray": words("纯灰度","Greyscale")}.get(cockpit.tone_name(), words("自定义","Custom"))
+	v.add_child(button(words("滤镜：","Filter: ") + tone_name + "  ▸",func():
+		cockpit.apply_tone({"chapter": "mono", "mono": "gray"}.get(cockpit.tone_name(), "chapter"))
+		persist_preferences()
+		open_pause(sim.stage==0)
+		save_game()))
 	v.add_child(button(TranslationServer.translate("特效：柔和") if reduced_effects else TranslationServer.translate("特效：标准"),func():reduced_effects=not reduced_effects;open_pause(sim.stage==0);save_game()))
 	v.add_child(button(TranslationServer.translate("UI 动态效果：开启") if ui_motion else TranslationServer.translate("UI 动态效果：关闭"),func():ui_motion=not ui_motion;open_pause(sim.stage==0);save_game()))
 	v.add_child(button(words("镜头运动：关闭", "Camera motion: Off") if camera_comfort else words("镜头运动：开启", "Camera motion: On"),func():camera_comfort=not camera_comfort;open_pause(sim.stage==0);save_game()))
@@ -2121,7 +2137,7 @@ func close_body_card() -> void:
 	body_card_pinned = false
 
 func settings_payload() -> Dictionary:
-	return {"city_combat_hints":city_combat_hints,"sound":sound_on,"camera_comfort":camera_comfort,"reduced_effects":reduced_effects,"ui_motion":ui_motion,"music_level":audio.music_level,"effects_level":audio.effects_level,"game_speed":game_speed,"language":language}
+	return {"city_combat_hints":city_combat_hints,"sound":sound_on,"camera_comfort":camera_comfort,"reduced_effects":reduced_effects,"ui_motion":ui_motion,"music_level":audio.music_level,"effects_level":audio.effects_level,"game_speed":game_speed,"language":language,"screen_fx":cockpit.fx.duplicate()}
 
 func available_languages() -> Array[String]:
 	# The web build ships one Chinese/Latin font subset, so it offers Chinese and English only.

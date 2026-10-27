@@ -38,6 +38,25 @@ var alarm: float = 0.0
 var heat: float = 0.0
 var clock: float = 0.0
 var bend_on: bool = true
+# Player settings for the screen (title Settings page, pause menu). 0..1 strengths for the
+# tube's traits, the grade and the depth layers; brightness is a gain around 1.
+const TUBE_KEYS: Array[String] = ["bend", "fringe", "scan", "halo", "vignette", "reflect", "glitch"]
+const PRESETS := {
+	"max": {"bend": 1.0, "fringe": 1.0, "scan": 1.0, "halo": 1.0, "vignette": 1.0, "reflect": 1.0, "glitch": 1.0, "grade": 1.0, "warm": 1.0},
+	"soft": {"bend": .45, "fringe": .35, "scan": .5, "halo": .7, "vignette": .6, "reflect": .5, "glitch": .4, "grade": .6, "warm": .6},
+	# Off is the original screen: flat, and no tint at all (the game began black and white).
+	"off": {"bend": 0.0, "fringe": 0.0, "scan": 0.0, "halo": 0.0, "vignette": 0.0, "reflect": 0.0, "glitch": 0.0, "grade": 0.0, "warm": 0.0},
+}
+# The colour filter: the chapter's tones, the original black and white (no grade, no warm
+# light), or every colour drained to grey. "warm" tints the glow, the core's rim light, blasts'
+# light and the starry backdrop; "color" is the final saturation.
+const TONE_KEYS: Array[String] = ["grade", "warm", "color"]
+const TONES := {
+	"chapter": {"grade": 1.0, "warm": 1.0, "color": 1.0},
+	"mono": {"grade": 0.0, "warm": 0.0, "color": 1.0},
+	"gray": {"grade": 0.0, "warm": 0.0, "color": 0.0},
+}
+var fx: Dictionary = {"bend": 1.0, "fringe": 1.0, "scan": 1.0, "halo": 1.0, "vignette": 1.0, "reflect": 1.0, "glitch": 1.0, "grade": 1.0, "warm": 1.0, "color": 1.0, "depth": 1.0, "motes": 1.0, "brightness": 1.0}
 var amount: float = 1.0  # the glass fades in and out (0.4 s) instead of switching
 var grade_low := Vector3.ZERO
 var grade_high := Vector3.ONE
@@ -62,6 +81,39 @@ func setup(main: Control) -> void:
 	add_child(glass)
 
 var handing_on: bool = false
+
+func apply_preset(preset: String) -> void:
+	if PRESETS.has(preset):
+		fx.merge(PRESETS[preset], true)
+
+func preset_name() -> String:
+	# Which preset the tube settings match ("custom" once a slider has been moved off one).
+	for preset in PRESETS:
+		var same: bool = true
+		for key in TUBE_KEYS:
+			same = same and absf(float(fx[key]) - float(PRESETS[preset][key])) < .01
+		if same:
+			return preset
+	return "custom"
+
+func apply_tone(tone: String) -> void:
+	if TONES.has(tone):
+		fx.merge(TONES[tone], true)
+
+func tone_name() -> String:
+	for tone in TONES:
+		var same: bool = true
+		for key in TONE_KEYS:
+			same = same and absf(float(fx[key]) - float(TONES[tone][key])) < .01
+		if same:
+			return tone
+	return "custom"
+
+func load_settings(saved: Variant) -> void:
+	if saved is Dictionary:
+		for key in saved:
+			if fx.has(key):
+				fx[key] = clampf(float(saved[key]), 0.0, 2.0)
 
 func active() -> bool:
 	# Everything sits behind the glass but the ending film. (The star chart and the Defense
@@ -88,7 +140,7 @@ func glass_map(p: Vector2) -> Vector2:
 		return p
 	var c: Vector2 = p / size * 2.0 - Vector2.ONE
 	var r2: float = c.dot(c)
-	c *= 1.0 + BEND * amount * r2 * r2
+	c *= 1.0 + BEND * amount * float(fx.bend) * r2 * r2
 	return (c + Vector2.ONE) * .5 * size
 
 func glass_unmap(p: Vector2) -> Vector2:
@@ -165,19 +217,26 @@ func _process(delta: float) -> void:
 	glitch = maxf(0.0, glitch - delta * 1.8)
 	alarm = maxf(0.0, alarm - delta * 1.5)
 	glass_mat.set_shader_parameter("view_size", size)
-	glass_mat.set_shader_parameter("bend", BEND * amount if bend_on else 0.0)
+	glass_mat.set_shader_parameter("bend", BEND * amount * float(fx.bend) if bend_on else 0.0)
+	glass_mat.set_shader_parameter("fringe_k", float(fx.fringe))
+	glass_mat.set_shader_parameter("vignette_k", float(fx.vignette))
+	glass_mat.set_shader_parameter("reflect_k", float(fx.reflect))
+	glass_mat.set_shader_parameter("grade_k", float(fx.grade))
+	glass_mat.set_shader_parameter("brightness", float(fx.brightness))
+	glass_mat.set_shader_parameter("warm", float(fx.warm))
+	glass_mat.set_shader_parameter("color_k", float(fx.color))
 	glass_mat.set_shader_parameter("amount", amount)
 	glass_mat.set_shader_parameter("mouse", get_local_mouse_position())
 	glass_mat.set_shader_parameter("time", clock)
-	glass_mat.set_shader_parameter("glitch", glitch if motion else 0.0)
+	glass_mat.set_shader_parameter("glitch", glitch * float(fx.glitch) if motion else 0.0)
 	glass_mat.set_shader_parameter("dim", 0.0)
 	glass_mat.set_shader_parameter("heat", heat)
 	glass_mat.set_shader_parameter("alarm", alarm)
-	glass_mat.set_shader_parameter("scan", 1.0 if motion else .4)
+	glass_mat.set_shader_parameter("scan", (1.0 if motion else .4) * float(fx.scan))
 	glass_mat.set_shader_parameter("grade_low", grade_low)
 	glass_mat.set_shader_parameter("grade_high", grade_high)
 	glass_mat.set_shader_parameter("sat", grade_sat)
-	glass_mat.set_shader_parameter("halo", 1.0)
+	glass_mat.set_shader_parameter("halo", float(fx.halo))
 	glass_mat.set_shader_parameter("core", xf * sim.defense_position())
 	glass_mat.set_shader_parameter("core_r", 170.0 * xf.get_scale().x if fighting else 0.0)
 	glass_mat.set_shader_parameter("light_pos", light_pos)

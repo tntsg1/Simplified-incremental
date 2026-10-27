@@ -202,6 +202,157 @@ func source_rect() -> Rect2:
 	var fallback: Node = canvas.get_node_or_null("Menu04")
 	return Rect2(fallback.position, fallback.size) if fallback is Control else Rect2(510, 420, 580, 60)
 
+func build_settings(v: VBoxContainer) -> void:
+	# Grouped and scrollable: screen effects (a preset and each trait on its own), picture,
+	# sound, interface. Every change applies at once and is saved on this computer.
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(610, 540)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+	var cockpit = game.cockpit
+	var sliders: Dictionary = {}
+	var preset_buttons: Dictionary = {}
+	var tone_buttons: Dictionary = {}
+	var refresh_preset := func():
+		# Light up the chosen preset and filter; "custom" once a slider has moved off them.
+		for pair in [[preset_buttons, cockpit.preset_name(), "PresetCustom"], [tone_buttons, cockpit.tone_name(), "ToneCustom"]]:
+			var buttons: Dictionary = pair[0]
+			for key in buttons:
+				var b: Button = buttons[key]
+				b.modulate = Color(1, .86, .5) if key == pair[1] else Color(1, 1, 1, .75)
+			var custom: Label = list.get_node_or_null(str(pair[2]))
+			if custom != null:
+				custom.visible = pair[1] == "custom"
+	var save := func():
+		game.persist_preferences()
+		game.save_game()
+	var sync_sliders := func():
+		for key in sliders:
+			sliders[key].set_value_no_signal(float(cockpit.fx[key]) * 100.0)
+			sliders[key].get_meta("readout").text = "%d%%" % int(round(float(cockpit.fx[key]) * 100.0))
+		refresh_preset.call()
+		save.call()
+	var choice_row := func(options: Array, buttons: Dictionary, apply: Callable, custom_name: String):
+		# Three choices side by side, the current one lit, with a "custom" note under them.
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		for pair in options:
+			var choice: String = pair[0]
+			var b: Button = game.button(pair[1], func():
+				apply.call(choice)
+				sync_sliders.call())
+			b.custom_minimum_size = Vector2(150, 42)
+			row.add_child(b)
+			buttons[choice] = b
+		list.add_child(row)
+		var custom: Label = note(words("当前：自定义","Current: custom"))
+		custom.name = custom_name
+		list.add_child(custom)
+
+	list.add_child(section(words("屏幕效果","SCREEN EFFECTS")))
+	list.add_child(note(words("战场像在一台老式显像管电视里：弯曲的玻璃、扫描线、色散。选一档，或在下面单独调每一项。“关闭”是完全平直的原始画面，滤镜也回到原版黑白。","The battle is seen on an old tube screen: curved glass, scanlines, fringing. Pick a level, or tune each trait below. Off is the flat original screen, with the filter back to the original black and white.")))
+	choice_row.call([["max", words("最高","Full")], ["soft", words("柔和","Soft")], ["off", words("关闭","Off")]], preset_buttons, cockpit.apply_preset, "PresetCustom")
+	for entry in [["bend", words("屏幕弯曲","Screen curvature")], ["fringe", words("边缘色散","Edge colour fringing")], ["scan", words("扫描线","Scanlines")], ["halo", words("荧光光晕","Phosphor glow")], ["vignette", words("四角暗角","Corner vignette")], ["reflect", words("玻璃反光","Glass reflections")], ["glitch", words("受击干扰","Hit interference")]]:
+		sliders[entry[0]] = fx_slider(list, entry[1], str(entry[0]), 0, 100, func(): refresh_preset.call(); save.call())
+
+	list.add_child(section(words("滤镜","COLOUR FILTER")))
+	list.add_child(note(words("章节色调：每章有自己的色调（地球偏暖、外太空偏冷）。原版黑白：去掉所有调色和暖黄光，回到最初的黑白画面。纯灰度：连提示色也变灰。","Chapter tones: each chapter has its own tint (warm Earth, cold deep space). Original: no grade and no warm light, the first black-and-white look. Greyscale: every colour turns grey.")))
+	choice_row.call([["chapter", words("章节色调","Chapter tones")], ["mono", words("原版黑白","Original B&W")], ["gray", words("纯灰度","Greyscale")]], tone_buttons, cockpit.apply_tone, "ToneCustom")
+	sliders["grade"] = fx_slider(list, words("章节调色","Chapter colour grade"), "grade", 0, 100, func(): refresh_preset.call(); save.call())
+	sliders["warm"] = fx_slider(list, words("暖色光（光晕/核心/爆炸）","Warm light (glow, core, blasts)"), "warm", 0, 100, func(): refresh_preset.call(); save.call())
+	sliders["color"] = fx_slider(list, words("色彩饱和度","Colour saturation"), "color", 0, 100, func(): refresh_preset.call(); save.call())
+
+	list.add_child(section(words("画面","PICTURE")))
+	sliders["depth"] = fx_slider(list, words("星空纵深背景","Starfield depth"), "depth", 0, 100, save)
+	sliders["brightness"] = fx_slider(list, words("整体亮度","Brightness"), "brightness", 70, 130, save)
+	var motes := CheckButton.new()
+	motes.text = words("前景飘过的虚焦光斑","Drifting foreground motes")
+	motes.custom_minimum_size.y = 40
+	motes.button_pressed = float(cockpit.fx.motes) > .5
+	motes.toggled.connect(func(on: bool): cockpit.fx.motes = 1.0 if on else 0.0; save.call())
+	list.add_child(motes)
+	for entry in [["reduced_effects",words("柔和战斗特效","Softer combat effects")],["camera_comfort",words("关闭镜头运动（震动、推拉）","Disable camera motion (shake, zoom)")]]:
+		list.add_child(toggle_row(str(entry[0]), entry[1]))
+
+	list.add_child(section(words("声音","SOUND")))
+	list.add_child(toggle_row("sound_on", words("声音","Sound")))
+	for key in ["music_level","effects_level"]:
+		var line := HBoxContainer.new()
+		var caption: Label = game.label(words("音乐","Music") if key == "music_level" else words("音效","Effects"),16)
+		caption.custom_minimum_size.x = 170
+		line.add_child(caption)
+		var slider := HSlider.new()
+		slider.min_value = 0
+		slider.max_value = 100
+		slider.step = 1
+		slider.value = float(game.audio.get(key))*100
+		slider.size_flags_horizontal = SIZE_EXPAND_FILL
+		line.add_child(slider)
+		var value: Label = game.label("%.0f%%" % slider.value,14)
+		value.custom_minimum_size.x = 60
+		line.add_child(value)
+		slider.value_changed.connect(func(amount: float):game.audio.set(key,amount/100.0);value.text="%.0f%%" % amount;game.persist_preferences())
+		list.add_child(line)
+
+	list.add_child(section(words("界面与操作","INTERFACE")))
+	list.add_child(toggle_row("ui_motion", words("主页与界面动态效果","Menu and interface motion")))
+	list.add_child(game.button(words("窗口 / 全屏  [F11]","Window / fullscreen  [F11]"),func():
+		var mode := DisplayServer.window_get_mode()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)))
+	var language: Button = game.button(words("语言","Language") + "  ·  " + str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",game.toggle_language)
+	language.name = "LanguageTag"
+	list.add_child(language)
+	list.add_child(note(words("设置会保存在本机，下次启动继续生效。","Preferences are saved on this computer.")))
+	refresh_preset.call()
+
+func section(text: String) -> Label:
+	var l: Label = game.label(text, 13, Color("ffc94d"))
+	l.custom_minimum_size.y = 34
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	return l
+
+func note(text: String) -> Label:
+	var l: Label = game.label(text, 13, Color("969696"))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 590
+	return l
+
+func toggle_row(key: String, caption: String) -> CheckButton:
+	var toggle := CheckButton.new()
+	toggle.text = caption
+	toggle.custom_minimum_size.y = 40
+	toggle.button_pressed = game.get(key)
+	toggle.toggled.connect(func(on: bool):game.set(key,on);game.audio.set_enabled(game.sound_on);game.persist_preferences();game.save_game();queue_redraw())
+	return toggle
+
+func fx_slider(list: VBoxContainer, caption: String, key: String, low: float, high: float, changed: Callable) -> HSlider:
+	# One screen setting (cockpit.fx[key], shown as a percentage).
+	var line := HBoxContainer.new()
+	var label: Label = game.label(caption, 15)
+	label.custom_minimum_size.x = 170
+	line.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = 1
+	slider.value = float(game.cockpit.fx[key]) * 100.0
+	slider.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(slider)
+	var value: Label = game.label("%d%%" % int(round(slider.value)), 14)
+	value.custom_minimum_size.x = 60
+	line.add_child(value)
+	slider.set_meta("readout", value)
+	slider.value_changed.connect(func(amount: float):
+		game.cockpit.fx[key] = amount / 100.0
+		value.text = "%d%%" % int(round(amount))
+		changed.call())
+	list.add_child(line)
+	return slider
+
 func open_view(view: String, animate: bool = true) -> void:
 	if animate:
 		view_from = source_rect()
@@ -218,8 +369,8 @@ func open_view(view: String, animate: bool = true) -> void:
 	veil.size = dialog.size
 	dialog.add_child(veil)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(510,150)
-	panel.size = Vector2(580,600)
+	panel.position = Vector2(470,90) if view == "settings" else Vector2(510,150)
+	panel.size = Vector2(660,720) if view == "settings" else Vector2(580,600)
 	panel.add_theme_stylebox_override("panel",game.panel_style(Color("111111"),Color("454545"),14))
 	dialog.add_child(panel)
 	var v := VBoxContainer.new()
@@ -228,38 +379,7 @@ func open_view(view: String, animate: bool = true) -> void:
 	var heading := words("设置","SETTINGS") if view == "settings" else (words("成就","ACHIEVEMENTS") if view == "achievements" else words("操作指南","FIELD MANUAL"))
 	v.add_child(game.label(heading,28))
 	if view == "settings":
-		for entry in [["sound_on",words("声音","Sound")],["reduced_effects",words("柔和战斗特效","Softer combat effects")],["ui_motion",words("主页与界面动态效果","Menu and interface motion")],["camera_comfort",words("关闭镜头运动","Disable camera motion")]]:
-			var toggle := CheckButton.new()
-			var key := str(entry[0])
-			toggle.text = entry[1]
-			toggle.custom_minimum_size.y = 42
-			toggle.button_pressed = game.get(key)
-			toggle.toggled.connect(func(on: bool):game.set(key,on);game.audio.set_enabled(game.sound_on);game.persist_preferences();game.save_game();queue_redraw())
-			v.add_child(toggle)
-		for key in ["music_level","effects_level"]:
-			var line := HBoxContainer.new()
-			var caption: Label = game.label(words("音乐","Music") if key == "music_level" else words("音效","Effects"),16)
-			caption.custom_minimum_size.x = 90
-			line.add_child(caption)
-			var slider := HSlider.new()
-			slider.min_value = 0
-			slider.max_value = 100
-			slider.step = 1
-			slider.value = float(game.audio.get(key))*100
-			slider.size_flags_horizontal = SIZE_EXPAND_FILL
-			line.add_child(slider)
-			var value: Label = game.label("%.0f%%" % slider.value,14)
-			value.custom_minimum_size.x = 60
-			line.add_child(value)
-			slider.value_changed.connect(func(amount: float):game.audio.set(key,amount/100.0);value.text="%.0f%%" % amount;game.persist_preferences())
-			v.add_child(line)
-		v.add_child(game.button(words("窗口 / 全屏  [F11]","Window / fullscreen  [F11]"),func():
-			var mode := DisplayServer.window_get_mode()
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)))
-		var language: Button = game.button(words("语言","Language") + "  ·  " + str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",game.toggle_language)
-		language.name = "LanguageTag"
-		v.add_child(language)
-		v.add_child(game.label(words("设置会保存在本机，下次启动继续生效。","Preferences are saved on this computer."),13,Color("969696")))
+		build_settings(v)
 	elif view == "achievements":
 		var features = game.steam_features
 		var status_line: Label = game.label(words("已解锁 %d / %d","UNLOCKED %d / %d") % [features.unlocked.size(),features.CATALOG.size()],16)
