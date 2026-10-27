@@ -27,6 +27,10 @@ var campaign_stage: int = -1  # chapter the saved campaign stands in (-1: no cam
 var campaign_wave: int = 1
 var all_clear: bool = false
 var buttons: Dictionary = {}
+# The actions are hologram nameplates (no fill, no box): amber corner brackets that close in
+# and brighten under the cursor, with a faint glow inside and the label sliding a touch.
+var holo_hover: Dictionary = {}  # button -> 0..1
+var holo_primary: Dictionary = {}  # button -> the main action (brighter, with an arrow)
 var overlay: Control  # chapter card and ruler, above the backdrop
 var dragging: bool = false
 var drag_from: float = 0.0
@@ -71,6 +75,7 @@ func setup(owner_game: Control) -> void:
 	for b in [cont, replay, back, fresh]:
 		b.focus_mode = Control.FOCUS_NONE
 		add_child(b)
+		holo(b, b == cont)
 	buttons = {"continue": cont, "replay": replay, "back": back, "new": fresh}
 	resized.connect(arrange)
 	arrange()
@@ -78,6 +83,56 @@ func setup(owner_game: Control) -> void:
 		intro = 3.0
 	else:
 		modulate.a = 0.0
+
+func holo(b: Button, primary: bool) -> void:
+	var face := StyleBoxEmpty.new()
+	face.content_margin_left = 26
+	face.content_margin_right = 34
+	for state_name in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(state_name, face)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_color_override("font_color", INK if primary else Color(INK, .72))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", AMBER)
+	b.add_theme_color_override("font_disabled_color", Color(INK, .3))
+	# The stock hover pour belongs to boxed keys; a nameplate lights itself.
+	if b.has_meta("fx"):
+		var fx: Node = b.get_meta("fx")
+		b.remove_meta("fx")
+		if fx.buffer != null:
+			fx.buffer.queue_free()
+		fx.queue_free()
+	holo_hover[b] = 0.0
+	holo_primary[b] = primary
+
+func draw_holo(b: Button) -> void:
+	if not b.visible:
+		return
+	var h: float = float(holo_hover.get(b, 0.0))
+	var primary: bool = bool(holo_primary.get(b, false))
+	var r := Rect2(b.position, b.size)
+	var a: float = (.55 if primary else .26) + .45 * h
+	if b.disabled:
+		a *= .4
+	# A faint glow inside, from the left, as the cursor arrives.
+	if h > .01:
+		overlay.draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x * (.35 + .65 * h), r.size.y - 4)), Color(AMBER, .07 * h))
+	var arm: float = minf(16.0, r.size.y * .4)
+	var inset: float = 4.0 * h
+	for corner in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		var sx: float = 1.0 if corner.x <= r.position.x + .5 else -1.0
+		var sy: float = 1.0 if corner.y <= r.position.y + .5 else -1.0
+		var c: Vector2 = corner + Vector2(sx, sy) * inset
+		overlay.draw_line(c, c + Vector2(sx * arm, 0), Color(AMBER, a), 1.6, true)
+		overlay.draw_line(c, c + Vector2(0, sy * arm), Color(AMBER, a), 1.6, true)
+	# The main action points onward; going back points back.
+	var mid_y: float = r.get_center().y
+	if primary:
+		var x: float = r.end.x - 20.0 + 4.0 * h
+		overlay.draw_colored_polygon(PackedVector2Array([Vector2(x - 5, mid_y - 6), Vector2(x + 3, mid_y), Vector2(x - 5, mid_y + 6)]), Color(AMBER, .6 + .4 * h))
+	elif b == buttons.get("back"):
+		overlay.draw_line(Vector2(r.position.x + 10 - 3 * h, mid_y), Vector2(r.position.x + 18 - 3 * h, mid_y - 5), Color(INK, .5 + .5 * h), 1.4, true)
+		overlay.draw_line(Vector2(r.position.x + 10 - 3 * h, mid_y), Vector2(r.position.x + 18 - 3 * h, mid_y + 5), Color(INK, .5 + .5 * h), 1.4, true)
 
 func motion() -> bool:
 	return game.get("ui_motion") != false
@@ -222,6 +277,13 @@ func _gui_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	clock += delta
 	intro += delta
+	for b in holo_hover:
+		var goal: float = 1.0 if is_instance_valid(b) and b.is_hovered() and not b.disabled else 0.0
+		holo_hover[b] = lerpf(float(holo_hover[b]), goal, 1.0 - exp(-(14.0 if goal > 0.0 else 8.0) * delta)) if motion() else goal
+		# The label slides a touch with the brackets.
+		var face: StyleBox = b.get_theme_stylebox("normal")
+		if face is StyleBoxEmpty:
+			face.content_margin_left = 26.0 + 8.0 * float(holo_hover[b])
 	if closing >= 0.0:
 		closing += delta
 		modulate.a = clampf(1.0 - closing / .3, 0.0, 1.0)
@@ -259,6 +321,9 @@ func _process(delta: float) -> void:
 	overlay.queue_redraw()
 
 func draw_overlay() -> void:
+	for b in holo_hover:
+		if is_instance_valid(b):
+			draw_holo(b)
 	var s: float = k()
 	overlay.draw_set_transform(at(Vector2.ZERO), 0.0, Vector2.ONE * s)
 	var font: Font = game.font
