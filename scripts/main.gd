@@ -720,17 +720,11 @@ func build_hud() -> void:
 	dev_bar.add_child(dev_ult_kind_button)
 	refresh_speed_button()
 	toast = label("",17,Color("dbdbdb"))
-	# A soft dark plate under the notice, so it reads over the field and its labels.
-	var toast_plate := StyleBoxFlat.new()
-	toast_plate.bg_color = Color(.03, .03, .035, .72)
-	toast_plate.set_corner_radius_all(12)
-	toast_plate.content_margin_left = 22
-	toast_plate.content_margin_right = 22
-	toast_plate.content_margin_top = 7
-	toast_plate.content_margin_bottom = 8
-	toast_plate.shadow_color = Color(0, 0, 0, .35)
-	toast_plate.shadow_size = 14
-	toast.add_theme_stylebox_override("normal", toast_plate)
+	# Just the words: a faint shadow keeps them clear of the field's own labels (no plate).
+	toast.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .7))
+	toast.add_theme_constant_override("shadow_offset_x", 0)
+	toast.add_theme_constant_override("shadow_offset_y", 2)
+	toast.add_theme_constant_override("shadow_outline_size", 6)
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(toast)

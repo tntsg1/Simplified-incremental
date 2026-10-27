@@ -49,6 +49,9 @@ func run() -> void:
 		battle(int(pair[0]))
 		await frames(150)
 		await shot("%s_%s.png" % [out, pair[1]])
+	game.show_notice("金星改造完成 · 金星炮上线")
+	await frames(30)
+	await shot(out + "_m_notice.png")
 	# Cinema cards play behind the glass too: a boss arrival, then a scale jump.
 	game.cinema.play("boss", 2.9, "外星巨构战舰", "CATHEDRAL")
 	await frames(50)
