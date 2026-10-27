@@ -35,6 +35,7 @@ var parents: Dictionary = {}  # ids that some other star requires
 var clock: float = 0.0
 var intro: float = 0.0
 var closing: float = -1.0
+const CLOSE_TIME := 0.55  # leaving: the camera pulls back out of the chart while the title eases in
 var hover: String = ""
 var selected: String = "core"
 var shown: String = ""
@@ -276,8 +277,12 @@ func close() -> void:
 	game.audio.ui("ui_close")
 	if is_instance_valid(game.title_screen):
 		game.title_screen.refresh()
-	# The title is back underneath at once; the chart fades off it.
+	# Leaving is the opening run backwards: the camera pulls back out of the chart (it recedes
+	# and fades) while the title, a little close at first, eases back into place underneath.
 	reveal_under()
+	if is_instance_valid(game.title_screen) and game.title_screen.visible and motion():
+		game.title_screen.settle_back(true)
+	pivot_offset = size * 0.5
 	closing = 0.0
 
 func _input(event: InputEvent) -> void:
@@ -421,8 +426,11 @@ func _process(delta: float) -> void:
 	intro = minf(intro + delta, 3.0)
 	if closing >= 0.0:
 		closing += delta
-		modulate.a = 1.0 - clampf(closing / 0.22, 0.0, 1.0)
-		if closing >= 0.22:
+		var out: float = clampf(closing / CLOSE_TIME, 0.0, 1.0) if motion() else 1.0
+		var e: float = out * out * (3.0 - 2.0 * out)
+		modulate.a = 1.0 - e
+		scale = Vector2.ONE * (1.0 - 0.07 * e)
+		if out >= 1.0:
 			reveal_under()
 			queue_free()
 			return
@@ -453,6 +461,9 @@ func _process(delta: float) -> void:
 	var opening: float = clampf((intro - 0.35) / 0.9, 0.0, 1.0)
 	opening = opening * opening * (3.0 - 2.0 * opening)
 	var zoom_to: float = lerpf(CAM_MIN, cam_goal, opening) if motion() else cam_goal
+	if closing >= 0.0 and motion():
+		# Pulling back out: the chart recedes into the distance.
+		zoom_to = CAM_MIN * 0.6
 	cam_zoom = lerpf(cam_zoom, zoom_to, 1.0 - exp(-5.0 * delta)) if motion() else zoom_to
 	par = par.lerp(target, 1.0 - exp(-delta * 2.5))
 	kick *= exp(-delta * 8.0)

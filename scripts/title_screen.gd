@@ -44,13 +44,17 @@ func leave() -> void:
 		modulate.a = 1.0
 		mouse_filter = Control.MOUSE_FILTER_STOP)
 
-func settle_back() -> void:
-	# Back from a screen laid over the title (chapter select): the title is already there
-	# underneath; it just eases back into place as that screen fades off it.
+func settle_back(fade_in: bool = false) -> void:
+	# Back from a screen laid over the title (chapter select, star chart): the title is already
+	# there underneath; it eases back into place (and, from the star chart, fades up) as that
+	# screen pulls away.
 	pivot_offset = core_point()
 	scale = Vector2.ONE * 1.12
-	modulate.a = 1.0
-	create_tween().tween_property(self, "scale", Vector2.ONE, .55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	modulate.a = 0.0 if fade_in else 1.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "scale", Vector2.ONE, .7 if fade_in else .55).set_trans(Tween.TRANS_SINE if fade_in else Tween.TRANS_EXPO).set_ease(Tween.EASE_IN_OUT if fade_in else Tween.EASE_OUT)
+	if fade_in:
+		tw.tween_property(self, "modulate:a", 1.0, .5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func enter() -> void:
 	# Back from the battle: the title gathers out of its core over the battle diving in.
