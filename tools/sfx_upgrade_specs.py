@@ -80,13 +80,12 @@ CANDIDATES = {
 # Each branch of the Defense Circuit has its own fixed upgrade sound (the user's call): the
 # sound's character matches what the branch does. Chips on a trunk use their trunk's sound.
 BRANCH_SOUND = {
-    "damage": "e",   # warhead damage: the weightiest, a part seating home
-    "reload": "b",   # reload: a weapon being loaded
-    "crit": "g",     # critical energy: a bright ding
-    "area": "a",     # blast radius: a lock with an energy tail that spreads
+    "damage": "d",   # warhead damage: solid, precise
+    "turrets": "d",  # more turrets: mechanical assembly
+    "reload": "i",   # reload: a dry snap, like a round seating
     "pierce": "i",   # pierce: the sharpest snap
-    "targets": "f",  # multi-lock: the confirm beep of a target lock
-    "turrets": "d",  # more turrets: precise assembly
-    "react": "c",    # reactions: energy rising into a lock
-    "core": "j",     # deploying a weapon, automation, the core: the grandest
+    "crit": "g",     # critical energy: a bright ding
+    "core": "g",     # deploying a weapon, automation, the core: the most rewarding
 }
+# Only the sounds the user picked (D, I, G) plus the original upgrade sound are used; the
+# branches not listed above (area, targets, reactions, economy) keep the original sound.
