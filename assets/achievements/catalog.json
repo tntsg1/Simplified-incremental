@@ -358,5 +358,13 @@
     "description_zh": "在蓄力期间打断吞噬。",
     "description_en": "Interrupt devour during its wind-up.",
     "hidden": false
+  },
+  {
+    "id": "PERFECT_BREAK",
+    "name_zh": "完美打断",
+    "name_en": "Perfect Breaks",
+    "description_zh": "在一场巨型威胁战中打断它的每一次大招（至少两次）。",
+    "description_en": "Break every signature move in one colossal threat fight (at least two).",
+    "hidden": false
   }
 ]

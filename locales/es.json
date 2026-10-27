@@ -1335,5 +1335,18 @@
  "炮台圆满：每座炮台伤害 +100%": "Torretas completas: cada torreta hace un 100% más de daño",
  "天体圆满：天体武器伤害 +25%": "Celeste completo: las armas celestes hacen un 25% más de daño",
  "电路圆满：升级价格 -5%，芯片价格 -10%": "Circuito completo: mejoras un 5% más baratas, chips un 10% más baratos",
- "守御圆满：防线所受伤害 -15%": "Baluarte completo: la defensa recibe un 15% menos de daño"
+ "守御圆满：防线所受伤害 -15%": "Baluarte completo: la defensa recibe un 15% menos de daño",
+ "完美打断": "Interrupciones perfectas",
+ "在一场巨型威胁战中打断它的每一次大招（至少两次）。": "Interrumpe todos los ataques especiales en un mismo combate contra una amenaza colosal (al menos dos).",
+ "潮汐撕裂": "Desgarro de marea",
+ "点击发光处集火打断": "Haz clic en el brillo para concentrar el fuego e interrumpirlo",
+ "破绽 · 伤害 ×2 · 倒计时暂停": "Apertura · daño ×2 · cuenta atrás detenida",
+ "第二形态": "Segunda forma",
+ "第三形态": "Tercera forma",
+ "熔岩核心": "Núcleo de lava",
+ "集火打断": "Concentra para interrumpir",
+ "潮汐隆起 · 已集火": "Abultamiento de marea · enfocado",
+ "潮汐隆起 · 点击集火": "Abultamiento de marea · clic para enfocar",
+ "破绽": "Apertura",
+ "完美打断 %d/%d": "Interrupciones perfectas %d/%d"
 }

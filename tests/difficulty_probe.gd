@@ -165,7 +165,7 @@ func chapter_done(stage_index: int, minutes: float) -> void:
 	var f: Array = fails.get(s, [])
 	# The colossus's share of its window, in the attempt that downed it.
 	var boss_ratio: float = (c.elapsed - boss_t0) / maxf(1.0, float(c.catalog.stages[s].boss_window)) if boss_t0 >= 0.0 else 0.0
-	print("CH %2d fails=%d %s min=%.1f chips=%d/%d left=%.1f deep=%s low=%d [%s] boss=%.2f bleft=%.2f" % [s + 1, f.size(), str(f), minutes, lit, open, log(maxf(1.0, c.money / maxf(1.0, cheapest))) / log(10.0), " ".join(waves), int(lowest), " ".join(lows), boss_ratio, boss_left])
+	print("CH %2d fails=%d %s min=%.1f chips=%d/%d left=%.1f deep=%s low=%d [%s] boss=%.2f bleft=%.2f breaks=%s" % [s + 1, f.size(), str(f), minutes, lit, open, log(maxf(1.0, c.money / maxf(1.0, cheapest))) / log(10.0), " ".join(waves), int(lowest), " ".join(lows), boss_ratio, boss_left, "%d/%d" % [int(c.chapter_log[-1].get("breaks", 0)), int(c.chapter_log[-1].get("bigs", 0))] if c.chapter_log.size() > 0 else "-"])
 	boss_t0 = -1.0
 	boss_left = 0.0
 

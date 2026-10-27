@@ -921,6 +921,11 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		skill_pop.age = float(skill_pop.age) + delta
 	animate_ultimates(delta)
 	trauma = maxf(0, trauma - delta * 2.3)
+	phase_dark = maxf(0.0, phase_dark - delta)
+	if sim.mode == "boss" and not sim.boss_actor().is_empty():
+		# The closing colossus: a low tremor that builds through the last third of its run.
+		var near: float = smoothstep(.65, 1.0, float(sim.boss_actor().age) / maxf(1.0, float(sim.boss_actor().lifetime)))
+		trauma = maxf(trauma, .22 * near)
 	boss_hit_clock = maxf(0.0, boss_hit_clock - delta)
 	core_pulse = maxf(0, core_pulse - delta * 6)
 	for i in range(WEAPONS):
@@ -3309,6 +3314,7 @@ func _draw_field() -> void:
 			draw_strikes()
 		profile_add("strikes", prof)
 		prof = Time.get_ticks_usec()
+		draw_phase_dim()
 		draw_boss_skill()
 		LateArt.overlay(self)
 		draw_ultimate()
@@ -4473,6 +4479,9 @@ func boss_aura(p: Vector2, r: float, stage: int, flash: float) -> void:
 			draw_circle(p, r * .9, Color(0, 0, 0, .5))
 
 func draw_escort(e: Dictionary, p: Vector2, flash: float) -> void:
+	if e.has("crust"):
+		draw_crust(e, p, flash)
+		return
 	var stage: int = int(e.escort)
 	var kind: String = str(sim.catalog.stages[clampi(stage, 0, sim.LAST_STAGE)].boss_kind)
 	var heading: float = (Vector2(e.end) - Vector2(e.start)).angle()
@@ -4538,29 +4547,136 @@ func draw_escort(e: Dictionary, p: Vector2, flash: float) -> void:
 
 # ================= Boss skills =================
 var skill_pop: Dictionary = {}
+var phase_dark: float = 0.0  # the field dims while a colossus changes form
 const WARN := Color("ff5a47")
 
 func on_boss_skill(event: String, kind: String, point: Vector2) -> void:
 	var name: String = TranslationServer.translate(str(sim.SKILL_NAMES.get(kind, "")))
+	var big: bool = sim.BossMoves.is_big(kind)
 	match event:
 		"windup":
-			skill_pop = {"text": name, "sub": "BOSS SKILL", "age": 0.0, "col": ACCENT}
-			trauma = maxf(trauma, .2)
+			skill_pop = {"text": name, "sub": TranslationServer.translate("点击发光处集火打断") if big else "BOSS SKILL", "age": 0.0, "col": WARN if big else ACCENT, "above": big}
+			trauma = maxf(trauma, .35 if big else .2)
 		"fire":
-			trauma = maxf(trauma, .55)
-			punch = maxf(punch, .5)
+			trauma = maxf(trauma, .75 if big else .55)
+			punch = maxf(punch, .65 if big else .5)
 			add_wave(point, 40.0, 1.4)
 			if kind == "siege_beam":
 				add_feedback("flash", sim.defense_position(), 0, 260.0, .5)
 		"broken":
-			skill_pop = {"text": "打断！", "sub": name + "  ·  INTERRUPTED", "age": 0.0, "col": INK}
-			add_feedback("burst", point, 0, 220.0, .7)
+			skill_pop = {"text": "打断！", "sub": (TranslationServer.translate("破绽 · 伤害 ×2 · 倒计时暂停") if big else name + "  ·  INTERRUPTED"), "age": 0.0, "col": INK, "above": big}
+			add_feedback("burst", point, 0, 260.0 if big else 220.0, .7)
 			add_wave(point, 30.0, 1.0)
-			punch = maxf(punch, .6)
+			punch = maxf(punch, .8 if big else .6)
+			if big:
+				slowmo_request = true
+		"phase":
+			# A change of form: the field dims, time drags, the boss announces its new shape.
+			var n: int = int(kind)
+			var form: String = TranslationServer.translate(sim.BossMoves.phase_name(sim.stage, n))
+			skill_pop = {"text": TranslationServer.translate("第三形态" if n >= 3 else "第二形态"), "sub": form if form != "" else "PHASE %d" % n, "age": 0.0, "col": WARN, "above": true}
+			phase_dark = sim.BossMoves.PHASE_TRANSFORM
+			slowmo_request = true
+			trauma = maxf(trauma, .8)
+			punch = maxf(punch, .7)
+			add_wave(point, 70.0, 1.8)
+			add_feedback("burst", point, 0, 320.0, .8)
+		"struck":
+			trauma = maxf(trauma, .6)
+			punch = maxf(punch, .5)
+			add_feedback("flash", sim.defense_position(), 0, 170.0, .35)
 		"enrage":
-			skill_pop = {"text": "狂暴", "sub": "BOSS ENRAGED", "age": 0.0, "col": WARN}
+			# Chapters with phases announce the change of form instead (the "phase" event).
 			trauma = maxf(trauma, .7)
 			add_wave(point, 55.0, 1.6)
+			if sim.BossMoves.phases(sim.stage) < 2:
+				skill_pop = {"text": "狂暴", "sub": "BOSS ENRAGED", "age": 0.0, "col": WARN}
+
+func draw_crust(e: Dictionary, p: Vector2, flash: float) -> void:
+	# A torn crust chunk: a jagged plate with a molten underside and a short ember trail.
+	var dir: Vector2 = (Vector2(e.end) - Vector2(e.start)).normalized()
+	var t: float = clock * 3.0 + int(e.seed)
+	var s: float = 22.0 * pop(float(e.age))
+	stroke(p, p - dir * 34.0, Color(ACCENT, .6), 3.0)
+	var rock := PackedVector2Array()
+	for j in range(7):
+		var a: float = j * TAU / 7 + t
+		rock.append(p + Vector2.from_angle(a) * s * (.75 + .3 * sin(j * 2.7 + int(e.seed))))
+	draw_colored_polygon(rock, SHADE)
+	rock.append(rock[0])
+	draw_polyline(rock, Color(0, 0, 0, .9), 5.0, true)
+	draw_polyline(rock, INK.lerp(Color.WHITE, flash), 2.0, true)
+	draw_circle(p - dir * s * .2, s * .3, Color(ACCENT, .7))
+
+func draw_tidal_bulge(boss: Dictionary, k: float) -> void:
+	# NOMAD's tidal bulge swells on the side facing the defense: the part to click and break.
+	var p: Vector2 = boss.pos
+	var r: float = float(boss.radius)
+	var q: Vector2 = sim.BossMoves.part_point(sim, boss)
+	var face: Vector2 = (q - p).normalized()
+	var side: Vector2 = face.orthogonal()
+	var swell: float = ease_out(k)
+	var lens := PackedVector2Array()
+	for j in range(25):
+		var u: float = (j / 24.0) * 2.0 - 1.0
+		var bulge: float = (1.0 - u * u) * r * (.18 + .32 * swell)
+		lens.append(p + face * (r * sqrt(maxf(0.0, 1.0 - u * u * .55)) * .98 + bulge) + side * u * r * .74)
+	var glow: float = .55 + .45 * absf(sin(clock * (6.0 + 10.0 * k)))
+	draw_colored_polygon(lens, Color(ACCENT, (.25 + .4 * k) * glow))
+	draw_polyline(lens, Color(0, 0, 0, .85), 8.0, true)
+	draw_polyline(lens, Color(ACCENT, 1.0), 2.5 + 2.0 * k, true)
+	# Crust plates lifting off the bulge.
+	for j in range(7):
+		var u: float = (j - 3) / 3.5
+		var at: Vector2 = q + side * u * r * .5 + face * (r * .12 * swell * (1.0 - absf(u)) + sin(clock * 9.0 + j) * 2.0 * k)
+		shape(at, 4.0 + 3.0 * k, 4 + j % 2, clock * 2.0 + j, Color(INK, .5 + .5 * k))
+	var selected: bool = bool(sim.skill.get("part", false))
+	var rr: float = sim.BossMoves.part_radius(boss)
+	# A reticle marks the part to click; it locks (spins and tightens) once it is focused.
+	var lock: float = .78 if selected else 1.0 + .08 * sin(clock * 8.0)
+	for j in range(4):
+		var a: float = j * PI * .5 + clock * (1.4 if selected else .3)
+		draw_arc(q, rr * lock, a, a + .7, 10, Color(0, 0, 0, .8), 6.0, true)
+		draw_arc(q, rr * lock, a, a + .7, 10, INK if selected else ACCENT, 2.5, true)
+	var near: bool = hover.distance_to(q) <= rr + 10
+	if near or selected or k < .6:
+		var label_at: Vector2 = q + face * (rr + 26) + side * 46
+		ink_outlined(TranslationServer.translate("潮汐隆起 · 已集火" if selected else "潮汐隆起 · 点击集火"), label_at, ACCENT if not selected else INK, 15)
+		var w: float = 96.0 * sim.BossMoves.break_progress(sim)
+		draw_line(label_at + Vector2(0, 8), label_at + Vector2(96, 8), DARK, 3.0, true)
+		draw_line(label_at + Vector2(0, 8), label_at + Vector2(w, 8), INK, 3.0, true)
+
+func draw_molten_core(p: Vector2, r: float) -> void:
+	# NOMAD, second form: the crust has split and the molten core glows through the cracks.
+	var pulse: float = .6 + .4 * sin(clock * 3.0)
+	draw_circle(p, r * .42, Color(ACCENT, .12 * pulse))
+	for j in range(9):
+		var a: float = j * 2.399 + .7
+		var crack := PackedVector2Array()
+		var at: Vector2 = p + Vector2.from_angle(a) * r * .25
+		crack.append(at)
+		for step in range(3):
+			a += sin(j * 3.1 + step) * .5
+			at += Vector2.from_angle(a) * r * (.22 + .05 * step)
+			crack.append(at)
+		draw_polyline(crack, Color(0, 0, 0, .85), 7.0, true)
+		draw_polyline(crack, Color(ACCENT, .35 * pulse), 4.5, true)
+		draw_polyline(crack, Color(ACCENT, 1.0), 1.8, true)
+
+func draw_boss_opening(p: Vector2, r: float) -> void:
+	# The opening after a break: a broken ring that counts the seconds down, "x2" over the boss.
+	var left: float = sim.boss_open / sim.BossMoves.OPEN_TIME
+	for j in range(12):
+		var a: float = j * TAU / 12 + clock * .5
+		draw_arc(p, r * 1.32, a, a + TAU / 12 * .55, 8, Color(INK, .5 + .5 * left), 3.0, true)
+	draw_arc(p, r * 1.45, -PI / 2, -PI / 2 + TAU * left, 64, Color(INK, .9), 2.0, true)
+	centered(TranslationServer.translate("破绽") + "  ×2", p + Vector2(0, -r * 1.45 - 18), 16, Color(INK, .95), true)
+
+func draw_phase_dim() -> void:
+	if phase_dark <= 0.0 or reduced_effects:
+		return
+	var k: float = phase_dark / sim.BossMoves.PHASE_TRANSFORM
+	draw_rect(Rect2(-2000, -2000, 5000, 5000), Color(0, 0, 0, .7 * sin(k * PI)))
 
 func draw_city_rift(boss: Dictionary, rendered: Vector2) -> void:
 	var point: Vector2 = rendered + Vector2(.32, .12) * float(boss.radius)
@@ -4629,6 +4745,10 @@ func draw_boss_skill() -> void:
 			var a: float = j * TAU / 18 + t * .6
 			var reach: float = r * (1.3 + .35 * absf(sin(t * 9.0 + j * 2.1)))
 			draw_line(p + Vector2.from_angle(a) * r * 1.05, p + Vector2.from_angle(a) * reach, Color(WARN, .5), 2.0, true)
+	if sim.boss_phase >= 2 and str(boss.kind) == "planet":
+		draw_molten_core(p, r)
+	if sim.boss_open > 0.0:
+		draw_boss_opening(p, r)
 	var sk: Dictionary = sim.skill
 	if not sk.is_empty():
 		var kind: String = sk.kind
@@ -4637,13 +4757,20 @@ func draw_boss_skill() -> void:
 		var k: float = clampf(float(sk.age) / dur, 0, 1)
 		if windup:
 			# Charge ring round the boss; breakable skills show how much damage breaks them.
-			draw_arc(p, r + 26, -PI / 2, -PI / 2 + TAU * k, 64, Color(WARN if kind in sim.SKILL_BREAKABLE else ACCENT, .9), 3.0, true)
-			if kind in sim.SKILL_BREAKABLE:
-				var need: float = sim.boss_max_hp() * sim.SKILL_BREAK_SHARE
-				var dealt: float = clampf((float(sk.hp) - float(boss.hp)) / need, 0, 1)
+			var breakable: bool = sim.BossMoves.can_break(kind, sim.SKILL_BREAKABLE)
+			draw_arc(p, r + 26, -PI / 2, -PI / 2 + TAU * k, 64, Color(WARN if breakable else ACCENT, .9), 3.0, true)
+			if breakable and not sim.BossMoves.is_big(kind):  # a big move's part carries its own meter
+				var dealt: float = sim.BossMoves.break_progress(sim)
 				draw_arc(p, r + 34, -PI / 2, -PI / 2 + TAU * dealt, 64, Color(INK, .9), 2.0, true)
-				centered("集火打断  %d%%" % int(dealt * 100), p + Vector2(0, r + 58), 12, Color(INK, .9), true)
+				centered(TranslationServer.translate("集火打断") + "  %d%%" % int(dealt * 100), p + Vector2(0, r + 58), 12, Color(INK, .9), true)
 		match kind:
+			"tidal_tear", "tidal_tear3":
+				if windup:
+					draw_tidal_bulge(boss, k)
+				else:
+					# The tear: the bulge snaps back and a ring of torn crust flies.
+					var q: Vector2 = sim.BossMoves.part_point(sim, boss)
+					draw_arc(q, r * (.5 + 1.6 * ease_out(k)), 0, TAU, 64, Color(ACCENT, 1.0 - k), 4.0 * (1.0 - k) + 1.0, true)
 			"meteor_rain":
 				if windup:
 					var rain: int = sim.CityBoss.rain_count(boss)
@@ -4729,7 +4856,9 @@ func draw_boss_skill() -> void:
 		if out >= 1.0:
 			skill_pop = {}
 		else:
-			var at: Vector2 = p + Vector2(0, r + 96 - out * 20)
+			# Beside the boss for signature moves and changes of form: below it sits the part to click.
+			var above: bool = bool(skill_pop.get("above", false))
+			var at: Vector2 = p + (Vector2(r * 3.2, -r * .2 - out * 20) if above else Vector2(0, r + 96 - out * 20))
 			draw_set_transform(at, 0, Vector2.ONE * (.6 + .4 * inn))
 			centered(str(skill_pop.text), Vector2.ZERO, 30, Color(skill_pop.col, 1.0 - out), true)
 			centered(str(skill_pop.sub), Vector2(0, 24), 11, Color(GREY, 1.0 - out), true)

@@ -16,6 +16,7 @@ signal status_fx(kind: String, from: Vector2, to: Vector2)
 signal afterglow_gained(amount: int, reason: String)
 var body_modes = BodyFireModes.new()
 const CityBoss = preload("res://scripts/city_boss.gd")
+const BossMoves = preload("res://scripts/boss_moves.gd")
 var city_aim_point: Vector2 = Vector2.INF
 var city_aim_held: bool = false
 var city_mode: int = 0
@@ -264,9 +265,9 @@ signal boss_launched(point: Vector2, count: int)
 # by dealing enough damage during the wind-up. Below half HP the boss enrages.
 signal boss_skill(event: String, kind: String, point: Vector2)
 const BOSS_SKILLS: Array[String] = ["meteor_rain", "tidal_shield", "summon", "siege_beam", "meteor_rain", "corona", "magnetic_field", "summon", "devour", "siege_beam"]
-const SKILL_NAMES: Dictionary = {"meteor_rain": "陨石雨", "tidal_shield": "潮汐护盾", "siege_beam": "攻城主炮", "corona": "日冕抛射", "summon": "召唤舰队", "devour": "吞噬", "magnetic_field": "磁场偏转"}
-const SKILL_WINDUP: Dictionary = {"meteor_rain": 1.6, "tidal_shield": 1.2, "siege_beam": 2.4, "corona": 1.8, "summon": 1.8, "devour": 2.6, "magnetic_field": 1.4}
-const SKILL_ACTIVE: Dictionary = {"meteor_rain": 1.2, "tidal_shield": 3.0, "siege_beam": 1.0, "corona": 1.4, "summon": 1.0, "devour": 1.2, "magnetic_field": 3.6}
+const SKILL_NAMES: Dictionary = {"tidal_tear": "潮汐撕裂", "tidal_tear3": "潮汐撕裂", "meteor_rain": "陨石雨", "tidal_shield": "潮汐护盾", "siege_beam": "攻城主炮", "corona": "日冕抛射", "summon": "召唤舰队", "devour": "吞噬", "magnetic_field": "磁场偏转"}
+const SKILL_WINDUP: Dictionary = {"tidal_tear": 2.2, "tidal_tear3": 2.4, "meteor_rain": 1.6, "tidal_shield": 1.2, "siege_beam": 2.4, "corona": 1.8, "summon": 1.8, "devour": 2.6, "magnetic_field": 1.4}
+const SKILL_ACTIVE: Dictionary = {"tidal_tear": .8, "tidal_tear3": 1.4, "meteor_rain": 1.2, "tidal_shield": 3.0, "siege_beam": 1.0, "corona": 1.4, "summon": 1.0, "devour": 1.2, "magnetic_field": 3.6}
 # Magnetar: while its field is up, rounds flying at it are bent away and miss.
 # Instant attacks (lances, beams, webs, waves, sweeps) are not deflected.
 const MAGNET_FIELD: float = 2.6
@@ -277,6 +278,12 @@ const SKILL_BREAK_SHARE: float = 0.04
 var skill: Dictionary = {}
 var skill_clock: float = 6.0
 var enraged: bool = false
+# Signature moves (scripts/boss_moves.gd): the opening after a break, this fight's tally, phase.
+var boss_open: float = 0.0
+var boss_breaks: int = 0
+var boss_bigs: int = 0
+var boss_moves_used: int = 0
+var boss_phase: int = 1
 const TOPUP_GAP: float = 0.14
 const FLOOD_GAP: float = 0.05
 # Developer switches: no cooldown (always charged, re-fire mid-strike) and a
@@ -323,7 +330,7 @@ func log_chapter() -> void:
 			best_damage = gained
 			best = i
 	var boss_at: float = float(chapter_mark.get("boss_at", -1.0))
-	chapter_log.append({"stage": stage, "seconds": elapsed - float(chapter_mark.elapsed), "kills": kills - int(chapter_mark.kills), "retries": attempts - int(chapter_mark.attempts), "weapon": best, "damage": best_damage, "boss_seconds": elapsed - boss_at if boss_at >= 0.0 else -1.0})
+	chapter_log.append({"stage": stage, "seconds": elapsed - float(chapter_mark.elapsed), "kills": kills - int(chapter_mark.kills), "retries": attempts - int(chapter_mark.attempts), "weapon": best, "damage": best_damage, "boss_seconds": elapsed - boss_at if boss_at >= 0.0 else -1.0, "breaks": boss_breaks, "bigs": boss_bigs})
 var last_reward: float = 0.0
 var boss_spawned: int = 0
 
@@ -434,6 +441,7 @@ func clear_battle() -> void:
 	weak = {}
 	weak_clock = 6.0
 	boss_stun = 0.0
+	boss_open = 0.0
 	special_clock = 6.0
 	overload_t = 0.0
 	manual_held = false
@@ -561,6 +569,9 @@ func pick_arch() -> String:
 func enemy_point(e: Dictionary, ratio: float) -> Vector2:
 	# Every threat flies start -> end; darts swing out in an S that settles onto the core.
 	var p: Vector2 = Vector2(e.start).lerp(e.end, ratio)
+	if e.has("toss"):
+		# Thrown crust: flung out sideways first, then falling onto the defense.
+		p += Vector2(e.toss) * sin(ratio * PI) * (1.0 - ratio * .35)
 	if str(e.get("arch", "")) == "dart":
 		var d: Vector2 = Vector2(e.end) - Vector2(e.start)
 		var amp: float = minf(190.0, d.length() * .32) * float(e.get("swerve", 1.0))
@@ -699,6 +710,9 @@ func set_city_mode(value: int) -> void:
 
 func select_target(point: Vector2) -> int:
 	var city: Dictionary = boss_actor()
+	if BossMoves.select_part(self, point):
+		if not automation: manual_queued = true
+		return int(city.id)
 	if CityBoss.available(city) and float(city.rift_hp) > 0.0 and point.distance_to(CityBoss.point(city)) <= CityBoss.hit_radius(city):
 		select_city_part(true)
 		return int(city.id)
@@ -796,28 +810,39 @@ func update_boss_skill(delta: float) -> void:
 	if not enraged and float(boss.hp) < max_hp * .5:
 		enraged = true
 		boss_skill.emit("enrage", "", boss.pos)
+	BossMoves.tick(self, delta)
 	if CityBoss.update_aim(self,boss,delta): return
 	if skill.is_empty():
 		skill_clock -= delta
 		if skill_clock <= 0.0:
-			var kind: String = BOSS_SKILLS[mini(stage, BOSS_SKILLS.size() - 1)]
+			var kind: String = BossMoves.next_skill(self)
 			skill = {"kind": kind, "phase": "windup", "age": 0.0, "hp": float(boss.hp)}
+			BossMoves.on_windup(self, kind)
 			boss_skill.emit("windup", kind, boss.pos)
 		return
 	skill.age = float(skill.age) + delta
 	var kind: String = skill.kind
 	if str(skill.phase) == "windup":
-		if kind in SKILL_BREAKABLE and float(skill.hp) - float(boss.hp) >= max_hp * SKILL_BREAK_SHARE:
-			boss_skill.emit("broken", kind, boss.pos)
-			end_skill()
+		if BossMoves.can_break(kind, SKILL_BREAKABLE) and BossMoves.break_progress(self) >= 1.0:
+			break_skill()
 			return
 		if float(skill.age) >= boss_skill_windup(kind):
 			skill.phase = "active"
 			skill.age = 0.0
 			fire_boss_skill(kind, boss)
 			boss_skill.emit("fire", kind, boss.pos)
-	elif float(skill.age) >= float(SKILL_ACTIVE[kind]):
-		end_skill()
+	else:
+		BossMoves.active_tick(self, boss)
+		if float(skill.age) >= float(SKILL_ACTIVE[kind]):
+			end_skill()
+
+func break_skill() -> void:
+	# A broken windup opens the colossus: it reels, its countdown holds and it takes double damage.
+	var boss: Dictionary = boss_actor()
+	var kind: String = str(skill.get("kind", ""))
+	boss_skill.emit("broken", kind, BossMoves.part_point(self, boss) if BossMoves.is_big(kind) and not boss.is_empty() else (Vector2(boss.pos) if not boss.is_empty() else defense_position()))
+	BossMoves.on_break(self, kind)
+	end_skill()
 
 func end_skill() -> void:
 	skill = {}
@@ -825,6 +850,8 @@ func end_skill() -> void:
 
 func fire_boss_skill(kind: String, boss: Dictionary) -> void:
 	match kind:
+		"tidal_tear", "tidal_tear3":
+			BossMoves.fire(self, kind, boss)
 		"meteor_rain":
 			# Fast fragments drop from across the sky straight at the defenses.
 			var core: Vector2 = defense_position()
@@ -864,6 +891,8 @@ func update_escorts(delta: float) -> void:
 	if boss_actor().is_empty():
 		return
 	update_boss_skill(delta)
+	if not boss_actor().is_empty():
+		BossMoves.approach(self, boss_actor())
 	escort_clock -= delta
 	if escort_clock <= 0.0:
 		var first: bool = escort_clock < -50.0
@@ -877,6 +906,15 @@ func update_escorts(delta: float) -> void:
 			e.dead = true
 			if bool(e.get("fragment", false)):
 				add_effect(e.pos, "impact", 8.0)
+				continue
+			if e.has("hit"):
+				# A signature move's projectile: its share of the move's blow, no countdown penalty.
+				health = maxf(0.0, health - float(e.hit) * proto.mult("breach"))
+				add_effect(e.pos, "breach", 30.0)
+				boss_skill.emit("struck", "", e.pos)
+				if health <= 0.0:
+					fail_stage()
+					return
 				continue
 			health = maxf(0.0, health - breach_damage(e))
 			boss_penalty += ESCORT_PENALTY
@@ -2078,6 +2116,8 @@ func fire_ultimate(point: Vector2 = Vector2.INF) -> bool:
 		point = densest_point()
 	ult_charge = 1.0 if ult_unlimited else clampf(proto.fx("ultrefund"), 0.0, 0.95)
 	ult = {"kind": kind, "age": 0.0, "point": point, "step": 0, "boss_hit": false}
+	if mode == "boss" and not skill.is_empty() and str(skill.phase) == "windup" and BossMoves.can_break(str(skill.kind), SKILL_BREAKABLE):
+		break_skill()  # an ultimate always breaks a windup
 	match kind:
 		"photoid":
 			spawn_hold = 5.0 + PHOTOID_IMPACT
@@ -2493,6 +2533,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			amount *= proto.mult("bossdmg")
 			if (proto.fx("execute") > 0.0 or e.has("mark_t")) and float(e.hp) < boss_max_hp() * 0.2:
 				amount *= 1.0 + maxf(proto.fx("execute"), 1.0 if e.has("mark_t") else 0.0)
+		amount = BossMoves.on_boss_damage(self, amount)
 		var used: float = minf(float(e.hp), amount)
 		e.hp = maxf(0.0, float(e.hp) - amount)
 		e["flash"]=.09
@@ -2705,7 +2746,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			e.amp_t = float(e.amp_t) - delta
 			if float(e.amp_t) <= 0.0:
 				e.erase("amp_t")
-		if (e.has("special") and LateGame.holding(e)) or (bool(e.boss) and boss_stun > 0.0):
+		if (e.has("special") and LateGame.holding(e)) or (bool(e.boss) and (boss_stun > 0.0 or boss_open > 0.0)):
 			pace = 0.0
 		e.age = maxf(0.0, float(e.age) + delta * pace)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
@@ -3516,7 +3557,7 @@ func snapshot() -> Dictionary:
 		actors.append(encode_entity(e))
 	for p in shots:
 		projectiles.append(encode_entity(p))
-	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "late": {"charge": overload_charge, "t": overload_t, "cd": overload_cd, "fire_clock": fire_clock, "special_clock": special_clock, "weak": weak.duplicate(true), "weak_clock": weak_clock, "stun": boss_stun}, "enemies": actors, "shots": projectiles}
+	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "boss_moves": {"open": boss_open, "breaks": boss_breaks, "bigs": boss_bigs, "used": boss_moves_used, "phase": boss_phase}, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "late": {"charge": overload_charge, "t": overload_t, "cd": overload_cd, "fire_clock": fire_clock, "special_clock": special_clock, "weak": weak.duplicate(true), "weak_clock": weak_clock, "stun": boss_stun}, "enemies": actors, "shots": projectiles}
 
 # Version 2: ten chapters. Version 1 saves (six chapters) are migrated on load.
 const SAVE_VERSION: int = 2
@@ -3715,6 +3756,12 @@ func restore(data: Dictionary) -> bool:
 	skill = data.get("boss_skill_state",{}).duplicate(true)
 	skill_clock = float(data.get("boss_skill_clock",6.0))
 	enraged = bool(data.get("boss_enraged",false))
+	var moves: Dictionary = data.get("boss_moves", {}) if data.get("boss_moves", {}) is Dictionary else {}
+	boss_open = clampf(float(moves.get("open", 0.0)), 0.0, BossMoves.OPEN_TIME)
+	boss_breaks = maxi(0, int(moves.get("breaks", 0)))
+	boss_bigs = maxi(0, int(moves.get("bigs", 0)))
+	boss_moves_used = maxi(0, int(moves.get("used", 0)))
+	boss_phase = clampi(int(moves.get("phase", 1)), 1, 3)
 	transition_from = int(data.transition_from)
 	priority_id = int(data.priority_id)
 	chapter_log = (data.get("chapter_log", []) as Array).duplicate(true) if data.get("chapter_log", []) is Array else []

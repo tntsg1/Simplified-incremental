@@ -530,5 +530,16 @@
  "延迟重放 / 二次命中": "Delayed replay / second impact",
  "空间折叠器": "Fold Engine",
  "折叠传送 / 推回远方": "Folds space / sends threats back",
- "感应卫星": "Induction Satellite"
+ "感应卫星": "Induction Satellite",
+ "潮汐撕裂": "Tidal Tear",
+ "点击发光处集火打断": "Click the glow to focus fire and break it",
+ "破绽 · 伤害 ×2 · 倒计时暂停": "Opening · damage ×2 · countdown held",
+ "第二形态": "Second Form",
+ "第三形态": "Third Form",
+ "熔岩核心": "Molten Core",
+ "集火打断": "Focus to break",
+ "潮汐隆起 · 已集火": "Tidal bulge · focused",
+ "潮汐隆起 · 点击集火": "Tidal bulge · click to focus",
+ "破绽": "Opening",
+ "完美打断 %d/%d": "Perfect breaks %d/%d"
 }

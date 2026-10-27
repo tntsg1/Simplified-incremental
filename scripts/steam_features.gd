@@ -59,7 +59,10 @@ func _on_ultimate_fired(kind: String, _point: Vector2) -> void:
 	unlock("ULT_MASTER")
 
 func _on_boss_skill(event: String, kind: String, _point: Vector2) -> void:
-	if not can_record() or event != "broken" or kind not in ["siege_beam","devour"]: return
+	if not can_record(): return
+	if event == "perfect": unlock("PERFECT_BREAK")
+	if event == "broken" and Combat.BossMoves.is_big(kind): unlock("BOSS_BREAK")
+	if event != "broken" or kind not in ["siege_beam","devour"]: return
 	unlock("BOSS_BREAK")
 	unlock("SIEGE_BREAK" if kind == "siege_beam" else "DEVOUR_BREAK")
 

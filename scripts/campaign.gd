@@ -146,8 +146,13 @@ static func start_boss(ctx: RefCounted) -> void:
 	ctx.boss_penalty = 0.0
 	ctx.escort_clock = -99.0
 	ctx.skill = {}
-	ctx.skill_clock = 6.0
+	ctx.skill_clock = ctx.BossMoves.FIRST_MOVE if ctx.BossMoves.has_moves(ctx.stage) else 6.0
 	ctx.enraged = false
+	ctx.boss_open = 0.0
+	ctx.boss_breaks = 0
+	ctx.boss_bigs = 0
+	ctx.boss_moves_used = 0
+	ctx.boss_phase = 1
 	ctx.serial += 1
 	var e: Dictionary = ctx.enemy_pool.pop_back() if not ctx.enemy_pool.is_empty() else {}
 	e.clear()
@@ -167,6 +172,12 @@ static func finish_boss(ctx: RefCounted) -> void:
 		ctx.money += float(ctx.stage_data().boss_reward) * ctx.reward_scale()
 	ctx.boss_reward_queued = false
 	ctx.stage_bosses += 1
+	# "Perfect breaks x/y" heads the chapter's closing notice; all of at least two is a perfect fight.
+	var tally: String = ""
+	if int(ctx.boss_bigs) > 0:
+		tally = TranslationServer.translate("完美打断 %d/%d") % [ctx.boss_breaks, ctx.boss_bigs] + "  ·  "
+		if int(ctx.boss_bigs) >= 2 and int(ctx.boss_breaks) >= int(ctx.boss_bigs):
+			ctx.boss_skill.emit("perfect", "", ctx.defense_position())
 	if int(ctx.challenge) < 0:
 		ctx.log_chapter()
 	ctx.afterglow_gained.emit(ctx.proto.afterglow_for_boss(ctx.stage), "boss")
@@ -176,16 +187,16 @@ static func finish_boss(ctx: RefCounted) -> void:
 	if int(ctx.challenge) >= 0:
 		# A replayed chapter ends here: no jump to the next scale, the campaign is untouched.
 		ctx.mode = "cleared"
-		ctx.notice.emit(TranslationServer.translate("挑战完成 · 余辉已入账"))
+		ctx.notice.emit(tally + TranslationServer.translate("挑战完成 · 余辉已入账"))
 		return
 	if ctx.stage == ctx.LAST_STAGE:
 		ctx.mode = "victory"
 		ctx.afterglow_gained.emit(ctx.proto.afterglow_for_victory(), "victory")
-		ctx.notice.emit(TranslationServer.translate("灾变核心已消散 · 天穹防线完成"))
+		ctx.notice.emit(tally + TranslationServer.translate("灾变核心已消散 · 天穹防线完成"))
 	else:
 		ctx.transition_from = ctx.stage
 		ctx.mode = "transition"
-		ctx.notice.emit(TranslationServer.translate("尺度跃迁 · 下一道防线：") + TranslationServer.translate(ctx.catalog.stages[ctx.stage + 1].title))
+		ctx.notice.emit(tally + TranslationServer.translate("尺度跃迁 · 下一道防线：") + TranslationServer.translate(ctx.catalog.stages[ctx.stage + 1].title))
 	ctx.checkpoint.emit()
 
 

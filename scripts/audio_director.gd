@@ -55,6 +55,7 @@ var enabled: bool=true
 var stage_index: int=0
 var last_mode: String=""
 var alarm_second: int=-1
+var stage_now: int=0
 var random:=RandomNumberGenerator.new()
 var music_level: float=.55
 var effects_level: float=.65
@@ -320,10 +321,24 @@ func prime_strike(prime: int, _points: PackedVector2Array) -> void:
 
 func boss_skill(event: String, kind: String, _point: Vector2) -> void:
 	match event:
-		"windup":sfx("boss_windup",LEVEL.boss,1.0,true)
-		"fire":sfx("boss_"+kind,LEVEL.boss,1.0,true)
-		"broken":sfx("boss_broken",LEVEL.boss,1.0,true)
-		"enrage":sfx("boss_enrage",LEVEL.boss,1.0,true)
+		"windup":sfx("boss_windup",LEVEL.boss,.85 if kind.begins_with("tidal_tear") else 1.0,true)
+		"fire":
+			# Signature moves are voiced from the recorded library until their own takes exist.
+			if kind.begins_with("tidal_tear"):
+				sfx("body_quake",LEVEL.boss+2.0,.8,true)
+				sfx("boss_meteor_rain",LEVEL.boss-3.0,.9,true)
+			else:
+				sfx("boss_"+kind,LEVEL.boss,1.0,true)
+		"broken":
+			sfx("boss_broken",LEVEL.boss,1.0,true)
+			if kind.begins_with("tidal_tear"): sfx("shield_break",LEVEL.boss,.8,true)
+		"phase":
+			sfx("boss_enrage",LEVEL.boss+2.0,.85,true)
+			sfx("kill_big",LEVEL.boss,.6,true)
+		"struck":
+			if not limited("boss_struck",.12): sfx("hit_rock",LEVEL.boss,.7)
+		"enrage":
+			if stage_now == 0: sfx("boss_enrage",LEVEL.boss,1.0,true)  # later chapters voice the "phase" event
 
 func late_event(kind: String, _point: Vector2) -> void:
 	# Chapters 7-10's hand-skill layer (late_game.gd), voiced from the existing library.
@@ -439,6 +454,7 @@ func update_music(sim: RefCounted, delta: float) -> void:
 			music[i].stop()
 
 func update(sim: RefCounted, delta: float) -> void:
+	stage_now=int(sim.stage)
 	if not enabled:return
 	if cinematic_cut:
 		for player in music:
