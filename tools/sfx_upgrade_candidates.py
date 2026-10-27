@@ -81,6 +81,17 @@ CANDIDATES = {
           "layers": [{"src": TOGGLE, "len": .35, "gain": 0, "snap": True},
                      {"src": LATCH, "len": .3, "gain": -6, "snap": True},
                      {"src": GEARS, "len": .25, "gain": -9, "delay": .015, "snap": True}]},
+    # The user asked for G, I and D together.
+    "j": {"note": "三合一：I 的拨动开关「啪」起头 + D 的厚实机械键做主体 + G 的金属「叮」收尾", "len": .62, "pitches": [0, 2, -1], "room": .15, "peak": -2.0,
+          "layers": [{"src": TOGGLE, "len": .3, "gain": -2, "snap": True},
+                     {"src": THICK, "len": .45, "gain": 0, "snap": True},
+                     {"src": GEARS, "len": .25, "gain": -9, "delay": .02, "snap": True},
+                     {"src": DING, "len": .62, "gain": -3}]},
+    "k": {"note": "三合一（轻）：同样三层，「叮」更轻更短，连点时不抢耳", "len": .48, "pitches": [0, 2, -1], "room": .13, "peak": -2.0,
+          "layers": [{"src": TOGGLE, "len": .3, "gain": -2, "snap": True},
+                     {"src": THICK, "len": .45, "gain": 0, "snap": True},
+                     {"src": GEARS, "len": .25, "gain": -9, "delay": .02, "snap": True},
+                     {"src": DING, "len": .48, "gain": -9, "fade": .12}]},
 }
 
 
@@ -91,6 +102,8 @@ def main():
         name = f"current_{v}.ogg"
         shutil.copy(os.path.join(SFX, f"upgrade_{v}.ogg"), os.path.join(OUT, name))
         listing["current"]["files"].append(name)
+    # L: no blend, the game takes turns through the three originals (D, I, G).
+    listing["l"] = {"note": "轮换：不混在一起，每次升级轮流播放 D、I、G 三个原版", "files": []}
     for letter, spec in CANDIDATES.items():
         spec = dict(spec)
         spec.setdefault("group", "reward")
@@ -101,6 +114,7 @@ def main():
             files.append(name)
         listing[letter] = {"note": spec["note"], "files": files}
         print("CAND", letter, len(files))
+    listing["l"]["files"] = ["d_0.ogg", "i_0.ogg", "g_0.ogg"]
     json.dump(listing, open(os.path.join(OUT, "listing.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
