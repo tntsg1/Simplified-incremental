@@ -816,18 +816,7 @@ func layout() -> void:
 	bottom.size = Vector2(w-72,72)
 	hud_auto_button.position = Vector2(24,13)
 	hud_auto_button.size = Vector2(320,46)
-	# System buttons: one compact group at the right end of the bar.
-	var pause: Control = bottom.get_node("PauseButton")
-	pause.size = Vector2(140,46)
-	pause.position = Vector2(w-72-20-pause.size.x,13)
-	var shop: Control = bottom.get_node("ShopButton")
-	shop.size = Vector2(192,46)
-	shop.position = Vector2(pause.position.x-8-shop.size.x,13)
-	speed_button.size = Vector2(124,46)
-	speed_button.position = Vector2(shop.position.x-8-speed_button.size.x,13)
-	for fixed in [shop, pause, speed_button]:
-		fit_text(fixed, 16)
-		fixed.set_meta("base_pos", fixed.position)
+	place_system_buttons()
 	bar_fx.position = Vector2.ZERO
 	bar_fx.size = Vector2(w,h)
 	bar_fx.bar_rect = Rect2(36,h-101,w-72,72)
@@ -1599,6 +1588,9 @@ func late_intro(kind: String) -> String:
 		"jammer":
 			return words("新威胁 · 干扰体 —— 会让最近的主炮停火，点它集火击落", "New threat · Jammer — silences the nearest gun; click it to focus fire")
 		"bastion":
+			if not sim.LateGame.overload_open(sim):
+				# Chapter 5 previews it before the overload exists.
+				return words("新威胁 · 护盾母舰 —— 罩内敌人只受 20% 伤害：点它集火击落", "New threat · Bastion — threats in its dome take 20% damage: click it to shoot it down")
 			return words("新威胁 · 护盾母舰 —— 罩内敌人只受 20% 伤害：击落它，或按 E 核心过载", "New threat · Bastion — threats in its dome take 20% damage: shoot it down or overload [E]")
 		"runner":
 			return words("新威胁 · 突袭者 —— 红色预警线亮起后高速冲向核心，伤害很高", "New threat · Runner — after its red warning line it dashes at the core and hits hard")
@@ -2188,8 +2180,7 @@ func apply_language(value: String, rebuild: bool = true) -> void:
 	# Refresh from Chinese message IDs so switching back works after a native restart too.
 	ui.get_node("Bottom/ShopButton").text = TranslationServer.translate("升级防线  [U]")
 	ui.get_node("Bottom/PauseButton").text = TranslationServer.translate("暂停  [Esc]")
-	fit_text(ui.get_node("Bottom/ShopButton"), 16)
-	fit_text(ui.get_node("Bottom/PauseButton"), 16)
+	place_system_buttons()
 	ending_skip.text = TranslationServer.translate("跳过结局  Esc")
 	speed_button.tooltip_text = TranslationServer.translate("加速游戏：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "加速游戏：×1 / ×2")
 	var dev_labels := ["开发：资金 ×10", "上一波", "跳过本波", "击毁 Boss", "上一章", "直达下一章"]
@@ -2375,14 +2366,39 @@ func dev_cycle_ult_kind() -> void:
 func refresh_speed_button() -> void:
 	if is_instance_valid(speed_button):
 		speed_button.text = TranslationServer.translate("加速 ×%d  [F]") %game_speed
-		fit_text(speed_button, 16)
+		place_system_buttons()
 
-func fit_text(control: Control, px: int) -> void:
-	# Fixed-width HUD buttons: longer languages step the font down rather than spill over.
-	var room: float = control.size.x - 30
-	while px > 11 and font.get_string_size(control.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+func place_system_buttons() -> void:
+	# Speed, upgrade and pause sit right-aligned at the end of the bar, each as wide as its own
+	# words need (languages differ a lot), measured in the buttons' own font. Only when the group
+	# would take more than 40% of the bar does the type step down. Rerun whenever a label changes.
+	if not is_instance_valid(ui) or not is_instance_valid(speed_button):
+		return
+	var bottom: Control = ui.get_node("Bottom")
+	var row: Array[Control] = [bottom.get_node("PauseButton"), bottom.get_node("ShopButton"), speed_button]
+	var least: Array[float] = [140.0, 192.0, 124.0]
+	var px: int = 16
+	var widths: Array[float] = []
+	while true:
+		widths.clear()
+		var total: float = 16.0
+		for i in range(row.size()):
+			var f: Font = row[i].get_theme_font("font")
+			widths.append(maxf(least[i], ceilf(f.get_string_size(row[i].text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 36.0))
+			total += widths[i]
+		if total <= bottom.size.x * .4 or px <= 12:
+			break
 		px -= 1
-	control.add_theme_font_size_override("font_size", px)
+	var x: float = bottom.size.x - 20.0
+	for i in range(row.size()):
+		x -= widths[i]
+		row[i].size = Vector2(widths[i], 46)
+		row[i].position = Vector2(x, 13)
+		row[i].add_theme_font_size_override("font_size", px)
+		row[i].set_meta("base_pos", row[i].position)
+		x -= 8.0
+	if is_instance_valid(dock):
+		dock.right_limit = 36 + speed_button.position.x
 
 func save_game() -> void:
 	persist_preferences()

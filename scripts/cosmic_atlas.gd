@@ -367,7 +367,7 @@ func oort(field: Node2D, time: float) -> void:
 			field.stroke(head, head + (away + away.orthogonal() * .25).normalized() * tail * .7, Color(WHITE, .08 + near * .18))
 			field.shape(head, 1.6 + near * 1.4, 4, .785, Color(WHITE, .5 + near * .4))
 	dashed_ring(field, CENTER, 300.0, Color(WHITE, .1), .92, 80)
-	field.draw_circle(CENTER, 3.0, Color(WHITE, .95))
+	field.draw_circle(CENTER, 3.0, Color(WHITE, .95 * field.glare()))
 	field.ink(TranslationServer.translate("日球层 / HELIOSPHERE"), CENTER + Vector2(-150, 60), Color(WHITE, .5), 11)
 	field.stroke(CENTER + Vector2(-82, 52), CENTER + Vector2(-40, 26), Color(WHITE, .22))
 	field.ink(TranslationServer.translate("奥尔特云 / OORT CLOUD"), Vector2(170, 590), Color(WHITE, .65), 12)
@@ -388,8 +388,8 @@ func neighbourhood(field: Node2D, time: float) -> void:
 	# The Sun: a small star with four diffraction spikes.
 	for j in range(4):
 		var dir := Vector2.from_angle(j * PI * .5 + PI * .25)
-		field.stroke(CENTER + dir * 4.0, CENTER + dir * 13.0, Color(WHITE, .5))
-	field.draw_circle(CENTER, 3.2, Color(WHITE, .95))
+		field.stroke(CENTER + dir * 4.0, CENTER + dir * 13.0, Color(WHITE, .5 * field.glare()))
+	field.draw_circle(CENTER, 3.2, Color(WHITE, .95 * field.glare()))
 	field.ink(TranslationServer.translate("太阳"), CENTER + Vector2(10, 26), Color(WHITE, .5), 11)
 	field.ink(TranslationServer.translate("近邻恒星 / SOLAR NEIGHBOURHOOD"), Vector2(170, 590), Color(WHITE, .65), 12)
 
@@ -407,7 +407,7 @@ func galaxy(field: Node2D, time: float) -> void:
 	# You are here: the Sun, on the Orion spur.
 	var pulse: float = .5 + .5 * sin(time * 2.0)
 	field.ring(SUN_IN_GALAXY, 6.0 + pulse * 3.0, Color(AMBER, .55))
-	field.draw_circle(SUN_IN_GALAXY, 1.8, AMBER)
+	field.draw_circle(SUN_IN_GALAXY, 1.8, Color(AMBER, AMBER.a * field.glare()))
 	field.ink(TranslationServer.translate("太阳 / SUN"), SUN_IN_GALAXY + Vector2(10, -10), Color(AMBER, .7), 10)
 
 func supercluster(field: Node2D, time: float, current: bool) -> void:

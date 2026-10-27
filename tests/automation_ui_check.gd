@@ -25,6 +25,7 @@ func run() -> void:
 	game.store.enabled=false
 	root.add_child(game)
 	await process_frame
+	game.apply_language("zh")  # the checks read Chinese hints, whatever language the player chose
 	game.start_game()
 	game.sim.paused=true
 	game.sim.wave=5

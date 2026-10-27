@@ -303,7 +303,7 @@ func shape(center: Vector2, radius: float, sides: int, rotation: float, fill: Co
 		draw_colored_polygon(points, fill)
 	if outline.a > 0:
 		points.append(points[0])
-		draw_polyline(points, outline, width, true)
+		draw_polyline(points, outline, width * line_thin, true)
 
 func begin_batch() -> void:
 	batching = true
@@ -311,12 +311,12 @@ func begin_batch() -> void:
 func flush_batch() -> void:
 	batching = false
 	if not trail_lines.is_empty():
-		draw_multiline(trail_lines, Color(GREY, .14), 3.0)
+		draw_multiline(trail_lines, Color(GREY, .14), 3.0 * line_thin)
 		trail_lines.clear()
 	if not tri_indices.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tri_indices, tri_points, tri_colors)
 	if not seg_points.is_empty():
-		draw_multiline_colors(seg_points, seg_colors, 1.4)
+		draw_multiline_colors(seg_points, seg_colors, 1.4 * line_thin)
 	seg_points.clear()
 	seg_colors.clear()
 	tri_points.clear()
@@ -423,13 +423,13 @@ func stroke(a: Vector2, b: Vector2, color: Color, width: float = 1.5) -> void:
 		seg_points.append(b)
 		seg_colors.append(color)
 	else:
-		draw_line(a, b, color, width, true)
+		draw_line(a, b, color, width * line_thin, true)
 
 func ring(center: Vector2, radius: float, color: Color, width: float = 1.0) -> void:
 	if batching and width <= 2.0:
 		arc_segments(center, radius, 0, TAU, color)
 		return
-	draw_arc(center, radius, 0, TAU, maxi(32, int(radius * .6)), color, width, true)
+	draw_arc(center, radius, 0, TAU, maxi(32, int(radius * .6)), color, width * line_thin, true)
 
 func pop(age: float) -> float:
 	# Ease-out-back from 0 to 1 over ~0.28 s for spawns.
@@ -1859,6 +1859,12 @@ func draw_feedback() -> void:
 
 # ---------- scene ----------
 
+func glare() -> float:
+	# How much a small bright mark may shine at the current magnification: 1 at normal size, about
+	# 7% at the start of a scale jump, when the next chapter's world is drawn SCALE_STEP times up
+	# (its suns and the core would otherwise fill the screen with white).
+	return 1.0 / pow(maxf(1.0, scene_transform.get_scale().x), .85)
+
 func core(center: Vector2, layers: int, live: bool = false, view_stage: int = -1, reveal: float = 1.0) -> void:
 	var stage_now: int = sim.stage if view_stage < 0 else view_stage
 	# One hexagonal shell per scale reached; the live core also shows upgrades:
@@ -1876,10 +1882,15 @@ func core(center: Vector2, layers: int, live: bool = false, view_stage: int = -1
 		shells = mini(shells, 10)
 	inner *= swell
 	var gap: float = 5.0 * swell
+	# A scale jump starts with the next chapter's world SCALE_STEP times up: its core would fill the
+	# middle of the screen with solid white (and the glass glow would bloom it). Magnified, the
+	# heart dims (glare) and the shells keep thin on screen (line_thin), settling as the camera
+	# pulls back.
+	var g: float = glare()
 	for i in range(shells, 0, -1):
 		var spin: float = clock * (.25 if i % 2 else -.18) + i * .3
-		shape(center, inner + i * gap, 6, spin, Color(0, 0, 0, 0), Color(GREY if i == 1 else DIM, .9 * (reveal if i > layers else 1.0)), 1.4 if i <= layers else 1.0)
-	shape(center, inner, 6, clock * .4, INK)
+		shape(center, inner + i * gap, 6, spin, Color(0, 0, 0, 0), Color(GREY if i == 1 else DIM, .9 * (reveal if i > layers else 1.0) * (.4 + .6 * g)), 1.4 if i <= layers else 1.0)
+	shape(center, inner, 6, clock * .4, Color(INK, INK.a * g))
 	var outer: float = inner + shells * gap
 	if not live:
 		return
@@ -1929,7 +1940,15 @@ func ensure_turret_visuals() -> void:
 const EARTH_ANGLE: float = 2.3
 const EARTH_ORBIT: float = 165.0
 
+# Lines in a magnified scene keep their on-screen width (set around each stage_scene; see glare()).
+var line_thin: float = 1.0
+
 func stage_scene(index: int, preview_reveal: float = -1.0) -> void:
+	line_thin = 1.0 / pow(maxf(1.0, scene_transform.get_scale().x), .8)
+	stage_scene_body(index, preview_reveal)
+	line_thin = 1.0
+
+func stage_scene_body(index: int, preview_reveal: float = -1.0) -> void:
 	var c := Vector2(500, 325)
 	var time: float = 0.0 if reduced_effects else clock
 	match index:
@@ -1939,7 +1958,8 @@ func stage_scene(index: int, preview_reveal: float = -1.0) -> void:
 				var height: float = 26 + fmod(i * 37.3, 96) + (34 if i % 7 == 0 else 0)
 				draw_rect(Rect2(x, 600 - height, 34, height), SHADE if i % 2 else Color("191919"))
 			draw_line(Vector2(-150, 600), Vector2(1150, 600), DIM, 1.5)
-			ink(TranslationServer.translate("01  /  防御控制中心"), Vector2(540, 624), DIM, 12)
+			# Left of centre: the notice line above the dock sits over the middle of the ground.
+			ink(TranslationServer.translate("01  /  防御控制中心"), Vector2(-120, 624), DIM, 12)
 		1:
 			ring(c, 190, DARK)
 			ring(c, 247, DARK)
