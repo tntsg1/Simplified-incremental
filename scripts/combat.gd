@@ -2479,7 +2479,9 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		hit.emit(impact,weapon_index,used,critical,true,str(e.kind))
 		weapon_damage[weapon_index] += used
 		note_damage(damage_source(weapon_index), used)
-		if float(e.hp) > 0.0:
+		# A fixed share (an ultimate's, a weak point's) is the whole of that blow: it never seeds
+		# burns or reactions, which scale with the hit and would take the rest of the colossus.
+		if float(e.hp) > 0.0 and not fixed:
 			after_hit(e, used, critical, weapon_index)
 		if float(e.hp) <= 0.0:
 			e.dead = true
