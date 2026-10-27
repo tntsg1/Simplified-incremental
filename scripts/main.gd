@@ -720,6 +720,17 @@ func build_hud() -> void:
 	dev_bar.add_child(dev_ult_kind_button)
 	refresh_speed_button()
 	toast = label("",17,Color("dbdbdb"))
+	# A soft dark plate under the notice, so it reads over the field and its labels.
+	var toast_plate := StyleBoxFlat.new()
+	toast_plate.bg_color = Color(.03, .03, .035, .72)
+	toast_plate.set_corner_radius_all(12)
+	toast_plate.content_margin_left = 22
+	toast_plate.content_margin_right = 22
+	toast_plate.content_margin_top = 7
+	toast_plate.content_margin_bottom = 8
+	toast_plate.shadow_color = Color(0, 0, 0, .35)
+	toast_plate.shadow_size = 14
+	toast.add_theme_stylebox_override("normal", toast_plate)
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(toast)
@@ -1916,7 +1927,13 @@ func animate_hud(delta: float) -> void:
 	var enter: float = clampf((5.0-toast_time)/.3,0,1)
 	# Clear of the action dock as it swells.
 	var lift: float = 36.0*dock.open if is_instance_valid(dock) and not dock.tiles.is_empty() else 0.0
-	toast.position.y = size.y-142-lift+(1-enter)*(1-enter)*18
+	# Sized to its text and standing on its bottom edge (two-line notices grow upwards),
+	# above the developer row when that is open.
+	toast.size = toast.get_combined_minimum_size()
+	toast.position.x = (size.x - toast.size.x) * .5
+	var floor_y: float = size.y - 108.0 - lift - (52.0 if dev_bar.visible else 0.0)
+	toast.position.y = floor_y - toast.size.y + (1-enter)*(1-enter)*18
+	toast.visible = toast.text != ""
 	# Away from the bottom the bar fades back so the battlefield reads; hotkeys still work.
 	if is_instance_valid(dock):
 		var o: float = dock.open

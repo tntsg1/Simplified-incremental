@@ -24,6 +24,8 @@ const KEEP_BRIGHT: Array[String] = ["boss_death", "convert", "click", "focus", "
 const LEGACY_KEEP := 0.25
 const LEGACY_GAIN := 0.45
 const LEGACY_STRIKE_KEEP := 0.4
+const SCALE_STEP := 25.0  # a scale jump: the next chapter's world is this much larger
+var transition_out := Transform2D.IDENTITY  # the old scale's transform this frame (tests read it)
 const LOD_SIZE := 16.0    # on-screen size (px) below which a dense swarm drops to simple shapes under load
 const POPS_PER_FRAME := 8  # kill pops (the snap of a threat breaking) allowed per frame
 var build_fx: RefCounted
@@ -2470,7 +2472,7 @@ func transition_weapon_pose(index: int, outgoing: Transform2D, t: float) -> Dict
 	var gather: float = smoothstep(.32, .84, t)
 	var old_size: float = .7 if sim.stage > 0 and index < sim.stage else 1.0
 	var new_size: float = .7 if index < sim.stage + 1 else 1.0
-	return {"point": (outgoing * sim.weapon_origin(index)).lerp(sim.weapon_origin_at(index,sim.stage+1),gather), "scale": lerpf(old_size*pow(.04,t),new_size,gather)}
+	return {"point": (outgoing * sim.weapon_origin(index)).lerp(sim.weapon_origin_at(index,sim.stage+1),gather), "scale": lerpf(old_size*pow(1.0 / SCALE_STEP,t),new_size,gather)}
 
 func draw_incoming_bodies(view_stage: int, reveal: float) -> void:
 	if reveal <= .001:
@@ -2504,7 +2506,7 @@ func draw_transition_bodies(outgoing: Transform2D, t: float) -> void:
 			var at: Vector2 = from.lerp(destination, gather)
 			var original: float = body_visual_radius(s, k)
 			var destination_radius: float = body_visual_radius(s, k, sim.stage + 1)
-			var radius: float = lerpf(maxf(3, original * pow(.04, t)), destination_radius, gather)
+			var radius: float = lerpf(maxf(3, original * pow(1.0 / SCALE_STEP, t)), destination_radius, gather)
 			var aim := Vector2.from_angle(float(body_aim.get(s * 16 + k, -PI * .5)))
 			var full_radius: float = (float(sim.BODIES[s][k].size) + 7) * 1.5
 			draw_form(str(sim.BODIES[s][k].get("form", "node")), at, full_radius, 0, k, false, aim, 1.0, radius / full_radius)
@@ -3212,28 +3214,34 @@ func _draw_field() -> void:
 	draw_frame += 1
 	labels_left = 6 if sim.enemies.size() > 70 else 24
 	if sim.mode == "transition":
-		# The previous defense shrinks into the next scale's centre.
-		var t: float = smoothstep(0.0, 1.0, sim.mode_time / sim.transition_length)
-		var future_scale: float = lerpf(3.0, 1.0, t)
-		scene_transform = Transform2D(0, Vector2.ONE * future_scale, 0, Vector2(500, 325) * (1 - future_scale))
+		# One camera pulling back (Powers of Ten): the old scale shrinks into its place inside the
+		# next one while the next one, always exactly SCALE_STEP times larger, eases back to its
+		# own size. Both follow the same log-zoom, so it reads as a single continuous move, and
+		# both start and end exactly where they stand (no jump at either end).
+		var t: float = clampf(sim.mode_time / sim.transition_length, 0.0, 1.0)
+		var e: float = t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+		var previous_center: Vector2 = Vector2(500, 570) if idx == 0 else Vector2(500, 325)
+		var anchors: Array[Vector2] = [Vector2(547, 356), Vector2(500, 325) + Vector2.from_angle(EARTH_ANGLE) * EARTH_ORBIT, Vector2(500, 325), Vector2(500, 325), Vector2(500, 325), atlas.SUN_IN_GALAXY, Vector2(500, 325), Vector2(500, 325), Vector2(500, 325)]
+		var spot: Vector2 = anchors[idx]  # where the old scale sits in the new one
+		var scale_value: float = pow(1.0 / SCALE_STEP, e)
+		var future_scale: float = scale_value * SCALE_STEP
+		var focus: Vector2 = previous_center.lerp(spot, e)  # where that spot is on screen
+		scene_transform = Transform2D(0, Vector2.ONE * future_scale, 0, focus - spot * future_scale)
 		draw_set_transform_matrix(scene_transform)
 		stage_scene(idx + 1, smoothstep(2.8, 5.8, sim.mode_time))
 		draw_incoming_bodies(idx+1,smoothstep(3.1,5.5,sim.mode_time))
-		var scale_value: float = pow(0.04, t)
-		var previous_center: Vector2 = Vector2(500, 570) if idx == 0 else Vector2(500, 325)
-		var anchors: Array[Vector2] = [Vector2(547, 356), Vector2(500, 325) + Vector2.from_angle(EARTH_ANGLE) * EARTH_ORBIT, Vector2(500, 325), Vector2(500, 325), Vector2(500, 325), atlas.SUN_IN_GALAXY, Vector2(500, 325), Vector2(500, 325), Vector2(500, 325)]
-		var anchor: Vector2 = Vector2(500, 325) + (anchors[idx] - Vector2(500, 325)) * future_scale
-		scene_transform = Transform2D(0, Vector2.ONE * scale_value, 0, anchor - previous_center * scale_value)
+		scene_transform = Transform2D(0, Vector2.ONE * scale_value, 0, focus - previous_center * scale_value)
 		draw_set_transform_matrix(scene_transform)
 		stage_scene(idx)
 		var outgoing: Transform2D = scene_transform
+		transition_out = outgoing
 		scene_transform = Transform2D.IDENTITY
 		draw_set_transform(Vector2.ZERO)
 		for i in range(WEAPONS):
 			if sim.owned[i]:
-				var pose: Dictionary = transition_weapon_pose(i, outgoing, t)
+				var pose: Dictionary = transition_weapon_pose(i, outgoing, e)
 				weapon(i, pose.point, false, pose.scale)
-		draw_transition_bodies(outgoing, t)
+		draw_transition_bodies(outgoing, e)
 	else:
 		var prof: int = Time.get_ticks_usec()
 		if not bare and not "scene" in skip:

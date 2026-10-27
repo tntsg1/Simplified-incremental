@@ -48,11 +48,13 @@ void fragment() {
 		float tear = step(1.0 - glitch * 0.35, hash(band)) * (hash(band + 3.1) - 0.5);
 		uv.x += tear * 0.04 * glitch;
 	}
+	// The beam wobbles very slightly across the tube (hardly visible, felt as "on a screen").
+	uv.x += sin(uv.y * 310.0 + time * 7.0) * 0.00025 * scan;
 	vec2 src = bent(uv);
 	vec2 c = uv * 2.0 - 1.0;
 	float r2 = dot(c, c);
 	// Edge fringe: red and blue part a little towards the rim.
-	vec2 fringe = (src - 0.5) * 0.0032 * r2 * (1.0 + glitch * 2.0);
+	vec2 fringe = (src - 0.5) * 0.0032 * r2 * (1.0 + glitch * 2.0) + vec2(0.00045, 0.0);
 	vec3 col;
 	col.r = textureLod(screen_tex, src + fringe, 0.0).r;
 	col.g = textureLod(screen_tex, src, 0.0).g;
@@ -79,7 +81,9 @@ void fragment() {
 	col *= edge.x * edge.y;
 	// Scanlines and a slow refresh roll.
 	float px = uv.y * view_size.y;
-	col *= 1.0 - scan * (0.05 * (0.5 + 0.5 * sin(px * 3.14159)) + 0.025 * smoothstep(0.0, 1.0, sin(uv.y * 3.0 - time * 0.6)));
+	// Scanlines show most on what is bright (text, flashes), as on a tube.
+	float bright = smoothstep(0.35, 0.9, lum(col));
+	col *= 1.0 - scan * ((0.05 + 0.13 * bright) * (0.5 + 0.5 * sin(px * 3.14159)) + 0.025 * smoothstep(0.0, 1.0, sin(uv.y * 3.0 - time * 0.6)));
 	// Reflections: two soft diagonal bands and a curved sheen, sliding against the cursor.
 	vec2 m = mouse / view_size - 0.5;
 	float d = uv.x * 0.75 + uv.y * 0.55 - m.x * 0.08 - m.y * 0.05;
