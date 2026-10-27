@@ -190,7 +190,7 @@ func set_menu_focus(enabled: bool) -> void:
 
 func source_rect() -> Rect2:
 	# The menu button under the pointer (a page grows out of it), else the Settings row.
-	var at: Vector2 = canvas.get_local_mouse_position()
+	var at: Vector2 = canvas.get_global_transform_with_canvas().affine_inverse() * game.cockpit.glass_map(get_global_mouse_position())
 	for b in canvas.find_children("*", "BaseButton", false, false):
 		var r := Rect2(b.position, b.size)
 		if r.has_point(at):

@@ -1,6 +1,7 @@
 extends SceneTree
 # Opening the Defense Circuit from the battle: the camera glides into the core (slow start,
-# soft landing) instead of lunging, and the HUD and glass fade rather than vanish. Records the
+# soft landing) instead of lunging, the HUD fades rather than vanishes, and the curved glass
+# stays on (the circuit sits behind it too, so nothing flips flat). Records the
 # zoom frame by frame. Saves stay off; the system cursor is never moved.
 var game: Control
 var checks := 0
@@ -61,7 +62,7 @@ func run() -> void:
 	check(at.call(zs, .5) / z0 > 1.3 and at.call(zs, .5) / z0 < 2.2, "halfway it is gliding (x%.2f at 0.5 s)" % (at.call(zs, .5) / z0))
 	check(biggest < 1.05, "no frame jumps (largest step x%.3f)" % biggest)
 	check(at.call(hud, .08) > .6 and at.call(hud, .6) < .05, "the HUD fades out (%.2f at 0.08 s -> %.2f at 0.6 s)" % [at.call(hud, .08), at.call(hud, .6)])
-	check(at.call(glass, .08) > .7 and at.call(glass, .6) < .05, "the glass fades out (%.2f -> %.2f)" % [at.call(glass, .08), at.call(glass, .6)])
+	check(at.call(glass, .6) > .95 and at.call(glass, 1.2) > .95, "the glass stays: the circuit is behind it too (%.2f, %.2f)" % [at.call(glass, .6), at.call(glass, 1.2)])
 	print("DIVE fps≈%.0f" % (80.0 / ts[ts.size() - 1]))
 	print("DIVE checks=", checks, " failures=", failures)
 	quit(failures)

@@ -8,8 +8,8 @@ extends Control
 # shows. It also carries the tube's character (phosphor halation, a grade per chapter) and
 # light: the core rims nearby threats, big blasts light their surroundings (light_field).
 # No frame around it: the user found any border took them out of the game. Menus and
-# The glass covers the title, chapter select, the battle and menus; the Defense Circuit and
-# the star chart (cursor-driven cameras) are shown flat. It keeps itself the last layer, and
+# The glass covers every screen but the ending film; screens with cursor-driven cameras (the
+# star chart, the Defense Circuit) read the cursor through glass_map. It keeps itself the last layer, and
 # its _input (which runs before any other screen's) hands each mouse event on at the point
 # behind the glass, so every button and screen answers where it is seen.
 
@@ -61,20 +61,13 @@ func setup(main: Control) -> void:
 	glass.material = glass_mat
 	add_child(glass)
 
-const StarChart = preload("res://scripts/star_chart.gd")
 var handing_on: bool = false
 
 func active() -> bool:
-	# Everything sits behind the glass except the ending film, the Defense Circuit and the star
-	# chart (their cameras follow the true cursor).
-	if is_instance_valid(game.cinema) and game.cinema.ending_active():
-		return false
-	if is_instance_valid(game.tech_tree) and game.tech_tree.is_visible_in_tree():
-		return false
-	for child in game.get_children():
-		if child.get_script() == StarChart and child.visible:
-			return false
-	return true
+	# Everything sits behind the glass but the ending film. (The star chart and the Defense
+	# Circuit read the cursor through glass_map, so their cameras follow it truly; keeping them
+	# behind the glass too means no screen ever flips between flat and curved.)
+	return not (is_instance_valid(game.cinema) and game.cinema.ending_active())
 
 func _input(event: InputEvent) -> void:
 	# Hand every mouse event on at the point the cursor sees through the glass. This node is

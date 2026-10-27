@@ -283,7 +283,9 @@ func close() -> void:
 func _input(event: InputEvent) -> void:
 	if closing >= 0.0:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	# Right click is Esc: back out of the chart (only the wheel zooms).
+	var back: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
+	if back or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
 		close()
 		return
@@ -301,11 +303,6 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			set_zoom(cam_goal / 1.15)
-			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			# Right click: the whole chart, or straight back in.
-			cam_goal = CAM_MIN if cam_goal > CAM_MIN + .05 else maxf(last_zoom, CAM_DEFAULT if last_zoom <= CAM_MIN + .05 else last_zoom)
-			game.audio.ui("ui_click")
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		close()
@@ -433,7 +430,8 @@ func _process(delta: float) -> void:
 		modulate.a = clampf(intro / 0.3, 0.0, 1.0)
 		if covered.is_empty() and intro >= 0.32:
 			cover_under()
-	var mouse: Vector2 = get_local_mouse_position() if mouse_override.x < 0.0 else mouse_override
+	# The chart sits behind the curved glass: the camera follows where the cursor points through it.
+	var mouse: Vector2 = game.cockpit.glass_map(get_local_mouse_position()) if mouse_override.x < 0.0 else mouse_override
 	var target := Vector2.ZERO
 	if motion() and size.x > 0.0:
 		target = (mouse - size * 0.5) / size * Vector2(-10.0, -7.0)
@@ -877,7 +875,7 @@ func draw_header(s: float) -> void:
 	draw_string(font, at(Vector2(MAP.position.x + 8, MAP.end.y + 6)), hint_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(1, 1, 1, 0.32 * a))
 
 func hint_text() -> String:
-	return game.words("移动鼠标浏览  ·  滚轮缩放  ·  右键看全图  ·  点击点亮", "Move the mouse to explore  ·  wheel zooms  ·  right-click for the whole chart  ·  click to light")
+	return game.words("移动鼠标浏览  ·  滚轮缩放  ·  点击点亮  ·  右键 / Esc 返回", "Move the mouse to explore  ·  wheel zooms  ·  click to light  ·  right-click / Esc goes back")
 
 func draw_minimap(s: float) -> void:
 	# Every star as a dot, the camera's view as a box.

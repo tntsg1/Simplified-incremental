@@ -1034,11 +1034,6 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			set_zoom(cam_goal / 1.15)
 			accept_event()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			# Right click: step back to the whole board, or straight back in.
-			cam_goal = CAM_MIN if cam_goal > CAM_MIN + .05 else maxf(last_zoom, CAM_DEFAULT if last_zoom <= CAM_MIN + .05 else last_zoom)
-			game.audio.ui("ui_click")
-			accept_event()
 
 func close_up(id: String) -> void:
 	# Cut to a close-up of the chip; already in one, the camera glides across to it.
@@ -1067,6 +1062,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and close_id != "":
 		release_close()
 		get_viewport().set_input_as_handled()
+		return
+	# Right click is Esc: leave a close-up first, then back out of the circuit (only the wheel zooms).
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		get_viewport().set_input_as_handled()
+		if close_id != "":
+			release_close()
+		else:
+			game.close_modal()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		switch_layout(LAYOUTS[(LAYOUTS.find(layout_name) + 1) % LAYOUTS.size()])
@@ -1255,7 +1258,8 @@ func _process(delta: float) -> void:
 			flips.erase(id)
 	# Cursor: tilt the plane toward it, then find what lies under it on the tilted board.
 	var cfg: Dictionary = VIEW[layout_name]
-	var mouse: Vector2 = get_local_mouse_position() if mouse_override.x < 0.0 else mouse_override
+	# The circuit sits behind the curved glass: the camera follows where the cursor points through it.
+	var mouse: Vector2 = game.cockpit.glass_map(get_local_mouse_position()) if mouse_override.x < 0.0 else mouse_override
 	var mb: Vector2 = base_of(mouse)
 	var aim := Vector2.ZERO
 	var on_board: bool = BOARD.grow(30).has_point(mb) and closing < 0.0
@@ -1563,7 +1567,7 @@ func dossier_code(id: String) -> String:
 	return "SG-%02d / %d%d-%03d" % [sim.stage + 1, t, maxi(0, Data.slot_of(id)) + 1, absi(hash(id)) % 1000]
 
 func hint_text() -> String:
-	return game.words("移动鼠标侦察  ·  滚轮缩放  ·  单击芯片特写，再点或双击接通  ·  右键 / Esc 退出特写，或看全图  ·  Tab 切换版式", "Move the mouse to survey  ·  wheel zooms  ·  click a chip for a close-up, click again or double-click to power  ·  right-click / Esc leaves it, or shows the whole board  ·  Tab switches layout")
+	return game.words("移动鼠标侦察  ·  滚轮缩放  ·  单击芯片特写，再点或双击接通  ·  右键 / Esc 退出特写、再按返回  ·  Tab 切换版式", "Move the mouse to survey  ·  wheel zooms  ·  click a chip for a close-up, click again or double-click to power  ·  right-click / Esc leaves it, again to go back  ·  Tab switches layout")
 
 func visible_texts() -> Array[String]:
 	var out: Array[String] = [hint_text(), game.words("防线电路", "DEFENSE CIRCUIT"), game.words("战斗已暂停 · 主干升级 · 接通机制芯片 · 双线供电点亮反应芯片", "Battle paused · raise trunks · power mechanic chips · feed two lines to light a reaction")]
