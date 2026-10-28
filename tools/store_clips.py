@@ -15,6 +15,7 @@ OUT = os.path.join(ROOT, "build", "store_clips")
 CLIPS = {  # name: (scenario, seconds)
     "city": ("city", 8), "bodies": ("bodies", 8), "weapons": ("weapons", 8), "boss": ("boss", 9),
     "jump": ("jump", 10), "droplet": ("ult:droplet", 7), "fourier": ("ult:fourier", 9), "mandelbrot": ("ult:mandelbrot", 8),
+    "circuit": ("circuit", 9), "stars": ("stars", 8), "late": ("late", 8), "ending": ("ending", 9),
 }
 args = sys.argv[1:]
 lang = ""
