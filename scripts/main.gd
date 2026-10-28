@@ -1105,7 +1105,7 @@ func show_classic_title() -> void:
 		else:
 			confirm_new(),saved.is_empty()))
 	v.add_child(button(TranslationServer.translate("退出"),func():get_tree().quit()))
-	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▸", toggle_language)
+	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▾", open_language_menu)
 	v.add_child(language_button)
 	v.add_child(label(TranslationServer.translate("鼠标优先  ·  U 升级  ·  Esc 暂停  ·  F11 全屏"),13,Color("7f7f7f")))
 
@@ -1414,7 +1414,7 @@ func open_pause(general: bool=false) -> void:
 	content.add_theme_constant_override("separation",10)
 	scroll.add_child(content)
 	v=content
-	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▸", toggle_language)
+	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▾", open_language_menu)
 	v.add_child(language_button)
 	var audio_toggle := button(TranslationServer.translate("声音：开启") if sound_on else TranslationServer.translate("声音：关闭"),func():
 		sound_on = not sound_on
@@ -2157,6 +2157,52 @@ func words(zh: String, en: String) -> String:
 	var catalogue: Translation = TranslationServer.get_translation_object(TranslationServer.get_locale())
 	return TranslationServer.translate(zh) if catalogue != null and catalogue.get_message(zh) != "" else en
 
+func open_language_menu() -> void:
+	# Every language at once, each written in itself, the current one ticked: pick, don't cycle.
+	var anchor: Control = get_viewport().gui_get_focus_owner()
+	var popup := PopupMenu.new()
+	popup.name = "LanguageMenu"
+	var langs: Array[String] = available_languages()
+	for i in range(langs.size()):
+		popup.add_item(str(LANGUAGE_NAMES.get(langs[i], langs[i])) + ("   ✓" if langs[i] == language else ""), i)
+	popup.add_theme_stylebox_override("panel", soft_key(Color(.08,.08,.085,.97), Color(1,.86,.6,.22), false))
+	popup.add_theme_stylebox_override("hover", soft_key(Color(.16,.16,.165,1), Color("ededed"), false))
+	popup.add_theme_font_override("font", font)
+	popup.add_theme_font_size_override("font_size", 18)
+	popup.add_theme_color_override("font_color", Color("ededed"))
+	popup.add_theme_color_override("font_hover_color", Color("ffffff"))
+	popup.add_theme_constant_override("v_separation", 12)
+	popup.id_pressed.connect(func(id: int): pick_language(langs[id]))
+	popup.popup_hide.connect(popup.queue_free)
+	add_child(popup)
+	var at := Vector2i(get_global_mouse_position())
+	if anchor is Button and anchor.is_visible_in_tree():
+		at = Vector2i(anchor.get_screen_position() + Vector2(0, anchor.size.y + 4))
+	var wide: int = int(anchor.size.x * anchor.get_global_transform_with_canvas().get_scale().x) if anchor is Button else 240
+	popup.popup(Rect2i(at, Vector2i(wide, 0)))
+	popup.size = Vector2i(maxi(wide, popup.size.x), popup.size.y)  # as wide as the control it drops from
+	popup.set_focused_item(langs.find(language))
+
+func pick_language(code: String) -> void:
+	# Switch, then put any scrolled settings page back where it was (the rebuild starts at the top).
+	if code == language:
+		return
+	var keep: Array = []
+	for sc in find_children("*", "ScrollContainer", true, false):
+		if (sc as Control).is_visible_in_tree() and (sc as ScrollContainer).scroll_vertical > 0:
+			keep.append(sc.get_path())
+			keep.append((sc as ScrollContainer).scroll_vertical)
+	apply_language(code)
+	save_game()
+	for _i in range(2):
+		await get_tree().process_frame
+	var scrolls: Array = find_children("*", "ScrollContainer", true, false).filter(func(c): return (c as Control).is_visible_in_tree())
+	for i in range(0, keep.size(), 2):
+		var same: Node = get_node_or_null(keep[i])
+		var target: ScrollContainer = same if same is ScrollContainer and same.is_visible_in_tree() else (scrolls[0] if scrolls.size() == 1 else null)
+		if target != null:
+			target.scroll_vertical = int(keep[i + 1])
+
 func toggle_language() -> void:
 	var langs: Array[String] = available_languages()
 	apply_language(langs[(langs.find(language) + 1) % langs.size()])
@@ -2168,7 +2214,7 @@ func apply_language(value: String, rebuild: bool = true) -> void:
 		language = "en" if language != "zh" else "zh"
 	TranslationServer.set_locale(language)
 	if is_instance_valid(language_button):
-		language_button.text = str(LANGUAGE_NAMES.get(language, language)) + "  ▸"
+		language_button.text = str(LANGUAGE_NAMES.get(language, language)) + "  ▾"
 	if rebuild and store.enabled and not OS.has_feature("web") and not SaveStore.protected(preferences_path):
 		var preferences := ConfigFile.new()
 		preferences.load(preferences_path)

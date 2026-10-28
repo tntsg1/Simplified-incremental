@@ -303,7 +303,7 @@ func build_settings(v: VBoxContainer) -> void:
 	list.add_child(game.button(words("窗口 / 全屏  [F11]","Window / fullscreen  [F11]"),func():
 		var mode := DisplayServer.window_get_mode()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)))
-	var language: Button = game.button(words("语言","Language") + "  ·  " + str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▸",game.toggle_language)
+	var language: Button = game.button(words("语言","Language") + "  ·  " + str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▾",game.open_language_menu)
 	language.name = "LanguageTag"
 	list.add_child(language)
 	list.add_child(note(words("设置会保存在本机，下次启动继续生效。","Preferences are saved on this computer.")))
