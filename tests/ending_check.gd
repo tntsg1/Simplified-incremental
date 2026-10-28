@@ -1,8 +1,9 @@
 extends SceneTree
 # The ending (ending_scene.gd): the final boss's fall starts it, the per-chapter record is
-# kept, frames from each part (victory, a chapter's threat shattering and its record, the
-# flight, fireworks, finale, Honor Archive), skip goes to the archive, the archive's buttons
-# work, presentation never writes the campaign. Saves stay off. Usage: -- <out_dir>
+# kept, frames from each part of the cycle (branes, bang, the wide universe, the crunch, the
+# point, the second bang, colossi breaking, threats streaming past, the meteor, the cut),
+# skip goes to the Honor Archive, its buttons work, presentation never writes the campaign.
+# Saves stay off. Usage: -- <out_dir>
 var game: Control
 var out: String
 var failures := 0
@@ -80,26 +81,33 @@ func run() -> void:
 	game.cinema.set_process(false)
 	var before := JSON.stringify(sim.snapshot())
 	var scene = game.cinema.ending_scene
-	await play_from(0.0, 0.5)
-	await shot("01_victory_flash")
-	await play_from(1.5, 0.6)
-	await shot("02_victory_title")
-	await play_from(5.0, 1.15)
-	await shot("03_ch10_threat")
-	await play_from(5.0 + 1.0, 0.75)
-	await shot("04_ch10_shatter")
-	await play_from(5.0 + 2.4, 1.0)
-	await shot("05_ch10_record")
+	await play_from(0.0, 0.9)
+	await shot("01_branes")
+	await play_from(1.0, 0.45)
+	await shot("02_bang")
+	await play_from(1.5, 4.8)
+	await shot("03_universe_wide")
+	await play_from(8.0, 3.0)
+	await shot("04_crunch")
+	await play_from(11.8, 1.0)
+	await shot("05_point")
+	await play_from(12.9, .6)
+	await shot("06_bang_again")
+	await play_from(scene.JOURNEY_AT, 1.1)
+	await shot("07_ch10_colossus")
+	await play_from(scene.JOURNEY_AT + 1.2, .5)
+	await shot("08_ch10_breaks")
 	scene.launch(scene.size * Vector2(.3, .3), false)
 	scene.launch(scene.size * Vector2(.75, .25), false)
-	await play_from(5.0 + 4.0, 1.4)
-	await shot("06_flight_fireworks")
-	await play_from(5.0 + 6.0 * 3 + 1.2, 2.4)
-	await shot("07_ch7_record")
-	await play_from(5.0 + 6.0 * 7 + 1.2, 2.4)
-	await shot("08_ch3_unrecorded")
-	await play_from(65.0, 3.0)
-	await shot("09_finale")
+	await play_from(scene.JOURNEY_AT + 5 * scene.STOP, 1.3)
+	await shot("09_ch5_threats")
+	await play_from(scene.JOURNEY_AT + 7 * scene.STOP + 1.5, .8)
+	await shot("10_ch3_unrecorded")
+	await play_from(scene.METEOR_AT, 3.6)
+	await shot("11_meteor")
+	await play_from(scene.CUT_AT, 1.6)
+	await shot("12_cut")
+	check(scene.struck.has("bang") and scene.struck.has("bang2") and scene.struck.has(0), "both bangs and the first colossus went off: %s" % str(scene.struck.keys()))
 	check(before == JSON.stringify(sim.snapshot()), "the ending never writes the campaign")
 	# Skip: straight to the archive; it holds, with its buttons.
 	game.cinema.t = 20.0

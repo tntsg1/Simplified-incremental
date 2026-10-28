@@ -1,40 +1,67 @@
 extends Control
-# The ending: the camera flies back down through all ten scales, from the edge of the bulk to
-# the city where it began. At every scale that chapter's colossal threat flickers back into
-# being and is shattered again while the chapter's record rolls in. The player plays along
-# the whole time: the cursor parts the stardust (hold to gather it), every click sends a
-# firework missile up into the sky. It ends on the Honor Archive, which stays until the
-# player picks what next. Time is the Cinema's `t`; presentation only, no simulation writes.
+# The ending is a cycle. The final colossus falls and two branes collide: the universe bursts
+# out, flies apart to its widest, stops, and falls all the way back into a single point. That
+# point bursts again, and the camera rides the new universe down through all ten scales -
+# every chapter's own threats (their battle art) stream past, every colossus (its battle
+# shader) flares up and breaks - to the city where it began, where the first meteor falls.
+# Cut to black, then the Honor Archive. The player plays along the whole time: the cursor
+# parts the stardust (hold to gather it), every click sends a firework up. Time is the
+# Cinema's `t`; presentation only, no simulation writes. Every sound is a library recording.
 
 const Catalog = preload("res://scripts/catalog.gd")
+const ArtCanvas = preload("res://scripts/art_canvas.gd")
+const Field = preload("res://scripts/battlefield.gd")
 const JOURNEY = preload("res://assets/scale_journey.gdshader")
-const LENGTH := 72.0       # flight and finale; the archive then holds
-const INTRO := 5.0
-const STOP := 6.0          # seconds at each chapter (ten of them)
-const FLIGHT := 1.4        # the last part of a stop flies down to the next scale
-const FINALE_AT := 65.0
-const ARCHIVE_AT := 72.0
+const BOSS_FX = preload("res://assets/boss_fx.gdshader")
+const WARP = preload("res://assets/ending_warp.gdshader")
+const BRANES := 1.2          # the two branes meet: the first bang
+const TURN := 7.2            # the expansion stops at its widest
+const POINT := 12.6          # everything has fallen back into one point
+const BANG2 := 13.1          # and it bursts again
+const JOURNEY_AT := 15.5     # the camera starts down through the scales
+const STOP := 3.5            # seconds at each scale (ten of them)
+const FLIGHT := 1.2          # the last part of a stop dives to the next scale
+const BREAK_AT := 1.5        # into a stop, its colossus breaks
+const METEOR_AT := 50.5      # the city: the first meteor falls
+const CUT_AT := 55.0         # hard cut to black, just before it strikes
+const ARCHIVE_AT := 57.5
+const LENGTH := ARCHIVE_AT
 const AMBER := Color("ffc94d")
 const INK := Color("eeeeea")
 const DUST := 460
+const COSMOS := 1500         # matter of the universe that bursts, falls back and bursts again
+const CLUSTERS := 26         # filaments of the cosmic web, and the galaxies on them
+const SWARM := 14            # threats streaming past at each scale
+const ARCHES: Array[String] = ["swarm", "dart", "armored", "splitter", "shielded", "mother"]
 
 var game: Control
 var cinema: Control
 var record: Dictionary
 var backdrop: ColorRect
 var journey: ShaderMaterial
+var monsters: Node2D
+var swarm: Array = []        # ArtCanvas nodes for the threats streaming past
+var meteor: Node2D           # the first meteor's ArtCanvas
+var boss_rect: ColorRect
+var boss_mat: ShaderMaterial
 var art: Control
 var glow: Control
+var cover: Control           # the hard cut to black and its line
+var warp: ColorRect
+var warp_mat: ShaderMaterial
 var glow_tex: GradientTexture2D
 var font: Font
 var buttons: Array[Button] = []
 var dust_p := PackedVector2Array()
 var dust_v := PackedVector2Array()
-var sparks: Array[Dictionary] = []    # firework and shatter sparks: p, v, age, life, hot
+var cos_angle := PackedFloat32Array()
+var cos_reach := PackedFloat32Array()
+var cos_spin := PackedFloat32Array()
+var cluster_angle := PackedFloat32Array()
+var sparks: Array[Dictionary] = []    # firework and shatter sparks: p, v, age, life, tone, fall
 var missiles: Array[Dictionary] = []  # fireworks on their way up: from, to, age, dur, tone
 var rings: Array[Dictionary] = []
-var shards: Array[Dictionary] = []    # pieces of the shattered threat: pts, p, v, spin, a, age, tone
-var struck: Dictionary = {}           # stop -> true once its threat has shattered
+var struck: Dictionary = {}           # stop -> true once its colossus has broken
 var sounded: Dictionary = {}          # one-shot cues already played
 var auto_clock: float = 0.0
 var last_click: float = -1.0
@@ -43,8 +70,8 @@ var holding: bool = false
 var mouse_override := Vector2(-1, -1)  # a presentation driver points here instead of the real cursor
 var cursor := Vector2(-1, -1)          # eased cursor the reticle and the dust follow
 var rng := RandomNumberGenerator.new()
-var shake: float = 0.0       # screen shake after a threat breaks (decays)
-var flash: float = 0.0       # white-out after a threat breaks
+var shake: float = 0.0       # screen shake (decays)
+var flash: float = 0.0       # white-out (decays)
 
 func setup(owner_game: Control, owner_cinema: Control, data: Dictionary) -> void:
 	game = owner_game
@@ -61,6 +88,25 @@ func setup(owner_game: Control, owner_cinema: Control, data: Dictionary) -> void
 	backdrop.material = journey
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The chapters' threats, drawn by their own battle art.
+	monsters = Node2D.new()
+	add_child(monsters)
+	for i in range(SWARM):
+		var c: Node2D = ArtCanvas.new()
+		c.visible = false
+		monsters.add_child(c)
+		swarm.append(c)
+	meteor = ArtCanvas.new()
+	meteor.visible = false
+	monsters.add_child(meteor)
+	# Each colossus, painted by its battle shader.
+	boss_rect = ColorRect.new()
+	boss_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_mat = ShaderMaterial.new()
+	boss_mat.shader = BOSS_FX
+	boss_rect.material = boss_mat
+	boss_rect.visible = false
+	add_child(boss_rect)
 	art = Control.new()
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
@@ -74,6 +120,24 @@ func setup(owner_game: Control, owner_cinema: Control, data: Dictionary) -> void
 	add_child(glow)
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glow.draw.connect(draw_glow)
+	# Space itself bends: pulled into the point, pushed out by each bang. The bend reads the
+	# ending's own picture, so the screen is copied right here (not the battlefield behind).
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
+	warp = ColorRect.new()
+	warp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	warp_mat = ShaderMaterial.new()
+	warp_mat.shader = WARP
+	warp.material = warp_mat
+	warp.visible = false
+	add_child(warp)
+	warp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover = Control.new()
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.draw.connect(draw_cover)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.2, 0.55, 1.0])
 	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, .5), Color(1, 1, 1, .12), Color(1, 1, 1, 0)])
@@ -85,6 +149,16 @@ func setup(owner_game: Control, owner_cinema: Control, data: Dictionary) -> void
 	for i in range(DUST):
 		dust_p.append(Vector2(rng.randf(), rng.randf()))
 		dust_v.append(Vector2.ZERO)
+	# The cosmic web: most matter strung along filaments, the rest scattered between them.
+	for i in range(CLUSTERS):
+		cluster_angle.append(rng.randf() * TAU)
+	for i in range(COSMOS):
+		var on_web: bool = rng.randf() < .72
+		var a: float = cluster_angle[i % CLUSTERS] + rng.randfn(0.0, .05) if on_web else rng.randf() * TAU
+		cos_angle.append(a)
+		# The first CLUSTERS grains are the galaxies: spread from near the centre to the edge.
+		cos_reach.append(.16 + .74 * float(i) / CLUSTERS if i < CLUSTERS else sqrt(rng.randf_range(.004, 1.0)))
+		cos_spin.append(rng.randf_range(.6, 1.6))
 	resized.connect(spread_dust)
 	spread_dust.call_deferred()
 
@@ -112,35 +186,37 @@ func unit() -> float:
 static func ease_out(x: float, p: float = 3.0) -> float:
 	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), p)
 
+static func ease_in(x: float, p: float = 3.0) -> float:
+	return pow(clampf(x, 0.0, 1.0), p)
+
 static func smooth(x: float) -> float:
 	var c: float = clampf(x, 0.0, 1.0)
 	return c * c * (3.0 - 2.0 * c)
 
 func stop_of(time: float) -> int:
-	# Which stop of the journey (0 = chapter 10 ... 9 = chapter 1), -1 before/after.
-	if time < INTRO or time >= FINALE_AT:
+	# Which scale the camera is at (0 = chapter 10 ... 9 = chapter 1, the city), -1 outside.
+	if time < JOURNEY_AT or time >= CUT_AT:
 		return -1
-	return mini(9, int((time - INTRO) / STOP))
+	return mini(9, int((time - JOURNEY_AT) / STOP))
 
 func stop_time(time: float) -> float:
-	return time - INTRO - stop_of(time) * STOP
+	return time - JOURNEY_AT - stop_of(time) * STOP
 
 func chapter_of(stop: int) -> int:
 	return 9 - stop
 
 func view_at(time: float) -> float:
-	if time < INTRO:
+	if time < JOURNEY_AT:
 		return 9.0
-	if time >= FINALE_AT - STOP:
-		return 0.0
 	var stop: int = stop_of(time)
+	if stop < 0 or stop >= 9:
+		return 0.0
 	var u: float = stop_time(time)
 	var base: float = 9.0 - stop
-	# The camera never rests: a slow push inward while a chapter holds, then the flight.
-	var drift: float = .07 * smooth(u / (STOP - FLIGHT))
+	# The camera never rests: a slow push inward while a scale holds, then the dive.
 	if u > STOP - FLIGHT:
-		return base - .07 - .93 * smooth((u - (STOP - FLIGHT)) / FLIGHT)
-	return base - drift
+		return base - .06 - .94 * smooth((u - (STOP - FLIGHT)) / FLIGHT)
+	return base - .06 * smooth(u / (STOP - FLIGHT))
 
 # --- data ---
 
@@ -190,7 +266,7 @@ func _gui_input(event: InputEvent) -> void:
 				accept_event()
 
 func launch(to: Vector2, auto: bool) -> void:
-	# A firework missile rises from the city line toward the point and bursts there.
+	# A firework rises from below toward the point and bursts there.
 	var now: float = float(cinema.t)
 	if not auto:
 		if now - last_click < 0.12:
@@ -201,7 +277,7 @@ func launch(to: Vector2, auto: bool) -> void:
 	var tone: Color = accent(k).lerp(AMBER, .45) if rng.randf() < .6 else INK
 	missiles.append({"from": from, "to": to, "age": 0.0, "dur": rng.randf_range(.38, .55), "tone": tone})
 	if not auto:
-		game.audio.sfx("w0_fire", -9.0, rng.randf_range(.9, 1.15))
+		game.audio.sfx("ending_firework_up", -8.0, rng.randf_range(.95, 1.08))
 
 func burst(at: Vector2, tone: Color, big: float) -> void:
 	var n: int = int((70 if not reduced() else 26) * big)
@@ -210,7 +286,141 @@ func burst(at: Vector2, tone: Color, big: float) -> void:
 		var speed: float = rng.randf_range(90, 520) * big * unit()
 		sparks.append({"p": at, "v": Vector2.from_angle(a) * speed, "age": 0.0, "life": rng.randf_range(.8, 1.7), "tone": tone if rng.randf() < .75 else INK, "fall": 1.0})
 	rings.append({"p": at, "age": 0.0, "r": 150.0 * big, "tone": tone})
-	game.audio.sfx("kill_energy", -8.0 if big < 1.5 else -4.0, rng.randf_range(.85, 1.2))
+	game.audio.sfx("ending_firework", -9.0 if big < 1.5 else -5.0, rng.randf_range(.92, 1.08))
+
+# --- the universe ---
+
+func cosmos_at(i: int, t: float) -> Vector2:
+	# One grain of matter, from the screen centre: it flies out with the bang, slows to a stop,
+	# falls back spiralling ever faster into the point, and flies out again with the second bang.
+	var far: float = size.length() * .55
+	var a: float = cos_angle[i]
+	var reach: float = cos_reach[i]
+	var r: float = 0.0
+	if t < BRANES:
+		return Vector2.INF
+	elif t < TURN:
+		var k: float = ease_out((t - BRANES) / (TURN - BRANES), 4.0)
+		r = far * reach * k
+		a += .35 * k
+	elif t < POINT:
+		var fall: float = ease_in((t - TURN) / (POINT - TURN), 2.6)
+		r = far * reach * (1.0 - fall)
+		a += .35 + 4.5 * fall * cos_spin[i]
+	elif t < BANG2:
+		r = 0.0
+	else:
+		var k2: float = ease_out((t - BANG2) / 3.2, 5.0)
+		r = far * 1.35 * reach * k2
+		a -= .25 * k2
+	return Vector2.from_angle(a) * r
+
+func cosmos_alpha(t: float) -> float:
+	if t < BRANES:
+		return 0.0
+	if t < BANG2:
+		return clampf((t - BRANES) / .15, 0.0, 1.0) * (.7 + .3 * smooth((t - TURN) / (POINT - TURN)))
+	return 1.0 - smooth((t - (JOURNEY_AT - .5)) / 1.6)
+
+func draw_cosmos(now: float, u_scale: float) -> void:
+	var a: float = cosmos_alpha(now)
+	if a <= 0.0:
+		return
+	var c: Vector2 = size * .5
+	var hot := PackedVector2Array()
+	var warm := PackedVector2Array()
+	var cool := PackedVector2Array()
+	var step: int = 2 if reduced() else 1
+	for i in range(0, COSMOS, step):
+		var p: Vector2 = cosmos_at(i, now)
+		if p == Vector2.INF:
+			continue
+		var q: Vector2 = cosmos_at(i, now - .045)
+		if q == Vector2.INF:
+			q = Vector2.ZERO
+		var tail: Vector2 = p - q
+		if tail.length_squared() < 6.0:
+			tail = Vector2(2.6, 0)  # a resting grain still reads as a point of light
+		var into: PackedVector2Array = hot if i % 7 == 0 else (warm if i % 3 == 0 else cool)
+		into.append(c + p)
+		into.append(c + p - tail)
+	if hot.size() > 1:
+		glow.draw_multiline(hot, Color(1, .96, .88, a), 3.0 * u_scale)
+	if warm.size() > 1:
+		glow.draw_multiline(warm, Color(AMBER, .85 * a), 2.4 * u_scale)
+	if cool.size() > 1:
+		glow.draw_multiline(cool, Color(.8, .86, 1.0, .6 * a), 1.9 * u_scale)
+	# While the universe is wide: galaxies kindle on the filaments, strung into the cosmic web.
+	var lit: float = smooth((now - 2.4) / 1.4) * (1.0 - smooth((now - TURN - 1.5) / 2.0))
+	if now > BANG2:
+		lit = smooth((now - BANG2 - .8) / 1.0) * (1.0 - smooth((now - JOURNEY_AT + .2) / 1.2))
+	if lit <= 0.0:
+		return
+	var nodes: Array[Vector2] = []
+	for j in range(CLUSTERS):
+		var p2: Vector2 = cosmos_at(j, now)
+		nodes.append(c + p2 if p2 != Vector2.INF else Vector2.INF)
+	var web := PackedVector2Array()
+	for j in range(CLUSTERS):
+		if nodes[j] == Vector2.INF:
+			continue
+		# Each galaxy reaches for its two nearest neighbours.
+		var best := [-1, -1]
+		var dist := [INF, INF]
+		for o in range(CLUSTERS):
+			if o == j or nodes[o] == Vector2.INF:
+				continue
+			var d: float = nodes[j].distance_squared_to(nodes[o])
+			if d < dist[0]:
+				dist[1] = dist[0]
+				best[1] = best[0]
+				dist[0] = d
+				best[0] = o
+			elif d < dist[1]:
+				dist[1] = d
+				best[1] = o
+		for o in best:
+			if o > j:
+				web.append(nodes[j])
+				web.append(nodes[o])
+	if web.size() > 1:
+		glow.draw_multiline(web, Color(AMBER, .16 * lit * a), 1.4 * u_scale)
+	for j in range(CLUSTERS):
+		if nodes[j] == Vector2.INF:
+			continue
+		draw_galaxy(nodes[j], (22.0 + 14.0 * float(j % 4)) * u_scale * (.6 + .4 * lit), now * (.5 + .1 * float(j % 3)) + j, Color(AMBER.lerp(INK, float(j % 3) * .35), lit * a))
+
+func draw_galaxy(p: Vector2, r: float, turn: float, col: Color) -> void:
+	# A two-armed spiral round a bright core.
+	glow_at(p, r * 1.6, Color(col, .35 * col.a))
+	glow_at(p, r * .35, Color(1, .96, .88, .9 * col.a))
+	for arm in range(2):
+		var pts := PackedVector2Array()
+		for i in range(18):
+			var f: float = float(i) / 17.0
+			var a: float = turn + arm * PI + f * 4.2
+			pts.append(p + Vector2(cos(a), sin(a) * .55) * r * (.15 + .85 * f))
+		glow.draw_polyline(pts, Color(col, .55 * col.a), 1.6, true)
+
+func draw_branes(now: float, u_scale: float) -> void:
+	# Two luminous membranes sweep in from the sides and meet in the middle.
+	if now >= BRANES + .25:
+		return
+	var k: float = ease_in(now / BRANES, 2.2)
+	for side in [-1.0, 1.0]:
+		var x0: float = size.x * .5 + side * size.x * .62 * (1.0 - k)
+		for layer in range(4):
+			var pts := PackedVector2Array()
+			var y: float = -20.0
+			while y <= size.y + 20.0:
+				var bend: float = sin(y * .011 + now * 4.0 + layer * .7) * 26.0 * u_scale + sin(y * .027 - now * 6.0) * 10.0 * u_scale
+				var bulge: float = -side * 90.0 * u_scale * k * (1.0 - pow((y - size.y * .5) / (size.y * .6), 2.0))
+				pts.append(Vector2(x0 + bend + bulge + side * layer * 14.0 * u_scale, y))
+				y += 14.0
+			var col: Color = Color(1, .95, .85) if layer == 0 else AMBER
+			glow.draw_polyline(pts, Color(col, (.9 - layer * .2) * clampf(now / .3, 0, 1)), (4.0 - layer * .7) * u_scale, true)
+	if now < BRANES:
+		glow_at(size * .5, (60.0 + 600.0 * k) * u_scale, Color(1, .9, .7, .25 * k))
 
 # --- frame ---
 
@@ -223,32 +433,38 @@ func _process(delta: float) -> void:
 	journey.set_shader_parameter("time", now)
 	journey.set_shader_parameter("res", size)
 	journey.set_shader_parameter("focus", Vector2(0.0, 0.0))
+	# The scales are born out of the second bang; before it, only the universe itself.
+	backdrop.modulate.a = smooth((now - (JOURNEY_AT - 1.4)) / 1.6) if now < ARCHIVE_AT else 1.0
 	cues(now)
+	events(now)
 	shake = maxf(0.0, shake - dt * 2.2)
-	flash = maxf(0.0, flash - dt * 3.0)
+	flash = maxf(0.0, flash - dt * 2.4)
+	if now >= METEOR_AT and now < CUT_AT:
+		shake = maxf(shake, .9 * ease_in((now - METEOR_AT) / (CUT_AT - METEOR_AT), 2.0))
 	if not reduced():
-		position = Vector2(sin(now * 83.0), cos(now * 71.0)) * 14.0 * u_scale * shake * shake
+		position = Vector2(sin(now * 83.0), cos(now * 71.0)) * 16.0 * u_scale * shake * shake
 	else:
 		position = Vector2.ZERO
-	# Shatter each threat at its moment.
-	var stop: int = stop_of(now)
-	if stop >= 0 and not struck.has(stop) and stop_time(now) >= 1.6:
-		struck[stop] = true
-		shatter(chapter_of(stop))
+	update_warp(now)
+	update_swarm(now, u_scale)
+	update_boss(now, u_scale)
+	update_meteor(now, u_scale)
 	# Stardust: drifts round the centre, parts before the cursor, gathers while held.
 	var raw: Vector2 = get_local_mouse_position() if mouse_override.x < 0.0 else mouse_override
 	cursor = raw if cursor.x < 0.0 else cursor.lerp(raw, 1.0 - exp(-22.0 * dt))
 	var mouse: Vector2 = cursor
 	var centre: Vector2 = size * .5
 	var reach: float = 190.0 * u_scale
-	var flying: bool = stop >= 0 and stop_time(now) > STOP - FLIGHT
+	var stop: int = stop_of(now)
+	var flying: bool = stop >= 0 and stop < 9 and stop_time(now) > STOP - FLIGHT
+	var falling: bool = now > TURN and now < POINT
 	for i in range(dust_p.size()):
 		var p: Vector2 = dust_p[i]
 		var v: Vector2 = dust_v[i]
 		var from_c: Vector2 = p - centre
 		var swirl: Vector2 = from_c.orthogonal().normalized() * 18.0 * u_scale
-		# During a flight the dust streams outward past the camera.
-		var stream: Vector2 = from_c.normalized() * (520.0 if flying else 6.0) * u_scale
+		# Dives stream the dust out past the camera; the crunch draws it all in.
+		var stream: Vector2 = from_c.normalized() * (520.0 if flying else (-420.0 if falling else 6.0)) * u_scale
 		v = v.lerp(swirl + stream, 1.0 - exp(-1.4 * dt))
 		var d: Vector2 = p - mouse
 		var dist: float = d.length()
@@ -256,22 +472,18 @@ func _process(delta: float) -> void:
 			var f: float = pow(1.0 - dist / reach, 2.0)
 			v += d / dist * f * (2600.0 * u_scale) * dt * (-1.6 if holding else 1.0)
 		p += v * dt
-		if p.x < -20.0 or p.y < -20.0 or p.x > size.x + 20.0 or p.y > size.y + 20.0:
-			p = centre + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(10.0, 160.0) * u_scale
+		if p.x < -20.0 or p.y < -20.0 or p.x > size.x + 20.0 or p.y > size.y + 20.0 or (falling and from_c.length() < 6.0):
+			p = centre + Vector2.from_angle(rng.randf() * TAU) * (rng.randf_range(.45, .6) * size.length() if falling else rng.randf_range(10.0, 160.0) * u_scale)
 			v = Vector2.ZERO
 		dust_p[i] = p
 		dust_v[i] = v
-	# Fireworks.
-	if now >= FINALE_AT:
+	# Fireworks over the archive.
+	if now >= ARCHIVE_AT:
 		auto_clock -= dt
 		if auto_clock <= 0.0:
-			auto_clock = rng.randf_range(.22, .45) if now < ARCHIVE_AT else rng.randf_range(.6, 1.1)
-			var aim := Vector2(rng.randf_range(.12, .88) * size.x, rng.randf_range(.12, .5) * size.y)
-			if now >= ARCHIVE_AT:
-				# Around the archive, never over it.
-				var side: float = -1.0 if rng.randf() < .5 else 1.0
-				aim = Vector2(size.x * (.5 + side * rng.randf_range(.33, .44)), rng.randf_range(.12, .55) * size.y)
-			launch(aim, true)
+			auto_clock = rng.randf_range(.6, 1.1)
+			var side: float = -1.0 if rng.randf() < .5 else 1.0
+			launch(Vector2(size.x * (.5 + side * rng.randf_range(.33, .44)), rng.randf_range(.12, .55) * size.y), true)
 	for i in range(missiles.size() - 1, -1, -1):
 		var m: Dictionary = missiles[i]
 		m.age = float(m.age) + dt
@@ -291,68 +503,186 @@ func _process(delta: float) -> void:
 		rings[i].age = float(rings[i].age) + dt
 		if float(rings[i].age) > 1.0:
 			rings.remove_at(i)
-	for i in range(shards.size() - 1, -1, -1):
-		var sh: Dictionary = shards[i]
-		sh.age = float(sh.age) + dt
-		sh.p = Vector2(sh.p) + Vector2(sh.v) * dt
-		sh.v = Vector2(sh.v) * exp(-.6 * dt)
-		sh.a = float(sh.a) + float(sh.spin) * dt
-		if float(sh.age) > 4.0:
-			shards.remove_at(i)
 	if now >= ARCHIVE_AT and buttons.is_empty():
 		open_archive()
 	art.queue_redraw()
 	glow.queue_redraw()
+	cover.queue_redraw()
 
 func cues(now: float) -> void:
-	for cue in [[0.0, "victory", -2.0], [ARCHIVE_AT, "milestone", -6.0]]:
-		if now >= float(cue[0]) and not sounded.has(cue[1]):
-			sounded[cue[1]] = true
-			game.audio.sfx(str(cue[1]), float(cue[2]))
-	var stop: int = stop_of(now)
-	if stop >= 0 and stop < 9 and stop_time(now) > STOP - FLIGHT and not sounded.has("jump%d" % stop):
-		sounded["jump%d" % stop] = true
-		game.audio.sfx("jump", -10.0)
+	# Library recordings only (tools/sfx_ending.py).
+	var list: Array = [[BRANES - .05, "ending_bang", -1.0], [POINT - 6.1, "ending_crunch", -3.0], [BANG2 - .02, "ending_bang2", 0.0], [METEOR_AT - .1, "ending_meteor", -2.0], [ARCHIVE_AT, "ending_firework", -6.0]]
+	for s in range(9):
+		list.append([JOURNEY_AT + s * STOP + STOP - FLIGHT - .3, "ending_whoosh", -6.0, "whoosh%d" % s])
+	for cue in list:
+		var key: String = str(cue[3]) if cue.size() > 3 else str(cue[1])
+		# Cues only fire near their moment: a skip or replay never sets off a backlog.
+		if now >= float(cue[0]) and now < float(cue[0]) + .5 and not sounded.has(key):
+			sounded[key] = true
+			game.audio.sfx(str(cue[1]), float(cue[2]), 1.0, true)
+	# The score falls silent at the cut and returns under the archive.
+	game.audio.forced_level = -60.0 if now >= CUT_AT and now < ARCHIVE_AT else -11.0
 
-func glyph_points(k: int, c: Vector2, r: float, turn: float) -> PackedVector2Array:
-	# Each chapter's threat as a star-shaped silhouette of its own (spikes from its kind).
-	var kind: String = str(stage_info(k).get("boss_kind", "boss%d" % k))
-	var spikes: int = 5 + absi(hash(kind)) % 5
-	var depth: float = .42 + float(absi(hash(kind + "d")) % 30) / 100.0
-	var pts := PackedVector2Array()
-	for i in range(spikes * 2):
-		var a: float = turn + PI * i / spikes
-		var wob: float = 1.0 + .08 * sin(a * 3.0 + float(k))
-		pts.append(c + Vector2.from_angle(a) * r * (wob if i % 2 == 0 else depth))
-	return pts
-
-func threat_centre() -> Vector2:
-	return size * Vector2(.62, .46)
-
-func shatter(k: int) -> void:
-	# Break the silhouette into wedges and split each again: they fly apart with spin.
+func events(now: float) -> void:
+	# One-shot moments: the two bangs and each colossus breaking.
+	var c: Vector2 = size * .5
 	var u_scale: float = unit()
-	var c: Vector2 = threat_centre()
-	var pts: PackedVector2Array = glyph_points(k, c, 162.0 * u_scale, float(cinema.t) * .2)
-	var tone: Color = accent(k)
-	for i in range(pts.size()):
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[(i + 1) % pts.size()]
-		var mid: Vector2 = (a + b) * .5
-		for piece in [[c, a, mid], [c, mid, b]]:
-			var cen: Vector2 = (piece[0] + piece[1] + piece[2]) / 3.0
-			var local := PackedVector2Array([piece[0] - cen, piece[1] - cen, piece[2] - cen])
-			var dir: Vector2 = (cen - c).normalized()
-			shards.append({"pts": local, "p": cen, "v": dir * rng.randf_range(160, 620) * u_scale + Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 60)) * u_scale, "spin": rng.randf_range(-4.0, 4.0), "a": 0.0, "age": 0.0, "tone": tone})
-	for i in range(90 if not reduced() else 30):
-		var ang: float = rng.randf() * TAU
-		sparks.append({"p": c, "v": Vector2.from_angle(ang) * rng.randf_range(120, 900) * u_scale, "age": 0.0, "life": rng.randf_range(.6, 1.6), "tone": tone.lerp(INK, rng.randf() * .6), "fall": 0.0})
-	rings.append({"p": c, "age": 0.0, "r": 1100.0, "tone": tone})
-	rings.append({"p": c, "age": -.04, "r": 760.0, "tone": AMBER})
-	rings.append({"p": c, "age": -.08, "r": 300.0, "tone": INK})
-	shake = 1.0
+	if now >= BRANES and now < BRANES + .5 and not struck.has("bang"):
+		struck["bang"] = true
+		bang(c, 1.0)
+	if now >= BANG2 and now < BANG2 + .5 and not struck.has("bang2"):
+		struck["bang2"] = true
+		bang(c, 1.5)
+	var stop: int = stop_of(now)
+	if stop >= 0 and not struck.has(stop) and stop_time(now) >= BREAK_AT and stop_time(now) < BREAK_AT + .5:
+		struck[stop] = true
+		var at: Vector2 = boss_centre()
+		var tone: Color = accent(chapter_of(stop))
+		for i in range(90 if not reduced() else 30):
+			sparks.append({"p": at, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(120, 900) * u_scale, "age": 0.0, "life": rng.randf_range(.6, 1.6), "tone": tone.lerp(INK, rng.randf() * .6), "fall": 0.0})
+		rings.append({"p": at, "age": 0.0, "r": 1100.0, "tone": tone})
+		rings.append({"p": at, "age": -.04, "r": 700.0, "tone": AMBER})
+		shake = maxf(shake, .8)
+		flash = maxf(flash, .55)
+		game.audio.sfx("ending_shatter", -4.0, 1.0, true)
+
+func bang(c: Vector2, big: float) -> void:
+	var u_scale: float = unit()
 	flash = 1.0
-	game.audio.sfx("boss_death", -5.0)
+	shake = 1.0
+	for i in range(int((260 if not reduced() else 80) * big)):
+		sparks.append({"p": c, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(200, 1700) * u_scale * big, "age": 0.0, "life": rng.randf_range(.5, 1.8), "tone": AMBER if rng.randf() < .5 else INK, "fall": 0.0})
+	rings.append({"p": c, "age": 0.0, "r": 1500.0 * big, "tone": INK})
+	rings.append({"p": c, "age": -.05, "r": 1000.0 * big, "tone": AMBER})
+	rings.append({"p": c, "age": -.12, "r": 520.0 * big, "tone": INK})
+
+func update_warp(now: float) -> void:
+	# Space bends: the bangs push it out, the crunch pulls it in and twists it round the point.
+	var pull: float = 0.0
+	var twist: float = 0.0
+	var chroma: float = 0.0
+	var hole: float = 0.0
+	var fall: float = smooth((now - (TURN + .8)) / (POINT - TURN - .8))
+	if now > TURN and now < POINT + .1:
+		pull = .55 * fall
+		twist = 2.2 * fall * fall
+		chroma = fall
+		hole = .9 * fall
+	for at in [BRANES, BANG2]:
+		var since: float = now - at
+		if since >= 0.0 and since < 1.2:
+			pull -= .35 * (1.0 - ease_out(since / 1.2)) * (1.4 if at == BANG2 else 1.0)
+			chroma += 1.2 * (1.0 - since / 1.2)
+	if reduced():
+		pull *= .35
+		twist *= .35
+		chroma = 0.0
+	var on: bool = absf(pull) > .002 or chroma > .01 or hole > .01
+	warp.visible = on
+	if on:
+		warp_mat.set_shader_parameter("pull", pull)
+		warp_mat.set_shader_parameter("twist", twist)
+		warp_mat.set_shader_parameter("chroma", chroma)
+		warp_mat.set_shader_parameter("hole", hole)
+		warp_mat.set_shader_parameter("aspect", Vector2(size.x / maxf(1.0, size.y), 1.0))
+
+func update_swarm(now: float, u_scale: float) -> void:
+	# The chapter's own threats stream out of the depth and past the camera.
+	var stop: int = stop_of(now)
+	var k: int = chapter_of(stop) if stop >= 0 else -1
+	var c: Vector2 = size * .5
+	for j in range(SWARM):
+		var canvas: Node2D = swarm[j]
+		if k < 0:
+			canvas.visible = false
+			continue
+		var born: float = .1 + j * (STOP - .6) / SWARM
+		var age: float = stop_time(now) - born
+		if age < 0.0 or age > 2.6:
+			canvas.visible = false
+			continue
+		var a: float = j * 2.399 + k * .7
+		var r: float = 30.0 * u_scale * exp(1.55 * age)
+		var p: Vector2 = c + Vector2(cos(a) * 1.25, sin(a) * .85) * r
+		if p.x < -120.0 or p.y < -120.0 or p.x > size.x + 120.0 or p.y > size.y + 120.0:
+			canvas.visible = false
+			continue
+		var key: String = "%d_%s" % [k, ARCHES[j % ARCHES.size()]]
+		canvas.key = key
+		canvas.e = {"id": j, "seed": 300 + j * 17 + k * 101, "hp": 1.0, "unit_hp": 1.0, "members": 1, "initial_members": 1, "elite": j % 6 == 2, "age": age, "lifetime": 3.0, "arch": ARCHES[j % ARCHES.size()], "launched": 0, "launch_t": 3.0, "boss": false, "dead": false, "radius": 14.0, "reserved": 0.0, "pos": p, "start": c, "end": p}
+		canvas.position = p
+		canvas.size = (6.0 + 34.0 * age * age) * u_scale
+		canvas.heading = a
+		canvas.spin = now * (1.0 + float(j % 3) * .4) + j
+		canvas.alpha = clampf(age / .25, 0.0, 1.0)
+		canvas.flash = 0.0
+		canvas.open = 0.0
+		canvas.clock = now
+		canvas.visible = true
+		canvas.queue_redraw()
+
+func boss_centre() -> Vector2:
+	return size * Vector2(.62, .44)
+
+func update_boss(now: float, u_scale: float) -> void:
+	# Each colossus flares up in its battle shader, takes the converging volley and breaks.
+	var stop: int = stop_of(now)
+	if stop < 0 or reduced():
+		boss_rect.visible = false
+		return
+	var k: int = chapter_of(stop)
+	var u: float = stop_time(now)
+	if u > BREAK_AT + 1.6:
+		boss_rect.visible = false
+		return
+	var kind: String = str(stage_info(k).get("boss_kind", "star"))
+	var dying: float = maxf(0.0, u - BREAK_AT)
+	var body: float = float(Field.BOSS_FX_BODY.get(kind, .3)) / (2.4 if dying > 0.0 else 1.0)
+	var radius: float = 120.0 * u_scale * lerpf(.4, 1.0, ease_out(u / .45))
+	var side: float = radius * (1.15 if kind == "star" else 1.0) / body
+	boss_rect.visible = true
+	boss_rect.position = boss_centre() - Vector2.ONE * side * .5
+	boss_rect.size = Vector2.ONE * side
+	boss_mat.set_shader_parameter("kind", int(Field.BOSS_FX_KIND.get(kind, 2)))
+	boss_mat.set_shader_parameter("time", now)
+	boss_mat.set_shader_parameter("body", body)
+	var hits: float = smooth((u - 1.0) / .5)
+	boss_mat.set_shader_parameter("flash", hits * (.5 + .5 * sin(now * 40.0)) if dying <= 0.0 else 0.0)
+	boss_mat.set_shader_parameter("hit_age", fposmod(u * 3.0, 1.0) if hits > 0.0 else 9.0)
+	boss_mat.set_shader_parameter("enrage", 1.0 if u > .9 else 0.0)
+	boss_mat.set_shader_parameter("spin", now * (.55 if kind == "cigar" else .9))
+	boss_mat.set_shader_parameter("heading", PI * .5)
+	boss_mat.set_shader_parameter("aim", PI * .5)
+	boss_mat.set_shader_parameter("hurt", hits)
+	boss_mat.set_shader_parameter("dying", dying)
+	boss_mat.set_shader_parameter("doppler", 0.0)
+	boss_mat.set_shader_parameter("approach", 0.0)
+	boss_mat.set_shader_parameter("strength", clampf(u / .25, 0.0, 1.0))
+
+func meteor_point(now: float) -> Vector2:
+	var k: float = ease_in((now - METEOR_AT) / (CUT_AT - METEOR_AT), 2.2)
+	return Vector2(size.x * .86, -60.0).lerp(Vector2(size.x * .47, size.y * .8), k)
+
+func update_meteor(now: float, u_scale: float) -> void:
+	# The first meteor of the first chapter, falling on the city: the cycle closes.
+	if now < METEOR_AT or now >= CUT_AT:
+		meteor.visible = false
+		return
+	var k: float = (now - METEOR_AT) / (CUT_AT - METEOR_AT)
+	var p: Vector2 = meteor_point(now)
+	var heading: float = (meteor_point(now + .05) - p).angle()
+	meteor.key = "0_armored"
+	meteor.e = {"id": 999, "seed": 1987, "hp": 1.0, "unit_hp": 1.0, "members": 1, "initial_members": 1, "elite": false, "age": k, "lifetime": 1.0, "arch": "armored", "boss": false, "dead": false, "radius": 20.0, "reserved": 0.0, "pos": p, "start": p, "end": p}
+	meteor.position = p
+	meteor.size = (10.0 + 70.0 * ease_in(k, 1.8)) * u_scale
+	meteor.heading = heading
+	meteor.spin = now * .6
+	meteor.alpha = 1.0
+	meteor.flash = .3 * k
+	meteor.open = 0.0
+	meteor.clock = now
+	meteor.visible = true
+	meteor.queue_redraw()
 
 # --- drawing: solid layer ---
 
@@ -360,23 +690,14 @@ func draw_art() -> void:
 	var now: float = float(cinema.t)
 	var u_scale: float = unit()
 	var cine: float = 1.0 - smooth((now - ARCHIVE_AT) / .8)
+	# Before the scales exist there is only black and the universe.
+	if now < JOURNEY_AT:
+		art.draw_rect(Rect2(-position - Vector2.ONE * 40.0, size + Vector2.ONE * 80.0), Color(0, 0, 0, 1.0 - backdrop.modulate.a))
 	var stop: int = stop_of(now)
 	if stop >= 0:
 		draw_stop(stop, stop_time(now), u_scale)
-	for sh in shards:
-		var fade: float = 1.0 - float(sh.age) / 4.0
-		var xf := Transform2D(float(sh.a), Vector2(sh.p))
-		var poly := PackedVector2Array()
-		for q in sh.pts:
-			poly.append(xf * Vector2(q))
-		art.draw_colored_polygon(poly, Color(Color(sh.tone).lerp(Color.WHITE, .2), .85 * fade))
-		var edge := PackedVector2Array(poly)
-		edge.append(poly[0])
-		art.draw_polyline(edge, Color(INK, .6 * fade), 1.0, true)
-	if now < INTRO + 0.5:
-		draw_intro(now, u_scale)
-	if now >= FINALE_AT:
-		draw_finale(now, u_scale)
+	if now < 3.2:
+		draw_title(now, u_scale)
 	# Letterbox and the journey's progress run under the film; they lift for the archive.
 	var bar: float = 54.0 * u_scale * cine
 	if bar > .5:
@@ -385,24 +706,25 @@ func draw_art() -> void:
 		var y: float = size.y - bar * .5
 		art.draw_line(Vector2(40, y), Vector2(size.x - 40, y), Color(1, 1, 1, .1 * cine), 1.0)
 		art.draw_line(Vector2(40, y), Vector2(40 + (size.x - 80) * clampf(now / LENGTH, 0, 1), y), Color(AMBER, .6 * cine), 1.0)
-		for k in range(10):
-			var x: float = 40 + (size.x - 80) * (INTRO + (9 - k) * STOP + 1.6) / LENGTH
-			var lit: bool = struck.has(9 - k)
+		for s in range(10):
+			var x: float = 40 + (size.x - 80) * (JOURNEY_AT + s * STOP + BREAK_AT) / LENGTH
+			var lit: bool = struck.has(s)
 			art.draw_circle(Vector2(x, y), (3.0 if lit else 2.0) * u_scale, Color(AMBER if lit else INK, .9 if lit else .3))
-	if now < ARCHIVE_AT and now > 2.5:
-		var hint_a: float = clampf((now - 2.5) / .6, 0, 1) * (1.0 - smooth((now - 14.0) / 1.0))
+	if now < ARCHIVE_AT and now > JOURNEY_AT + .5:
+		var hint_a: float = clampf((now - JOURNEY_AT - .5) / .6, 0, 1) * (1.0 - smooth((now - JOURNEY_AT - 9.0) / 1.0))
 		if hint_a > 0.0:
 			text(game.words("移动光标拨开星尘 · 按住聚拢 · 点击发射礼花", "Move to part the stardust · hold to gather · click to launch fireworks"), Vector2(size.x * .5, size.y - 54.0 * u_scale - 18.0 * u_scale), int(13 * u_scale), Color(INK, .55 * hint_a))
 	if now >= ARCHIVE_AT:
 		draw_archive(now - ARCHIVE_AT, u_scale)
 	draw_reticle(u_scale)
 
-func text(value: String, centre: Vector2, px: int, col: Color) -> void:
+func text(value: String, centre: Vector2, px: int, col: Color, on: CanvasItem = null) -> void:
 	var w: float = font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	art.draw_string(font, Vector2(centre.x - w * .5, centre.y), value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	(on if on != null else art).draw_string(font, Vector2(centre.x - w * .5, centre.y), value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
-func spaced_text(value: String, centre: Vector2, px: int, col: Color, reveal: float, spacing: float) -> void:
+func spaced_text(value: String, centre: Vector2, px: int, col: Color, reveal: float, spacing: float, on: CanvasItem = null) -> void:
 	# Letters arrive one by one, rising into place.
+	var target: CanvasItem = on if on != null else art
 	var widths: Array[float] = []
 	var total: float = 0.0
 	for ch in value:
@@ -413,60 +735,13 @@ func spaced_text(value: String, centre: Vector2, px: int, col: Color, reveal: fl
 	for i in range(value.length()):
 		var a: float = clampf(reveal * (value.length() + 1.0) - i, 0.0, 1.0)
 		if a > 0.0:
-			art.draw_string(font, Vector2(x, centre.y + (1.0 - ease_out(a)) * 26.0), value[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(col, col.a * a))
+			target.draw_string(font, Vector2(x, centre.y + (1.0 - ease_out(a)) * 26.0), value[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(col, col.a * a))
 		x += widths[i] + spacing
 
-func draw_threat(k: int, c: Vector2, u: float, u_scale: float) -> void:
-	# The colossus, layered: a dark spiked hull, a counter-turning inner shell, a burning
-	# core, debris on orbit, arcs crawling between the spikes; cracks race across it as the
-	# volley lands, and it shudders before it breaks.
-	var now: float = float(cinema.t)
-	var tone: Color = accent(k)
-	var come: float = ease_out((u - .25) / .7)
-	var flicker: float = .7 + .3 * sin(u * 40.0) if u < .9 else 1.0
-	var strain: float = smooth((u - 1.0) / .6)
-	var r: float = 150.0 * u_scale * lerpf(.55, 1.0, come) * (1.0 + .06 * strain)
-	var jitter := Vector2(sin(now * 97.0), cos(now * 83.0)) * 5.0 * u_scale * strain
-	var cc: Vector2 = c + jitter
-	var hull: PackedVector2Array = glyph_points(k, cc, r, now * .18)
-	art.draw_colored_polygon(hull, Color(Color(.04, .04, .05).lerp(tone, .22), .94 * come * flicker))
-	var rim := PackedVector2Array(hull)
-	rim.append(hull[0])
-	art.draw_polyline(rim, Color(tone.lerp(Color.WHITE, .35), come * flicker), 2.2 * u_scale, true)
-	var shell: PackedVector2Array = glyph_points(k, cc, r * .62, -now * .35 + 1.0)
-	var shell_rim := PackedVector2Array(shell)
-	shell_rim.append(shell[0])
-	art.draw_polyline(shell_rim, Color(tone, .7 * come), 1.4 * u_scale, true)
-	var core := PackedVector2Array()
-	var pulse: float = 1.0 + .12 * sin(now * 6.0) + .35 * strain
-	for i in range(6):
-		core.append(cc + Vector2.from_angle(PI / 6.0 + i * PI / 3.0 + now * .8) * r * .2 * pulse)
-	art.draw_colored_polygon(core, Color(tone.lerp(Color.WHITE, .55 + .4 * strain), come))
-	for j in range(3):
-		var a0: float = now * (j + 1) * .7
-		art.draw_arc(cc, r * (.3 + j * .18), a0, a0 + 4.0, 32, Color(tone, .5 * come), 1.2, true)
-	for j in range(10):
-		var a1: float = now * (.6 + j * .05) + j * TAU / 10.0
-		var orbit: float = r * (1.25 + .12 * sin(j * 1.7 + now))
-		var bit: Vector2 = cc + Vector2(cos(a1), sin(a1) * .55) * orbit
-		art.draw_rect(Rect2(bit - Vector2.ONE * 3.0 * u_scale, Vector2.ONE * 6.0 * u_scale), Color(tone.lerp(INK, .4), .8 * come))
-	# Arcs crawling spike to spike.
-	for j in range(0, hull.size(), 2):
-		if hash(Vector2i(j, int(now * 9.0))) % 3 != 0:
-			continue
-		var a: Vector2 = hull[j]
-		var b: Vector2 = hull[(j + 4) % hull.size()]
-		var mid: Vector2 = (a + b) * .5 + (cc - (a + b) * .5) * .4
-		art.draw_polyline(PackedVector2Array([a, mid + Vector2(sin(now * 50.0 + j), cos(now * 47.0 + j)) * 10.0 * u_scale, b]), Color(tone.lerp(Color.WHITE, .6), .6 * come), 1.2 * u_scale, true)
-	# Cracks as the volley lands.
-	if strain > 0.0:
-		for j in range(7):
-			var dir: Vector2 = Vector2.from_angle(j * 2.3 + float(k))
-			var reach: float = r * strain * (.6 + .4 * float(j % 3) / 2.0)
-			var p0: Vector2 = cc
-			var p1: Vector2 = cc + dir * reach * .5 + dir.orthogonal() * reach * .12
-			var p2: Vector2 = cc + dir * reach
-			art.draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, .97, .9, .9 * strain), 2.0 * u_scale, true)
+func draw_title(now: float, u_scale: float) -> void:
+	# Over the colliding branes: the line held.
+	var a: float = clampf(now / .4, 0, 1) * (1.0 - smooth((now - 2.4) / .8))
+	spaced_text(game.words("防线守住了", "THE LINE HELD"), size * Vector2(.5, .3), int(56 * u_scale), Color(INK, a), clampf(now / 1.0, 0, 1), 16.0 * u_scale)
 
 func draw_reticle(u_scale: float) -> void:
 	# The cursor during the ending: a targeting reticle that tightens while held.
@@ -483,67 +758,33 @@ func draw_reticle(u_scale: float) -> void:
 	if holding:
 		art.draw_arc(cursor, r * 2.4, 0, TAU, 40, Color(AMBER, .25), 1.0, true)
 
-func draw_intro(now: float, u_scale: float) -> void:
-	var a: float = clampf(now / .6, 0, 1) * (1.0 - smooth((now - 4.3) / .7))
-	var c: Vector2 = size * Vector2(.5, .42)
-	spaced_text(game.words("防线守住了", "THE LINE HELD"), c, int(64 * u_scale), Color(INK, a), clampf((now - .3) / 1.4, 0, 1), 18.0 * u_scale)
-	text("THE LAST LIGHT HOLDS  ·  " + game.words("十道防线 · 全部守住", "TEN LINES · ALL HELD"), c + Vector2(0, 64 * u_scale), int(15 * u_scale), Color(AMBER, .85 * a * clampf((now - 1.4) / .6, 0, 1)))
-
 func draw_stop(stop: int, u: float, u_scale: float) -> void:
+	# One line per scale: its number, its name, one figure from this campaign's record.
 	var k: int = chapter_of(stop)
 	var info: Dictionary = stage_info(k)
-	var tone: Color = accent(k)
-	var c: Vector2 = threat_centre()
-	# The threat flickers back into being, then the defense's last volley converges on it.
-	if u < 1.6:
-		draw_threat(k, c, u, u_scale)
-		var come2: float = ease_out((u - .25) / .7)
-		var r2: float = 150.0 * u_scale * lerpf(.55, 1.0, come2)
-		spaced_text(str(info.get("boss_title", "")), c + Vector2(0, r2 + 52 * u_scale), int(18 * u_scale), Color(INK, .85 * come2), clampf((u - .3) / .6, 0, 1), 4.0 * u_scale)
-	# Big chapter numeral and name: they ride in with the card.
-	var card_in: float = ease_out((u - 1.8) / .55) * (1.0 - smooth((u - (STOP - FLIGHT - .3)) / .5))
-	if card_in <= 0.0:
-		return
-	var slide: float = (1.0 - card_in) * -60.0 * u_scale
-	var x0: float = 96.0 * u_scale + slide
-	art.draw_string(font, Vector2(x0 - 6 * u_scale, 250 * u_scale), "%02d" % (k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(120 * u_scale), Color(INK, .14 * card_in))
-	art.draw_string(font, Vector2(x0, 300 * u_scale), str(info.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, int(40 * u_scale), Color(INK, card_in))
-	art.draw_string(font, Vector2(x0, 330 * u_scale), str(info.get("subtitle", "")) + "   ·   " + str(info.get("scale_label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u_scale), Color(1, 1, 1, .5 * card_in))
-	var stamp: String = game.words("已击败  ", "DEFEATED  ") + str(info.get("boss_title", ""))
-	art.draw_string(font, Vector2(x0, 366 * u_scale), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u_scale), Color(tone.lerp(AMBER, .5), card_in))
-	art.draw_line(Vector2(x0, 380 * u_scale), Vector2(x0 + 360 * u_scale * card_in, 380 * u_scale), Color(AMBER, .5 * card_in), 1.0)
-	# The record rolls up.
-	var roll: float = ease_out((u - 2.0) / 1.7, 4.0)
-	var entry: Dictionary = chapter_record(k)
-	var rows: Array = []
-	if entry.is_empty():
-		rows = [[game.words("用时", "TIME"), "—"], [game.words("击毁", "DESTROYED"), "—"], [game.words("主力武器", "LEAD WEAPON"), "—"]]
-	else:
-		var weapon: int = int(entry.get("weapon", -1))
-		var names: Array = record.get("weapons", [])
-		var weapon_name: String = str(names[weapon]) if weapon >= 0 and weapon < names.size() else "—"
-		rows = [[game.words("用时", "TIME"), clock_text(float(entry.get("seconds", -1.0)) * roll)],
-			[game.words("击毁", "DESTROYED"), Catalog.number(float(entry.get("kills", 0)) * roll)],
-			[game.words("主力武器", "LEAD WEAPON"), weapon_name + "   " + Catalog.number(float(entry.get("damage", 0.0)) * roll)],
-			[game.words("巨型威胁战", "COLOSSUS FIGHT"), clock_text(float(entry.get("boss_seconds", -1.0)) * roll)]]
-		if int(entry.get("retries", 0)) > 0:
-			rows.append([game.words("重试", "RETRIES"), str(int(entry.get("retries", 0)))])
-	var y: float = 418 * u_scale
-	for i in range(rows.size()):
-		var row_a: float = card_in * clampf((u - 1.95 - i * .12) / .3, 0, 1)
-		art.draw_string(font, Vector2(x0, y), str(rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u_scale), Color(1, 1, 1, .45 * row_a))
-		art.draw_string(font, Vector2(x0 + 120 * u_scale, y), str(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * u_scale), Color(INK, row_a))
-		y += 34 * u_scale
-	if entry.is_empty():
-		art.draw_string(font, Vector2(x0, y + 6 * u_scale), game.words("这一章打在记录开始之前", "Fought before records began"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u_scale), Color(1, 1, 1, .3 * card_in))
-
-func draw_finale(now: float, u_scale: float) -> void:
-	var a: float = clampf((now - FINALE_AT - .3) / 1.0, 0, 1) * (1.0 - smooth((now - ARCHIVE_AT + .4) / .6))
+	var a: float = ease_out((u - .35) / .4) * (1.0 - smooth((u - (STOP - .55)) / .45 if k > 0 else 0.0))
 	if a <= 0.0:
 		return
-	var c: Vector2 = size * Vector2(.5, .36)
-	spaced_text(game.words("最后的光，留给文明。", "THE LAST LIGHT, LEFT FOR CIVILISATION."), c, int(46 * u_scale), Color(INK, a), clampf((now - FINALE_AT - .3) / 1.6, 0, 1), 8.0 * u_scale)
-	text(game.words("从城市的第一座发射井，一直守到宇宙之外", "From the city's first silo to beyond the universe"), c + Vector2(0, 54 * u_scale), int(16 * u_scale), Color(AMBER, .8 * a))
+	var x0: float = 96.0 * u_scale + (1.0 - a) * -40.0 * u_scale
+	var y0: float = size.y - 150.0 * u_scale
+	art.draw_string(font, Vector2(x0 - 4 * u_scale, y0 - 38 * u_scale), "%02d" % (k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(84 * u_scale), Color(INK, .13 * a))
+	art.draw_string(font, Vector2(x0, y0), str(info.get("title", "")) + "   ·   " + str(info.get("boss_title", "")).split(" · ")[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * u_scale), Color(INK, a))
+	var entry: Dictionary = chapter_record(k)
+	var figure: String = game.words("击毁  ", "DESTROYED  ") + (Catalog.number(float(entry.get("kills", 0)) * ease_out((u - .4) / 1.2)) if not entry.is_empty() else "—")
+	art.draw_string(font, Vector2(x0, y0 + 30 * u_scale), figure, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u_scale), Color(accent(k).lerp(AMBER, .5), a))
+	art.draw_line(Vector2(x0, y0 + 42 * u_scale), Vector2(x0 + 300 * u_scale * a, y0 + 42 * u_scale), Color(AMBER, .45 * a), 1.0)
+
+func draw_cover() -> void:
+	# The cut to black just before the meteor strikes, and the cycle's line.
+	var now: float = float(cinema.t)
+	if now < CUT_AT or now >= ARCHIVE_AT + .9:
+		return
+	var u_scale: float = unit()
+	var lift: float = 1.0 - smooth((now - ARCHIVE_AT) / .9)
+	cover.draw_rect(Rect2(-position - Vector2.ONE * 40.0, size + Vector2.ONE * 80.0), Color(0, 0, 0, lift))
+	var a: float = clampf((now - CUT_AT - .5) / .5, 0, 1) * (1.0 - smooth((now - ARCHIVE_AT + .5) / .5))
+	if a > 0.0:
+		spaced_text(game.words("轮回 · 又一次，最后的光", "AND AGAIN · THE LAST LIGHT"), size * Vector2(.5, .5), int(40 * u_scale), Color(INK, a), clampf((now - CUT_AT - .5) / 1.2, 0, 1), 10.0 * u_scale, cover)
 
 func archive_rect(u_scale: float, rise: float) -> Rect2:
 	var w: float = 820.0 * u_scale
@@ -635,14 +876,19 @@ func layout_buttons(box: Rect2, u_scale: float, rise: float) -> void:
 func draw_glow() -> void:
 	var now: float = float(cinema.t)
 	var u_scale: float = unit()
+	draw_branes(now, u_scale)
+	draw_cosmos(now, u_scale)
+	# The point: everything that was, in one spark.
+	if now > POINT - .6 and now < BANG2 + .2:
+		var k: float = smooth((now - (POINT - .6)) / .6)
+		var beat: float = .75 + .25 * sin(now * 38.0)
+		glow_at(size * .5, (8.0 + 30.0 * k * beat) * u_scale, Color(1, .97, .9, .9 * k))
 	if flash > 0.0:
-		glow.draw_rect(Rect2(-position, size), Color(1, .96, .88, flash * flash * (.18 if reduced() else .55)))
-	# The victory flash.
-	if now < 1.0:
-		glow.draw_rect(Rect2(Vector2.ZERO, size), Color(1, .95, .85, pow(1.0 - now, 2.0) * (.35 if reduced() else .8)))
+		glow.draw_rect(Rect2(-position - Vector2.ONE * 40.0, size + Vector2.ONE * 80.0), Color(1, .96, .88, flash * flash * (.18 if reduced() else .75)))
 	# Stardust, streaking with its speed.
 	var warm := PackedVector2Array()
 	var cool := PackedVector2Array()
+	var dust_a: float = 1.0 if now >= JOURNEY_AT - 1.0 else .45
 	for i in range(dust_p.size()):
 		var p: Vector2 = dust_p[i]
 		var tail: Vector2 = dust_v[i] * .035
@@ -652,33 +898,39 @@ func draw_glow() -> void:
 		into.append(p)
 		into.append(p - tail)
 	if warm.size() > 1:
-		glow.draw_multiline(warm, Color(AMBER, .55), 1.8 * u_scale)
+		glow.draw_multiline(warm, Color(AMBER, .55 * dust_a), 1.8 * u_scale)
 	if cool.size() > 1:
-		glow.draw_multiline(cool, Color(.85, .88, 1.0, .35), 1.4 * u_scale)
-	var mouse: Vector2 = cursor
-	glow_at(mouse, (60.0 if holding else 34.0) * u_scale, Color(AMBER, .22 if holding else .12))
-	# The converging volley just before each threat breaks.
+		glow.draw_multiline(cool, Color(.85, .88, 1.0, .35 * dust_a), 1.4 * u_scale)
+	glow_at(cursor, (60.0 if holding else 34.0) * u_scale, Color(AMBER, .22 if holding else .12))
+	# The converging volley just before each colossus breaks.
 	var stop: int = stop_of(now)
 	if stop >= 0:
 		var u: float = stop_time(now)
-		var c: Vector2 = threat_centre()
-		if u > 1.05 and u < 1.65:
-			var v: float = (u - 1.05) / .55
-			for j in range(7):
-				var from := Vector2(size.x * (.08 + j * .14), size.y + 20)
+		var c: Vector2 = boss_centre()
+		if u > BREAK_AT - .55 and u < BREAK_AT + .05:
+			var v: float = (u - (BREAK_AT - .55)) / .6
+			for j in range(9):
+				var from := Vector2(size.x * (.06 + j * .11), size.y + 20)
 				var head: Vector2 = from.lerp(c, ease_out(v, 2.0))
-				glow.draw_line(from.lerp(head, .55), head, Color(AMBER, .7), 3.0 * u_scale, true)
+				glow.draw_line(from.lerp(head, .55), head, Color(AMBER, .75), 3.0 * u_scale, true)
 				glow_at(head, 16.0 * u_scale, Color(1, .9, .7, .8))
-		if u > 1.6 and u < 2.4:
-			var f: float = 1.0 - (u - 1.6) / .8
-			glow_at(c, (180.0 + 520.0 * (1.0 - f)) * u_scale, Color(accent(chapter_of(stop)).lerp(Color.WHITE, .4), .55 * f))
-		if u < 1.6:
-			glow_at(c, 160.0 * u_scale, Color(accent(chapter_of(stop)), .18 * ease_out((u - .25) / .7)))
+		if u > BREAK_AT and u < BREAK_AT + .9:
+			var f: float = 1.0 - (u - BREAK_AT) / .9
+			glow_at(c, (200.0 + 600.0 * (1.0 - f)) * u_scale, Color(accent(chapter_of(stop)).lerp(Color.WHITE, .4), .55 * f))
+	# The meteor's burning trail.
+	if now >= METEOR_AT and now < CUT_AT:
+		var k2: float = (now - METEOR_AT) / (CUT_AT - METEOR_AT)
+		var head2: Vector2 = meteor_point(now)
+		for j in range(14):
+			var back: Vector2 = meteor_point(maxf(METEOR_AT, now - .06 * (j + 1)))
+			var front: Vector2 = meteor_point(maxf(METEOR_AT, now - .06 * j))
+			glow.draw_line(front, back, Color(AMBER.lerp(Color(1, .5, .2), float(j) / 14.0), .8 * (1.0 - float(j) / 14.0)), (18.0 - j) * u_scale * (.4 + k2), true)
+		glow_at(head2, (40.0 + 160.0 * k2) * u_scale, Color(1, .85, .6, .5 + .4 * k2))
 	for m in missiles:
 		var e: float = ease_out(float(m.age) / float(m.dur), 2.0)
-		var head2: Vector2 = Vector2(m.from).lerp(m.to, e)
-		glow.draw_line(Vector2(m.from).lerp(head2, maxf(0.0, e - .25) / maxf(e, .01)), head2, Color(m.tone, .7), 2.0 * u_scale, true)
-		glow_at(head2, 12.0 * u_scale, Color(1, .95, .8, .9))
+		var head3: Vector2 = Vector2(m.from).lerp(m.to, e)
+		glow.draw_line(Vector2(m.from).lerp(head3, maxf(0.0, e - .25) / maxf(e, .01)), head3, Color(m.tone, .7), 2.0 * u_scale, true)
+		glow_at(head3, 12.0 * u_scale, Color(1, .95, .8, .9))
 	var tinted: Dictionary = {}
 	for s in sparks:
 		var life: float = 1.0 - float(s.age) / float(s.life)

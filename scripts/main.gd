@@ -1725,9 +1725,9 @@ func play_ending() -> void:
 	cinema.reduced_effects = reduced_effects or camera_comfort
 	cinema.start_ending(self, ending_record())
 	ending_skip.visible = true
-	# The ending's own score: Solar Wind's climb crests (205 s) on the finale, its outro under the archive.
+	# The ending's own score: Solar Wind's climb crests (205 s) as the meteor falls; silent at the cut, its outro under the archive.
 	audio.forced_music = "music/solar_wind"
-	audio.forced_from = 140.0
+	audio.forced_from = 150.0
 	audio.current_music_key = ""
 
 func ending_record() -> Dictionary:
