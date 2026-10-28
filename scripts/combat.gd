@@ -2679,13 +2679,18 @@ func advance(delta: float, visuals: bool = true) -> void:
 	else:
 		refill += delta
 	spawn_hold = maxf(0.0, spawn_hold - delta)
+	var pt0: int = Time.get_ticks_usec()
 	update_ultimate(delta)
+	pt0 = sim_mark("ultimate", pt0)
 	resolve_strikes()
+	pt0 = sim_mark("strikes", pt0)
 	if mode not in ["wave", "boss"]:
 		return
 	update_storm(delta)
+	pt0 = sim_mark("storm", pt0)
 	var fire_step: float = delta * LateGame.fire_rate(self)
 	LateGame.update(self, delta)
+	pt0 = sim_mark("late", pt0)
 	if mode == "boss":
 		update_escorts(delta)
 		if mode != "boss":
@@ -2731,7 +2736,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			spawn_left -= members
 			burst += 1
 			spawn_clock = maxf(spawn_clock, 0.0) + spawn_interval(members)
-	var pt: int = Time.get_ticks_usec()
+	var pt: int = sim_mark("spawn", pt0)
 	var statuses: bool = proto.any_status()
 	for e in enemies:
 		if bool(e.dead):
@@ -3317,6 +3322,17 @@ func resolve_strikes() -> void:
 	# Arcs and chain reactions from protocol cards. Each strike may queue more,
 	# so the queue is drained with a per-frame budget instead of recursing.
 	var budget: int = 24
+	if pending_strikes.is_empty():
+		return
+	# One pass over the field for the whole queue: positions in a packed array, so each strike's
+	# neighbour search is a tight loop instead of dictionary reads on every threat.
+	var live: Array[Dictionary] = []
+	var live_pos := PackedVector2Array()
+	for e in enemies:
+		if not bool(e.dead):
+			live.append(e)
+			live_pos.append(e.pos)
+	var live_n: int = live.size()
 	while not pending_strikes.is_empty() and budget > 0:
 		budget -= 1
 		var strike: Dictionary = pending_strikes.pop_front()
@@ -3340,11 +3356,12 @@ func resolve_strikes() -> void:
 		var victims: Array[Dictionary] = []
 		var nearest: Dictionary = {}
 		var nearest_d: float = INF
-		for e in enemies:
-			if bool(e.dead) or int(e.id) == skip_id or (bool(e.boss) and not boss_ok):
-				continue
-			var d: float = Vector2(e.pos).distance_squared_to(origin)
+		for j in range(live_n):
+			var d: float = live_pos[j].distance_squared_to(origin)
 			if d > reach_sq:
+				continue
+			var e: Dictionary = live[j]
+			if bool(e.dead) or int(e.id) == skip_id or (bool(e.boss) and not boss_ok):
 				continue
 			if hits == 1:
 				# Arcs only need the nearest threat: no list, no sort.

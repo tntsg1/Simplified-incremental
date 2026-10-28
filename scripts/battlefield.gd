@@ -28,6 +28,7 @@ const SCALE_STEP := 25.0  # a scale jump: the next chapter's world is this much 
 var transition_out := Transform2D.IDENTITY  # the old scale's transform this frame (tests read it)
 const LOD_SIZE := 16.0    # on-screen size (px) below which a dense swarm drops to simple shapes under load
 const POPS_PER_FRAME := 8  # kill pops (the snap of a threat breaking) allowed per frame
+const SHARDS_PER_FRAME := 8  # shard bursts from groups losing members, per frame
 var build_fx: RefCounted
 var reaction_label: Callable = func(id: String) -> String: return id.to_upper()
 
@@ -669,6 +670,8 @@ var batch_text: Array = []  # [text, pos, color, size] queued while batching
 # Measurement only (tests): sections of the field draw to leave out, from SG_SKIP.
 var skip: PackedStringArray = OS.get_environment("SG_SKIP").split(",", false)
 var kills_this_frame: int = 0
+var shards_this_frame: int = 0
+var status_live: Dictionary = {}  # live status strike effects per kind ("react" for all reactions)
 var kill_quiet: float = 9.0  # seconds since a frame with kills
 var boss_hit_sum: float = 0.0
 var boss_hit_crit: bool = false
@@ -699,21 +702,27 @@ func count_kills(members: int) -> void:
 func on_members_removed(point: Vector2, index: int, members: int, _kind: String) -> void:
 	if sim.deferred_kill and str(sim.ult.get("kind", "")) in ["foil", "prime", "lightspeed", "pi", "droplet", "fourier", "mandelbrot", "strings"]:
 		return
+	# Groups shed members on most hits of a strong build: a handful of shard bursts a frame reads
+	# the same as dozens.
+	if shards_this_frame >= SHARDS_PER_FRAME:
+		return
+	shards_this_frame += 1
 	add_feedback("shards", point, index, 10 + minf(14, log(maxf(1, members)) * 1.2), .5)
 
 func on_status_fx(kind: String, origin: Vector2, destination: Vector2) -> void:
 	# Arcs, bolts, spreading fire, shards, culls and reactions; capped so a big chain stays readable.
-	var live: int = 0
+	# Reactions share one budget across all six; strikes are capped per kind. The live counts are
+	# taken once a frame (animate) and kept up as strikes are added: a big chain fires dozens a frame.
 	var reacting: bool = kind.begins_with("react_")
-	for fx in feedback:
-		var other: String = str(fx.kind)
-		if other == "st_" + kind or (reacting and other.begins_with("st_react_")):
-			live += 1
-	# Reactions share one budget across all six; strikes are capped per kind.
+	var bucket: String = "react" if reacting else kind
+	var live: int = int(status_live.get(bucket, 0))
 	var room: int = [1.0, 0.6, 0.35][perf_level] * (8 if reacting else (12 if kind in ["zap", "spread"] else 10))
 	if live >= maxi(2, room):
 		return
+	var before: int = feedback.size()
 	add_feedback("st_" + kind, origin, 0, 1.0, build_fx.life_of(kind), destination)
+	if feedback.size() > before:
+		status_live[bucket] = live + 1
 	build_fx.on_event(kind, origin, destination)
 
 func on_pierced(origin: Vector2, destination: Vector2, index: int) -> void:
@@ -886,7 +895,9 @@ func govern(real_delta: float) -> void:
 	if real_delta <= 0.0 or real_delta > 0.25:
 		return
 	frame_avg = lerpf(frame_avg, real_delta, 0.05)
-	if frame_avg > 1.0 / 45.0:
+	# Step the effects down as soon as the field sinks below ~52 fps (a sim that falls behind
+	# runs two steps a frame and sinks further); step back up only after 6 s of headroom.
+	if frame_avg > 1.0 / 52.0:
 		perf_slow += real_delta
 		perf_fast = 0.0
 		if perf_slow > 1.5 and perf_level < 2:
@@ -895,7 +906,7 @@ func govern(real_delta: float) -> void:
 	elif frame_avg < 1.0 / 57.0:
 		perf_fast += real_delta
 		perf_slow = 0.0
-		if perf_fast > 4.0 and perf_level > 0:
+		if perf_fast > 6.0 and perf_level > 0:
 			perf_level -= 1
 			perf_fast = 0.0
 	else:
@@ -913,6 +924,7 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		kill_quiet += delta
 	pops_this_frame = 0
 	kills_this_frame = 0
+	shards_this_frame = 0
 	govern(real_delta)
 	tend_art_canvases()
 	update_boss_fx(delta)
@@ -938,11 +950,18 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		numbers[i].age = float(numbers[i].age) + delta
 		if float(numbers[i].age) >= .75:
 			numbers.remove_at(i)
+	status_live.clear()
 	for i in range(feedback.size() - 1, -1, -1):
-		feedback[i].age = float(feedback[i].age) + delta
-		if float(feedback[i].age) >= float(feedback[i].duration):
-			feedback_pool.append(feedback[i])
+		var fb: Dictionary = feedback[i]
+		fb.age = float(fb.age) + delta
+		if float(fb.age) >= float(fb.duration):
+			feedback_pool.append(fb)
 			feedback.remove_at(i)
+			continue
+		var fb_kind: String = fb.kind
+		if fb_kind.begins_with("st_"):
+			var bucket: String = "react" if fb_kind.begins_with("st_react_") else fb_kind.substr(3)
+			status_live[bucket] = int(status_live.get(bucket, 0)) + 1
 	var fx_started: int = Time.get_ticks_usec()
 	build_fx.advance(delta)
 	profile_add("build_advance", fx_started)
@@ -2836,6 +2855,23 @@ func tend_art_canvases() -> void:
 		fresh.visible = false
 		art_layer.add_child(fresh)
 		art_pool.append(fresh)
+
+# The monster art draws through these (an ArtCanvas turns them into one triangle array); drawn
+# straight on the field they are the plain canvas calls.
+func fill_circle(c: Vector2, r: float, color: Color) -> void:
+	draw_circle(c, r, color)
+
+func fill_poly(shape, color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array(shape), color)
+
+func poly_line(points, color: Color, width: float = 1.0, antialiased: bool = false) -> void:
+	draw_polyline(PackedVector2Array(points), color, width, antialiased)
+
+func arc_line(c: Vector2, r: float, from: float, to: float, segments: int, color: Color, width: float = 1.0, antialiased: bool = false) -> void:
+	draw_arc(c, r, from, to, segments, color, width, antialiased)
+
+func art_line(a: Vector2, b: Vector2, color: Color, width: float = 1.0, antialiased: bool = false) -> void:
+	draw_line(a, b, color, width, antialiased)
 
 func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: float, fill: Color, along: float, across: float, flash: float, mat: String, quiet: bool) -> void:
 	# Every named threat has its own drawing (monster_art.gd); archetype cues go on top.

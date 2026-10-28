@@ -15,6 +15,8 @@ const GOLD := Color(1.0, 0.79, 0.30)
 const RESONANCE := Color(0.94, 0.90, 0.82)
 const RING_PEAK := 0.84  # where the ring texture is brightest, as a share of its radius
 const MAX_PARTICLES := 450
+const PARTICLE_CAP: Array[int] = [450, 280, 150]  # live particles per frame-governor level
+const DRAG := {"steam": 1.6, "ember": 1.2, "shard": 2.2, "glint": 3.0}
 const HALO_BUDGET := 90
 const HALO_MAX := 34.0
 const REACTION_COLOR := {"vaporize": GOLD, "overload": PLASMA, "superconduct": ICE, "flashfire": FIRE, "fracture": ICE, "pulse": VOLT}
@@ -71,8 +73,9 @@ func emit(kind: String, at: Vector2, count: int, speed: Vector2, color: Color, s
 		count = (count + 1) / 2
 	elif level >= 2:
 		count = mini(count, 2)
+	var cap: int = PARTICLE_CAP[clampi(level, 0, 2)]
 	for i in range(count):
-		if particles.size() >= MAX_PARTICLES:
+		if particles.size() >= cap:
 			return
 		var dir: Vector2 = Vector2.from_angle(rng.randf() * TAU)
 		particles.append({"kind": kind, "p": at + dir * rng.randf_range(0.0, 4.0), "v": dir * rng.randf_range(speed.x, speed.y) + Vector2(0, -up), "age": 0.0, "life": rng.randf_range(life.x, life.y), "size": size * rng.randf_range(.7, 1.3), "c": color, "spin": rng.randf_range(-6.0, 6.0), "rot": rng.randf() * TAU})
@@ -141,13 +144,14 @@ func advance(delta: float) -> void:
 		if float(q.age) >= float(q.life):
 			particles.remove_at(i)
 			continue
-		var drag: float = {"steam": 1.6, "ember": 1.2, "shard": 2.2, "glint": 3.0}.get(str(q.kind), 3.2)
-		q.v = Vector2(q.v) * exp(-delta * drag)
-		if str(q.kind) == "ember":
-			q.v = Vector2(q.v) + Vector2(0, -60.0 * delta)
-		elif str(q.kind) == "shard":
-			q.v = Vector2(q.v) + Vector2(0, 40.0 * delta)
-		q.p = Vector2(q.p) + Vector2(q.v) * delta
+		var kind: String = q.kind
+		var v: Vector2 = Vector2(q.v) * exp(-delta * float(DRAG.get(kind, 3.2)))
+		if kind == "ember":
+			v.y -= 60.0 * delta
+		elif kind == "shard":
+			v.y += 40.0 * delta
+		q.v = v
+		q.p = Vector2(q.p) + v * delta
 		q.rot = float(q.rot) + float(q.spin) * delta
 	# Living statuses shed a little: embers off fire, glints off ice, sparks off charge.
 	if field.sim == null or bool(field.reduced_effects) or int(field.perf_level) >= 1:

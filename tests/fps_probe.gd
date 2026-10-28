@@ -20,7 +20,7 @@ func run() -> void:
 	game.audio.set_enabled(false)
 	var sim = game.sim
 	sim.stage = stage
-	sim.wave = 6
+	sim.wave = int(args[2]) if args.size() > 2 and args[2].is_valid_int() else 6
 	sim.automation = true
 	for i in range(stage + 1):
 		sim.owned[i] = true
@@ -33,10 +33,33 @@ func run() -> void:
 	sim.levels.targets = maxi(0, stage - 3) * 3
 	sim.levels.turrets = mini(48, 6 + stage * 5)
 	sim.money = 1e30
+	if OS.get_environment("SG_CHIPS") == "all":
+		# Every Defense Circuit chip lit: burns, chills, freezes, shocks and their reactions all on the field.
+		var Data = preload("res://scripts/tech_tree_data.gd")
+		for row in Data.ROWS:
+			for pair in row.chips:
+				Data.buy(sim, str(pair[0]))
+		for bridge in Data.BRIDGES:
+			Data.buy(sim, str(bridge.id))
 	sim.start_wave()
 	game.close_modal()
 	for i in range(120):
 		await process_frame
+	sim.profiling = true
+	preload("res://scripts/art_canvas.gd").draw_usec = 0
+	preload("res://scripts/art_canvas.gd").draw_count = 0
+	var hide_nodes: PackedStringArray = OS.get_environment("SG_HIDE_NODES").split(",", false)
+	if OS.get_environment("SG_LIST_NODES") == "1":
+		var names: Array = []
+		for child in game.field.get_children():
+			names.append("%s:%s" % [child.name, child.get_class()])
+		print("FPS nodes: ", names)
+	if OS.get_environment("SG_HIDE_FIELD") == "1":
+		game.field.visible = false
+	var hit_handlers: Array = []
+	for sig_name in ["hit", "destroyed", "status_fx", "members_removed", "pierced"]:
+		sim.connect(sig_name, func(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null): sim.sim_profile["~sig_" + sig_name] = int(sim.sim_profile.get("~sig_" + sig_name, 0)) + 1000)
+	sim.sim_profile.clear()
 	var vp: RID = root.get_viewport_rid()
 	var keys_total: Dictionary = {}
 	var render_cpu: float = 0.0
@@ -50,6 +73,10 @@ func run() -> void:
 	var real_time: float = 0.0
 	while Time.get_ticks_msec() < until:
 		sim.health = 100.0
+		for prop in hide_nodes:
+			var node = game.field.get(prop)
+			if node is CanvasItem:
+				node.visible = false
 		var e0: float = sim.elapsed
 		await process_frame
 		var now: int = Time.get_ticks_usec()
@@ -67,9 +94,9 @@ func run() -> void:
 		if sim.mode not in ["wave", "intermission", "boss"]:
 			sim.mode = "wave"
 			sim.start_wave()
-	if args.size() > 2:
+	if args.size() > 3:
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(args[2])
+		root.get_texture().get_image().save_png(args[3])
 	var frames: Array = []
 	for r in rows:
 		frames.append(r[0])
@@ -88,5 +115,14 @@ func run() -> void:
 		if v > .3:
 			parts.append("%s=%.1f" % [k, v])
 	print("FPS keys : ", " ".join(parts))
+	var sim_parts: Array[String] = []
+	for k in sim.sim_profile:
+		var v2: float = float(sim.sim_profile[k]) / 1000.0 / rows.size()
+		if v2 > .1:
+			sim_parts.append("%s=%.2f" % [k, v2])
+	print("FPS sim  : ", " ".join(sim_parts))
+	print("FPS pop  : shots=%d particles=%d feedback=%d strikes_queued=%d" % [sim.shots.size(), game.field.build_fx.particles.size(), game.field.feedback.size(), sim.pending_strikes.size()])
+	var AC = preload("res://scripts/art_canvas.gd")
+	print("FPS art  : ms/frame=%.2f redraws/frame=%.1f" % [AC.draw_usec / 1000.0 / rows.size(), float(AC.draw_count) / rows.size()])
 	print("FPS draw_calls=%.0f" % Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()
