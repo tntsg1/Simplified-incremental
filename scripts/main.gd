@@ -18,6 +18,7 @@ class Ripple extends Control:
 const Combat = preload("res://scripts/combat.gd")
 const Battlefield = preload("res://scripts/battlefield.gd")
 const UiFx = preload("res://scripts/ui_fx.gd")
+const DropList = preload("res://scripts/drop_list.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
 const Catalog = preload("res://scripts/catalog.gd")
 const TechTree = preload("res://scripts/tech_tree.gd")
@@ -2159,29 +2160,24 @@ func words(zh: String, en: String) -> String:
 
 func open_language_menu() -> void:
 	# Every language at once, each written in itself, the current one ticked: pick, don't cycle.
+	# The list is drawn on the page's own canvas (scripts/drop_list.gd), with the game's buttons.
 	var anchor: Control = get_viewport().gui_get_focus_owner()
-	var popup := PopupMenu.new()
-	popup.name = "LanguageMenu"
+	if not anchor is Button or not anchor.is_visible_in_tree():
+		anchor = language_button if is_instance_valid(language_button) and language_button.is_visible_in_tree() else null
+	if anchor == null:
+		return
+	var layer: Node = anchor
+	while layer != null and not layer is CanvasLayer and layer != self:
+		layer = layer.get_parent()
 	var langs: Array[String] = available_languages()
-	for i in range(langs.size()):
-		popup.add_item(str(LANGUAGE_NAMES.get(langs[i], langs[i])) + ("   ✓" if langs[i] == language else ""), i)
-	popup.add_theme_stylebox_override("panel", soft_key(Color(.08,.08,.085,.97), Color(1,.86,.6,.22), false))
-	popup.add_theme_stylebox_override("hover", soft_key(Color(.16,.16,.165,1), Color("ededed"), false))
-	popup.add_theme_font_override("font", font)
-	popup.add_theme_font_size_override("font_size", 18)
-	popup.add_theme_color_override("font_color", Color("ededed"))
-	popup.add_theme_color_override("font_hover_color", Color("ffffff"))
-	popup.add_theme_constant_override("v_separation", 12)
-	popup.id_pressed.connect(func(id: int): pick_language(langs[id]))
-	popup.popup_hide.connect(popup.queue_free)
-	add_child(popup)
-	var at := Vector2i(get_global_mouse_position())
-	if anchor is Button and anchor.is_visible_in_tree():
-		at = Vector2i(anchor.get_screen_position() + Vector2(0, anchor.size.y + 4))
-	var wide: int = int(anchor.size.x * anchor.get_global_transform_with_canvas().get_scale().x) if anchor is Button else 240
-	popup.popup(Rect2i(at, Vector2i(wide, 0)))
-	popup.size = Vector2i(maxi(wide, popup.size.x), popup.size.y)  # as wide as the control it drops from
-	popup.set_focused_item(langs.find(language))
+	var names: Array = []
+	for code in langs:
+		names.append(str(LANGUAGE_NAMES.get(code, code)))
+	var list: Control = DropList.new()
+	list.name = "LanguageMenu"
+	(layer if layer != null else self).add_child(list)
+	list.picked.connect(func(i: int): pick_language(langs[i]))
+	list.setup(self, anchor, names, langs.find(language))
 
 func pick_language(code: String) -> void:
 	# Switch, then put any scrolled settings page back where it was (the rebuild starts at the top).

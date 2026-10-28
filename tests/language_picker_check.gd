@@ -48,28 +48,61 @@ func run() -> void:
 	tag.grab_focus()
 	tag.pressed.emit()
 	await frames(5)
-	var popup: PopupMenu = game.find_child("LanguageMenu", true, false)
-	check(popup != null and popup.visible, "pressing it opens the language list")
+	await frames(30)
+	var popup: Control = game.find_child("LanguageMenu", true, false)
+	check(popup != null and popup.is_visible_in_tree(), "pressing it opens the language list")
 	if popup != null:
-		check(popup.item_count == game.available_languages().size(), "every language listed (%d)" % popup.item_count)
+		check(popup.get_window() == game.get_window(), "the list is drawn in the game window, under the cockpit glass")
+		var layer_of := func(n: Node) -> Node:
+			while n != null and not n is CanvasLayer: n = n.get_parent()
+			return n
+		check(layer_of.call(popup) == layer_of.call(tag), "the list shares the page's layer")
+		var items: Array = popup.find_children("Choice*", "Button", true, false)
+		check(items.size() == game.available_languages().size(), "every language listed (%d)" % items.size())
 		var ticked: Array = []
-		for i in range(popup.item_count):
-			if popup.get_item_text(i).ends_with("✓"): ticked.append(popup.get_item_text(i))
+		for b in items:
+			if (b as Button).text.ends_with("✓"): ticked.append((b as Button).text)
 		check(ticked == ["简体中文   ✓"], "only the current language ticked: %s" % str(ticked))
-		check(popup.size.x >= tag.size.x - 2, "the list is as wide as the control (%d vs %d)" % [popup.size.x, tag.size.x])
+		var panel: Control = popup.get_child(0)
+		check(panel.size.x >= tag.size.x - 2, "the list is as wide as the control (%d vs %d)" % [panel.size.x, tag.size.x])
+		check((items[0] as Button).has_meta("fx"), "the choices are the game's own buttons (hover motion)")
 		check(game.language == "zh", "opening the list changes nothing")
 		if shot != "":
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(shot)
 		var en_index: int = game.available_languages().find("en")
-		popup.id_pressed.emit(en_index)
-		popup.hide()
-	await frames(10)
+		(items[en_index] as Button).pressed.emit()
+	await frames(30)
 	check(game.language == "en", "picking English switches to English (now %s)" % game.language)
 	var again: ScrollContainer = settings_scroll()
 	check(again != null, "still on the settings page after the switch")
 	if again != null:
 		check(absi(again.scroll_vertical - depth) <= 4, "scroll kept: %d -> %d" % [depth, again.scroll_vertical])
+	# The pause menu's language control drops the same list.
+	game.apply_language("zh")
+	game.title_screen.dismiss_view()
+	await frames(10)
+	game.start_game()
+	if is_instance_valid(game.title_screen): game.title_screen.hide()
+	game.menu = ""
+	game.ui.show()
+	game.close_modal()
+	await frames(10)
+	game.open_pause(true)  # Defense Settings, where the pause menu keeps its language control
+	await frames(10)
+	if is_instance_valid(game.language_button) and game.language_button.is_visible_in_tree():
+		game.language_button.grab_focus()
+		game.language_button.pressed.emit()
+		await frames(30)
+		var pause_list: Control = game.find_child("LanguageMenu", true, false)
+		check(pause_list != null and pause_list.is_visible_in_tree(), "the pause menu opens the same list")
+		if pause_list != null:
+			var jp: Button = pause_list.find_child("Choice%d" % game.available_languages().find("ja"), true, false)
+			jp.pressed.emit()
+			await frames(30)
+			check(game.language == "ja", "picking 日本語 in the pause menu switches (now %s)" % game.language)
+	else:
+		check(false, "pause menu has a language control")
 	game.apply_language("zh")
 	print("LANG_PICKER checks=", checks, " failures=", failures)
 	quit(failures)
