@@ -1,6 +1,7 @@
 extends Node
 # Steam SDK calls use a dynamic singleton so Web/non-Steam builds remain playable.
 const APP_ID := 5427620
+const PLAYTEST_APP_ID := 5525090  # the Steam Playtest: same achievements and Auto-Cloud files
 const CATALOG: Array = preload("res://assets/achievements/catalog.json").data
 const Combat = preload("res://scripts/combat.gd")
 const ULTIMATE_ACHIEVEMENTS := {"nuke":"ULT_NUKE","photoid":"ULT_PHOTOID","droplet":"ULT_DROPLET","foil":"ULT_FOIL","fourier":"ULT_FOURIER","prime":"ULT_PRIME","mandelbrot":"ULT_MANDELBROT","lightspeed":"ULT_LIGHTSPEED","pi":"ULT_PI","strings":"ULT_STRINGS"}
@@ -10,6 +11,7 @@ var active := false
 var enabled := true
 var status := "offline"
 var account_id := ""
+var app_id := APP_ID
 var progress_path := "user://skyguard_achievements_v1.json"
 var unlocked: Dictionary = {}
 var pending: Array[String] = []
@@ -25,9 +27,12 @@ func setup(owner_game: Control) -> void:
 	if not enabled: return
 	if OS.has_feature("steam") and DisplayServer.get_name() != "headless" and Engine.has_singleton("Steam") and "--no-steam" not in OS.get_cmdline_user_args():
 		steam = Engine.get_singleton("Steam")
-		var result: Dictionary = steam.call("steamInitEx",APP_ID,false)
+		# Launched by Steam, the client names the app (the game or its Playtest); run by hand, the game.
+		var launched := int(OS.get_environment("SteamAppId")) if OS.get_environment("SteamAppId").is_valid_int() else 0
+		app_id = launched if launched in [APP_ID,PLAYTEST_APP_ID] else APP_ID
+		var result: Dictionary = steam.call("steamInitEx",app_id,false)
 		active = int(result.get("status",-1)) == 0
-		if active and int(steam.call("getAppID")) != APP_ID:
+		if active and int(steam.call("getAppID")) != app_id:
 			steam.call("steamShutdown")
 			active = false
 		if active:
@@ -166,8 +171,8 @@ func sync_pending() -> void:
 		in_flight.clear()
 	in_flight_age = 0.0
 
-func _on_stats_stored(app_id: int, result: int) -> void:
-	if app_id != APP_ID: return
+func _on_stats_stored(stored_app: int, result: int) -> void:
+	if stored_app != app_id: return
 	if str(steam.call("getSteamID")) != account_id:
 		status = "account_changed"
 		in_flight.clear()
