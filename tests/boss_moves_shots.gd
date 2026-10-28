@@ -74,6 +74,15 @@ func run() -> void:
 	await frames(40)
 	sim.BossMoves.select_part(sim, sim.BossMoves.part_point(sim, sim.boss_actor()))
 	await frames(30)
+	# Every round at the boss now flies at the glowing part.
+	var at_part: int = 0
+	var at_boss: int = 0
+	var q: Vector2 = sim.BossMoves.part_point(sim, sim.boss_actor())
+	for p in sim.shots:
+		if int(p.target) == int(sim.boss_actor().id):
+			at_boss += 1
+			if Vector2(p.end).distance_to(q) < 12.0: at_part += 1
+	print("FOCUS shots_at_boss=%d at_part=%d" % [at_boss, at_part])
 	await shot(out + "_3_focused.png")
 	sim.skill["part_dealt"] = sim.boss_max_hp()
 	await frames(40)

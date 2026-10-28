@@ -688,6 +688,16 @@ func edge_point(u: float) -> Vector2:
 func start_boss() -> void:
 	Campaign.start_boss(self)
 
+func aim_point(target: Dictionary) -> Vector2:
+	# Where rounds aimed at a target strike: a colossus's focused part (the city fissure, a
+	# signature move's glowing part), otherwise the target itself.
+	if bool(target.get("boss", false)):
+		if CityBoss.available(target) and bool(target.rift_selected):
+			return CityBoss.point(target)
+		if BossMoves.part_focused(self):
+			return BossMoves.part_point(self, target)
+	return target.pos
+
 func find_enemy(id: int) -> Dictionary:
 	var e: Dictionary = enemies_by_id.get(id, {})
 	if not e.is_empty() and not bool(e.dead):
@@ -759,8 +769,8 @@ func focus_shots(target: Dictionary) -> void:
 		p.target = int(target.id)
 		p.from = p.pos
 		p.age = minf(0.0, float(p.age))
-		p.duration = 0.05 if bool(p.beam) else maxf(0.035, Vector2(p.pos).distance_to(target.pos) / PROJECTILE_SPEED)
-		p.end = target.pos
+		p.end = aim_point(target)
+		p.duration = 0.05 if bool(p.beam) else maxf(0.035, Vector2(p.pos).distance_to(p.end) / PROJECTILE_SPEED)
 		p.effective = float(p.damage) if bool(target.boss) else minf(float(p.damage), int(p.coverage) * float(target.unit_hp))
 		target.reserved = float(target.reserved) + float(p.effective)
 	focused.emit(int(target.id))
@@ -979,7 +989,7 @@ func make_shot(target: Dictionary, from: Vector2, duration: float, amount: float
 	var p: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 	p.clear()
 	var effective: float = amount if bool(target.boss) else minf(amount, cap * float(target.unit_hp))
-	p.merge({"target": int(target.id), "from": from, "pos": from, "end": target.pos, "age": 0.0, "duration": maxf(0.035, duration), "damage": amount, "effective": effective, "coverage": cap, "weapon": index, "crit": critical, "beam": false})
+	p.merge({"target": int(target.id), "from": from, "pos": from, "end": aim_point(target), "age": 0.0, "duration": maxf(0.035, duration), "damage": amount, "effective": effective, "coverage": cap, "weapon": index, "crit": critical, "beam": false})
 	p.merge(extra)
 	target.reserved = float(target.reserved) + effective
 	shots.append(p)
@@ -1069,7 +1079,7 @@ func fire_city_missile(index: int, target: Dictionary, share: float) -> void:
 	var cap: int = maxi(1, int(ceil(coverage(index) * share)))
 	var effective: float = amount if bool(target.boss) else minf(amount, cap * float(target.unit_hp))
 	var origin: Vector2 = weapon_origin(index)
-	var destination: Vector2 = CityBoss.point(target) if CityBoss.available(target) and bool(target.rift_selected) else Vector2(target.pos)
+	var destination: Vector2 = aim_point(target)
 	var speed: float = PROJECTILE_SPEED
 	var duration: float = origin.distance_to(destination) / speed
 	if bool(catalog.weapons[index].beam):
@@ -1088,7 +1098,7 @@ func fire_special(mode: String, index: int, target: Dictionary) -> void:
 		amount *= crit_multiplier()
 	var cap: int = coverage(index)
 	var origin: Vector2 = weapon_origin(index)
-	var destination: Vector2 = target.pos
+	var destination: Vector2 = aim_point(target)
 	var aim: float = (destination - origin).angle()
 	var points := PackedVector2Array()
 	var dealt: float = 0.0
@@ -1899,7 +1909,7 @@ func fire_body_special(attack: String, body_stage: int, slot: int, target: Dicti
 	var cap: int = body_coverage()
 	var weapon_index: int = body_stage
 	var origin: Vector2 = body_position(body_stage, slot)
-	var destination: Vector2 = target.pos
+	var destination: Vector2 = aim_point(target)
 	body_fired.emit(body_stage, slot, origin, destination, critical)
 	if BodyArsenal.handles(attack):
 		BodyArsenal.fire(self, attack, body_stage, slot, target, lanes, beat, amount, critical, cap, origin)
@@ -2502,7 +2512,7 @@ func fire_turret(slot: int, target: Dictionary) -> void:
 	var cap: int = turret_coverage()
 	var effective: float = amount if bool(target.boss) else minf(amount, cap * float(target.unit_hp))
 	var origin: Vector2 = turret_position(slot)
-	var destination: Vector2 = target.pos
+	var destination: Vector2 = aim_point(target)
 	var speed: float = PROJECTILE_SPEED
 	p.merge({"target": int(target.id), "from": origin, "pos": origin, "end": destination, "age": 0.0, "duration": maxf(0.035, origin.distance_to(destination) / speed), "damage": amount, "effective": effective, "coverage": cap, "weapon": 0, "crit": critical, "beam": false, "turret": slot})
 	target.reserved = float(target.reserved) + effective
@@ -2542,7 +2552,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		var used: float = minf(float(e.hp), amount)
 		e.hp = maxf(0.0, float(e.hp) - amount)
 		e["flash"]=.09
-		var impact: Vector2 = CityBoss.point(e) if target_part and CityBoss.available(e) else Vector2(e.pos)
+		var impact: Vector2 = CityBoss.point(e) if target_part and CityBoss.available(e) else (BossMoves.part_point(self, e) if BossMoves.part_focused(self) else Vector2(e.pos))
 		hit.emit(impact,weapon_index,used,critical,true,str(e.kind))
 		weapon_damage[weapon_index] += used
 		note_damage(damage_source(weapon_index), used)
@@ -2874,7 +2884,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 				target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
 				make_stray(p)
 				continue
-			p.end = CityBoss.point(target) if bool(p.get("city_rift", false)) and CityBoss.available(target) and float(target.rift_hp) > 0.0 else Vector2(target.pos)
+			p.end = CityBoss.point(target) if bool(p.get("city_rift", false)) and CityBoss.available(target) and float(target.rift_hp) > 0.0 else (BossMoves.part_point(self, target) if bool(target.boss) and BossMoves.part_focused(self) else Vector2(target.pos))
 			# Magnetar field: a round entering it is likely bent away from the boss.
 			var field: float = magnet_field_radius() if bool(target.boss) else 0.0
 			if field > 0.0 and not p.has("field_checked") and Vector2(p.pos).distance_to(target.pos) <= field:

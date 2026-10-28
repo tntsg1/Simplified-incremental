@@ -84,6 +84,10 @@ static func part_radius(boss: Dictionary) -> float:
 static func charging_big(ctx: RefCounted) -> bool:
 	return not ctx.skill.is_empty() and str(ctx.skill.phase) == "windup" and is_big(str(ctx.skill.kind))
 
+static func part_focused(ctx: RefCounted) -> bool:
+	# Every gun is on the glowing part: clicked, and the move still winding up.
+	return charging_big(ctx) and bool(ctx.skill.get("part", false))
+
 static func select_part(ctx: RefCounted, point: Vector2) -> bool:
 	# Clicking the glowing part focuses every gun on it.
 	var boss: Dictionary = ctx.boss_actor()
