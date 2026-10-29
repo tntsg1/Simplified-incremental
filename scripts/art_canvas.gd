@@ -40,10 +40,10 @@ static func fan(n: int) -> PackedVector2Array:
 	return fans[n]
 
 func paint(count: int, color: Color) -> void:
-	var fill: Array = []
+	var fill := PackedColorArray()
 	fill.resize(count)
 	fill.fill(color)
-	cols.append_array(PackedColorArray(fill))
+	cols.append_array(fill)
 
 func fill_circle(c: Vector2, r: float, color: Color) -> void:
 	if native:

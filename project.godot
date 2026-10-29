@@ -25,6 +25,10 @@ window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 
+[editor]
+
+movie_writer/mjpeg_quality=0.95
+
 [internationalization]
 
 rendering/root_node_layout_direction=1
@@ -33,15 +37,9 @@ locale/fallback="zh"
 
 [rendering]
 
+rendering_device/fallback_to_opengl3=false
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="gl_compatibility"
-renderer/rendering_method.web="gl_compatibility"
 driver/threads/thread_model=2
-driver/threads/thread_model.web=1
-rendering_device/fallback_to_d3d12=true
-rendering_device/fallback_to_opengl3=false
 environment/defaults/default_clear_color=Color(0.078, 0.078, 0.078, 1)
-
-[editor]
-
-movie_writer/mjpeg_quality=0.95
+driver/threads/thread_model.web=1

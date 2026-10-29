@@ -26,7 +26,6 @@ const LEGACY_GAIN := 0.45
 const LEGACY_STRIKE_KEEP := 0.4
 const SCALE_STEP := 25.0  # a scale jump: the next chapter's world is this much larger
 var transition_out := Transform2D.IDENTITY  # the old scale's transform this frame (tests read it)
-const LOD_SIZE := 16.0    # on-screen size (px) below which a dense swarm drops to simple shapes under load
 const POPS_PER_FRAME := 8  # kill pops (the snap of a threat breaking) allowed per frame
 const SHARDS_PER_FRAME := 8  # shard bursts from groups losing members, per frame
 var build_fx: RefCounted
@@ -170,6 +169,7 @@ var trail_lines := PackedVector2Array()
 # antialiased draw_arc calls per frame were the other big cost late game.
 var seg_points := PackedVector2Array()
 var seg_colors := PackedColorArray()
+static var unit_ring_segments: Dictionary = {}
 
 func _ready() -> void:
 	var system_font := SystemFont.new()
@@ -378,6 +378,23 @@ func ink_outlined(text: String, pos: Vector2, color: Color, size: int) -> void:
 
 func arc_segments(center: Vector2, radius: float, from: float, to: float, color: Color) -> void:
 	var steps: int = clampi(int(radius * .35 * absf(to - from) / TAU), 8, 40)
+	if is_zero_approx(from) and is_equal_approx(to, TAU):
+		if not unit_ring_segments.has(steps):
+			var unit := PackedVector2Array()
+			var previous := Vector2.RIGHT
+			for i in range(1, steps + 1):
+				var next := Vector2.from_angle(i * TAU / steps)
+				unit.append(previous)
+				unit.append(next)
+				previous = next
+			unit_ring_segments[steps] = unit
+		var transform := Transform2D(Vector2(radius, 0), Vector2(0, radius), center)
+		seg_points.append_array(transform * unit_ring_segments[steps])
+		var colors := PackedColorArray()
+		colors.resize(steps)
+		colors.fill(color)
+		seg_colors.append_array(colors)
+		return
 	var step: float = (to - from) / steps
 	var last: Vector2 = center + Vector2.from_angle(from) * radius
 	for i in range(1, steps + 1):
@@ -1701,12 +1718,24 @@ func draw_glow_layer() -> void:
 	var fx_started: int = Time.get_ticks_usec()
 	build_fx.draw_glow(glow)
 	profile_add("build_glow", fx_started)
+	# Several ordinary impacts in the same small area quickly saturate to white.
+	# Keep two glow layers per cell while leaving the actual hits, outlines and
+	# distinctive skill effects untouched. Sparse fights draw every impact.
+	var impact_cells: Dictionary = {}
+	var crowded_impacts: bool = feedback.size() >= 12
 	for fx in feedback:
 		var t: float = float(fx.age) / float(fx.duration)
 		var p: Vector2 = fx.pos
 		var r: float = float(fx.size)
 		if bool(fx.get("dim", false)):
 			continue
+		# Large flashes include bosses and signature abilities; retain them in full.
+		if crowded_impacts and r <= 32.0 and str(fx.kind) in ["pop", "flash", "spark", "burst"] and not (str(fx.kind) == "burst" and int(fx.weapon) != 0):
+			var cell := Vector2i(floori(p.x / 36.0), floori(p.y / 36.0))
+			var layers: int = int(impact_cells.get(cell, 0))
+			if layers >= 2:
+				continue
+			impact_cells[cell] = layers + 1
 		match str(fx.kind):
 			"pop":
 				# The snap of a kill: a hot core that collapses fast.
@@ -2820,7 +2849,7 @@ func shield_bubble(e: Dictionary, q: Vector2, size: float, flash: float, a: floa
 
 const ArtCanvas = preload("res://scripts/art_canvas.gd")
 const STRIKE_CAP: Array[int] = [90, 60, 36]  # strikes kept on screen, per governor level
-const ART_REFRESH: Array[int] = [1, 2, 4]  # frames between re-recording a threat's art, per governor level
+const ART_REFRESH: Array[int] = [3, 4, 6]  # positions update every frame; animated interiors reuse their drawing briefly
 var art_layer: Node2D
 var art_canvases: Dictionary = {}  # enemy id -> canvas
 var art_pool: Array[Node2D] = []
@@ -2878,10 +2907,8 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 	var arch: String = str(e.get("arch", "swarm"))
 	var launch_open: float = clampf(1.0 - float(e.get("launch_t", 3.0)), 0.0, 1.0) if arch == "mother" and int(e.get("launched", 0)) < sim.MOTHER_LAUNCHES else 0.0
 	var key: String = str(e.get("art", ""))
-	# Under load, in a dense swarm, the smallest ordinary threats skip their full drawing
-	# (each is its own canvas and several draws) for the batched archetype shape.
-	if key != "" and quiet and perf_level >= 1 and size * scale.x < LOD_SIZE and not bool(e.boss) and not bool(e.elite):
-		key = ""
+	# Keep each named threat's silhouette under load. The frame governor already reduces
+	# art refresh frequency and transient effects without substituting generic geometry.
 	if key != "":
 		var head_dir := Vector2.from_angle(heading)
 		if arch == "dart":
@@ -2905,7 +2932,7 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 			var age: int = draw_frame - int(canvas.drawn_frame)
 			var due: bool = age >= ART_REFRESH[perf_level] or canvas.key != key
 			if not due and (flash > 0.0 or float(canvas.flash) > 0.0):
-				due = perf_level == 0 or (age >= 2 and flash > float(canvas.flash) + 0.2)
+				due = flash > float(canvas.flash) + 0.2 and (perf_level == 0 or age >= 2)
 			if due:
 				canvas.key = key
 				canvas.e = e
@@ -3245,7 +3272,12 @@ func inspector() -> void:
 	if boss:
 		boss_shape(icon, 34, kind, 0)
 	else:
-		shape(icon, 30, 3 if kind.contains("ship") else 4, clock * .5, INK if kind.contains("ship") else GREY)
+		var key: String = str(selected.get("art", ""))
+		var painted: bool = false
+		if key != "":
+			painted = MonsterArtV3.draw(self, key, selected, icon, 17.0, 0.0, clock * .5, 1.0, 0.0, 0.0) or MonsterArtFine.draw(self, key, selected, icon, 17.0, 0.0, clock * .5, 1.0, 0.0, 0.0) or MonsterArt.draw(self, key, selected, icon, 17.0, 0.0, clock * .5, 1.0, 0.0, 0.0)
+		if not painted:
+			shape(icon, 30, 3 if kind.contains("ship") else 6, clock * .5, INK if kind.contains("ship") else GREY)
 	ink(TranslationServer.translate("成员 ") + sim.Catalog.number(selected.members), p + Vector2(110, 62), GREY, 12)
 	ink(TranslationServer.translate("总生命"), p + Vector2(110, 84), DIM, 11)
 	var hp: float = float(selected.hp) + (int(selected.members) - 1) * float(selected.unit_hp)
@@ -3552,14 +3584,19 @@ func draw_sling_mass(at: Vector2, dir: Vector2, laps: float, wake: PackedVector2
 			left.append(wake[j] + side * w)
 			right.append(wake[j] - side * w)
 		var ribbon := PackedVector2Array()
-		ribbon.append_array(left)
-		for j in range(count - 1, -1, -1):
-			ribbon.append(right[j])
+		var indices := PackedInt32Array()
 		for j in range(count):
-			cols.append(Color(ACCENT.lerp(GREY, float(j) / (count - 1)), .55 * (1.0 - float(j) / count)))
-		for j in range(count - 1, -1, -1):
-			cols.append(cols[j])
-		draw_polygon(ribbon, cols)
+			var color := Color(ACCENT.lerp(GREY, float(j) / (count - 1)), .55 * (1.0 - float(j) / count))
+			ribbon.append(left[j])
+			ribbon.append(right[j])
+			cols.append(color)
+			cols.append(color)
+			if j < count - 1:
+				var base: int = j * 2
+				indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
+		# The wake can loop over itself. Independent triangles preserve the trail
+		# without asking the renderer to triangulate one self-intersecting polygon.
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, ribbon, cols)
 		var core_line := PackedVector2Array()
 		for j in range(mini(count, 7)):
 			core_line.append(wake[j])

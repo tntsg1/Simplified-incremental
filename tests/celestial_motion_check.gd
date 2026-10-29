@@ -100,7 +100,8 @@ func run() -> void:
 				await process_frame
 				await capture("transition%d_%02d" % [stage, int(moment * 100)])
 			sim.mode = "wave"
-	# Curved retargeting must preserve speed, even through a sharp reversal.
+	# A target outside the launch cone must be refused; a reachable retarget
+	# must preserve position and speed.
 	field.spawn_barrage(5, Vector2(100, 100), Vector2(850, 300), false, 1)
 	var round_i: int = field.b_age.size() - 1
 	check_flight(field, round_i)
@@ -108,6 +109,12 @@ func run() -> void:
 	var before: Vector2 = field.round_position(round_i, .4)
 	var target: Dictionary = {"id": 991, "pos": Vector2(120, 580), "start": Vector2(120, 580), "end": Vector2(120, 580), "lifetime": 1000.0}
 	field.swerve(round_i, target)
+	check(field.b_turns[round_i] == 0 and before.distance_to(field.round_position(round_i, .4)) < .001, "unreachable retarget is refused")
+	target.pos = Vector2(850, 300)
+	target.start = target.pos
+	target.end = target.pos
+	field.swerve(round_i, target)
+	check(field.b_turns[round_i] == 1, "reachable retarget accepted")
 	check(before.distance_to(field.round_position(round_i, 0.0)) < .001, "retarget position continuous")
 	check_flight(field, round_i)
 	var durations: Array[float] = []

@@ -24,6 +24,8 @@ var hills: MultiMesh
 var near_stars: MultiMesh
 var bubble := PackedVector2Array()
 var flows: Array[PackedVector2Array] = []
+var flow_segments := PackedVector2Array()
+var flow_colors := PackedColorArray()
 var lani_dust: MultiMesh
 var lani_edge := PackedVector2Array()
 var horizon: MultiMesh
@@ -82,6 +84,11 @@ func _init() -> void:
 	build_oort(rng)
 	build_neighbourhood(rng)
 	build_laniakea(rng)
+	for flow in flows:
+		for i in range(flow.size() - 1):
+			flow_segments.append(flow[i])
+			flow_segments.append(flow[i + 1])
+			flow_colors.append(Color(WHITE, .07))
 	build_horizon(rng)
 
 # ---------- cached geography for the ten-chapter maps ----------
@@ -277,10 +284,11 @@ func points_at(field: Node2D, mesh: MultiMesh, at: Vector2, angle: float = 0.0, 
 	field.draw_multimesh(mesh, null)
 	field.draw_set_transform_matrix(field.scene_transform)
 
-func path(field: Node2D, points: PackedVector2Array, alpha: float, live: bool, phase: float, highlight: float = 0.0) -> void:
+func path(field: Node2D, points: PackedVector2Array, alpha: float, live: bool, phase: float, highlight: float = 0.0, draw_lines: bool = true) -> void:
 	var ink: Color = WHITE.lerp(AMBER, highlight * .8)
-	for i in range(points.size() - 1):
-		field.stroke(points[i], points[i + 1], Color(ink, alpha + highlight * .2))
+	if draw_lines:
+		for i in range(points.size() - 1):
+			field.stroke(points[i], points[i + 1], Color(ink, alpha + highlight * .2))
 	if field.reduced_effects: return
 	for j in range(2 if live else 1):
 		var t: float = fposmod(field.clock * (.11 if live else .028) + phase + j * .5, 1.0)
@@ -412,8 +420,13 @@ func galaxy(field: Node2D, time: float) -> void:
 
 func supercluster(field: Node2D, time: float, current: bool) -> void:
 	field.draw_multimesh(lani_dust, null)
+	# The streamlines never change; reuse their line batch and animate only the
+	# moving points. This is the same geometry and color as path().
+	if field.batching:
+		field.seg_points.append_array(flow_segments)
+		field.seg_colors.append_array(flow_colors)
 	for i in range(flows.size()):
-		path(field, flows[i], .07, false, i * .113)
+		path(field, flows[i], .07, false, i * .113, 0.0, not field.batching)
 	dashed_loop(field, lani_edge, Color(WHITE, .14))
 	# Galaxies and clusters read as star clouds even before conversion.
 	var sim: RefCounted = field.sim

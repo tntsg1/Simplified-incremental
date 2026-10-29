@@ -83,7 +83,8 @@ func run() -> void:
 	var before: int = Time.get_ticks_usec()
 	var advanced: float = game.advance_frame(.1, 8.0)
 	var ms: float = (Time.get_ticks_usec() - before) / 1000.0
-	check(game.sim_steps_this_frame <= 2, "Slow ticks failed to yield")
+	# Three 5 ms ticks are enough to cross the current 13 ms simulation budget.
+	check(game.sim_steps_this_frame <= 3, "Slow ticks failed to yield")
 	check(is_equal_approx(advanced, slow.elapsed), "Reported time differs from actual ticks")
 	check(game.accumulator <= game.SIM_STEP * game.MAX_SIM_STEPS, "Unbounded catch-up debt")
 	check(game.advance_frame(.1, 0.0) == 0.0, "Hit stop processed pending catch-up")

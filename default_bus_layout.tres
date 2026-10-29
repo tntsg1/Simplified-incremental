@@ -5,11 +5,11 @@ resource_name = "Limiter"
 ceiling_db = -5.0
 threshold_db = -8.0
 
-[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_sfx"]
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_music"]
 resource_name = "LowPassFilter"
 cutoff_hz = 20000.0
 
-[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_music"]
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_sfx"]
 resource_name = "LowPassFilter"
 cutoff_hz = 20000.0
 
@@ -23,7 +23,6 @@ pan = -0.35
 
 [sub_resource type="AudioEffectPanner" id="AudioEffectPanner_C"]
 resource_name = "Panner"
-pan = 0.0
 
 [sub_resource type="AudioEffectPanner" id="AudioEffectPanner_R1"]
 resource_name = "Panner"
