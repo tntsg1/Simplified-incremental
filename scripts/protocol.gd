@@ -392,6 +392,12 @@ func any_status() -> bool:
 		rebuild()
 	return statuses_on
 
+func table() -> Dictionary:
+	# The effect totals themselves, for hot paths that read many keys per hit (read-only).
+	if cache.is_empty():
+		rebuild()
+	return cache
+
 func fx(key: String) -> float:
 	if cache.is_empty():
 		rebuild()

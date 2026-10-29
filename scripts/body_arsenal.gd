@@ -24,11 +24,18 @@ static func hit(sim, e: Dictionary, amount: float, a: Dictionary, critical: bool
 
 static func around(sim, at: Vector2, radius: float, limit: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for e in sim.enemies:
+	if limit <= 0:
+		return out
+	if not sim.grid_ready:
+		sim.build_grid()
+	for i in sim.near_indices(at, maxf(0.0, radius + float(sim.grid_max_radius) * .5)):
+		var e: Dictionary = sim.enemies[i]
 		if out.size() >= limit:
 			break
-		if not bool(e.dead) and Vector2(e.pos).distance_to(at) <= radius + float(e.radius) * .5:
-			out.append(e)
+		if not bool(e.dead):
+			var reach: float = radius + float(e.radius) * .5
+			if reach >= 0.0 and Vector2(e.pos).distance_squared_to(at) <= reach * reach:
+				out.append(e)
 	return out
 
 static func hold(e: Dictionary, rate: float, time: float) -> void:
@@ -43,11 +50,14 @@ static func hold(e: Dictionary, rate: float, time: float) -> void:
 
 static func nearest(sim, at: Vector2, radius: float, skip: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
-	var d_best: float = radius
-	for e in sim.enemies:
+	var d_best: float = radius * radius if radius > 0.0 else 0.0
+	if radius <= 0.0:
+		return best
+	for i in sim.near_indices(at, radius):
+		var e: Dictionary = sim.enemies[i]
 		if bool(e.dead) or skip.has(int(e.id)):
 			continue
-		var d: float = Vector2(e.pos).distance_to(at)
+		var d: float = Vector2(e.pos).distance_squared_to(at)
 		if d < d_best:
 			d_best = d
 			best = e
@@ -256,7 +266,8 @@ static func tide(sim, a: Dictionary) -> void:
 	for n in range(ticks(a, .26)):
 		var u := Vector2.from_angle(float(a.axis))
 		var count: int = 0
-		for e in sim.enemies:
+		for i in sim.near_indices(a.pos, 135.0):
+			var e: Dictionary = sim.enemies[i]
 			if count >= 20:
 				break
 			if bool(e.dead):
@@ -278,7 +289,10 @@ static func kessler(sim, a: Dictionary) -> void:
 	# A debris ring keeps circling the spot; whatever crosses the band is shredded.
 	for n in range(ticks(a, .25)):
 		var count: int = 0
-		for e in sim.enemies:
+		if not sim.grid_ready:
+			sim.build_grid()
+		for i in sim.near_indices(a.pos, float(a.radius) + 24.0 + float(sim.grid_max_radius) * .5):
+			var e: Dictionary = sim.enemies[i]
 			if count >= 10:
 				break
 			if bool(e.dead):
@@ -550,7 +564,10 @@ static func wall(sim, a: Dictionary, scan: bool) -> void:
 	var p0: Vector2 = Vector2(a.pos) - n * float(a.half) * rise
 	var p1: Vector2 = Vector2(a.pos) + n * float(a.half) * rise
 	var touching: Array[Dictionary] = []
-	for e in sim.enemies:
+	if not sim.grid_ready:
+		sim.build_grid()
+	for i in sim.near_indices(a.pos, float(a.half) + 16.0 + float(sim.grid_max_radius) * .5):
+		var e: Dictionary = sim.enemies[i]
 		if touching.size() >= 16:
 			break
 		if bool(e.dead):
@@ -582,7 +599,10 @@ static func quasar(sim, a: Dictionary, scan: bool) -> void:
 	var target: Dictionary = sim.find_enemy(int(a.tid))
 	hit(sim, target, float(a.amount), a, bool(a.crit))
 	var count: int = 0
-	for e in sim.enemies:
+	if not sim.grid_ready:
+		sim.build_grid()
+	for i in sim.near_indices(a.pos, 241.0 + float(sim.grid_max_radius) * .5):
+		var e: Dictionary = sim.enemies[i]
 		if count >= 20:
 			break
 		if bool(e.dead) or e == target:

@@ -374,23 +374,40 @@ func damage_multiplier() -> float:
 func launcher_count() -> int:
 	return Growth.launcher_count(self)
 
+# Weapon numbers depend only on levels, owned guns, the chapter and the protocol, none of
+# which change inside a step; every turret and body shot asks for them, so a step keeps them.
+var calc: Dictionary = {}  # int key (kind, stage, index) -> value; cleared at each step
+
+func calc_get(key: int):
+	return calc.get(key + stage * 64) if in_step else null
+
+func calc_put(key: int, value):
+	if in_step:
+		calc[key + stage * 64] = value
+	return value
+
 func shot_interval(index: int) -> float:
-	return Growth.shot_interval(self, index)
+	var v = calc_get(1000 + index)
+	return v if v != null else calc_put(1000 + index, Growth.shot_interval(self, index))
 
 func salvo_packets(index: int) -> float:
 	return Growth.salvo_packets(self, index)
 
 func shot_damage(index: int) -> float:
-	return Growth.shot_damage(self, index)
+	var v = calc_get(2000 + index)
+	return v if v != null else calc_put(2000 + index, Growth.shot_damage(self, index))
 
 func coverage(index: int) -> int:
-	return Growth.coverage(self, index)
+	var v = calc_get(3000 + index)
+	return v if v != null else calc_put(3000 + index, Growth.coverage(self, index))
 
 func crit_chance() -> float:
-	return Growth.crit_chance(self)
+	var v = calc_get(4000)
+	return v if v != null else calc_put(4000, Growth.crit_chance(self))
 
 func crit_multiplier() -> float:
-	return Growth.crit_multiplier(self)
+	var v = calc_get(4001)
+	return v if v != null else calc_put(4001, Growth.crit_multiplier(self))
 
 func nominal_dps() -> float:
 	return Growth.nominal_dps(self)
@@ -427,6 +444,7 @@ func clear_battle() -> void:
 	for e in enemies:
 		enemy_pool.append(e)
 	enemies.clear()
+	grid_ready = false
 	for p in shots:
 		shot_pool.append(p)
 	shots.clear()
@@ -513,8 +531,23 @@ func living_count() -> int:
 # Money already earned from flood groups this wave (capped at the wave's budget).
 var flood_paid: float = 0.0
 
+var reward_cache: float = -1.0  # member_reward() for this step; dropped at the start of each step
+
 func member_reward() -> float:
-	return 10.0 * float(stage_data().reward_multiplier) / wave_density() / (WAVE_SCALE if stage > 0 else 1) * reward_scale()
+	if reward_cache >= 0.0 and not reward_cache_stale():
+		return reward_cache
+	reward_cache = 10.0 * float(stage_data().reward_multiplier) / wave_density() / (WAVE_SCALE if stage > 0 else 1) * reward_scale()
+	reward_cache_key = reward_key()
+	return reward_cache
+
+var reward_cache_key: String = ""
+
+func reward_key() -> String:
+	return "%d|%d|%s|%s" % [stage, wave, proto.mult("cash"), proto.mult("hp")]
+
+func reward_cache_stale() -> bool:
+	# Within a step only kills ask; outside one (shop, UI) check the inputs.
+	return not in_step and reward_cache_key != reward_key()
 
 func wave_size() -> int:
 	return int(stage_data().wave_members[wave - 1]) * int(stage_data().count_multiplier) * wave_density() * (WAVE_SCALE * WAVE_VOLUME if stage > 0 else 1)
@@ -697,6 +730,53 @@ func aim_point(target: Dictionary) -> Vector2:
 		if BossMoves.part_focused(self):
 			return BossMoves.part_point(self, target)
 	return target.pos
+
+# --- spatial grid ---
+# Range queries (arcs, blasts, pierce, named weapons) would otherwise walk every threat. Living
+# threats are bucketed once per step, after they move; indices into `enemies` stay valid until
+# the dead are cleared at the end of the step, which drops the grid.
+const GRID_CELL := 128.0
+var grid: Dictionary = {}  # Vector2i cell -> Array of indices into enemies
+var grid_pos := PackedVector2Array()
+var grid_ready: bool = false
+var grid_max_radius: float = 0.0
+
+func build_grid() -> void:
+	grid.clear()
+	grid_max_radius = 0.0
+	grid_pos.resize(enemies.size())
+	for i in range(enemies.size()):
+		var e: Dictionary = enemies[i]
+		if bool(e.dead):
+			continue
+		var p: Vector2 = e.pos
+		grid_pos[i] = p
+		grid_max_radius = maxf(grid_max_radius, float(e.radius))
+		var cell := Vector2i(floori(p.x / GRID_CELL), floori(p.y / GRID_CELL))
+		var bucket = grid.get(cell)
+		if bucket == null:
+			grid[cell] = [i]
+		else:
+			bucket.append(i)
+	grid_ready = true
+
+func near_indices(at: Vector2, radius: float) -> PackedInt32Array:
+	# Indices of living threats whose centre lies within radius of at, in `enemies` order.
+	if not grid_ready:
+		build_grid()
+	var out := PackedInt32Array()
+	var r2: float = radius * radius
+	var n: int = mini(grid_pos.size(), enemies.size())
+	for cx in range(floori((at.x - radius) / GRID_CELL), floori((at.x + radius) / GRID_CELL) + 1):
+		for cy in range(floori((at.y - radius) / GRID_CELL), floori((at.y + radius) / GRID_CELL) + 1):
+			var bucket = grid.get(Vector2i(cx, cy))
+			if bucket == null:
+				continue
+			for i in bucket:
+				if i < n and grid_pos[i].distance_squared_to(at) <= r2:
+					out.append(i)
+	out.sort()
+	return out
 
 func find_enemy(id: int) -> Dictionary:
 	var e: Dictionary = enemies_by_id.get(id, {})
@@ -1559,9 +1639,11 @@ func frost_field_slow(e: Dictionary) -> float:
 			return 0.3
 	return 1.0
 
+const WEAPON_TAGS: Array[String] = ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]
+
 func damage_source(weapon_index: int) -> String:
 	# Build and skill damage carries its own name; everything else belongs to the weapon that fired.
-	return damage_tag if damage_tag != "" else "w%d" % clampi(weapon_index, 0, STAGE_COUNT - 1)
+	return damage_tag if damage_tag != "" else WEAPON_TAGS[clampi(weapon_index, 0, STAGE_COUNT - 1)]
 
 func note_damage(tag: String, amount: float) -> void:
 	if amount > 0.0:
@@ -1690,18 +1772,42 @@ func arsenal_rate(value: Callable) -> float:
 	return total
 
 func turret_shot_damage() -> float:
+	var v = calc_get(5000)
+	return v if v != null else calc_put(5000, turret_shot_damage_now())
+
+func turret_shot_damage_now() -> float:
 	return (0.05 + proto.fx("turret")) * int(levels.get("turrets", 0)) * arsenal_rate(shot_damage) * TURRET_PERIOD / maxi(1, turret_count())
 
 func turret_coverage() -> int:
+	var v = calc_get(5001)
+	return v if v != null else calc_put(5001, turret_coverage_now())
+
+func turret_coverage_now() -> int:
 	return maxi(1, int(0.05 * int(levels.get("turrets", 0)) * arsenal_rate(coverage) * TURRET_PERIOD / maxi(1, turret_count())))
 
+var lanes_cache: Array[Dictionary] = []
+var lanes_ready: bool = false
+
 func turret_lanes() -> Array[Dictionary]:
-	var lanes: Array[Dictionary] = []
-	for e in enemies:
+	# Living threats, soonest to land first. Sorted natively on packed keys (time left in
+	# microseconds, index in the low bits) and kept for the rest of the step.
+	if lanes_ready:
+		var alive: Array[Dictionary] = []
+		for e in lanes_cache:
+			if not bool(e.dead):
+				alive.append(e)
+		return alive
+	var keys := PackedInt64Array()
+	for i in range(enemies.size()):
+		var e: Dictionary = enemies[i]
 		if not bool(e.dead):
-			lanes.append(e)
-	lanes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.lifetime) - float(a.age) < float(b.lifetime) - float(b.age))
-	return lanes
+			keys.append((int(maxf(0.0, float(e.lifetime) - float(e.age)) * 1000000.0) << 16) | i)
+	keys.sort()
+	lanes_cache.clear()
+	for k in keys:
+		lanes_cache.append(enemies[k & 0xFFFF])
+	lanes_ready = true
+	return lanes_cache.duplicate()
 
 func body_converted_at(body_stage: int, slot: int) -> bool:
 	return (bodies[body_stage] >> slot) & 1 == 1
@@ -1788,10 +1894,12 @@ func body_position_at(body_stage: int, slot: int, view_stage: int) -> Vector2:
 	return defense_position_at(view_stage) + Vector2.from_angle(a) * body_orbit_radius(view_stage)
 
 func body_shot_damage() -> float:
-	return BODY_SHARE * proto.mult("body") * arsenal_rate(shot_damage) * BODY_PERIOD
+	var v = calc_get(5002)
+	return v if v != null else calc_put(5002, BODY_SHARE * proto.mult("body") * arsenal_rate(shot_damage) * BODY_PERIOD)
 
 func body_coverage() -> int:
-	return maxi(1, int(BODY_SHARE * arsenal_rate(coverage) * BODY_PERIOD))
+	var v = calc_get(5003)
+	return v if v != null else calc_put(5003, maxi(1, int(BODY_SHARE * arsenal_rate(coverage) * BODY_PERIOD)))
 
 func body_attack(body_stage: int, slot: int) -> String:
 	return str(BODIES[body_stage][slot].get("attack", "shell"))
@@ -2570,7 +2678,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			destroyed.emit(e.pos,weapon_index,1,true,str(e.kind))
 			deferred_kill = false
 		return used
-	event_mat = str(e.get("mat", "metal" if str(e.kind).contains("ship") else "rock"))
+	var mat = e.get("mat")
+	event_mat = str(mat) if mat != null else ("metal" if str(e.kind).contains("ship") else "rock")
 	if not bastions.is_empty():
 		amount *= LateGame.shield_factor(self, e)
 	if critical and proto.fx("chain") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and rng.randf() < proto.fx("chain"):
@@ -2648,7 +2757,14 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		after_hit(e, minf(initial_budget, consumed), critical, weapon_index)
 	return minf(initial_budget, consumed)
 
+var in_step: bool = false  # inside advance(): per-step caches (reward, grid, lanes) are trusted
+
 func advance(delta: float, visuals: bool = true) -> void:
+	in_step = true
+	advance_step(delta, visuals)
+	in_step = false
+
+func advance_step(delta: float, visuals: bool = true) -> void:
 	if paused or mode == "title":
 		return
 	if not external_reward_clock:
@@ -2656,6 +2772,10 @@ func advance(delta: float, visuals: bool = true) -> void:
 	if mode in ["failed", "victory"]:
 		return
 	elapsed += delta
+	reward_cache = -1.0
+	calc.clear()
+	grid_ready = false
+	lanes_ready = false
 	# Turret and body beats: in step with elapsed, twice as fast during a core overload.
 	fire_clock += delta * LateGame.fire_rate(self)
 	mode_time += delta
@@ -2738,6 +2858,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			spawn_clock = maxf(spawn_clock, 0.0) + spawn_interval(members)
 	var pt: int = sim_mark("spawn", pt0)
 	var statuses: bool = proto.any_status()
+	var time_rate: float = enemy_time_rate()
 	for e in enemies:
 		if bool(e.dead):
 			continue
@@ -2755,7 +2876,7 @@ func advance(delta: float, visuals: bool = true) -> void:
 			tick_status(e, delta)
 			if bool(e.dead):
 				continue
-		var pace: float = enemy_rate(e)
+		var pace: float = enemy_rate(e, time_rate)
 		if e.has("ar_t"):
 			# Named body weapons slow a threat for a moment (never below PACE_FLOOR).
 			e.ar_t = float(e.ar_t) - delta
@@ -2779,6 +2900,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 				pending_minions.append(e)
 	if not pending_splits.is_empty() or not pending_minions.is_empty():
 		process_offspring()
+	grid_ready = false
+	lanes_ready = false
 	pt = sim_mark("move", pt)
 	# Ready heavy weapons reserve group damage first; fast legacy launchers fill gaps.
 	for i in range(LAST_STAGE, -1, -1):
@@ -2851,32 +2974,49 @@ func advance(delta: float, visuals: bool = true) -> void:
 						fire_body(s, k, body_lanes[(beat * 3) % body_lanes.size()], body_lanes, beat)
 	pt = sim_mark("bodies", pt)
 	update_sweeps(delta)
+	pt = sim_mark("sp_sweeps", pt)
 	update_slugs(delta)
 	update_sling(delta)
 	update_lenses(delta)
+	pt = sim_mark("sp_slug_sling_lens", pt)
 	if not arsenal.is_empty():
 		var arsenal_started: int = Time.get_ticks_usec()
 		BodyArsenal.update(self, delta)
 		arsenal_usec += Time.get_ticks_usec() - arsenal_started
+	pt = sim_mark("sp_arsenal", pt)
 	update_echoes(delta)
 	update_skills(delta)
 	pt = sim_mark("specials", pt)
+	# Each round's fields are read once into locals: this loop runs for every round in flight,
+	# every step. The launch cone check is Guidance.within inlined.
+	var stray_bounds: Rect2 = spawn_rect.grow(200)
+	var cone: float = Guidance.HALF_CONE + 0.000001
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
-		if not bool(p.get("stray", false)) and not bool(p.beam):
-			shot_launch(p)
-		p.age = float(p.age) + delta
-		if bool(p.get("stray", false)):
-			var t_stray: float = clampf(float(p.age) / float(p.duration), 0.0, 1.0)
-			p.pos = Vector2(p.from).lerp(p.end, t_stray)
-			if t_stray >= 1.0 or not spawn_rect.grow(200).has_point(p.pos):
+		var stray: bool = bool(p.get("stray", false))
+		var beam: bool = bool(p.beam)
+		var from: Vector2 = p.from
+		var age: float = float(p.age) + delta
+		p.age = age
+		if stray:
+			var t_stray: float = clampf(age / float(p.duration), 0.0, 1.0)
+			p.pos = from.lerp(p.end, t_stray)
+			if t_stray >= 1.0 or not stray_bounds.has_point(p.pos):
 				shot_pool.append(p)
 				shots.remove_at(i)
 			continue
+		var launch: float = 0.0
+		if not beam:
+			var cached = p.get("launch_angle")
+			if cached == null:
+				launch = (Vector2(p.end) - from).angle()
+				p.launch_angle = launch
+			else:
+				launch = cached
 		var target: Dictionary = find_enemy(int(p.target))
 		if target.is_empty():
 			# A queued pulse waits at the muzzle until its turn to leave.
-			if float(p.age) < 0.0:
+			if age < 0.0:
 				continue
 			# Target died in flight: the round swerves onto the nearest living
 			# threat and still deals its damage there (at most MAX_RETARGETS times).
@@ -2884,29 +3024,42 @@ func advance(delta: float, visuals: bool = true) -> void:
 			if target.is_empty():
 				make_stray(p)
 				continue
+			# The swerve relaunches the round from where it is: origin and clock start over.
+			from = p.from
+			age = float(p.age)
+		var curved: bool = p.has("ctrl")
 		if not target.is_empty():
-			if not bool(p.beam) and not p.has("ctrl") and not Guidance.within(Vector2(target.pos) - Vector2(p.from), shot_launch(p)):
-				target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
-				make_stray(p)
-				continue
-			p.end = CityBoss.point(target) if bool(p.get("city_rift", false)) and CityBoss.available(target) and float(target.rift_hp) > 0.0 else (BossMoves.part_point(self, target) if bool(target.boss) and BossMoves.part_focused(self) else Vector2(target.pos))
+			var tpos: Vector2 = target.pos
+			if not beam and not curved:
+				var dir: Vector2 = tpos - from
+				if not (dir.length_squared() > 0.000001 and absf(wrapf(dir.angle() - launch, -PI, PI)) <= cone):
+					target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
+					make_stray(p)
+					continue
+			var boss_target: bool = bool(target.boss)
+			if p.has("city_rift") and bool(p.city_rift) and CityBoss.available(target) and float(target.rift_hp) > 0.0:
+				p.end = CityBoss.point(target)
+			elif boss_target and BossMoves.part_focused(self):
+				p.end = BossMoves.part_point(self, target)
+			else:
+				p.end = tpos
 			# Magnetar field: a round entering it is likely bent away from the boss.
-			var field: float = magnet_field_radius() if bool(target.boss) else 0.0
-			if field > 0.0 and not p.has("field_checked") and Vector2(p.pos).distance_to(target.pos) <= field:
+			var field: float = magnet_field_radius() if boss_target else 0.0
+			if field > 0.0 and not p.has("field_checked") and Vector2(p.pos).distance_to(tpos) <= field:
 				p["field_checked"] = true
 				if rng.randf() < MAGNET_DEFLECT:
 					target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
 					var side: float = 1.0 if rng.randf() < .5 else -1.0
 					var turn: float = side * rng.randf_range(.9, 1.5)
-					shot_deflected.emit(p.pos, (Vector2(p.end) - Vector2(p.from)).normalized(), turn)
+					shot_deflected.emit(p.pos, (Vector2(p.end) - from).normalized(), turn)
 					make_stray(p, turn)
 					continue
-		var t: float = clampf(float(p.age) / float(p.duration), 0.0, 1.0)
-		if p.has("ctrl"):
+		var t: float = clampf(age / float(p.duration), 0.0, 1.0)
+		if curved:
 			# Curved flight (the slingshot): leaves along its orbit, bends onto the target.
-			p.pos = curve_point(p.from, p.ctrl, p.end, t)
+			p.pos = curve_point(from, p.ctrl, p.end, t)
 		else:
-			p.pos = Vector2(p.from).lerp(p.end, t)
+			p.pos = from.lerp(p.end, t)
 		if t >= 1.0 or target.is_empty():
 			if not target.is_empty():
 				target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
@@ -2931,7 +3084,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 					var spare: float = float(p.damage) - spent
 					var radius: float = 55.0 + int(levels.area) * 2.0
 					var traced: int=0
-					for other in enemies:
+					for j in near_indices(target.pos, radius):
+						var other: Dictionary = enemies[j]
 						if other != target and not bool(other.dead) and Vector2(other.pos).distance_to(target.pos) < radius:
 							spare -= apply_damage(other, spare, int(p.coverage), int(p.weapon))
 							if visuals and traced<3:
@@ -2982,6 +3136,8 @@ func advance(delta: float, visuals: bool = true) -> void:
 			enemies_by_id.erase(int(enemies[i].id))
 			enemy_pool.append(enemies[i])
 			enemies.remove_at(i)
+	grid_ready = false
+	lanes_ready = false
 	if mode == "wave" and spawn_left == 0 and wave < 10:
 		# No pause between waves: the next one keeps the flood going.
 		pay_speed_clear()
@@ -3080,7 +3236,8 @@ func react(e: Dictionary, a: String, b: String, dealt: float, weapon_index: int)
 		clear_elements(e)
 		reaction_seen(e, "overload")
 		status_tick = true
-		for other in enemies:
+		for j in near_indices(e.pos, 120.0):
+			var other: Dictionary = enemies[j]
 			if bool(other.dead) or Vector2(other.pos).distance_squared_to(e.pos) > 120.0 * 120.0:
 				continue
 			if not bool(other.boss) and not push_back(other, push):
@@ -3094,7 +3251,8 @@ func react(e: Dictionary, a: String, b: String, dealt: float, weapon_index: int)
 		var reach: float = 140.0 * (1.0 + proto.fx("supercon"))
 		clear_elements(e)
 		reaction_seen(e, "superconduct")
-		for other in enemies:
+		for j in near_indices(e.pos, reach):
+			var other: Dictionary = enemies[j]
 			if not bool(other.dead) and Vector2(other.pos).distance_squared_to(e.pos) <= reach * reach:
 				other.brittle_t = 4.0
 		return true
@@ -3108,15 +3266,16 @@ func status_amp(e: Dictionary) -> float:
 	# Damage taken while burning, frozen or shocked.
 	if not proto.any_status():
 		return 1.0
+	var fx: Dictionary = proto.table()
 	var k: float = 1.0
 	if e.has("burn_t"):
-		k *= 1.0 + proto.fx("vsburn")
+		k *= 1.0 + float(fx.get("vsburn", 0.0))
 	if float(e.get("frozen_t", 0.0)) > 0.0:
-		k *= 1.0 + proto.fx("vsfrozen")
+		k *= 1.0 + float(fx.get("vsfrozen", 0.0))
 	if float(e.get("shock_t", 0.0)) > 0.0:
-		k *= 1.0 + proto.fx("shocked")
+		k *= 1.0 + float(fx.get("shocked", 0.0))
 	if float(e.get("brittle_t", 0.0)) > 0.0:
-		k *= 1.4 + proto.fx("supercon")
+		k *= 1.4 + float(fx.get("supercon", 0.0))
 	return k
 
 func push_back(e: Dictionary, seconds: float) -> bool:
@@ -3127,7 +3286,7 @@ func push_back(e: Dictionary, seconds: float) -> bool:
 	e.age = maxf(0.0, float(e.age) - seconds)
 	return true
 
-func enemy_rate(e: Dictionary) -> float:
+func enemy_rate(e: Dictionary, time_rate: float = -1.0) -> float:
 	# Control only slows: frozen, held, chilled, lensed and frost-fielded threats all
 	# keep advancing at PACE_FLOOR or faster. Ultimates' time stops are separate.
 	var pace: float = 1.0
@@ -3144,7 +3303,7 @@ func enemy_rate(e: Dictionary) -> float:
 		pace *= lens_slow(e)
 	if not frost_fields.is_empty():
 		pace *= frost_field_slow(e)
-	return enemy_time_rate() * maxf(PACE_FLOOR, pace)
+	return (enemy_time_rate() if time_rate < 0.0 else time_rate) * maxf(PACE_FLOOR, pace)
 
 func elements_on(e: Dictionary) -> Array[String]:
 	var on: Array[String] = []
@@ -3159,9 +3318,11 @@ func elements_on(e: Dictionary) -> Array[String]:
 func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
 	if dealt <= 0.0 or bool(e.dead):
 		return
-	# Plain flags, not arrays: this runs on every hit of a build.
-	var in_fire: bool = proto.fx("burn") > 0.0
-	var in_ice: bool = proto.fx("chill") > 0.0
+	# Plain flags, not arrays: this runs on every hit of a build. Effect totals read straight
+	# from the table (one lookup each, no call per key).
+	var fx: Dictionary = proto.table()
+	var in_fire: bool = float(fx.get("burn", 0.0)) > 0.0
+	var in_ice: bool = float(fx.get("chill", 0.0)) > 0.0
 	if (in_fire or in_ice) and float(e.get("react_cd", 0.0)) <= 0.0:
 		var has_fire: bool = e.has("burn_t")
 		var has_ice: bool = float(e.get("chill", 0.0)) > 0.0 or float(e.get("frozen_t", 0.0)) > 0.0
@@ -3170,38 +3331,38 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 			return
 		if in_ice and (has_fire or has_volt) and react(e, "burn" if has_fire else "shock", "frost", dealt, weapon_index):
 			return
-	if proto.fx("burn") > 0.0:
-		var cap: int = BURN_STACKS + int(proto.fx("burnstack")) + (3 if bool(e.boss) else 0)
+	if float(fx.get("burn", 0.0)) > 0.0:
+		var cap: int = BURN_STACKS + int(float(fx.get("burnstack", 0.0))) + (3 if bool(e.boss) else 0)
 		var old: int = int(e.get("burn_s", 0))
-		var stacks: int = cap if proto.fx("burnfull") > 0.0 else mini(cap, old + 1)
-		var per_stack: float = dealt * BURN_SHARE_PER_STACK * (1.0 + proto.fx("burnpow")) / BURN_TIME
+		var stacks: int = cap if float(fx.get("burnfull", 0.0)) > 0.0 else mini(cap, old + 1)
+		var per_stack: float = dealt * BURN_SHARE_PER_STACK * (1.0 + float(fx.get("burnpow", 0.0))) / BURN_TIME
 		if old > 0:
 			per_stack = maxf(per_stack, float(e.burn_dps) / old)
 		e.burn_s = stacks
 		e.burn_dps = per_stack * stacks
-		e.burn_t = BURN_TIME * (1.0 + proto.fx("burntime"))
+		e.burn_t = BURN_TIME * (1.0 + float(fx.get("burntime", 0.0)))
 		e.burn_w = weapon_index
 		if not e.has("burn_tick"):
 			e.burn_tick = BURN_TICK
-	if proto.fx("chill") > 0.0 and float(e.get("frozen_t", 0.0)) <= 0.0 and float(e.get("thaw_t", 0.0)) <= 0.0:
-		var flash_freeze: float = proto.fx("flashfreeze")
+	if float(fx.get("chill", 0.0)) > 0.0 and float(e.get("frozen_t", 0.0)) <= 0.0 and float(e.get("thaw_t", 0.0)) <= 0.0:
+		var flash_freeze: float = float(fx.get("flashfreeze", 0.0))
 		if flash_freeze > 0.0 and not bool(e.elite) and not bool(e.boss):
 			freeze(e, flash_freeze)
 		else:
 			e.chill = minf(float(FREEZE_STACKS), float(e.get("chill", 0.0)) + 1.0)
 			e.chill_t = CHILL_HOLD
-			if not bool(e.boss) and float(e.chill) >= maxf(2.0, FREEZE_STACKS + proto.fx("freezeat") - target_hops()):
-				freeze(e, FREEZE_TIME + proto.fx("freezetime"))
-			elif bool(e.boss) and float(e.chill) >= FREEZE_STACKS and proto.fx("shatter") > 0.0 and float(e.get("crack_cd", 0.0)) <= 0.0:
+			if not bool(e.boss) and float(e.chill) >= maxf(2.0, FREEZE_STACKS + float(fx.get("freezeat", 0.0)) - target_hops()):
+				freeze(e, FREEZE_TIME + float(fx.get("freezetime", 0.0)))
+			elif bool(e.boss) and float(e.chill) >= FREEZE_STACKS and float(fx.get("shatter", 0.0)) > 0.0 and float(e.get("crack_cd", 0.0)) <= 0.0:
 				# Ice Spikes on a colossal threat: a full set of marks cracks off in one heavy hit.
 				e.crack_cd = 2.0
 				e.chill = 0.0
 				status_fx.emit("shatter", Vector2(e.pos), Vector2(e.pos))
 				status_tick = true
-				apply_damage(e, dealt * 4.0 * (1.0 + proto.fx("vsfrozen")), 1 << 20, weapon_index)
+				apply_damage(e, dealt * 4.0 * (1.0 + float(fx.get("vsfrozen", 0.0))), 1 << 20, weapon_index)
 				status_tick = false
-	if proto.fx("zap") > 0.0 and pending_strikes.size() < 40 and rng.randf() < proto.fx("zap") + crit_arc_bonus():
-		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(proto.fx("hops")) + target_hops())
+	if float(fx.get("zap", 0.0)) > 0.0 and pending_strikes.size() < 40 and rng.randf() < float(fx.get("zap", 0.0)) + crit_arc_bonus():
+		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(float(fx.get("hops", 0.0))) + target_hops())
 
 func freeze(e: Dictionary, seconds: float) -> void:
 	e.frozen_t = seconds
@@ -3210,6 +3371,9 @@ func freeze(e: Dictionary, seconds: float) -> void:
 
 func queue_arc(e: Dictionary, amount: float, weapon_index: int, hops: int) -> void:
 	pending_strikes.append({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * (1.0 + proto.fx("arcdmg")), "weapon": weapon_index, "hops": hops})
+
+const STATUS_TIMERS: Array[String] = ["shock_t", "volt_t", "brittle_t", "react_cd", "crack_cd"]
+const STRIKE_TAGS := {"arc": "shock", "spread": "burn", "shatter": "frost"}
 
 func tick_status(e: Dictionary, delta: float) -> void:
 	if e.has("burn_t"):
@@ -3239,7 +3403,7 @@ func tick_status(e: Dictionary, delta: float) -> void:
 		if float(e.chill_t) <= 0.0:
 			e.erase("chill_t")
 			e.erase("chill")
-	for key in ["shock_t", "volt_t", "brittle_t", "react_cd", "crack_cd"]:
+	for key in STATUS_TIMERS:
 		if e.has(key):
 			e[key] = float(e[key]) - delta
 			if float(e[key]) <= 0.0:
@@ -3324,21 +3488,14 @@ func resolve_strikes() -> void:
 	var budget: int = 24
 	if pending_strikes.is_empty():
 		return
-	# One pass over the field for the whole queue: positions in a packed array, so each strike's
-	# neighbour search is a tight loop instead of dictionary reads on every threat.
-	var live: Array[Dictionary] = []
-	var live_pos := PackedVector2Array()
-	for e in enemies:
-		if not bool(e.dead):
-			live.append(e)
-			live_pos.append(e.pos)
-	var live_n: int = live.size()
+	var burst_reach: float = 95.0 * (1.0 + proto.fx("burstrad") + blast_area_bonus())
+	var burst_boss: bool = proto.fx("burstboss") > 0.0
 	while not pending_strikes.is_empty() and budget > 0:
 		budget -= 1
 		var strike: Dictionary = pending_strikes.pop_front()
 		var origin: Vector2 = strike.from
 		var kind: String = str(strike.kind)
-		var reach: float = 95.0 * (1.0 + proto.fx("burstrad") + blast_area_bonus())
+		var reach: float = burst_reach
 		var hits: int = 4
 		match kind:
 			"arc":
@@ -3351,17 +3508,17 @@ func resolve_strikes() -> void:
 				reach = 110.0
 				hits = 5
 		var reach_sq: float = reach * reach
-		var boss_ok: bool = kind == "arc" or (kind == "burst" and proto.fx("burstboss") > 0.0)
+		var boss_ok: bool = kind == "arc" or (kind == "burst" and burst_boss)
 		var skip_id: int = int(strike.id)
 		var victims: Array[Dictionary] = []
 		var nearest: Dictionary = {}
 		var nearest_d: float = INF
-		for j in range(live_n):
-			var d: float = live_pos[j].distance_squared_to(origin)
-			if d > reach_sq:
-				continue
-			var e: Dictionary = live[j]
+		for j in near_indices(origin, reach):
+			var e: Dictionary = enemies[j]
 			if bool(e.dead) or int(e.id) == skip_id or (bool(e.boss) and not boss_ok):
+				continue
+			var d: float = Vector2(e.pos).distance_squared_to(origin)
+			if d > reach_sq:
 				continue
 			if hits == 1:
 				# Arcs only need the nearest threat: no list, no sort.
@@ -3402,14 +3559,15 @@ func resolve_strikes() -> void:
 					reaction_seen(target, "fracture")
 				elif "shock" in on and not bool(target.boss):
 					reaction_seen(target, "pulse")
-					for other in enemies:
+					for j in near_indices(target.pos, 90.0):
+						var other: Dictionary = enemies[j]
 						if not bool(other.dead) and not bool(other.boss) and Vector2(other.pos).distance_squared_to(target.pos) < 90.0 * 90.0:
 							other.frozen_t = maxf(float(other.get("frozen_t", 0.0)), 0.8)
 					target.erase("volt_t")
 			elif kind == "spread":
 				status_fx.emit("spread", origin, target.pos)
 			status_tick = kind != "spread"
-			damage_tag = {"arc": "shock", "spread": "burn", "shatter": "frost"}.get(kind, "blast") if reaction_last == "" else "reaction"
+			damage_tag = STRIKE_TAGS.get(kind, "blast") if reaction_last == "" else "reaction"
 			apply_damage(target, amount, 1 << 20, int(strike.weapon))
 			damage_tag = ""
 			status_tick = false
