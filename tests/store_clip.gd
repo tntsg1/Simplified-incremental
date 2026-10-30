@@ -4,7 +4,7 @@ extends SceneTree
 # Never moves the OS pointer: the in-game pointer and its reticle are hidden instead.
 # Usage: --write-movie <out.avi> --fixed-fps 30 --resolution 1280x720 --position 5000,5000
 #        --script res://tests/store_clip.gd -- <scenario> <seconds> [language]
-#   scenarios: city | bodies | weapons | boss | jump | ult:<kind> | circuit | stars | late | ending
+#   scenarios: city | bodies | weapons | boss | jump | ult:<kind> | circuit | stars | late | ending | bossfight
 const LateGame = preload("res://scripts/late_game.gd")
 const Data = preload("res://scripts/tech_tree_data.gd")
 const Protocol = preload("res://scripts/protocol.gd")
@@ -61,8 +61,10 @@ func run() -> void:
 	game.close_modal()
 	var sim = game.sim
 	var warm: int = 90
-	if scenario in ["circuit", "stars", "late", "ending"]:
+	if scenario in ["circuit", "stars", "late", "ending", "bossfight"]:
 		match scenario:
+			"bossfight":
+				await bossfight(sim, seconds)
 			"circuit":
 				await circuit(sim, seconds)
 			"stars":
@@ -193,6 +195,33 @@ func late(sim: RefCounted, seconds: float) -> void:
 			game.fire_overload()
 		await frames(1)
 	print("CLIP_END ", Engine.get_frames_drawn(), " mode=", sim.mode)
+
+func bossfight(sim: RefCounted, seconds: float) -> void:
+	# Chapter 8 colossus: it winds up a skill, the three weak points open and are struck one by
+	# one, the skill breaks and the boss reels; the core overload then doubles the punishment.
+	setup(7, 10)
+	sim.start_boss()
+	await frames(150)
+	print("CLIP_START ", Engine.get_frames_drawn())
+	var struck: int = 0
+	for i in range(int(seconds * 30.0)):
+		if i == 12:
+			sim.skill_clock = 0.0
+		if i == 20:
+			sim.weak = {}
+			sim.weak_clock = 0.0
+		if i >= 44 and struck < 3 and (i - 44) % 13 == 0:
+			var points: Array = LateGame.weak_points(sim)
+			for p in points:
+				if not bool(p[1]):
+					LateGame.hit_weak(sim, Vector2(p[0]))
+					struck += 1
+					break
+		if i == 110:
+			sim.overload_charge = 1.0
+			game.fire_overload()
+		await frames(1)
+	print("CLIP_END ", Engine.get_frames_drawn(), " struck=", struck, " stun=", sim.boss_stun, " mode=", sim.mode)
 
 func ending(sim: RefCounted, seconds: float) -> void:
 	# The final colossus falls; the clip is the universe at its widest falling back into one
