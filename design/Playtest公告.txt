@@ -1,0 +1,79 @@
+天穹防线 Playtest 公告草稿（中文 + 英文，正文用 Steam BBCode）
+发布位置：https://steamcommunity.com/games/5427620/partnerevents/  → 新建活动/公告 → 类型选“Playtest（试玩测试）”或“新闻”
+发布按钮由你自己点。
+
+==================== 中文 ====================
+
+【标题】
+天穹防线 Playtest 现已开放
+
+【副标题】
+免费试玩前 3 章战役与核心攻防战
+
+【正文】
+指挥官，天穹防线的 Playtest 现已开放。
+
+[h2]如何加入[/h2]
+在天穹防线的 Steam 商店页点击“申请访问”，获得资格后即可下载试玩。
+
+[h2]试玩内容[/h2]
+[list]
+[*][b]主线战役前 3 章[/b]：完整的波次、升级与第 3 章 Boss 战
+[*][b]核心攻防战[/b]：10 波攻防，击破 1 个敌方核心
+[/list]
+
+[h2]完整版还有[/h2]
+[list]
+[*]主线战役共 10 章
+[*]核心攻防战的完整战役
+[*]双人对战
+[/list]
+
+[h2]请注意[/h2]
+[list]
+[*]Playtest 使用独立存档，进度不会带入完整版。
+[*]试玩仍在开发中，可能遇到问题或数值变动。
+[/list]
+
+[h2]反馈[/h2]
+遇到 Bug 或有任何想法，欢迎在 Steam 社区讨论区留言，我们会逐条查看。
+
+感谢试玩！
+
+==================== English ====================
+
+[Title]
+The SKYGUARD Playtest is now open
+
+[Subtitle]
+Play the first 3 campaign chapters and Core Siege for free
+
+[Body]
+Commanders, the SKYGUARD Playtest is now open.
+
+[h2]How to join[/h2]
+Click "Request Access" on the SKYGUARD Steam store page. Once you're granted access, you can download the Playtest.
+
+[h2]What's in the Playtest[/h2]
+[list]
+[*][b]The first 3 chapters of the campaign[/b]: full waves, upgrades, and the chapter 3 boss fight
+[*][b]Core Siege[/b]: 10 waves of attack and defense against 1 enemy core
+[/list]
+
+[h2]The full game adds[/h2]
+[list]
+[*]A 10-chapter campaign
+[*]The full Core Siege campaign
+[*]The two-player Duel
+[/list]
+
+[h2]Please note[/h2]
+[list]
+[*]The Playtest uses its own save; progress does not carry over to the full game.
+[*]The game is still in development, so you may run into issues or balance changes.
+[/list]
+
+[h2]Feedback[/h2]
+Found a bug or have an idea? Post it in the Steam Community discussions. We read every report.
+
+Thanks for playing!

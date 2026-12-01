@@ -16,8 +16,8 @@ func toggle_dev_mode() -> void:
 		dev_god_button.text = TranslationServer.translate("无敌：关")
 		sim.ult_unlimited = false
 		sim.ult_override = ""
-		dev_ult_button.text = TranslationServer.translate("大招冷却：正常")
-		dev_ult_kind_button.text = TranslationServer.translate("大招：本章")
+		dev_ult_button.text = TranslationServer.translate("终极技能冷却：正常")
+		dev_ult_kind_button.text = TranslationServer.translate("终极技能：本章")
 		if game_speed not in allowed_speeds():
 			game_speed = allowed_speeds().back()
 			refresh_speed_button()
@@ -41,7 +41,7 @@ func dev_prev_wave() -> void:
 		show_notice(TranslationServer.translate("已经是本章第一波"))
 		return
 	sim.start_wave()
-	show_notice(TranslationServer.translate("回到第 %d 波") % sim.wave)
+	show_notice(TranslationServer.translate("返回第 %d 波") % sim.wave)
 
 func dev_prev_stage() -> void:
 	if sim.stage <= 0:
@@ -51,7 +51,7 @@ func dev_prev_stage() -> void:
 	sim.wave = 1
 	sim.start_wave()
 	field.reset_growth()
-	show_notice(TranslationServer.translate("回到") + TranslationServer.translate(sim.stage_data().title))
+	show_notice(TranslationServer.translate("返回至") + TranslationServer.translate(sim.stage_data().title))
 
 func dev_kill_boss() -> void:
 	if sim.mode != "boss":
@@ -76,7 +76,7 @@ func dev_toggle_ult() -> void:
 	sim.ult_unlimited = not sim.ult_unlimited
 	if sim.ult_unlimited:
 		sim.ult_charge = 1.0
-	dev_ult_button.text = TranslationServer.translate("大招冷却：0") if sim.ult_unlimited else TranslationServer.translate("大招冷却：正常")
+	dev_ult_button.text = TranslationServer.translate("终极技能冷却：0") if sim.ult_unlimited else TranslationServer.translate("终极技能冷却：正常")
 	update_ult_button()
 
 func dev_cycle_ult_kind() -> void:
@@ -84,7 +84,7 @@ func dev_cycle_ult_kind() -> void:
 	var kinds: Array[String] = sim.ULT_KINDS
 	var i: int = kinds.find(sim.ult_override)
 	sim.ult_override = kinds[i + 1] if i + 1 < kinds.size() else ""
-	dev_ult_kind_button.text = TranslationServer.translate("大招：本章") if sim.ult_override == "" else TranslationServer.translate("大招：")+sim.ultimate_name()
+	dev_ult_kind_button.text = TranslationServer.translate("终极技能：本章") if sim.ult_override == "" else TranslationServer.translate("终极技能：")+sim.ultimate_name()
 	update_ult_button()
 
 

@@ -1,0 +1,176 @@
+<html><head><meta charset="utf-8"></head><body>
+<h1>天穹防线 · 本轮新增文案与升星设计（待去 AI 味）</h1>
+<p>2026-11-12。TODO 346–349 新加的玩家可见文字都在这里。直接改“中文”这一列；改完告诉我，我按你的版本写回游戏，英文跟着你的意思重写。</p>
+<p>注意：<b>%d</b>、<b>%s</b>、<b>$</b>、<b>×1.5</b> 这类是程序填的数字或符号，请保留它们的位置（可以挪到句子别处）。“位置”一列不用改。</p>
+
+<h2>一、每波战报（每波打完弹 3 秒）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>标题</td><td>第 %d 波 · 战报</td><td>Wave %d report</td></tr>
+<tr><td>右上数据行</td><td>用时 %d 秒 · 击杀 %s · 每秒 %s</td><td>%ds · %s kills · %s / s</td></tr>
+<tr><td>左栏小标题</td><td>伤害来源</td><td>Damage by source</td></tr>
+<tr><td>右栏小标题</td><td>伤害类型</td><td>Damage by type</td></tr>
+<tr><td>本波没伤害时</td><td>本波没有造成伤害</td><td>No damage this wave</td></tr>
+<tr><td>底部提示</td><td>点击或按任意键继续</td><td>Click or press any key to go on</td></tr>
+<tr><td>伤害来源名</td><td>天体武器</td><td>Celestial</td></tr>
+<tr><td>伤害来源名</td><td>炮台</td><td>Turrets</td></tr>
+<tr><td>伤害类型名</td><td>直接命中</td><td>Direct hits</td></tr>
+<tr><td>伤害类型名</td><td>暴击</td><td>Critical hits</td></tr>
+<tr><td>伤害类型名</td><td>元素伤害</td><td>Elemental</td></tr>
+<tr><td>伤害类型名</td><td>元素反应</td><td>Reactions</td></tr>
+<tr><td>伤害类型名</td><td>终极技能</td><td>Skills</td></tr>
+</table>
+
+<h2>二、升级电路 · 天体阵列（新的一排）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>总线名称</td><td>天体阵列</td><td>Celestial Array</td></tr>
+<tr><td>总线说明</td><td>所有改装天体共用此电路。芯片依次接通：伤害、射速、波及各两级，顶端芯片让全部天体定时齐射。改装第一颗天体后开放。</td><td>Every converted body runs off this line. Its chips go in order: damage, cadence and reach twice each, then a salvo of every body at once. Opens with your first converted body.</td></tr>
+<tr><td>接通条件</td><td>改装至少 1 颗天体</td><td>At least one body converted</td></tr>
+<tr><td>芯片上的锁定标签</td><td>需天体</td><td>Body</td></tr>
+<tr><td>芯片 1 名称</td><td>天体增幅</td><td>Celestial Power</td></tr>
+<tr><td>芯片 1 说明</td><td>全部天体武器伤害 +50%</td><td>Every celestial weapon deals 50% more damage</td></tr>
+<tr><td>芯片 2 名称</td><td>天体速射</td><td>Celestial Cadence</td></tr>
+<tr><td>芯片 2 说明</td><td>全部天体武器射速 +30%</td><td>Every celestial weapon fires 30% faster</td></tr>
+<tr><td>芯片 3 名称</td><td>天体波及</td><td>Celestial Reach</td></tr>
+<tr><td>芯片 3 说明</td><td>天体武器每次攻击波及的目标 +50%</td><td>Celestial weapons reach 50% more targets per attack</td></tr>
+<tr><td>芯片 4 名称</td><td>天体增幅 II</td><td>Celestial Power II</td></tr>
+<tr><td>芯片 4 说明</td><td>全部天体武器伤害再 +50%</td><td>Every celestial weapon deals another 50% more</td></tr>
+<tr><td>芯片 5 名称</td><td>天体速射 II</td><td>Celestial Cadence II</td></tr>
+<tr><td>芯片 5 说明</td><td>全部天体武器射速再 +30%</td><td>Every celestial weapon fires another 30% faster</td></tr>
+<tr><td>芯片 6 名称</td><td>天体波及 II</td><td>Celestial Reach II</td></tr>
+<tr><td>芯片 6 说明</td><td>天体武器每次攻击波及的目标再 +50%</td><td>Celestial weapons reach another 50% more targets</td></tr>
+<tr><td>芯片 7 名称（顶端）</td><td>天体齐射</td><td>Celestial Salvo</td></tr>
+<tr><td>芯片 7 说明</td><td>每 8 秒，全部已改装天体同时额外齐射一次</td><td>Every 8 s every converted body fires one extra volley at once</td></tr>
+<tr><td>主干升级价格前缀</td><td>+%d 级</td><td>+%d Lv</td></tr>
+</table>
+
+<h2>三、天体升星（点已改装的天体弹出的卡片）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>星级行（★☆ 由程序画）</td><td>★★☆   每星伤害 ×1.5</td><td>★★☆   ×1.5 damage a star</td></tr>
+<tr><td>按钮 · 可升</td><td>升星  $（价格）</td><td>Raise a star  $</td></tr>
+<tr><td>按钮 · 钱不够</td><td>资金缺口 $（差额）</td><td>Short $</td></tr>
+<tr><td>按钮 · 满星</td><td>已满星</td><td>Fully starred</td></tr>
+</table>
+
+<h2>四、世界观卡（第一次开新战役，三句依次出现）</h2>
+<p>这一段是你点过头的草稿原文，如果也想再改，一起改。</p>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>第 1 句</td><td>宇宙正在走向热寂。所有恒星都会熄灭，所有结构都会散开。</td><td>The universe is running down to heat death. Every star will go out; everything that holds together will come apart.</td></tr>
+<tr><td>第 2 句</td><td>天穹防线是最后一道防线。它从一座城市的楼顶开始，一路守到宇宙膜的边缘。</td><td>Skyguard is the last line. It begins on a city rooftop and holds all the way out to the edge of the brane.</td></tr>
+<tr><td>第 3 句（金色）</td><td>击落来袭的一切，升级你的防线，成为宇宙热寂前的最后一道光。</td><td>Shoot down everything that comes, build up your defense, and be the last light before the heat death.</td></tr>
+<tr><td>右下角</td><td>任意键跳过</td><td>Any key to skip</td></tr>
+</table>
+
+<h2>五、升级电路三步引导（第一次打开电路）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>第 1 步（指着核心）</td><td>这是防线电路。每个芯片是一项升级，接通就生效。</td><td>This is the Defense Circuit. Every chip is an upgrade; power it and it works.</td></tr>
+<tr><td>第 2 步（指着右侧面板）</td><td>点芯片看它做什么，钱够了点“接通”。×1 / ×10 / 最多 可以一次连升多级。</td><td>Click a chip to see what it does; when you can afford it, press Power Up. ×1 / ×10 / MAX buy several levels at once.</td></tr>
+<tr><td>第 3 步（指着返回按钮）</td><td>打开电路时战斗暂停。随时按 U 回到战场。</td><td>The battle waits while the circuit is open. Press U to go back at any time.</td></tr>
+<tr><td>每步底部提示</td><td>点击继续 · Esc 跳过</td><td>Click to go on · Esc skips</td></tr>
+</table>
+
+<h1>天体升星（TODO 358，用户已点头的设计）</h1>
+<p>这部分是升星的设计和要显示给玩家的文字。“觉醒名”和“效果”两列会写进天体卡片和战报，请直接改；“攻击形态”一节是给你参考的规则说明，不直接显示。</p>
+<h2>六、升星数值（天体卡片上显示）</h2>
+<table border="1">
+<tr><th>星级</th><th>效果</th></tr>
+<tr><td>1 星</td><td>伤害 ×1.5</td></tr>
+<tr><td>2 星</td><td>射速 +40%</td></tr>
+<tr><td>3 星</td><td>伤害再 ×1.5，每次攻击覆盖的目标翻倍，并解锁这门炮的专属觉醒（见第三节）</td></tr>
+</table>
+
+<h2>七、50 门炮的 3 星专属觉醒（卡片上显示“觉醒 · 名字”和效果）</h2>
+<table border="1">
+<tr><th>章</th><th>炮</th><th>觉醒名</th><th>效果</th></tr>
+<tr><td>1</td><td>西区摩天楼炮台</td><td>锁定接力</td><td>目标被击毁后，还在飞的导弹立刻转向最近的敌人，一枚不浪费</td></tr>
+<tr><td>1</td><td>中央塔导弹阵列</td><td>城市警报</td><td>每轮齐射后 3 秒内，全部城市炮台射速 +25%</td></tr>
+<tr><td>1</td><td>东区高楼炮台</td><td>地基共振</td><td>震波命中的敌人定身 0.4 秒</td></tr>
+<tr><td>2</td><td>月轨主炮</td><td>大潮</td><td>被拖回的敌人再次前进时，速度 -30%，持续 3 秒</td></tr>
+<tr><td>2</td><td>轨道炮站</td><td>凯斯勒连锁</td><td>碎片环每粉碎一个敌人，持续时间 +0.5 秒（最多翻倍）</td></tr>
+<tr><td>2</td><td>感应卫星</td><td>感应网络</td><td>被磁脉冲锁住的敌人，受到所有武器的伤害 +25%</td></tr>
+<tr><td>3</td><td>水星轨道炮</td><td>近日高温</td><td>子弹落点留下高温区，敌人经过会燃烧</td></tr>
+<tr><td>3</td><td>金星炮</td><td>酸云</td><td>波前扫过的敌人护甲 -30%，护盾先剥落</td></tr>
+<tr><td>3</td><td>火星轨道炮</td><td>火卫坠落</td><td>每第 5 次陨石雨，额外砸下一颗巨大的火卫一</td></tr>
+<tr><td>3</td><td>小行星带防御阵列</td><td>小行星采矿</td><td>它击杀的敌人掉落资金 +20%</td></tr>
+<tr><td>3</td><td>戴森球</td><td>日冕抛射</td><td>每 20 秒一次全屏耀斑，对所有敌人造成一次伤害</td></tr>
+<tr><td>4</td><td>木星重炮</td><td>大红斑</td><td>敌人在引力井中心停得越久，每秒伤害越高（逐秒翻倍，有上限）</td></tr>
+<tr><td>4</td><td>土星环轨道炮</td><td>卡西尼缝</td><td>冲击环里有一道缝，缝里血量低于 15% 的敌人直接被切开</td></tr>
+<tr><td>4</td><td>天王星炮</td><td>钻石雨</td><td>晶体碎裂时溅出钻石，被打中的敌人身上也开始长晶体</td></tr>
+<tr><td>4</td><td>海王星轨道炮</td><td>逆行海卫</td><td>风暴结束时，海卫一绕风暴一圈，撞击里面所有敌人</td></tr>
+<tr><td>4</td><td>冥王星—冥卫一双星炮</td><td>潮汐锁定</td><td>被流星锤缠过的敌人永久减速 20%</td></tr>
+<tr><td>5</td><td>旅行者信标</td><td>金唱片</td><td>航迹经过的敌人被“记录”，死亡时爆炸波及周围</td></tr>
+<tr><td>5</td><td>塞德娜冰核炮</td><td>深寒</td><td>震波冻住命中的敌人 1 秒</td></tr>
+<tr><td>5</td><td>彗尾炮</td><td>彗尾</td><td>陨石落点拖出一条彗尾，持续伤害穿过的敌人</td></tr>
+<tr><td>5</td><td>引力透镜炮</td><td>爱因斯坦环</td><td>透镜里的敌人被击杀时，放大效果转到最近的敌人身上</td></tr>
+<tr><td>5</td><td>彗核炮阵列</td><td>彗核召唤</td><td>每次攻击有 25% 几率，从屏幕外再撞进一颗彗核</td></tr>
+<tr><td>6</td><td>三体星炮</td><td>乱纪元</td><td>三角形里的敌人移动方向被打乱 1 秒</td></tr>
+<tr><td>6</td><td>天狼星炮</td><td>猎犬嗅迹</td><td>白矮星优先扑精英，对精英伤害 +50%</td></tr>
+<tr><td>6</td><td>巴纳德星轨道炮</td><td>自行</td><td>导弹飞得越远伤害越高，最多 +60%</td></tr>
+<tr><td>6</td><td>织女星炮</td><td>鹊桥</td><td>网收紧时把网里的敌人拉到一处，方便范围武器</td></tr>
+<tr><td>6</td><td>大角星炮</td><td>晕环</td><td>震波范围内的友方炮台射速 +20%，持续 4 秒</td></tr>
+<tr><td>7</td><td>红巨星炮</td><td>超新星</td><td>每第 10 次震波变成一次超新星爆发，范围 ×3</td></tr>
+<tr><td>7</td><td>蟹云脉冲炮</td><td>精准计时</td><td>一串 8 发全部命中时，下一串伤害 ×2</td></tr>
+<tr><td>7</td><td>球状星团炮</td><td>星团连线</td><td>子弹落点之间连成线，线上的敌人受伤</td></tr>
+<tr><td>7</td><td>麦哲伦阵列</td><td>潮汐尾</td><td>陨石雨区域把敌人慢慢拉向中心</td></tr>
+<tr><td>7</td><td>麦哲伦副阵</td><td>星流</td><td>导弹命中处留下一股星流，穿过的敌人减速 20%</td></tr>
+<tr><td>7</td><td>黑洞引擎</td><td>事件视界</td><td>引力井正中心的普通敌人被直接吞掉</td></tr>
+<tr><td>8</td><td>仙女座阵列</td><td>星系碰撞</td><td>对带护盾的目标伤害 ×2</td></tr>
+<tr><td>8</td><td>三角座防御阵列</td><td>三角测量</td><td>波前同时朝三个方向发出</td></tr>
+<tr><td>8</td><td>室女座引擎</td><td>并合</td><td>合并闪光后原地留下一个 2 秒的小引力井</td></tr>
+<tr><td>8</td><td>后发座引擎</td><td>暗物质晕</td><td>爆炸范围内的敌人 5 秒内受到伤害 +40%</td></tr>
+<tr><td>8</td><td>巨引源引擎</td><td>大吸引</td><td>每次开井，把全屏敌人往井心拉一小段</td></tr>
+<tr><td>8</td><td>超星系团引擎</td><td>宇宙流</td><td>震波把敌人往远离核心的方向推回一段</td></tr>
+<tr><td>9</td><td>长城引擎</td><td>长城加固</td><td>被墙挡住的敌人受伤 +30%，墙持续时间 ×1.5</td></tr>
+<tr><td>9</td><td>武仙长城引擎</td><td>伽马暴</td><td>波前扫过精英时，额外造成其当前血量 10% 的伤害</td></tr>
+<tr><td>9</td><td>类星体喷流</td><td>相对论喷流</td><td>喷流穿透所有目标，不再有上限</td></tr>
+<tr><td>9</td><td>背景辐射炮</td><td>各向同性</td><td>冲击环同时在屏幕四角各炸一次</td></tr>
+<tr><td>9</td><td>冷斑引擎</td><td>超空洞</td><td>引力井里的敌人护盾失效、不能回血</td></tr>
+<tr><td>9</td><td>虚空引擎</td><td>虚无</td><td>被陨石击杀的敌人不分裂、不召唤</td></tr>
+<tr><td>10</td><td>第五维共振器</td><td>时间回溯</td><td>锚点放手时，按冻结期间受到伤害的 2 倍结算</td></tr>
+<tr><td>10</td><td>第六维共振器</td><td>镜像</td><td>被劫持的敌人复制出一个分身一起冲撞</td></tr>
+<tr><td>10</td><td>七维共振器</td><td>自我复制</td><td>纳米虫每跳一次伤害 +10%，不封顶</td></tr>
+<tr><td>10</td><td>第八维共振器</td><td>弦振</td><td>波前到头后反弹回来，来回两次</td></tr>
+<tr><td>10</td><td>第九维共振器</td><td>卷曲维度</td><td>引力井把普通敌人传送回出生点</td></tr>
+<tr><td>10</td><td>第十维共振器</td><td>膜碰撞</td><td>冲击环碰到其他天体的攻击时，交点处再爆一次</td></tr>
+</table>
+
+<h2>八、28 种攻击的 2 星 / 3 星形态（规则说明，参考）</h2>
+<table border="1">
+<tr><th>攻击</th><th>用它的炮</th><th>2 星</th><th>3 星</th></tr>
+<tr><td>蜂群 swarm</td><td>西区摩天楼、灶神星、巴纳德星、小麦哲伦云、仙女座</td><td>每轮导弹 +50%</td><td>导弹命中后分裂成两枚子弹</td></tr>
+<tr><td>齐射 salvo</td><td>中央塔</td><td>每轮 +2 枚</td><td>改成沿一条线依次落下的弹雨</td></tr>
+<tr><td>震波 quake</td><td>东区高楼群、塞德娜、大角星、参宿四、拉尼亚凯亚</td><td>3 道震波变 4 道</td><td>震波过后地面裂开几道放射状裂缝，持续伤害</td></tr>
+<tr><td>潮汐 tide</td><td>月球</td><td>潮汐隆起大 30%</td><td>双重大潮，拖回两次</td></tr>
+<tr><td>碎片环 kessler</td><td>近地空间站</td><td>碎片带更宽</td><td>两道反向旋转的碎片环</td></tr>
+<tr><td>磁脉冲 induction</td><td>同步轨道卫星</td><td>脉冲半径 +40%</td><td>脉冲再跳到第二个地点</td></tr>
+<tr><td>集束弹 cluster</td><td>水星、奥尔特彗核群、半人马座 ω</td><td>4 枚子弹变 6 枚</td><td>子弹分两波落下</td></tr>
+<tr><td>波前 wave</td><td>金星、三角座、武仙长城、第八维</td><td>扇形更宽</td><td>两道波前前后推进</td></tr>
+<tr><td>陨石雨 meteor</td><td>火星、海尔-波普彗星、大麦哲伦云、牧夫座空洞</td><td>6 次撞击变 9 次</td><td>最后再砸下一颗大陨石</td></tr>
+<tr><td>日珥 flare</td><td>太阳</td><td>燃烧等离子区更大</td><td>日珥分成三道</td></tr>
+<tr><td>引力井 gravity</td><td>木星、银心黑洞、巨引源、冷斑、第九维</td><td>半径 +35%</td><td>双引力井互相绕转</td></tr>
+<tr><td>冲击环 ring</td><td>土星、宇宙微波背景、第十维</td><td>环更宽</td><td>一前一后两道环</td></tr>
+<tr><td>晶体 crystal</td><td>天王星</td><td>长得更快</td><td>碎裂的碎片会在别的敌人身上再长晶体</td></tr>
+<tr><td>风暴 vortex</td><td>海王星</td><td>风暴更大</td><td>两团风暴</td></tr>
+<tr><td>流星锤 bola</td><td>冥王星</td><td>系绳更长</td><td>两个流星锤</td></tr>
+<tr><td>航迹 record</td><td>旅行者 1 号</td><td>航迹更长</td><td>走到头再原路返回一遍</td></tr>
+<tr><td>透镜 magnify</td><td>太阳引力透镜</td><td>透镜更大</td><td>分成四个小透镜（爱因斯坦十字）</td></tr>
+<tr><td>三体 trisolar</td><td>半人马座 α</td><td>三角形更大</td><td>三角形旋转，连打三次</td></tr>
+<tr><td>猎犬 hound</td><td>天狼星</td><td>多扑 2 次</td><td>两只猎犬</td></tr>
+<tr><td>织网 loom</td><td>织女星</td><td>网更大</td><td>网收紧两次</td></tr>
+<tr><td>脉冲串 pulsetrain</td><td>蟹状星云脉冲星</td><td>8 发变 12 发</td><td>每发能多穿一个敌人</td></tr>
+<tr><td>坠落 infall</td><td>室女座星系团</td><td>12 个小星系变 18 个</td><td>合并闪光范围 ×1.5，带一圈冲击波</td></tr>
+<tr><td>暗雷 darkmine</td><td>后发座星系团</td><td>每次放 2 颗</td><td>一颗爆炸会引爆附近的其他暗雷</td></tr>
+<tr><td>长城 wall</td><td>斯隆长城</td><td>墙更长</td><td>两道交叉的墙</td></tr>
+<tr><td>喷流 quasar</td><td>极远类星体</td><td>喷流更长</td><td>喷流转着扫一圈</td></tr>
+<tr><td>时停 chrono</td><td>第五维</td><td>定住时间更长</td><td>定住的范围更大</td></tr>
+<tr><td>劫持 ghost</td><td>第六维</td><td>一次劫持 2 个</td><td>被劫持的敌人撞上后爆炸</td></tr>
+<tr><td>纳米虫 goo</td><td>第七维</td><td>多跳 2 次</td><td>分裂成两条感染链</td></tr>
+</table>
+
+<h2>九、待定</h2>
+<p>有 5 条特别强，可能要额外压数值：戴森球每 20 秒全屏一次、黑洞直接吞敌、第九维把敌人送回出生点、卡西尼缝处决、类星体无限穿透。</p>
+</body></html>

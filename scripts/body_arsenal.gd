@@ -18,7 +18,9 @@ static func handles(attack: String) -> bool:
 static func hit(sim, e: Dictionary, amount: float, a: Dictionary, critical: bool = false) -> float:
 	if e.is_empty() or bool(e.dead):
 		return 0.0
+	sim.credit = "body"
 	var dealt: float = sim.apply_damage(e, amount, int(a.cap), int(a.w), critical)
+	sim.credit = ""
 	sim.source_damage.body += dealt
 	return dealt
 
@@ -92,20 +94,27 @@ static func add(sim, a: Dictionary) -> void:
 
 static func fire(sim, attack: String, body_stage: int, slot: int, target: Dictionary, lanes: Array[Dictionary], beat: int, amount: float, critical: bool, cap: int, origin: Vector2) -> void:
 	var a: Dictionary = {"kind": attack, "w": body_stage, "slot": slot, "cap": cap, "amount": amount, "crit": critical, "from": origin, "tid": int(target.id), "to": Vector2(target.pos), "seed": sim.rng.randi() % 1000, "hits": {}}
+	# Second star (TODO 358): each attack grows in its own way. The third star is a second cast
+	# (combat.run_echoes), except for chrono, which simply holds a wider field.
+	var st: int = int(sim.firing_star)
+	var big: bool = st >= 2
 	var points := PackedVector2Array()
 	match attack:
 		"salvo":
 			# Four missiles climb off the tower top, roll over and dive on separate threats.
-			for j in range(4):
+			if sim.awake(body_stage, slot) and body_stage == 0 and slot == 1:
+				sim.city_alarm_t = 3.0
+			var missiles: int = 6 if big else 4
+			for j in range(missiles):
 				var aim: Dictionary = target if j == 0 or lanes.is_empty() else lanes[(beat * 5 + j * 3) % lanes.size()]
-				var side: float = (j - 1.5) * 34.0
+				var side: float = (j - (missiles - 1) * .5) * 34.0
 				add(sim, {"kind": "salvo", "w": body_stage, "slot": slot, "cap": cap, "amount": amount * .45, "crit": critical and j == 0, "from": origin, "ctrl": origin + Vector2(side, -190.0 - j * 18.0), "tid": int(aim.id), "to": Vector2(aim.pos), "delay": j * .08, "dur": .78 + j * .08, "seed": j, "hits": {}})
 				points.append(aim.pos)
 		"tide":
-			a.merge({"pos": Vector2(target.pos), "axis": (Vector2(target.pos) - origin).angle(), "dur": 1.05, "tick": 0.0})
+			a.merge({"pos": Vector2(target.pos), "axis": (Vector2(target.pos) - origin).angle(), "dur": 1.4 if big else 1.05, "tick": 0.0})
 			add(sim, a)
 		"kessler":
-			a.merge({"pos": Vector2(target.pos), "dur": 4.0, "tick": 0.1, "radius": 78.0})
+			a.merge({"pos": Vector2(target.pos), "dur": 4.0, "dur0": 4.0, "tick": 0.1, "radius": 100.0 if big else 78.0})
 			add(sim, a)
 		"induction":
 			a.merge({"pos": Vector2(target.pos), "dur": 1.0, "fired": false})
@@ -115,49 +124,54 @@ static func fire(sim, attack: String, body_stage: int, slot: int, target: Dictio
 			var lift: Vector2 = (to - origin).orthogonal().normalized() * minf(220.0, origin.distance_to(to) * .45)
 			if lift.y > 0:
 				lift = -lift
-			a.merge({"ctrl": origin.lerp(to, .5) + lift, "dur": 2.3, "fly": .62, "pos": to, "tick": .62, "landed": false})
+			a.merge({"ctrl": origin.lerp(to, .5) + lift, "dur": 3.0 if big else 2.3, "fly": .62, "pos": to, "tick": .62, "landed": false})
 			add(sim, a)
 		"crystal":
-			a.merge({"dur": 2.4, "fly": .34, "tick": .34, "landed": false, "pos": Vector2(target.pos)})
+			a.merge({"dur": 1.8 if big else 2.4, "fly": .34, "tick": .34, "landed": false, "pos": Vector2(target.pos)})
 			add(sim, a)
 		"vortex":
-			a.merge({"pos": Vector2(target.pos), "dur": 2.4, "tick": 0.0, "radius": 86.0, "drift": Vector2.ZERO})
+			a.merge({"pos": Vector2(target.pos), "dur": 2.4, "tick": 0.0, "radius": 112.0 if big else 86.0, "drift": Vector2.ZERO})
 			add(sim, a)
 		"bola":
 			var dir: Vector2 = (Vector2(target.pos) - origin).normalized()
-			var reach: float = minf(1100.0, origin.distance_to(target.pos) * 1.5 + 120.0)
+			var reach: float = minf(1100.0, (origin.distance_to(target.pos) * 1.5 + 120.0) * (1.3 if big else 1.0))
 			a.merge({"dir": dir, "reach": reach, "arrive": origin.distance_to(target.pos) / 760.0, "dur": reach / 760.0, "struck": false})
 			add(sim, a)
 		"record":
-			a.merge({"dur": 1.15, "span": origin.distance_to(target.pos), "axis": (Vector2(target.pos) - origin).angle(), "leg": 0, "struck": false})
+			a.merge({"dur": 1.15, "span": origin.distance_to(target.pos) * (1.3 if big else 1.0), "axis": (Vector2(target.pos) - origin).angle(), "leg": 0, "struck": false})
 			add(sim, a)
 		"magnify":
-			a.merge({"pos": Vector2(target.pos), "dur": 3.0, "radius": 120.0, "tick": 0.0})
+			a.merge({"pos": Vector2(target.pos), "dur": 3.0, "radius": 156.0 if big else 120.0, "tick": 0.0})
 			hit(sim, target, amount, a, critical)
 			add(sim, a)
 		"trisolar":
-			a.merge({"pos": Vector2(target.pos), "dur": 2.6, "tick": 0.0, "eject": sim.rng.randi() % 3, "spin": sim.rng.randf() * TAU})
+			a.merge({"pos": Vector2(target.pos), "dur": 3.2 if big else 2.6, "tick": 0.0, "eject": sim.rng.randi() % 3, "spin": sim.rng.randf() * TAU})
 			add(sim, a)
 		"hound":
-			a.merge({"hop": 0, "hop_t": 0.0, "hop_from": origin, "hop_len": maxf(.12, origin.distance_to(target.pos) / 1500.0), "dur": 4.0, "trail": [origin]})
+			a.merge({"hop": 0, "hop_t": 0.0, "hop_from": origin, "hop_len": maxf(.12, origin.distance_to(target.pos) / 1500.0), "dur": 5.5 if big else 4.0, "trail": [origin]})
 			a.hits[int(target.id)] = true
 			add(sim, a)
 		"loom":
-			a.merge({"pos": Vector2(target.pos), "dur": 1.9, "radius": 96.0, "caught": [], "done": false})
+			a.merge({"pos": Vector2(target.pos), "dur": 1.9, "radius": 124.0 if big else 96.0, "caught": [], "done": false})
 			add(sim, a)
 		"pulsetrain":
-			a.merge({"dir": (Vector2(target.pos) - origin).normalized(), "dur": 8 * .07 + 1.2, "pulses": []})
-			for j in range(8):
+			if sim.pulse_bonus and sim.awake(body_stage, slot) and body_stage == 6 and slot == 1:
+				sim.pulse_bonus = false
+				a.amount = float(a.amount) * 2.0
+			var pulses: int = 12 if big else 8
+			a.merge({"dir": (Vector2(target.pos) - origin).normalized(), "dur": pulses * .07 + 1.2, "pulses": []})
+			for j in range(pulses):
 				a.pulses.append({"t0": j * .07, "alive": true, "pos": origin})
 			add(sim, a)
 		"infall":
 			var bits: Array = []
-			for j in range(12):
-				bits.append({"ang": float(a.seed) * .1 + j * TAU / 12.0, "alive": true})
+			var galaxies: int = 18 if big else 12
+			for j in range(galaxies):
+				bits.append({"ang": float(a.seed) * .1 + j * TAU / galaxies, "alive": true})
 			a.merge({"pos": Vector2(target.pos), "dur": 1.05, "fall": .72, "bits": bits, "merged": false})
 			add(sim, a)
 		"darkmine":
-			for k in range(5):
+			for k in range(7 if big else 5):
 				var spot: Vector2 = ahead(sim, target, .03 + k * .035) + Vector2.from_angle(float(a.seed) + k * 2.1) * (8.0 + k * 6.0)
 				add(sim, {"kind": "darkmine", "w": body_stage, "slot": slot, "cap": cap, "amount": amount * .9, "crit": critical and k == 0, "from": origin, "pos": spot, "dur": 6.0, "arm": .25 + k * .08, "boom": -1.0, "seed": k, "hits": {}})
 				points.append(spot)
@@ -165,13 +179,15 @@ static func fire(sim, attack: String, body_stage: int, slot: int, target: Dictio
 			var at: Vector2 = ahead(sim, target, .025)
 			var along: Vector2 = (ahead(sim, target, .06) - at)
 			var normal: Vector2 = along.orthogonal().normalized() if along.length() > .5 else Vector2.RIGHT
-			a.merge({"pos": at, "normal": normal, "half": 92.0, "dur": 2.7, "tick": .2})
+			if sim.echoing:
+				normal = normal.orthogonal()  # the third star's second wall crosses the first
+			a.merge({"pos": at, "normal": normal, "half": 120.0 if big else 92.0, "dur": 2.7 * (1.5 if sim.awake(body_stage, slot) and body_stage == 8 and slot == 0 else 1.0), "tick": .2})
 			add(sim, a)
 		"quasar":
-			a.merge({"pos": Vector2(target.pos), "dur": 1.7, "tick": 0.0, "radius": 92.0, "jet": false, "tilt": (Vector2(target.pos) - origin).angle() + PI * .5})
+			a.merge({"pos": Vector2(target.pos), "dur": 2.2 if big else 1.7, "tick": 0.0, "radius": 92.0, "jet": false, "tilt": (Vector2(target.pos) - origin).angle() + PI * .5})
 			add(sim, a)
 		"chrono":
-			a.merge({"pos": Vector2(target.pos), "dur": 2.4, "radius": 116.0, "inside": {}})
+			a.merge({"pos": Vector2(target.pos), "dur": 3.0 if big else 2.4, "radius": 116.0 * (1.4 if st >= 3 else 1.0), "inside": {}})
 			add(sim, a)
 		"ghost":
 			if bool(target.boss) or target.has("ghost"):
@@ -182,11 +198,19 @@ static func fire(sim, attack: String, body_stage: int, slot: int, target: Dictio
 				target.ghost = true
 				hold(target, -2.4, 1.6)
 				a.merge({"pos": Vector2(target.pos), "dur": 1.6, "failed": false, "trail": []})
+				if sim.awake(body_stage, slot) and body_stage == 9 and slot == 1:
+					var skip: Dictionary = {}
+					skip[int(target.id)] = true
+					var twin: Dictionary = nearest(sim, Vector2(target.pos), 220.0, skip)
+					if not twin.is_empty() and not bool(twin.boss) and not twin.has("ghost"):
+						twin.ghost = true
+						hold(twin, -2.4, 1.6)
+						add(sim, {"kind": "ghost", "w": body_stage, "slot": slot, "cap": cap, "amount": amount, "crit": false, "from": origin, "tid": int(twin.id), "to": Vector2(twin.pos), "seed": 1, "hits": {}, "pos": Vector2(twin.pos), "dur": 1.6, "failed": false, "trail": [], "mirror": true})
 			add(sim, a)
 		"goo":
 			var hosts: Dictionary = {}
 			hosts[int(target.id)] = 0.0
-			a.merge({"dur": 6.0, "hosts": hosts, "spread": .45, "tick": 0.0, "links": []})
+			a.merge({"dur": 8.0 if big else 6.0, "hosts": hosts, "spread": .45, "tick": 0.0, "links": []})
 			add(sim, a)
 	sim.body_strike.emit(attack, body_stage, slot, origin, Vector2(target.pos), points, critical)
 
@@ -228,6 +252,14 @@ static func update(sim, delta: float) -> void:
 				chrono_snap(sim, a)
 			elif str(a.kind) == "ghost":
 				ghost_end(sim, a)
+			elif str(a.kind) == "pulsetrain" and sim.awake(int(a.w), int(a.slot)) and int(a.w) == 6 and int(a.slot) == 1:
+				sim.pulse_bonus = a.pulses.all(func(p): return p.has("hit_at"))
+			elif str(a.kind) == "vortex" and sim.awake(int(a.w), int(a.slot)) and int(a.w) == 3 and int(a.slot) == 3:
+				for e in around(sim, a.pos, float(a.radius) * 1.15, 20):
+					hit(sim, e, float(a.amount) * 1.2, a)
+				sim.burst_style = "triton"
+				sim.shell_burst.emit(Vector2(a.pos), float(a.radius) * 1.15, int(a.w), false)
+				sim.burst_style = ""
 			sim.arsenal.remove_at(i)
 
 static func ticks(a: Dictionary, step: float) -> int:
@@ -258,7 +290,9 @@ static func salvo(sim, a: Dictionary) -> bool:
 	for other in around(sim, a.to, 50.0, 6):
 		if other != e:
 			hit(sim, other, float(a.amount) * .6, a)
+	sim.burst_style = "salvo"
 	sim.shell_burst.emit(Vector2(a.to), 50.0, int(a.w), bool(a.crit))
+	sim.burst_style = ""
 	return true
 
 static func tide(sim, a: Dictionary) -> void:
@@ -284,6 +318,8 @@ static func tide(sim, a: Dictionary) -> void:
 			hit(sim, e, float(a.amount) * (1.0 if first else .3), a, first and bool(a.crit))
 			if not bool(e.boss) and not sim.push_back(e, float(e.lifetime) * .012):
 				hold(e, .6, .3)
+			elif sim.awake(int(a.w), int(a.slot)) and int(a.w) == 1 and int(a.slot) == 0:
+				hold(e, .7, 3.0)
 
 static func kessler(sim, a: Dictionary) -> void:
 	# A debris ring keeps circling the spot; whatever crosses the band is shredded.
@@ -301,6 +337,8 @@ static func kessler(sim, a: Dictionary) -> void:
 			if absf(d - float(a.radius)) <= 24.0 + float(e.radius) * .5:
 				count += 1
 				hit(sim, e, float(a.amount) * .14, a)
+				if bool(e.dead) and sim.awake(int(a.w), int(a.slot)) and int(a.w) == 1 and int(a.slot) == 1:
+					a.dur = minf(float(a.dur) + .5, float(a.get("dur0", 4.0)) * 2.0)
 
 static func induction(sim, a: Dictionary) -> void:
 	# The spike lands after a beat, then a magnetic pulse locks up every system nearby.
@@ -310,11 +348,18 @@ static func induction(sim, a: Dictionary) -> void:
 	var e: Dictionary = sim.find_enemy(int(a.tid))
 	if not e.is_empty() and Vector2(e.pos).distance_to(a.pos) < 140.0:
 		hit(sim, e, float(a.amount) * 1.5, a, bool(a.crit))
+	var net: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 1 and int(a.slot) == 2
+	if net and not e.is_empty():
+		e.ind_t = 3.0
 	for other in around(sim, a.pos, 112.0, 20):
 		if other != e:
 			hit(sim, other, float(a.amount) * .5, a)
 		hold(other, 0.0, .85)
+		if net:
+			other.ind_t = 3.0
+	sim.burst_style = "induction"
 	sim.shell_burst.emit(Vector2(a.pos), 112.0, int(a.w), bool(a.crit))
+	sim.burst_style = ""
 
 static func flare(sim, a: Dictionary) -> void:
 	# A prominence arcs out of the sphere, bursts on the target and leaves burning plasma.
@@ -329,7 +374,9 @@ static func flare(sim, a: Dictionary) -> void:
 		for other in around(sim, a.pos, 100.0, 24):
 			if other != e:
 				hit(sim, other, float(a.amount) * .6, a)
+		sim.burst_style = "flare"
 		sim.shell_burst.emit(Vector2(a.pos), 100.0, int(a.w), bool(a.crit))
+		sim.burst_style = ""
 	for n in range(ticks(a, .2)):
 		for e in around(sim, a.pos, 80.0, 16):
 			hit(sim, e, float(a.amount) * .08, a)
@@ -361,11 +408,18 @@ static func shatter(sim, a: Dictionary, host: Dictionary) -> void:
 		return
 	a.shattered = true
 	hit(sim, host, float(a.amount), a, bool(a.crit))
+	var rain: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 3 and int(a.slot) == 2 and not bool(a.get("seeded", false))
+	var seeded: int = 0
 	for other in around(sim, a.pos, 92.0, 10):
 		if other != host:
 			hit(sim, other, float(a.amount) * .5, a)
 			hold(other, .6, 1.0)
+			if rain and seeded < 3 and not bool(other.dead):
+				seeded += 1
+				add(sim, {"kind": "crystal", "w": a.w, "slot": a.slot, "cap": a.cap, "amount": float(a.amount) * .5, "crit": false, "from": Vector2(a.pos), "tid": int(other.id), "to": Vector2(other.pos), "seed": seeded, "hits": {}, "dur": 2.4, "fly": .2, "tick": .2, "landed": false, "pos": Vector2(other.pos), "seeded": true})
+	sim.burst_style = "crystal"
 	sim.shell_burst.emit(Vector2(a.pos), 92.0, int(a.w), bool(a.crit))
+	sim.burst_style = ""
 	sim.body_strike.emit("crystal_burst", int(a.w), int(a.slot), Vector2(a.pos), Vector2(a.pos), PackedVector2Array(), bool(a.crit))
 
 static func vortex(sim, a: Dictionary, delta: float, scan: bool) -> void:
@@ -400,6 +454,8 @@ static func bola(sim, a: Dictionary) -> void:
 			if not a.hits.has(int(e.id)):
 				a.hits[int(e.id)] = true
 				hit(sim, e, float(a.amount) * 1.15, a, bool(a.crit) and int(e.id) == int(a.tid))
+				if sim.awake(int(a.w), int(a.slot)) and int(a.w) == 3 and int(a.slot) == 4 and not bool(e.boss):
+					e.bola_lock = true
 	if not bool(a.struck) and float(a.age) >= float(a.arrive):
 		a.struck = true
 		var e: Dictionary = sim.find_enemy(int(a.tid))
@@ -422,16 +478,36 @@ static func record(sim, a: Dictionary) -> void:
 			a.struck = true
 			hit(sim, sim.find_enemy(int(a.tid)), float(a.amount) * .6, a, bool(a.crit))
 	var at: Vector2 = record_point(a, u)
+	var golden: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 4 and int(a.slot) == 0
 	for e in around(sim, at, 24.0, 8):
 		if not a.hits.has(int(e.id)):
 			a.hits[int(e.id)] = true
+			if golden and not bool(e.boss):
+				sim.golden_marks[int(e.id)] = float(a.amount) * .6
 			hit(sim, e, float(a.amount) * .6, a)
 
 static func magnify(sim, a: Dictionary) -> void:
 	# Lensed space: anything inside takes more from every gun.
+	var ring: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 4 and int(a.slot) == 3
 	for n in range(ticks(a, .3)):
-		for e in around(sim, a.pos, float(a.radius), 30):
+		var inside: Array[Dictionary] = around(sim, a.pos, float(a.radius), 30)
+		for e in inside:
 			e.amp_t = .45
+		if ring:
+			var lost: bool = false
+			for id in a.get("lensed", []):
+				var gone: Dictionary = sim.find_enemy(int(id))
+				if gone.is_empty() or bool(gone.dead):
+					lost = true
+			if lost:
+				var next: Dictionary = nearest(sim, a.pos, 600.0, {})
+				if not next.is_empty():
+					a.pos = Vector2(next.pos)
+					inside = around(sim, a.pos, float(a.radius), 30)
+			var ids: Array = []
+			for e in inside:
+				ids.append(int(e.id))
+			a.lensed = ids
 
 static func trisolar_points(a: Dictionary) -> Array[Vector2]:
 	# The figure-eight three-body orbit; after a beat it turns chaotic and one sun is flung out.
@@ -451,10 +527,16 @@ static func trisolar_points(a: Dictionary) -> Array[Vector2]:
 
 static func trisolar(sim, a: Dictionary) -> void:
 	var suns: Array[Vector2] = trisolar_points(a)
+	var chaos: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 5 and int(a.slot) == 0
 	for n in range(ticks(a, .15)):
 		for p in suns:
 			for e in around(sim, p, 28.0, 6):
 				hit(sim, e, float(a.amount) * .1, a)
+		if chaos:
+			var c: Vector2 = (suns[0] + suns[1] + suns[2]) / 3.0
+			for e in around(sim, c, 80.0, 12):
+				if Geometry2D.is_point_in_polygon(e.pos, PackedVector2Array(suns)):
+					hold(e, -.5, 1.0)
 
 static func hound(sim, a: Dictionary, delta: float) -> bool:
 	# The white dwarf pounces from threat to threat, each leap a little weaker.
@@ -464,12 +546,18 @@ static func hound(sim, a: Dictionary, delta: float) -> bool:
 	a.hop_t = float(a.hop_t) + delta
 	if float(a.hop_t) < float(a.hop_len):
 		return false
-	hit(sim, e, float(a.amount) * pow(.85, int(a.hop)), a, bool(a.crit) and int(a.hop) == 0)
+	var scent: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 5 and int(a.slot) == 1
+	hit(sim, e, float(a.amount) * pow(.85, int(a.hop)) * (1.5 if scent and not e.is_empty() and bool(e.elite) else 1.0), a, bool(a.crit) and int(a.hop) == 0)
 	a.trail.append(a.to)
 	a.hop = int(a.hop) + 1
 	if int(a.hop) >= 6:
 		return true
 	var next: Dictionary = nearest(sim, a.to, 260.0, a.hits)
+	if scent:
+		for x in around(sim, a.to, 360.0, 24):
+			if bool(x.elite) and not a.hits.has(int(x.id)):
+				next = x
+				break
 	if next.is_empty():
 		return true
 	a.hits[int(next.id)] = true
@@ -494,10 +582,15 @@ static func loom(sim, a: Dictionary, scan: bool) -> void:
 			hold(e, 0.0, .65)
 	if not bool(a.done) and t >= 1.78:
 		a.done = true
+		var bridge: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 5 and int(a.slot) == 3
 		for id in a.caught:
 			var e: Dictionary = sim.find_enemy(int(id))
+			if bridge and not e.is_empty():
+				sim.gather(e, Vector2(a.pos), .8)
 			hit(sim, e, float(a.amount) * (1.0 if int(id) == int(a.tid) else .9), a, bool(a.crit) and int(id) == int(a.tid))
+		sim.burst_style = "loom"
 		sim.shell_burst.emit(Vector2(a.pos), 40.0, int(a.w), bool(a.crit))
+		sim.burst_style = ""
 
 static func pulsetrain(sim, a: Dictionary, delta: float) -> bool:
 	# Eight radio pulses in strict rhythm; each one breaks on the first threat it meets.
@@ -536,7 +629,11 @@ static func infall(sim, a: Dictionary) -> void:
 		a.merged = true
 		for e in around(sim, a.pos, 72.0, 16):
 			hit(sim, e, float(a.amount) * 1.6, a, bool(a.crit))
+		if sim.awake(int(a.w), int(a.slot)) and int(a.w) == 7 and int(a.slot) == 2:
+			sim.wells.append({"kind": "gravity", "pos": Vector2(a.pos), "age": 0.0, "dur": 2.0, "radius": 70.0, "tick": 0.0, "step": 0.2, "damage": float(a.amount) * .1, "coverage": int(a.cap), "weapon": int(a.w), "stage": int(a.w), "slot": int(a.slot)})
+		sim.burst_style = "infall"
 		sim.shell_burst.emit(Vector2(a.pos), 72.0, int(a.w), bool(a.crit))
+		sim.burst_style = ""
 
 static func darkmine(sim, a: Dictionary, sense: bool) -> bool:
 	# Unseen mass waits on the path; the first threat to brush it sets off the annihilation.
@@ -549,9 +646,14 @@ static func darkmine(sim, a: Dictionary, sense: bool) -> bool:
 		return false
 	a.boom = float(a.age)
 	a.dur = maxf(float(a.dur), float(a.age) + .6)
+	var halo: bool = sim.awake(int(a.w), int(a.slot)) and int(a.w) == 7 and int(a.slot) == 3
 	for other in around(sim, a.pos, 72.0, 14):
 		hit(sim, other, float(a.amount), a, bool(a.crit))
+		if halo and not bool(other.dead):
+			other.dm_t = 5.0
+	sim.burst_style = "darkmine"
 	sim.shell_burst.emit(Vector2(a.pos), 72.0, int(a.w), bool(a.crit))
+	sim.burst_style = ""
 	return false
 
 static func wall(sim, a: Dictionary, scan: bool) -> void:
@@ -575,6 +677,8 @@ static func wall(sim, a: Dictionary, scan: bool) -> void:
 		if Geometry2D.get_closest_point_to_segment(e.pos, p0, p1).distance_to(e.pos) <= 16.0 + float(e.radius) * .5:
 			touching.append(e)
 			hold(e, 0.0, .15)
+			if sim.awake(int(a.w), int(a.slot)) and int(a.w) == 8 and int(a.slot) == 0:
+				e.wall_t = .5
 	for k in range(n_ticks):
 		for e in touching:
 			hit(sim, e, float(a.amount) * .2, a)
@@ -603,7 +707,7 @@ static func quasar(sim, a: Dictionary, scan: bool) -> void:
 		sim.build_grid()
 	for i in sim.near_indices(a.pos, 241.0 + float(sim.grid_max_radius) * .5):
 		var e: Dictionary = sim.enemies[i]
-		if count >= 20:
+		if count >= (99999 if sim.awake(int(a.w), int(a.slot)) and int(a.w) == 8 and int(a.slot) == 2 else 20):
 			break
 		if bool(e.dead) or e == target:
 			continue
@@ -630,7 +734,8 @@ static func chrono_snap(sim, a: Dictionary) -> void:
 		if e.is_empty():
 			continue
 		count += 1
-		hit(sim, e, float(a.amount) * 1.3, a, bool(a.crit) and int(id) == int(a.tid))
+		var rewind: float = 2.0 if sim.awake(int(a.w), int(a.slot)) and int(a.w) == 9 and int(a.slot) == 0 else 1.0
+		hit(sim, e, float(a.amount) * 1.3 * rewind, a, bool(a.crit) and int(id) == int(a.tid))
 	sim.body_strike.emit("chrono_snap", int(a.w), int(a.slot), Vector2(a.pos), Vector2(a.pos), PackedVector2Array(), bool(a.crit))
 
 static func ghost(sim, a: Dictionary) -> void:
@@ -664,7 +769,9 @@ static func ghost_end(sim, a: Dictionary) -> void:
 	for other in around(sim, a.pos, 70.0, 12):
 		if other != e:
 			hit(sim, other, float(a.amount) * .8, a)
+	sim.burst_style = "ghost"
 	sim.shell_burst.emit(Vector2(a.pos), 70.0, int(a.w), bool(a.crit))
+	sim.burst_style = ""
 
 static func goo(sim, a: Dictionary, delta: float) -> bool:
 	# Self-copying nanites eat the hull and jump to the next ship whenever they can.
@@ -679,7 +786,8 @@ static func goo(sim, a: Dictionary, delta: float) -> bool:
 	for n in range(ticks(a, .25)):
 		for id in hosts.keys():
 			if float(a.age) - float(hosts[id]) <= 3.0:
-				hit(sim, sim.find_enemy(int(id)), float(a.amount) * .17, a)
+				var grow: float = pow(1.1, maxi(0, hosts.size() - 1)) if sim.awake(int(a.w), int(a.slot)) and int(a.w) == 9 and int(a.slot) == 2 else 1.0
+				hit(sim, sim.find_enemy(int(id)), float(a.amount) * .17 * grow, a)
 	a.spread = float(a.spread) - delta
 	if float(a.spread) <= 0.0 and hosts.size() < 9:
 		a.spread = .45

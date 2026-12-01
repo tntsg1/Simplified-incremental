@@ -20,6 +20,19 @@ const Battlefield = preload("res://scripts/battlefield.gd")
 const UiFx = preload("res://scripts/ui_fx.gd")
 const DropList = preload("res://scripts/drop_list.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
+const RenderMode = preload("res://scripts/render_mode.gd")
+const WaveReport = preload("res://scripts/wave_report.gd")
+const CivView = preload("res://scripts/civ_view.gd")
+const CivHud = preload("res://scripts/civ_hud.gd")
+const DoctrineView = preload("res://scripts/doctrine_view.gd")
+const ZoneMap = preload("res://scripts/zone_map.gd")
+const ZoneWarp = preload("res://scripts/zone_warp.gd")
+const ZoneGuide = preload("res://scripts/zone_guide.gd")
+const Tutor = preload("res://scripts/tutor.gd")
+const PushGlide = preload("res://scripts/push_glide.gd")
+const BarKey = preload("res://scripts/bar_key.gd")
+const ScreenPinch = preload("res://scripts/screen_pinch.gd")
+const IntroCard = preload("res://scripts/intro_card.gd")
 const Catalog = preload("res://scripts/catalog.gd")
 const TechTree = preload("res://scripts/tech_tree.gd")
 const Growth = preload("res://scripts/growth.gd")
@@ -29,7 +42,12 @@ var steam_features: Node
 var city_combat_hints: bool=false
 var camera_comfort: bool=false
 var reduced_effects: bool=false
+var auto_ops: int=1  # TODO 379: 0 off, 1 machines go off on their own, 2 the ultimate too
+var auto_trunks: bool=false  # TODO 388: the trunks buy their own levels (the big upgrades stay by hand)
+var auto_trunk_t: float=0.0
+var ult_idle: float=0.0
 var ui_motion: bool=true
+var enemy_click_priority: bool=false
 var language: String = "zh"
 # Interface languages: Chinese is the source text, every other language has locales/<code>.json.
 const LANGUAGES: Array[String] = ["zh", "en", "ja", "ko", "zh_TW", "fr", "de", "es", "pt_BR", "ru", "ar"]
@@ -39,6 +57,7 @@ const LANGUAGE_FONTS: Dictionary = {"ja": ["Yu Gothic UI", "Meiryo UI"], "ko": [
 var preferences_path := "user://skyguard_preferences.cfg"
 var title_screen: Control
 var tech_tree: Control  # the Defense Circuit while it is open
+var power_base: float = -1.0  # nominal_dps when the circuit opened (TODO 381); -1 = none
 # Seamless screen changes: the camera dives into the defense core and back out of it.
 const DIVE_ZOOM := 2.4
 const FREEZE := 0.35            # pausing: battle time runs down to a stop over this long
@@ -55,6 +74,8 @@ var freeze_t: float = 0.0
 var modal_origin := Vector2(-1, -1)  # the next modal rises out of this screen point
 var language_button: Button
 var pointer_frame: UiFx.PointerFrame
+var cursor_finder: UiFx.CursorFinder
+var checkpoint_save_requested: bool = false
 var field_origin:=Vector2.ZERO
 var field_zoom: float=1.0
 var sim = Combat.new()
@@ -86,6 +107,19 @@ var boss_bar: ProgressBar
 var wave_fx_label: Label
 var skill_buttons: Dictionary = {}  # build -> Button
 var skill_aim: String = ""  # a build skill waiting for a click on the field
+var tutorials_seen: Array = []  # "world", "circuit": the one-time guides already shown (TODO 349)
+var tutorials_on: bool = not SaveStore.test_run()  # tests switch the guides on when they want them
+var wave_reports: bool = true  # the few seconds' report between waves (tests may switch it off)
+var pending_report: Dictionary = {}
+var wave_report: Control
+var civ_view: Control  # the civilization network (TODO 399)
+var civ_hud: Control    # its ring on the battlefield and the chapter-end draw-in
+var civ_was_paused: bool = false
+var doctrine_view: Control  # the main protocol (TODO 399 step 3)
+var doctrine_was_paused: bool = false
+var protocol_prompt: bool = not SaveStore.test_run()  # the choice opens by itself (tests opt in)
+var test_cursor: Vector2 = Vector2.INF  # tests aim here instead of moving the real mouse
+var aim_drag: bool = false  # the left button is held from a press on an enemy or on bare field
 # Smoothed HUD values: bars glide, the boss bar keeps a lagging "damage ghost",
 # lost defense shakes the health readout, a new wave number pops.
 var boss_ghost: ProgressBar
@@ -113,8 +147,10 @@ var health_seen: float = 100
 var health_shake: float = 0
 var wave_seen: String = ""
 var wave_bar: ProgressBar
+var render_fell_back: bool = false  # this start turned compatibility rendering on (RenderMode)
 var toast: Label
 var toast_time: float = 0
+var siege_news: String = ""  # Core Siege's opening notice, held until the toast is free
 var accumulator: float = 0
 const SIM_STEP: float = 1.0 / 60.0
 const MAX_SIM_STEPS: int = 16
@@ -131,7 +167,13 @@ var cards: Array[Dictionary] = []
 var auto_button: Button
 var hud_auto_button: Button
 var ult_button: Button
-var overload_button: Button  # core overload, chapters 7-10 (late_game.gd)
+var overload_button: Button  # core overload, from chapter 2 (late_game.gd)
+var lever: Node2D  # the overload's lever and code (core_lever.gd)
+var rigs: Node2D  # the other machines on the field (field_rigs.gd)
+const SIEGE_STAGE := 2  # whose enemies come at the core
+var forge: Node2D  # the machine inside the core, between scales (core_forge.gd)
+var siege: Node2D  # Core Siege, the level with no guns but the core (core_siege.gd)
+var duel: Control  # Core Siege's duel, two players and two cores (siege_duel.gd), while it is up
 var dock: Control  # action_dock.gd: skills, overload and the ultimate as one row of keycaps
 var bar_fx: Control  # bar_fx.gd: the bottom bar as a live panel (tilt, light, waves)
 var cockpit: Control  # cockpit.gd: curved glass + command-deck housing (docs/COCKPIT_UI.md)
@@ -149,6 +191,15 @@ const SPEEDS: Array[int]=[1,2,4,8]
 const RELEASE_SPEEDS: Array[int]=[1,2]
 var game_speed: int=1
 var speed_button: Button
+var map_button: Button
+var zone_map: Control
+var zone_was_paused: bool = false
+var zone_guide: Control   # the first-time guide to the zone map (TODO 420)
+var tutor: Node            # the new-player steps (TODO 429)
+var push_button: Button    # the auto-push switch (TODO 429)
+var farm_hint: bool = false  # the first breach: the zone map says how to go back
+var push_glide_mark: String = ""  # TODO 430: the break whose glide has been played
+var zone_pinch: Control   # the bend into / out of the map (TODO 424)
 # Developer mode (` key): test shortcuts and extra fast-forward steps.
 var dev_mode: bool=false
 # Celestial conversion card: opens beside a clicked body, battle keeps running.
@@ -164,13 +215,23 @@ var body_card_pinned: bool=false
 var body_card_details: Label
 var body_card_button: Button
 var body_card_price: Label
+var body_card_star: Button  # raise this body a star (TODO 348)
+var body_card_stars: Label
+var body_card_roles: Array[Button] = []   # body specialisation (TODO 399 step 6)
+var body_card_role_note: Label
+var body_card_role_box: VBoxContainer
 # Boss kills play in slow motion for a moment (real seconds left).
 var slowmo: float=0
 var dev_god: bool=false
-var dev_bar: HBoxContainer
+var dev_bar: HFlowContainer
 var dev_god_button: Button
 var dev_ult_button: Button
 var dev_ult_kind_button: Button
+var dev_lever_button: Button
+var dev_rig_button: Button
+var dev_neutrino_button: Button
+var rig_buttons: Dictionary = {}  # machine type -> its keycap on the dock
+var dev_rig_next: int = 0
 var weapon_button: Button
 var saved: Dictionary = {}
 var proof: bool = false
@@ -247,6 +308,19 @@ func button(text: String, callback: Callable, primary: bool = false) -> Button:
 	return b
 
 # Click feedback; the shared FxLayer owns continuous hover/press motion.
+func bar_style(b: Button, primary: bool) -> void:
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, empty)
+	b.add_theme_color_override("font_color", Color("ffc94d") if primary else Color(.86, .86, .84))
+	b.add_theme_color_override("font_hover_color", Color(1, .9, .6) if primary else Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_focus_color", Color("ffc94d") if primary else Color(.86, .86, .84))
+	var deco: Control = BarKey.new()
+	b.add_child(deco)
+	deco.setup(b, primary, field.GlowTexture if field != null else null)
+
 func juice(b: Button) -> void:
 	b.resized.connect(func(): b.pivot_offset = b.size * .5)
 	b.button_up.connect(func():
@@ -305,6 +379,15 @@ func stagger(container: Node, gap: float = .035) -> void:
 			i += 1
 
 func _ready() -> void:
+	render_fell_back = RenderMode.on_start()
+	if sim.playtest():
+		# The Playtest keeps its own saves, star chart and achievements: a full-game save on the
+		# same machine is never read, shortened or overwritten by it.
+		store.legacy_path = "user://steam_playtest/skyguard_save_v1.json"
+		store.path = store.legacy_path
+		store.profile_root = "user://steam_playtest"
+		if not SaveStore.test_run():
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://steam_playtest"))
 	var preferences := ConfigFile.new()
 	if not OS.has_feature("web") and preferences.load(preferences_path) == OK:
 		language = str(preferences.get_value("ui", "language", language_code(OS.get_locale())))
@@ -335,6 +418,8 @@ func _ready() -> void:
 	field = Battlefield.new()
 	field.sim = sim
 	add_child(field)
+	sim.execute_on = not store.test_run()
+	sim.gate_on = sim.execute_on
 	# Rewritten pi: the rendered battlefield shatters (shader over a fresh frame copy).
 	var shatter_copy := BackBufferCopy.new()
 	shatter_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -413,14 +498,42 @@ func _ready() -> void:
 	add_child(shade)
 	shade.hide()
 	sim.notice.connect(show_notice)
-	sim.checkpoint.connect(func(): store.save_game_async(sim,settings_payload()))
+	sim.wave_closed.connect(func(report: Dictionary):
+		# TODO 429: a wave held inside 40 s goes straight on — no report card.
+		if wave_reports and not sim.siege and float(report.get("time", 0.0)) >= sim.FAST_CLEAR:
+			pending_report = report
+		if is_instance_valid(tutor):
+			tutor.wave_held()
+		if sim.quick_break and sim.mastery > 0 and not sim.push_on() and not sim.siege:
+			show_notice(words("速通 · 熟练 %d 层 · 本区域赏金 +%d%%", "Fast clear · mastery %d · this zone's bounty +%d%%") % [sim.mastery, int(round(sim.mastery * sim.MASTERY_STEP * 100.0))]))
+	sim.checkpoint.connect(func(): checkpoint_save_requested=true)
+	sim.node_added.connect(func(st: int): if is_instance_valid(civ_hud): civ_hud.play_join(st, field.get_global_transform_with_canvas() * sim.defense_position()))
+	store.save_failed.connect(func(_file: String, reason: String):
+		push_warning("Autosave failed: "+reason)
+		if is_instance_valid(toast) and is_inside_tree():
+			show_notice(words("存档未能写入，请检查磁盘空间或目录权限", "Save failed. Check disk space and folder permissions.")))
+	sim.zone_opened.connect(func(s: int, w: int):
+		show_notice(words("新区域已开放 · %s · 打开区域地图前往 [M]", "New zone open · %s · open the zone map to go [M]") % (words("巨型威胁", "the colossus") if w >= 11 else words("第 %d 波", "wave %d") % w))
+		if tutorials_on and not "zones" in tutorials_seen and not is_instance_valid(zone_guide) and not (is_instance_valid(tutor) and is_instance_valid(tutor.tip)):
+			zone_guide = ZoneGuide.new()
+			ui.add_child(zone_guide)
+			zone_guide.setup(self))
+	sim.stage_changed.connect(func():
+		update_hud()
+		refresh_push_button()
+		layout())
 	sim.stage_entered.connect(func():
+		if protocol_prompt and Civ.protocol_open(sim) and sim.protocol == "":
+			# Chapter 2 (or a replayed later chapter): the main protocol is chosen as it begins.
+			get_tree().create_timer(1.2).timeout.connect(func(): if sim.protocol == "" and menu == "": open_doctrine_view())
 		if sim.challenge < 0 and protocol_ui != null:
 			protocol_ui.ensure_meta()
 			if sim.stage > protocol_ui.meta.reached:
 				protocol_ui.meta.reached = sim.stage
 				protocol_ui.persist()
 		var report: String = chapter_report()
+		if sim.challenge < 0:
+			siege_news = announce_siege(false)
 		show_notice((words("上一章伤害：", "Last chapter's damage: ") + report + "\n" if report != "" else "") + sim.stage_data().briefing))
 	protocol_ui = preload("res://scripts/protocol_ui.gd").new()
 	protocol_ui.setup(self)
@@ -431,6 +544,18 @@ func _ready() -> void:
 	sim.afterglow_gained.connect(func(amount, reason): protocol_ui.on_afterglow(amount, reason))
 	audio=AudioDirector.new()
 	add_child(audio)
+	lever = preload("res://scripts/core_lever.gd").new()
+	field.add_child(lever)
+	lever.setup(self)
+	rigs = preload("res://scripts/field_rigs.gd").new()
+	field.add_child(rigs)
+	rigs.setup(self)
+	forge = preload("res://scripts/core_forge.gd").new()
+	add_child(forge)
+	forge.setup(self)
+	siege = preload("res://scripts/core_siege.gd").new()
+	field.add_child(siege)
+	siege.setup(self)
 	audio.set_enabled(false)
 	sim.fired.connect(audio.fire)
 	sim.turret_fired.connect(audio.turret)
@@ -458,6 +583,9 @@ func _ready() -> void:
 	sim.fired.connect(field.on_fire)
 	sim.hit.connect(field.on_hit)
 	sim.destroyed.connect(field.on_destroyed)
+	field.cleared.connect(func(final: bool):
+		# The tide breaking all at once (TODO 382): a heavy blow; the last of a crowded wave, deeper.
+		audio.sfx("quake_boom" if final else "kill_big", -4.0 if final else -7.0, .85 if final else .9, true))
 	sim.destroyed.connect(dock.on_kill)
 	# Big blasts light their surroundings on the glass; sounds sit where they happen.
 	sim.destroyed.connect(light_boss_fall)
@@ -467,7 +595,7 @@ func _ready() -> void:
 	sim.members_removed.connect(field.on_members_removed)
 	sim.pierced.connect(field.on_pierced)
 	sim.status_fx.connect(field.on_status_fx)
-	sim.speed_clear.connect(func(bonus: float, saved: float): show_notice(words("速清 · 提前 %d%% · 奖励 $", "Speed clear · %d%% early · bonus $") % int(round(saved * 100)) + Catalog.number(bonus)))
+	sim.speed_clear.connect(func(bonus: float, saved: float): show_notice(words("快速歼灭 · 提前 %d%% · 奖励 $", "Speed clear · %d%% early · bonus $") % int(round(saved * 100)) + Catalog.number(bonus)))
 	field.reaction_label = func(id: String) -> String: return protocol_ui.t(protocol_ui.Protocol.REACTIONS[id].n) if protocol_ui.Protocol.REACTIONS.has(id) else id
 	sim.turret_fired.connect(field.on_turret_fired)
 	sim.body_fired.connect(field.on_body_fired)
@@ -495,6 +623,12 @@ func _ready() -> void:
 	sim.ultimate_impact.connect(on_ult_impact)
 	sim.prime_strike.connect(func(_p,_pts): hitstop = maxf(hitstop,.035))
 	sim.body_converted.connect(field.on_body_converted)
+	sim.body_starred.connect(field.on_body_starred)
+	sim.wave_called.connect(on_wave_called)
+	sim.peak_warned.connect(on_peak_warned)
+	sim.peak_came.connect(on_peak_came)
+	sim.vanguard_down.connect(on_vanguard_down)
+	sim.body_starred.connect(star_up_sound)
 	sim.retargeted.connect(field.on_retargeted)
 	sim.focused.connect(field.on_focused)
 	resized.connect(layout)
@@ -511,10 +645,14 @@ func _ready() -> void:
 		city_combat_hints=bool(saved.get("settings",{}).get("city_combat_hints",false))
 		camera_comfort=bool(saved.get("settings",{}).get("camera_comfort",false))
 		reduced_effects=bool(saved.get("settings",{}).get("reduced_effects",false))
+		auto_ops=clampi(int(saved.get("settings",{}).get("auto_ops",1)),0,2)
+		auto_trunks=bool(saved.get("settings",{}).get("auto_trunks",false))
 		ui_motion=bool(saved.get("settings",{}).get("ui_motion",true))
+		enemy_click_priority=bool(saved.get("settings",{}).get("enemy_click_priority",false))
 		audio.music_level=clampf(float(saved.get("settings",{}).get("music_level",.55)),0,1)
 		audio.effects_level=clampf(float(saved.get("settings",{}).get("effects_level",.65)),0,1)
 		game_speed=int(saved.get("settings",{}).get("game_speed",1))
+		tutorials_seen=Array(saved.get("settings",{}).get("tutorials",[]))
 		cockpit.load_settings(saved.get("settings",{}).get("screen_fx",{}))
 		if game_speed not in allowed_speeds():
 			game_speed=1
@@ -523,10 +661,14 @@ func _ready() -> void:
 			city_combat_hints=bool(preferences.get_value("ui","city_combat_hints",city_combat_hints))
 			camera_comfort = bool(preferences.get_value("ui","camera_comfort",camera_comfort))
 			reduced_effects = bool(preferences.get_value("ui","reduced_effects",reduced_effects))
+			auto_ops = clampi(int(preferences.get_value("ui","auto_ops",auto_ops)),0,2)
+			auto_trunks = bool(preferences.get_value("ui","auto_trunks",auto_trunks))
 			ui_motion = bool(preferences.get_value("ui","ui_motion",ui_motion))
+			enemy_click_priority = bool(preferences.get_value("ui","enemy_click_priority",enemy_click_priority))
 			audio.music_level = clampf(float(preferences.get_value("ui","music_level",audio.music_level)),0,1)
 			audio.effects_level = clampf(float(preferences.get_value("ui","effects_level",audio.effects_level)),0,1)
 			cockpit.load_settings(preferences.get_value("ui","screen_fx",{}))
+			tutorials_seen=Array(preferences.get_value("ui","tutorials",tutorials_seen))
 		refresh_speed_button()
 		audio.set_enabled(sound_on)
 		show_title()
@@ -536,11 +678,25 @@ func _ready() -> void:
 	update_hud()
 	pointer_frame = UiFx.PointerFrame.new()
 	pointer_frame.motion_enabled = func(): return ui_motion
+	pointer_frame.style_id = 2  # the glowing arrow that splits into a button's corner frame (TODO 339)
 	pointer_frame.target_rect = cursor_target_rect
 	pointer_frame.over_button = func(): return cursor_button() != null
 	pointer_frame.normal_style = func():
 		var lock: float = smoothstep(0.0,1.0,field.reticle_lock) if field.show_reticle else 0.0
 		return {"spin":field.clock*1.4*(1.0-lock),"lock":lock,"ink":(UiFx.ACCENT if field.lock_priority else UiFx.INK).lerp(UiFx.INK,1.0-lock)}
+	# Finding the pointer without changing it (TODO 359): edge rulers, a dark pool, shake rings.
+	cursor_finder = UiFx.CursorFinder.new()
+	cursor_finder.frame = pointer_frame
+	cursor_finder.unmap = cockpit.glass_unmap
+	cursor_finder.map = cockpit.glass_map
+	cursor_finder.active = func(): return menu=="" and sim.mode in ["wave","boss","intermission"] and not cinema.ending_active()
+	cursor_finder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(cursor_finder)
+	var rulers := UiFx.RulerLayer.new()
+	rulers.finder = cursor_finder
+	rulers.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(rulers)
+	move_child(rulers, cockpit.get_index())  # behind the glass: the tube filter applies
 	add_child(pointer_frame)
 	field.unified_cursor = true
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -559,9 +715,14 @@ func light_late_event(kind: String, point: Vector2) -> void:
 		"overload":
 			cockpit.light_field(point, .7, 360.0)
 
+func cursor_screen() -> Vector2:
+	return get_global_mouse_position() if test_cursor == Vector2.INF else test_cursor
+
 func cursor_button() -> Button:
 	var b: Button = UiFx.hovered_button(get_viewport())
-	if b != null and b.has_meta("fx") and not b.disabled and b.is_visible_in_tree():
+	# "frame": buttons that dropped the stock hover pour for their own look (chapter nameplates,
+	# dock keys) still get the arrow's corner frame like every other button.
+	if b != null and (b.has_meta("fx") or b.has_meta("frame")) and not b.disabled and b.is_visible_in_tree():
 		return b
 	return null
 
@@ -572,6 +733,14 @@ func cursor_target_rect(mouse: Vector2) -> Rect2:
 		return box.grow(7.0)
 	var center: Vector2 = mouse
 	var radius: float = 13.0
+	if forge.hovering():
+		center = cockpit.glass_unmap(forge.hover_point())
+		radius = 46.0
+		return Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.0)
+	if lever.hover != "":
+		center = cockpit.glass_unmap(field.to_global(lever.hover_point()))
+		radius = lever.hover_radius() * field.global_scale.x
+		return Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.0)
 	if field.show_reticle and field.reticle_lock > 0.0:
 		var lock: float = smoothstep(0.0,1.0,field.reticle_lock)
 		center = mouse.lerp(cockpit.glass_unmap(field.to_global(field.lock_pos)),lock)
@@ -598,7 +767,7 @@ func build_hud() -> void:
 	ui.add_child(rate_label)
 	wave_label = label(TranslationServer.translate("第 01 / 10 波"),19)
 	ui.add_child(wave_label)
-	health_label = label(TranslationServer.translate("防线 100%"),18,Color("b4b4b4"))
+	health_label = label(TranslationServer.translate("防线耐久 100%"),18,Color("b4b4b4"))
 	ui.add_child(health_label)
 	wave_fx_label = label("",13,Color("ffc94d"))
 	ui.add_child(wave_fx_label)
@@ -667,7 +836,7 @@ func build_hud() -> void:
 	hud_auto_button.name = "AutomationButton"
 	hud_auto_button.visible = false
 	bottom.add_child(hud_auto_button)
-	var shop := button(TranslationServer.translate("升级防线  [U]"),func():open_shop(),true)
+	var shop := button(TranslationServer.translate("防线升级 [U]"),func():open_shop(),true)
 	shop.name = "ShopButton"
 	bottom.add_child(shop)
 	var pause := button(TranslationServer.translate("暂停  [Esc]"),func():open_pause())
@@ -690,7 +859,18 @@ func build_hud() -> void:
 	ult_button.add_child(ult_fill)
 	ult_button.move_child(ult_fill,0)
 	bottom.add_child(ult_button)
-	overload_button = button("", fire_overload, true)
+	for type in sim.LateGame.Machines.TYPES:
+		var keycap: Button = button("", func(): dock.refuse("rig_" + type), true)
+		keycap.name = "RigButton_" + type
+		keycap.visible = false
+		bottom.add_child(keycap)
+		rig_buttons[type] = keycap
+	call_button = button("", call_wave_now, true)
+	call_button.name = "CallWaveButton"
+	call_button.focus_mode = Control.FOCUS_NONE
+	call_button.visible = false
+	bottom.add_child(call_button)
+	overload_button = button("", press_overload, true)
 	overload_button.name = "OverloadButton"
 	overload_button.focus_mode = Control.FOCUS_NONE
 	overload_button.clip_contents = true
@@ -700,13 +880,28 @@ func build_hud() -> void:
 	overload_button.add_child(overload_fill)
 	overload_button.move_child(overload_fill, 0)
 	ui.add_child(overload_button)
+	push_button = button("", toggle_auto_push)
+	push_button.name = "PushButton"
+	bottom.add_child(push_button)
+	map_button = button(words("区域地图 [M]", "Zone map [M]"), open_zone_map)
+	map_button.name = "MapButton"
+	bottom.add_child(map_button)
+	tutor = Tutor.new()
+	add_child(tutor)
+	tutor.setup(self)
 	speed_button = button("",cycle_speed)
 	speed_button.name = "SpeedButton"
-	speed_button.tooltip_text = TranslationServer.translate("加速游戏：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "加速游戏：×1 / ×2")
+	speed_button.tooltip_text = TranslationServer.translate("游戏速度：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "游戏速度：×1 / ×2")
 	bottom.add_child(speed_button)
-	dev_bar = HBoxContainer.new()
-	dev_bar.add_theme_constant_override("separation",8)
+	# TODO 423: the system buttons lose their boxes — words, a divider, a gold line on hover.
+	for pair in [[bottom.get_node("PauseButton"), false], [bottom.get_node("ShopButton"), true], [speed_button, false], [map_button, false], [push_button, false]]:
+		bar_style(pair[0], pair[1])
+	# Wraps onto a second row upwards when the buttons outgrow the screen's width.
+	dev_bar = HFlowContainer.new()
+	dev_bar.add_theme_constant_override("h_separation",8)
+	dev_bar.add_theme_constant_override("v_separation",8)
 	dev_bar.visible = false
+	dev_bar.minimum_size_changed.connect(place_dev_bar)
 	ui.add_child(dev_bar)
 	for pair in [[TranslationServer.translate("开发：资金 ×10"),dev_money],[TranslationServer.translate("上一波"),dev_prev_wave],[TranslationServer.translate("跳过本波"),dev_skip_wave],[TranslationServer.translate("击毁 Boss"),dev_kill_boss],[TranslationServer.translate("上一章"),dev_prev_stage],[TranslationServer.translate("直达下一章"),dev_next_stage]]:
 		var dev_button := button(pair[0],pair[1])
@@ -715,14 +910,35 @@ func build_hud() -> void:
 	dev_god_button = button(TranslationServer.translate("无敌：关"),dev_toggle_god)
 	dev_god_button.custom_minimum_size = Vector2(0,38)
 	dev_bar.add_child(dev_god_button)
-	dev_ult_button = button(TranslationServer.translate("大招冷却：正常"),dev_toggle_ult)
+	dev_ult_button = button(TranslationServer.translate("终极技能冷却：正常"),dev_toggle_ult)
 	dev_ult_button.custom_minimum_size = Vector2(0,38)
 	dev_bar.add_child(dev_ult_button)
-	dev_ult_kind_button = button(TranslationServer.translate("大招：本章"),dev_cycle_ult_kind)
+	dev_ult_kind_button = button(TranslationServer.translate("终极技能：本章"),dev_cycle_ult_kind)
 	dev_ult_kind_button.custom_minimum_size = Vector2(0,38)
 	dev_bar.add_child(dev_ult_kind_button)
+	dev_lever_button = button(words("弹出拉杆", "Pop Lever"), dev_pop_lever)
+	dev_lever_button.custom_minimum_size = Vector2(0,38)
+	dev_bar.add_child(dev_lever_button)
+	dev_rig_button = button("", dev_pop_rig)
+	dev_rig_button.custom_minimum_size = Vector2(0,38)
+	dev_bar.add_child(dev_rig_button)
+	dev_neutrino_button = button(words("弹出中微子", "Pop Neutrino"), dev_pop_neutrino)
+	dev_neutrino_button.custom_minimum_size = Vector2(0,38)
+	dev_bar.add_child(dev_neutrino_button)
+	var siege_button: Button = button("核心攻防战", start_siege)
+	siege_button.custom_minimum_size = Vector2(0,38)
+	dev_bar.add_child(siege_button)
+	var practice_button: Button = button("攻防练习场", start_siege_practice)
+	practice_button.custom_minimum_size = Vector2(0,38)
+	dev_bar.add_child(practice_button)
+	var lab_button: Button = button("机关试验场", dev_open_lab)
+	lab_button.custom_minimum_size = Vector2(0,38)
+	dev_bar.add_child(lab_button)
+	refresh_rig_button()
 	refresh_speed_button()
 	toast = label("",17,Color("dbdbdb"))
+	if render_fell_back:
+		show_notice.call_deferred(words("上次游戏没有正常退出，已自动切换到兼容渲染模式（更稳定但更慢）。可在设置 › 画面设置中切回。","The last session did not close normally, so compatibility rendering is now on (steadier, slower). Switch it back in Settings › Picture."))
 	# Just the words: a faint shadow keeps them clear of the field's own labels (no plate).
 	toast.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .7))
 	toast.add_theme_constant_override("shadow_offset_x", 0)
@@ -756,6 +972,9 @@ func build_hud() -> void:
 	for tag in skill_buttons:
 		dock.adopt(skill_buttons[tag])
 	dock.adopt(overload_button)
+	dock.adopt(call_button)
+	for type in rig_buttons:
+		dock.adopt(rig_buttons[type])
 	dock.adopt(ult_button)
 	ult_overlay = UiFx.UltOverlay.new()
 	ui.add_child(ult_overlay)
@@ -768,7 +987,11 @@ func build_hud() -> void:
 	# glass like the rest of the battle (the glass steps aside for the ending film itself).
 	move_child(cinema, cockpit.get_index())
 	move_child(resume_fx, cockpit.get_index())
-	ending_skip = button(TranslationServer.translate("跳过结局  Esc"),func():cinema.skip_ending())
+	civ_hud = CivHud.new()
+	add_child(civ_hud)
+	civ_hud.setup(self)
+	move_child(civ_hud, cockpit.get_index())
+	ending_skip = button(TranslationServer.translate("跳过结局 [Esc]"),func():cinema.skip_ending())
 	ending_skip.custom_minimum_size = Vector2(154,36)
 	ending_skip.visible = false
 	cinema.add_child(ending_skip)
@@ -825,13 +1048,18 @@ func layout() -> void:
 	dock.position = Vector2.ZERO
 	dock.size = Vector2(w,h)
 	dock.baseline = h-101+13+46+6
-	dock.right_limit = 36+speed_button.position.x
+	# The action dock stops short of the leftmost visible system button (the auto-push switch included).
+	var leftmost_sys: float = speed_button.position.x
+	for sb in [map_button, push_button]:
+		if is_instance_valid(sb) and sb.visible:
+			leftmost_sys = minf(leftmost_sys, sb.position.x)
+	dock.right_limit = 36 + leftmost_sys
 	dock.left_limit = 36+(360.0 if hud_auto_button.visible else 24.0)
 	place_skill_buttons()
-	dev_bar.position = Vector2(36,h-150)
+	dev_bar.size = Vector2(w-72,0)
+	place_dev_bar()
 	if is_instance_valid(ult_overlay):
-		ult_overlay.position = Vector2.ZERO
-		ult_overlay.size = Vector2(w,h)
+		ult_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_instance_valid(cinema):
 		cinema.position = Vector2.ZERO
 		cinema.size = Vector2(w,h)
@@ -986,6 +1214,7 @@ func show_title() -> void:
 		show_classic_title()
 		return
 	var from_battle: bool = menu != "title" and is_instance_valid(title_screen) and not title_screen.visible
+	leave_siege()
 	if is_instance_valid(cinema):
 		cinema.stop_ending()
 		ending_skip.hide()
@@ -1011,6 +1240,10 @@ func show_title() -> void:
 	else:
 		title_screen.refresh()
 	title_screen.show()
+	siege_news = ""
+	var news: String = announce_siege()
+	if news != "":
+		show_notice(news)
 	if from_battle and ui_motion:
 		# The camera dives into the core while the title rises out of it.
 		dive_into_core(3.0)
@@ -1034,9 +1267,10 @@ func chapter_starts() -> Array:
 func start_challenge(stage: int) -> void:
 	# A stand-alone replay of one chapter: its standard start (recorded from the campaign
 	# route), the star chart's permanent bonuses, nothing saved to the campaign.
+	leave_siege()
 	var starts: Array = chapter_starts()
-	if stage < 0 or stage >= starts.size():
-		return
+	if stage < 0 or stage >= starts.size() or stage > sim.final_stage():
+		return  # (the Playtest ends at chapter 3: nothing past it can be replayed)
 	leave_title()
 	close_modal()
 	if is_instance_valid(title_screen):
@@ -1045,21 +1279,122 @@ func start_challenge(stage: int) -> void:
 	if not sim.restore(starts[stage]):
 		return
 	sim.challenge = stage
+	Civ.challenge_start(sim, stage)
+	sim.mark_chapter()  # the replay counts its own chapter (cracks in the core, the chapter log)
 	protocol_ui.ensure_meta()
 	sim.proto.reset(protocol_ui.meta.run_nodes(), 0)
+	Civ.sync(sim)
 	sim.paused = false
 	menu = ""
 	ui.show()
 	field.reset_growth()
 	arrive_in_battle()
-	show_notice(words("第 %d 关 · 重玩挑战 · 不影响主线存档", "Chapter %d · replay challenge · the campaign is untouched") % (stage + 1))
+	show_notice(words("第 %d 关 · 重玩模式 · 不影响主线进度", "Chapter %d · replay challenge · the campaign is untouched") % (stage + 1))
+	if protocol_prompt and Civ.protocol_open(sim) and sim.protocol == "" and not sim.siege:
+		get_tree().create_timer(1.2).timeout.connect(func(): if sim.protocol == "" and menu == "" and not sim.siege: open_doctrine_view())
+
+func start_siege() -> void:
+	# Core Siege: a chapter's enemies and nothing to meet them with but the core.
+	start_challenge(SIEGE_STAGE)
+	if sim.challenge != SIEGE_STAGE:
+		return
+	sim.siege = true
+	sim.nodes = {}  # Core Siege: the core alone, no network behind it
+	sim.automation = false
+	for i in range(sim.owned.size()):
+		sim.owned[i] = false
+	for key in sim.levels:
+		sim.levels[key] = 0
+	sim.bodies.fill(0)
+	sim.body_stars.clear()
+	sim.siege_fallen = false
+	sim.health = 100.0
+	sim.siege_wave_health = 100.0
+	sim.siege_extra = 0
+	siege.begin()
+	protocol_ui.ensure_meta()
+	if not protocol_ui.meta.siege_seen:
+		protocol_ui.meta.siege_seen = true
+		protocol_ui.meta.siege_told = true
+		protocol_ui.persist()
+	siege_news = ""
+	show_notice(words("核心攻防战 · 使用方向键组装武器并攻击敌人", "Core Siege · build weapons with the arrow keys and attack the enemy"))
+
+func place_dev_bar() -> void:
+	# Its bottom row stays where the one row always stood; more rows stack upwards.
+	dev_bar.size.y = 0.0
+	dev_bar.position = Vector2(36,size.y-104-dev_bar.get_combined_minimum_size().y)
+
+func start_siege_practice() -> void:
+	# The practice room: any weapon, tier and enemy core, from the controls down the left.
+	start_siege()
+	if not sim.siege:
+		return
+	siege.begin_practice()
+	show_notice(words("核心攻防战 · 练习场 · 左边选武器和设置", "Core Siege · practice · weapon and settings on the left"))
+
+func siege_open() -> bool:
+	# Core Siege opens once chapter 2 is behind you.
+	protocol_ui.ensure_meta()
+	var meta = protocol_ui.meta
+	return int(meta.victories) > 0 or int(meta.reached) >= 2 or (not saved.is_empty() and sim.saved_stage(saved) >= 2)
+
+func siege_new() -> bool:
+	# Open but never entered: the title core and the chapter ruler wear a "new" mark.
+	return siege_open() and not protocol_ui.meta.siege_seen
+
+func announce_siege(mark: bool = true) -> String:
+	# The first time Core Siege stands open, say so once; returns the line ("" otherwise).
+	# `mark` false only peeks, for a notice that waits its turn.
+	if not siege_open() or protocol_ui.meta.siege_told:
+		return ""
+	if mark:
+		protocol_ui.meta.siege_told = true
+		protocol_ui.persist()
+	return words("新的独立战役已开放：核心攻防战 · 从标题画面的核心或关卡选择进入", "New side campaign open: Core Siege · enter from the core on the title screen or in chapter select")
+
+func start_duel() -> void:
+	# The duel stands on its own screen: the battle stays paused behind it.
+	leave_siege()
+	close_modal(true)
+	leave_title()
+	if is_instance_valid(title_screen):
+		title_screen.hide()
+	sim.paused = true
+	ui.hide()
+	menu = "duel"
+	duel = preload("res://scripts/siege_duel.gd").new()
+	add_child(duel)
+	duel.setup(self)
+	audio.ui("ui_open")
+
+func leave_duel() -> void:
+	if is_instance_valid(duel):
+		duel.queue_free()
+	duel = null
+	audio.menu_music = ""
+	menu = ""
+	show_title()
+
+func leave_siege() -> void:
+	# Whichever way the player left Core Siege (pause menu, results, title), nothing of it
+	# may follow them into the campaign: hidden money, held waves, its weapons on the core.
+	if sim.siege or siege.on:
+		stop_siege()
+
+func stop_siege() -> void:
+	sim.siege = false
+	sim.siege_fallen = false
+	sim.siege_hold = false
+	sim.siege_extra = 0
+	siege.stop()
 
 func show_challenge_result() -> void:
 	var stage: int = sim.challenge
-	var v: VBoxContainer = new_modal(620, words("第 %d 关 · 挑战完成", "Chapter %d cleared") % (stage + 1), words("余辉已存入星图 · 主线进度没有变化", "Afterglow banked in the star chart · campaign unchanged"))
-	v.add_child(label(words("现有余辉 %d", "Afterglow banked: %d") % protocol_ui.meta.afterglow, 18, Color("ffc94d")))
-	v.add_child(button(words("再来一次", "Play again"), func(): start_challenge(stage), true))
-	v.add_child(button(words("返回选关", "Back to chapters"), open_chapter_select))
+	var v: VBoxContainer = new_modal(620, words("第 %d 关 · 挑战成功", "Chapter %d cleared") % (stage + 1), words("余晖已存入星图", "Afterglow banked in the star chart · campaign unchanged"))
+	v.add_child(label(words("当前余晖：%d", "Afterglow banked: %d") % protocol_ui.meta.afterglow, 18, Color("ffc94d")))
+	v.add_child(button(words("重新挑战", "Play again"), func(): start_challenge(stage), true))
+	v.add_child(button(words("返回关卡选择", "Back to chapters"), open_chapter_select))
 	v.add_child(button(words("返回主菜单", "Main menu"), func(): sim.challenge = -1; saved = store.read_game(); show_title()))
 
 func leave_title() -> void:
@@ -1068,9 +1403,22 @@ func leave_title() -> void:
 		title_screen.leave()
 
 func open_chapter_select() -> void:
+	var from_results: bool = menu != "title"
 	close_modal(true)
 	# The title dives into its core while the journey of scales fades up over it.
 	leave_title()
+	if from_results:
+		# Left from a finished replay's results: that run is over. Without this the results
+		# reopened every frame behind the chapter select (mode still "cleared"/"failed" with no
+		# menu up), and its Main menu then only closed them, under the chapter select.
+		leave_siege()
+		sim.challenge = -1
+		saved = store.read_game()
+		ui.hide()
+		if is_instance_valid(title_screen):
+			title_screen.refresh()  # its Back lands on the title, as if from there
+	# The chapter select stands on the title: battle keys (U, Esc) and the results stay shut.
+	menu = "title"
 	sim.paused = true
 	var select = preload("res://scripts/chapter_select.gd").new()
 	add_child(select)
@@ -1086,15 +1434,15 @@ func show_classic_title() -> void:
 		pointer_frame.show()
 	menu = "title"
 	ui.hide()
-	var v: VBoxContainer = new_modal(610,TranslationServer.translate("天穹防线"),TranslationServer.translate("SKYGUARD  /  从第一枚导弹，到宇宙最后的光"))
+	var v: VBoxContainer = new_modal(610,TranslationServer.translate("天穹防线"),TranslationServer.translate("SKYGUARD  /  从城市进化到5维超时空膜，你就是宇宙热寂的最后一道光！"))
 	var emblem := TextureRect.new()
 	emblem.texture = preload("res://assets/emblem.svg")
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.custom_minimum_size = Vector2(0,96)
 	v.add_child(emblem)
-	v.add_child(label(TranslationServer.translate("城市  →  地球  →  太阳系  →  银河  →  星系团  →  宇宙"),15,Color("c3c3c3")))
-	var intro := label(TranslationServer.translate("击毁威胁赚取资金，让防御体系不断进化。\n早期点击目标发射；购买自动化后，点击指定集火。\n十道防线，十个巨型威胁，从城市一直打到宇宙之外。"),16,Color("bababa"))
+	v.add_child(label(TranslationServer.translate("城市 → 地球 → 太阳系 → 银河系 → 星系团 → 宇宙"),15,Color("c3c3c3")))
+	var intro := label(TranslationServer.translate("击毁敌方目标获取资金，升级并扩展防御体系。初始阶段点击目标手动开火；解锁自动化后，点击目标可指定集火。部署防线迎战巨型威胁，阻止宇宙热寂。"),16,Color("bababa"))
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.custom_minimum_size.y = 87
 	v.add_child(intro)
@@ -1108,7 +1456,7 @@ func show_classic_title() -> void:
 	v.add_child(button(TranslationServer.translate("退出"),func():get_tree().quit()))
 	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▾", open_language_menu)
 	v.add_child(language_button)
-	v.add_child(label(TranslationServer.translate("鼠标优先  ·  U 升级  ·  Esc 暂停  ·  F11 全屏"),13,Color("7f7f7f")))
+	v.add_child(label(TranslationServer.translate("鼠标操作优先 · U 防线升级 · Esc 暂停 · F11 切换全屏"),13,Color("7f7f7f")))
 
 func open_star_chart() -> void:
 	var chart = preload("res://scripts/star_chart.gd").new()
@@ -1117,7 +1465,7 @@ func open_star_chart() -> void:
 	audio.ui("ui_open")
 
 func confirm_new() -> void:
-	var v: VBoxContainer = new_modal(540,TranslationServer.translate("开始新的防线？"),TranslationServer.translate("新战役会覆盖当前进度。"))
+	var v: VBoxContainer = new_modal(540,TranslationServer.translate("开始新的防线？"),TranslationServer.translate("开始新战役将覆盖当前存档进度"))
 	var start: Button = button(TranslationServer.translate("开始新战役"),start_game,true)
 	v.add_child(start)
 	start.grab_focus()
@@ -1129,12 +1477,33 @@ func start_game(doom: int = -1) -> void:
 		return
 	leave_title()
 	close_modal()
+	leave_siege()
 	sim.challenge = -1
 	protocol_ui.begin_run(maxi(doom, 0))
 	sim.start_new()
 	field.reset_growth()
 	arrive_in_battle()
-	show_notice(TranslationServer.translate("点击或按住来袭目标发射导弹 · 升级面板暂停战斗"))
+	show_notice(TranslationServer.translate("点击或长按来袭目标发射导弹 · 打开升级面板时自动暂停战斗"))
+	if tutorials_on and not "world" in tutorials_seen:
+		# The first campaign opens on the world card; the fight waits behind it.
+		menu = "intro"
+		sim.paused = true
+		var card := IntroCard.new()
+		add_child(card)
+		card.setup(self)
+
+func end_intro_card(card: Control) -> void:
+	if is_instance_valid(card):
+		card.queue_free()
+	see_tutorial("world")
+	if menu == "intro":
+		menu = ""
+		sim.paused = false
+
+func see_tutorial(key: String) -> void:
+	if not key in tutorials_seen:
+		tutorials_seen.append(key)
+		persist_preferences()
 
 func play_resume() -> void:
 	# Restore sequence, then the battle opens from the core with a small settle.
@@ -1149,14 +1518,20 @@ func play_resume() -> void:
 	cam_focus = sim.defense_position()
 
 func continue_game() -> void:
+	leave_siege()
 	sim.challenge = -1
 	if sim.restore(saved):
 		field.reset_growth()
+		# Recreate only the remaining visual flight, without releasing the reward twice.
+		for batch in sim.reward_batches:
+			if bool(batch.released):
+				for drop in batch.drops:
+					field.on_ultimate_loot(drop.pos,int(drop.members),maxf(.01,sim.ULT_LOOT_DELAY+sim.ULT_LOOT_FLIGHT-float(batch.age)))
 		leave_title()
 		close_modal()
 		play_resume()
 		arrive_in_battle()
-		show_notice(TranslationServer.translate("战役已恢复 · 没有离线时间结算"))
+		show_notice(TranslationServer.translate("战役进度已恢复 · 离线期间不计入收益与战斗进度"))
 		if sim.roguelite and not sim.proto.offer.is_empty():
 			protocol_ui.call_deferred("open_draft", "resume")
 		elif sim.roguelite and not sim.proto.fork.is_empty():
@@ -1164,12 +1539,177 @@ func continue_game() -> void:
 	else:
 		show_notice(TranslationServer.translate("存档无法读取，请开始新战役"))
 
+func show_power_jump() -> void:
+	# Back from the circuit (TODO 381/383): the gain says itself big over the core: "+32%" in large
+	# gold (pops in, rises, fades), and under it, small, "火力 120 → 159" with the number rolling
+	# up. The core rings once as it lands, every turret flashes; the trunks' own small "+n" labels
+	# wait until it is gone. No frame: a soft dark halo keeps it legible over the field.
+	var before: float = power_base
+	power_base = -1.0
+	if before <= 0.0 or sim == null:
+		return
+	var after: float = sim.nominal_dps()
+	if after < before * 1.01:
+		return
+	var pct: int = int(roundf((after / before - 1.0) * 100.0))
+	var box := VBoxContainer.new()
+	box.name = "PowerJump"
+	box.add_to_group("power_jump")
+	box.set_meta("line", TranslationServer.translate("火力") + " " + Catalog.number(before) + " → " + Catalog.number(after) + "（+" + str(pct) + "%）")
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", -6)
+	box.modulate.a = 0.0
+	# Tiers: under 20% white, 20-50% gold, 50% and more gold with a double ring and a jolt.
+	var tone: Color = Color("ededed") if pct < 20 else Color("ffc94d")
+	var big := label("+" + str(pct) + "%", 72 if pct < 20 else (86 if pct < 50 else 98), tone)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	var tag := label(TranslationServer.translate("火力"), 18, Color("a8a397"))
+	var was := label(Catalog.number(before), 26, Color("dad5ca"))
+	var arrow := label("➜", 24, Color("dad5ca"))
+	var now := label(Catalog.number(before), 34, Color("ffc94d"))
+	var diff := label("+" + Catalog.number(after - before), 18, Color("ffc94d"))
+	diff.modulate.a = 0.0
+	for l in [tag, was, arrow, now, diff]:
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(l)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for l in [big, tag, was, arrow, now, diff]:
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .6))
+		l.add_theme_constant_override("outline_size", 6 if l == big else 8)
+	box.add_child(big)
+	box.add_child(row)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 12)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(gap)
+	# The gain as a bar: grey for what there was, gold for what was added (no frame round it).
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0, 14)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base_part := ColorRect.new()
+	base_part.color = Color(1, 1, 1, .4)
+	var gain_part := ColorRect.new()
+	gain_part.color = Color("ffc94d")
+	var tip := ColorRect.new()
+	tip.color = Color(1, .97, .85)
+	for part in [base_part, gain_part, tip]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_child(part)
+	box.add_child(bar)
+	var share: float = clampf(before / after, .05, .95)
+	# Behind it all: a soft dark oval (the field's lines stop under the words), then a gold glow.
+	var halo := TextureRect.new()
+	var glow := TextureRect.new()
+	for pair in [[halo, Color(.043, .043, .055, .82)], [glow, Color(1, .79, .3, .3)]]:
+		var g := Gradient.new()
+		g.set_color(0, pair[1])
+		g.set_color(1, Color(pair[1], 0.0))
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(.5, .5)
+		tex.fill_to = Vector2(.5, 0.0)
+		tex.width = 128
+		tex.height = 128
+		pair[0].texture = tex
+		pair[0].stretch_mode = TextureRect.STRETCH_SCALE
+		pair[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(pair[0])
+		move_child(pair[0], cockpit.get_index())  # behind the glass: the tube filter applies
+	var beam := ColorRect.new()
+	beam.color = Color(1, .82, .4, .0)
+	beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(beam)
+	move_child(beam, cockpit.get_index())
+	add_child(box)
+	move_child(box, cockpit.get_index())
+	box.tree_exiting.connect(func():
+		halo.queue_free()
+		glow.queue_free()
+		beam.queue_free())
+	var landed := [false]
+	var lift := func(t: float):
+		if not is_instance_valid(box): return
+		var core: Vector2 = field_core_screen()
+		var pop: float = 1.0 + .4 * (1.0 - smoothstep(0.0, .1, t))  # 1.4x down to 1x in 0.15 s
+		box.pivot_offset = box.size * .5
+		box.scale = Vector2.ONE * pop
+		var home := Vector2(clampf(core.x - box.size.x * .5, 20.0, size.x - box.size.x - 20.0), maxf(112.0, core.y - 260.0 - 50.0 * smoothstep(.1, 1.0, t)))
+		# It flies out of the core (0.12 s), then rises: the gain comes from the core.
+		var fly: float = 1.0 - pow(1.0 - smoothstep(0.0, .1, t), 3.0)
+		box.position = (core - box.size * .5).lerp(home, fly)
+		var beam_a: float = .28 * (1.0 - smoothstep(.15, .5, t)) * smoothstep(.06, .12, t)
+		beam.color = Color(1, .82, .4, beam_a)
+		var beam_top: float = box.position.y + box.size.y
+		beam.position = Vector2(core.x - 3.0, beam_top)
+		beam.size = Vector2(6.0, maxf(0.0, core.y - beam_top - 30.0))
+		box.modulate.a = minf(1.0, t * 14.0) * (1.0 - smoothstep(.72, 1.0, t))
+		var mid: Vector2 = box.position + box.size * .5
+		halo.size = box.size * Vector2(1.7, 1.9)
+		bar.custom_minimum_size.x = row.size.x
+		diff.modulate.a = smoothstep(.3, .4, t)
+		halo.position = mid - halo.size * .5
+		halo.modulate.a = box.modulate.a
+		var flare: float = 1.0 + .6 * maxf(0.0, 1.0 - absf(t - .36) / .08)  # it flares as the number lands
+		glow.size = Vector2(box.size.x * 1.1, big.size.y * 1.3) * flare
+		glow.position = box.position + Vector2(box.size.x * .5, big.size.y * .55) - glow.size * .5
+		glow.modulate.a = box.modulate.a * (.8 + .6 * (flare - 1.0))
+		var grow_bar: float = smoothstep(.08, .33, t)
+		base_part.size = Vector2(bar.size.x * share, 7)
+		base_part.position = Vector2(0, 4)
+		gain_part.size = Vector2(bar.size.x * (1.0 - share) * grow_bar, 7)
+		gain_part.position = Vector2(bar.size.x * share, 4)
+		tip.size = Vector2(4, 13)
+		tip.position = Vector2(bar.size.x * share + gain_part.size.x - 2.0, 1)
+		big.add_theme_color_override("font_color", Color.WHITE.lerp(tone, clampf(absf(t - .36) / .08, 0.0, 1.0)))
+		var roll: float = smoothstep(.08, .33, t)  # the number rolls up over ~0.4 s
+		now.text = Catalog.number(lerpf(before, after, roll))
+		# Landing: the new number bounces once and flashes white.
+		var since: float = (t - .33) / .12
+		now.pivot_offset = now.size * .5
+		if since >= 0.0 and since < 1.0:
+			now.scale = Vector2.ONE * (1.0 + .3 * sin(since * PI))
+			now.add_theme_color_override("font_color", Color.WHITE.lerp(Color("ffc94d"), since))
+			if not landed[0]:
+				landed[0] = true
+				audio.sfx("upgrade", -8.0, 1.0 + minf(.25, pct * .004), true)
+		else:
+			now.scale = Vector2.ONE
+	var rise := box.create_tween()
+	rise.tween_method(lift, 0.0, 1.0, 1.6 if pct < 20 else 1.9)
+	rise.tween_callback(box.queue_free)
+	# The core rings as the number lands; a big jump rings twice and jolts the view.
+	field.add_wave(sim.defense_position(), 16.0 + minf(20.0, pct * .2), 1.2)
+	if pct >= 20:
+		get_tree().create_timer(.18).timeout.connect(func(): field.add_wave(sim.defense_position(), 30.0, 1.4))
+	if pct >= 50:
+		get_tree().create_timer(.26).timeout.connect(func(): field.add_wave(sim.defense_position(), 44.0, 1.6))
+		field.trauma = maxf(field.trauma, .25)
+	# The trunks' own "+n" labels wait for it.
+	get_tree().create_timer(.05).timeout.connect(func():
+		for g in field.growth:
+			g.age = minf(float(g.age), -1.4))
+	get_tree().create_timer(.6).timeout.connect(func():
+		for j in range(field.turret_flash.size()):
+			field.turret_flash[j] = .4)
+
 func close_modal(keep_title: bool = false) -> void:
 	freeze_t = 0.0
 	if is_instance_valid(tech_tree):
+		show_power_jump()
 		# The circuit folds back into the core and the camera pulls back out of it.
+		var bought: Array = tech_tree.bought.keys()
+		if not bought.is_empty():
+			get_tree().create_timer(.55).timeout.connect(func():
+				field.power_up(bought)
+				audio.mech("overload_up_1", -8.0, 1.1))
 		tech_tree.close()
 		tech_tree = null
+		audio.menu_music = ""
 		field.visible = true
 		dive_to(0.0, 1.0)
 		audio.ui("ui_close")
@@ -1214,10 +1754,12 @@ func close_modal(keep_title: bool = false) -> void:
 
 func open_shop() -> void:
 	# The upgrade shop is now the Defense Circuit tech tree (tech_tree.gd).
-	if sim.mode in ["title","victory"]:
+	if sim.mode in ["title","victory"] or sim.siege:
 		return
 	if is_instance_valid(tech_tree):
 		tech_tree.queue_free()
+	elif power_base < 0.0:
+		power_base = sim.nominal_dps()
 	menu = "shop"
 	sim.paused = true
 	sim.manual_held = false
@@ -1225,6 +1767,7 @@ func open_shop() -> void:
 	tech_tree = TechTree.new()
 	add_child(tech_tree)
 	tech_tree.setup(self)
+	audio.menu_music = "music/upgrade"
 	# The camera dives into the defense core and the circuit grows out of it; once the board
 	# covers the screen the tree stops the (paused) field from drawing underneath.
 	tech_tree.emerge_from(field_core_screen())
@@ -1246,7 +1789,7 @@ func open_classic_shop() -> void:
 	sim.manual_held = false
 	sim.manual_queued = false
 	cards.clear()
-	var v: VBoxContainer = new_modal(minf(1120,size.x-80),TranslationServer.translate("升级防线"),TranslationServer.translate("战斗、撞击计时与收入已暂停 · 所有已购武器共享升级"))
+	var v: VBoxContainer = new_modal(minf(1120,size.x-80),TranslationServer.translate("防线升级"),TranslationServer.translate("游戏已暂停 · 战斗、撞击计时及收入结算暂停 · 已购买武器共享升级效果"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",12)
 	v.add_child(row)
@@ -1254,11 +1797,11 @@ func open_classic_shop() -> void:
 	wallet.name = "Wallet"
 	wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(wallet)
-	for pair in [[1,TranslationServer.translate("购买 ×1")],[10,TranslationServer.translate("购买 ×10")],[1000,TranslationServer.translate("购买最多")]]:
+	for pair in [[1,TranslationServer.translate("购买 ×1")],[10,TranslationServer.translate("购买 ×10")],[1000,TranslationServer.translate("购买 MAX")]]:
 		var count: int = pair[0]
 		row.add_child(button(pair[1],func():purchase_count=count;update_shop()))
 	if sim.automation_available():
-		auto_button = button(TranslationServer.translate("自动防御  $200  ·  导弹自主索敌"),func():
+		auto_button = button(TranslationServer.translate("解锁自动防御 · $200 · 导弹自动索敌"),func():
 			if sim.buy_automation():
 				play_tone("upgrade")
 				open_shop()
@@ -1319,7 +1862,7 @@ func open_classic_shop() -> void:
 	var power := label("",14,Color("c9c9c9"))
 	power.name="Power"
 	v.add_child(power)
-	v.add_child(button(TranslationServer.translate("继续防御  [U / Esc]"),close_modal,true))
+	v.add_child(button(TranslationServer.translate("返回战斗 [U / Esc]"),close_modal,true))
 	update_shop()
 	stagger(grid,.04)
 
@@ -1337,11 +1880,11 @@ func update_shop() -> void:
 				next_damage=threshold
 				break
 		var damage_text: String=TranslationServer.translate("弹头突破全部完成") if next_damage<0 else TranslationServer.translate("弹头 Lv.%d 伤害翻倍")%next_damage
-		var reload_text: String=TranslationServer.translate("发射器已达最大规模") if int(sim.levels.reload)>=140 else TranslationServer.translate("装填 Lv.%d 发射器翻倍")%((int(sim.levels.reload)/10+1)*10)
-		milestones.text=TranslationServer.translate("下一突破：")+damage_text+"   ·   "+reload_text+TranslationServer.translate("   ·   老武器始终在役")
+		var reload_text: String=TranslationServer.translate("发射器规模已达上限") if int(sim.levels.reload)>=140 else TranslationServer.translate("装填升至 Lv.%d · 发射器数量翻倍")%((int(sim.levels.reload)/10+1)*10)
+		milestones.text=TranslationServer.translate("下一项技术突破：")+damage_text+"   ·   "+reload_text+TranslationServer.translate("   ·   上一阶段的次级武器会作为下一阶段的轨道武器继续运行")
 	var power: Label = modal.find_child("Power",true,false)
 	if power:
-		power.text=TranslationServer.translate("理论单体火力 $d / s   ·   齐射发射器 $l   ·   最大覆盖 $c 成员").replace("$d",Catalog.number(sim.nominal_dps())).replace("$l",Catalog.number(sim.launcher_count())).replace("$c",Catalog.number(sim.coverage(sim.stage) if sim.owned[sim.stage] else sim.coverage(maxi(0,sim.stage-1))))
+		power.text=TranslationServer.translate("理论单体伤害 $d / s · 齐射发射器 $l · 最大覆盖成员数 $c").replace("$d",Catalog.number(sim.nominal_dps())).replace("$l",Catalog.number(sim.launcher_count())).replace("$c",Catalog.number(sim.coverage(sim.stage) if sim.owned[sim.stage] else sim.coverage(maxi(0,sim.stage-1))))
 	for c in cards:
 		var spec: Resource = sim.catalog.upgrades[int(c.index)]
 		c.title.text = TranslationServer.translate(spec.title)+"  Lv."+str(sim.levels[spec.key])
@@ -1373,22 +1916,22 @@ func upgrade_note(index: int) -> String:
 	var p = sim.proto
 	match key:
 		"damage":
-			if p.fx("burn") > 0.0: lines.append(words("燃烧：灼烧随单发伤害成长", "Burn: burns grow with each hit"))
+			if p.fx("burn") > 0.0: lines.append(words("燃烧 · 持续灼烧伤害随单发伤害提升", "Burn: burns grow with each hit"))
 		"reload":
 			var rounds: int = sim.overdrive_rounds(sim.stage)
-			if rounds > 0: lines.append(words("超频：每轮齐射额外 %d 发重弹", "Overdrive: %d extra heavy rounds per volley") % rounds)
+			if rounds > 0: lines.append(words("超频 · 每轮齐射追加 %d 发重型弹头", "Overdrive: %d extra heavy rounds per volley") % rounds)
 			elif sim.stage > 0: lines.append(words("射速到顶后进入超频，每轮额外发射重弹", "Past the fire-rate cap, volleys add heavy overdrive rounds"))
 		"crit":
-			if p.fx("zap") > 0.0: lines.append(words("雷电：电弧概率 +%.1f%%", "Shock: arc chance +%.1f%%") % (sim.crit_arc_bonus() * 100.0))
+			if p.fx("zap") > 0.0: lines.append(words("雷电 · 电弧触发概率 +%.1f%%", "Shock: arc chance +%.1f%%") % (sim.crit_arc_bonus() * 100.0))
 			if p.fx("cull") > 0.0: lines.append(words("处决：斩杀线 +%.1f%%", "Cull: cull line +%.1f%%") % (sim.cull_crit_bonus() * 100.0))
 		"area":
-			if p.fx("burst") > 0.0: lines.append(words("爆破：爆炸范围 +%d%%", "Blast: blast radius +%d%%") % int(round(sim.blast_area_bonus() * 100.0)))
+			if p.fx("burst") > 0.0: lines.append(words("爆破 · 爆炸范围扩大 %d%%", "Blast: blast radius +%d%%") % int(round(sim.blast_area_bonus() * 100.0)))
 		"targets":
-			if p.fx("chill") > 0.0: lines.append(words("冰霜：冻结所需层数 -%d（每 10 级 -1）", "Frost: %d fewer stacks to freeze (one per 10 levels)") % sim.target_hops())
-			if p.fx("zap") > 0.0: lines.append(words("雷电：电弧多跳 %d 次（每 10 级 +1）", "Shock: arcs hop %d more (one per 10 levels)") % sim.target_hops())
+			if p.fx("chill") > 0.0: lines.append(words("冰霜 · 冻结所需层数 -%d（每 10 级降低 1 层）", "Frost: %d fewer stacks to freeze (one per 10 levels)") % sim.target_hops())
+			if p.fx("zap") > 0.0: lines.append(words("雷电 · 电弧弹射次数 +%d（每 10 级 +1）", "Shock: arcs hop %d more (one per 10 levels)") % sim.target_hops())
 	var excess: int = Growth.stack_excess(sim, index)
 	if excess > 0:
-		lines.append(words("领先其他核心升级太多：价格 +%d%%", "Far ahead of your other core upgrades: price +%d%%") % int(round((pow(Growth.STACK_TAX, excess) - 1.0) * 100.0)))
+		lines.append(words("核心等级间差距过大 · 升级费用 +%d%%", "Far ahead of your other core upgrades: price +%d%%") % int(round((pow(Growth.STACK_TAX, excess) - 1.0) * 100.0)))
 	return "
 ".join(lines)
 
@@ -1403,7 +1946,7 @@ func open_pause(general: bool=false) -> void:
 	sim.paused = true
 	sim.manual_held = false
 	sim.manual_queued = false
-	var v: VBoxContainer = new_modal(510,words("防御设置","Defense Settings"),TranslationServer.translate("所有模拟与计时已停止 · 进度已保存"))
+	var v: VBoxContainer = new_modal(510,words("防御配置","Defense Settings"),TranslationServer.translate("模拟运行已停止 · 计时已暂停 · 进度已保存"))
 	var settings_root: VBoxContainer=v
 	v.add_theme_constant_override("separation",10)
 	var scroll:=ScrollContainer.new()
@@ -1417,6 +1960,11 @@ func open_pause(general: bool=false) -> void:
 	v=content
 	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▾", open_language_menu)
 	v.add_child(language_button)
+	v.add_child(button(words("点击优先：敌人", "Click priority: Enemy") if enemy_click_priority else words("点击优先：行星", "Click priority: Planet"), func():
+		enemy_click_priority = not enemy_click_priority
+		persist_preferences()
+		open_pause(true)
+		save_game()))
 	var audio_toggle := button(TranslationServer.translate("声音：开启") if sound_on else TranslationServer.translate("声音：关闭"),func():
 		sound_on = not sound_on
 		audio.set_enabled(sound_on)
@@ -1426,7 +1974,7 @@ func open_pause(general: bool=false) -> void:
 	for setting in ["music_level","effects_level"]:
 		var audio_row:=HBoxContainer.new()
 		audio_row.add_theme_constant_override("separation",14)
-		var caption:=label(TranslationServer.translate("音乐") if setting=="music_level" else TranslationServer.translate("音效"),14)
+		var caption:=label(TranslationServer.translate("背景音乐") if setting=="music_level" else TranslationServer.translate("游戏音效"),14)
 		caption.custom_minimum_size=Vector2(58,30)
 		audio_row.add_child(caption)
 		var slider:=HSlider.new()
@@ -1443,7 +1991,7 @@ func open_pause(general: bool=false) -> void:
 		slider.value_changed.connect(func(value: float):audio.set(key,value/100);audio.set_enabled(sound_on);value_label.text="%.0f%%"%value)
 		v.add_child(audio_row)
 	if sim.stage==0:
-		v.add_child(button(words("战斗文字提示：开启","Combat text hints: On") if city_combat_hints else words("战斗文字提示：关闭","Combat text hints: Off"),func():city_combat_hints=not city_combat_hints; field.city_combat_hints=city_combat_hints; open_pause(true); save_game()))
+		v.add_child(button(words("战斗提示：开","Combat text hints: On") if city_combat_hints else words("战斗提示：关","Combat text hints: Off"),func():city_combat_hints=not city_combat_hints; field.city_combat_hints=city_combat_hints; open_pause(true); save_game()))
 		if OS.is_debug_build():
 			v.add_child(button(words("开发者模式：开启  [~]","Developer mode: On  [~]") if dev_mode else words("开发者模式：关闭  [~]","Developer mode: Off  [~]"),func():toggle_dev_mode(false); open_pause(true)))
 	# The tube screen, one press per level (the title's Settings page tunes each trait).
@@ -1454,23 +2002,41 @@ func open_pause(general: bool=false) -> void:
 		persist_preferences()
 		open_pause(sim.stage==0)
 		save_game()))
-	var tone_name: String = {"chapter": words("章节色调","Chapter tones"), "mono": words("原版黑白","Original B&W"), "gray": words("纯灰度","Greyscale")}.get(cockpit.tone_name(), words("自定义","Custom"))
-	v.add_child(button(words("滤镜：","Filter: ") + tone_name + "  ▸",func():
+	var tone_name: String = {"chapter": words("章节主题色调","Chapter tones"), "mono": words("经典黑白","Original B&W"), "gray": words("纯灰度模式","Greyscale")}.get(cockpit.tone_name(), words("自定义","Custom"))
+	v.add_child(button(words("当前滤镜：","Filter: ") + tone_name + "  ▸",func():
 		cockpit.apply_tone({"chapter": "mono", "mono": "gray"}.get(cockpit.tone_name(), "chapter"))
 		persist_preferences()
 		open_pause(sim.stage==0)
 		save_game()))
-	v.add_child(button(TranslationServer.translate("特效：柔和") if reduced_effects else TranslationServer.translate("特效：标准"),func():reduced_effects=not reduced_effects;open_pause(sim.stage==0);save_game()))
+	v.add_child(button(TranslationServer.translate("战斗特效：柔和") if reduced_effects else TranslationServer.translate("战斗特效：标准"),func():reduced_effects=not reduced_effects;open_pause(sim.stage==0);save_game()))
+	var auto_name: String = [words("关闭","Off"), words("机关自动","Machines"), words("全自动","Everything")][auto_ops]
+	v.add_child(button(words("自动操作：","Auto operation: ") + auto_name + "  ▸",func():auto_ops=(auto_ops+1)%3;persist_preferences();open_pause(sim.stage==0);save_game()))
 	v.add_child(button(TranslationServer.translate("UI 动态效果：开启") if ui_motion else TranslationServer.translate("UI 动态效果：关闭"),func():ui_motion=not ui_motion;open_pause(sim.stage==0);save_game()))
-	v.add_child(button(words("镜头运动：关闭", "Camera motion: Off") if camera_comfort else words("镜头运动：开启", "Camera motion: On"),func():camera_comfort=not camera_comfort;open_pause(sim.stage==0);save_game()))
+	v.add_child(button(words("镜头动态：关闭", "Camera motion: Off") if camera_comfort else words("镜头动态：开启", "Camera motion: On"),func():camera_comfort=not camera_comfort;open_pause(sim.stage==0);save_game()))
 	settings_root.add_child(button(words("返回","Back"),open_pause))
-	v.add_child(label(TranslationServer.translate("累计防御 %.1f 分钟  ·  击毁 %s 个目标") %[sim.elapsed/60,Catalog.number(sim.kills)],14,Color("969696")))
+	v.add_child(label(TranslationServer.translate("累计防御时长：%.1f 分钟 · 累计击毁目标：%s") %[sim.elapsed/60,Catalog.number(sim.kills)],14,Color("969696")))
 	save_game()
 
 func save_and_exit_to_title() -> void:
 	save_game()
 	saved = store.read_game()
 	show_title()
+
+var rewind_heard: int = 0  # 0 none, 1 the ticks started, 2 the snap landed
+
+func hear_rewind() -> void:
+	# The breach rewind's sound: the clock running back, then the snap as the core cracks.
+	if sim.mode != "failed" or sim.rewind_t < 0.0:
+		rewind_heard = 0
+		return
+	if rewind_heard == 0:
+		rewind_heard = 1
+		audio.mech("rewind_ticks", 0.0, 1.0)
+	elif rewind_heard == 1 and sim.rewind_t >= sim.REWIND_TIME * field.REWIND_SNAP_AT:
+		rewind_heard = 2
+		audio.mech("rewind_snap", 2.0, 1.0)
+		field.trauma = minf(.6, field.trauma + .25)
+		field.punch = maxf(field.punch, .5)
 
 func show_result() -> void:
 	if menu in ["result","shop"]:
@@ -1481,26 +2047,40 @@ func show_result() -> void:
 		show_challenge_result()
 		return
 	var victory: bool = sim.mode=="victory"
-	var v: VBoxContainer = new_modal(660,TranslationServer.translate("最后的光，留给文明。") if victory else TranslationServer.translate("防线已被突破"),TranslationServer.translate("战役完成  /  SKYGUARD") if victory else TranslationServer.translate("本波重来，资金、全部升级与已购武器保留"))
-	var advice: String=TranslationServer.translate("巨型威胁未在撞击前击毁。升级伤害与暴击，缩短 Boss 战。") if sim.health>0 else TranslationServer.translate("群落超出了拦截能力。装填 Lv.%d 增加发射器。")%((int(sim.levels.reload)/10+1)*10)
-	if not victory and sim.health<=0 and sim.stage>=2:advice+=TranslationServer.translate("\n范围与贯穿能消灭更多成员；部署本阶段的新炮。")
-	var result_text := label(TranslationServer.translate("十道防线全部守住。\n你让城市的第一座发射井，一直战斗到宇宙之外。") if victory else advice,17,Color("c1c1c1"))
+	if victory and sim.playtest():
+		show_playtest_end()
+		return
+	var v: VBoxContainer = new_modal(660,TranslationServer.translate("为了阻止热寂的最后一道光。") if victory else TranslationServer.translate("防线失守"),TranslationServer.translate("战役通关 / SKYGUARD") if victory else TranslationServer.translate("重新挑战当前波次 · 保留现有资金、全部升级及已部署武器"))
+	var advice: String=TranslationServer.translate("巨型威胁未在撞击前击毁。升级伤害与暴击，缩短 Boss 战。") if sim.fail_health()>0 else TranslationServer.translate("敌群数量超出当前拦截能力 · 升级装填至 Lv.%d 可增加发射器数量")%((int(sim.levels.reload)/10+1)*10)
+	if not victory and sim.fail_health()<=0 and sim.stage>=2:advice+=TranslationServer.translate("\n当前火力覆盖不足 · 建议优先提升范围伤害与弹头贯穿，并部署本阶段解锁的新型炮台")
+	var result_text := label(TranslationServer.translate("完美的防守！你的防线一路扩张到了从未有人，也不会有人到达的尺度，“神”这个词似乎也无法评价你了！") if victory else advice,17,Color("c1c1c1"))
 	result_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_text.custom_minimum_size.x = 620
 	if victory:
 		v.add_child(result_text)
 	else:
 		protocol_ui.review_lines(v)
-	v.add_child(label(TranslationServer.translate("防御时间 %.1f 分钟   ·   击毁 %s   ·   重试 %d") %[sim.elapsed/60,Catalog.number(sim.kills),sim.attempts],16,Color("d5d5d5")))
+	v.add_child(label(TranslationServer.translate("防御时长 %.1f 分钟 · 击毁目标 %s · 重试次数 %d") %[sim.elapsed/60,Catalog.number(sim.kills),sim.attempts],16,Color("d5d5d5")))
 	protocol_ui.result_lines(v, victory)
 	if victory:
-		v.add_child(button(TranslationServer.translate("重播 · 宇宙的新生"),play_ending))
+		v.add_child(button(TranslationServer.translate("结局回放 · 宇宙的新生"),play_ending))
 		v.add_child(button(TranslationServer.translate("返回主菜单"),func():saved=store.read_game();show_title(),true))
 	else:
-		v.add_child(button(TranslationServer.translate("重打本波"),func():close_modal();sim.retry(),true))
-		v.add_child(button(TranslationServer.translate("先升级防线"),open_shop))
+		v.add_child(button(TranslationServer.translate("重新挑战本波"),func():close_modal();sim.retry(),true))
+		v.add_child(button(TranslationServer.translate("请先升级防线"),open_shop))
 		if sim.challenge >= 0:
-			v.add_child(button(words("返回选关", "Back to chapters"),open_chapter_select))
+			v.add_child(button(words("返回关卡选择", "Back to chapters"),open_chapter_select))
+
+func show_playtest_end() -> void:
+	# The Playtest's close after chapter 3's boss: what was done, and what the full game holds.
+	var v: VBoxContainer = new_modal(660,words("试玩到此结束", "End of the Playtest"),words("天穹防线 · Playtest", "SKYGUARD · Playtest"))
+	var body := label(words("你守住了前 3 章。完整版共 10 章，还有核心攻防战的完整战役和双人对战。感谢试玩！", "You held the first 3 chapters. The full game has 10, with the full Core Siege and the two-player Duel. Thanks for playing!"),17,Color("c1c1c1"))
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size.x = 620
+	v.add_child(body)
+	v.add_child(label(TranslationServer.translate("防御时长 %.1f 分钟 · 击毁目标 %s · 重试次数 %d") %[sim.elapsed/60,Catalog.number(sim.kills),sim.attempts],16,Color("d5d5d5")))
+	protocol_ui.result_lines(v, true)
+	v.add_child(button(TranslationServer.translate("返回主菜单"),func():saved=store.read_game();show_title(),true))
 
 func buy_automation_from_hud() -> void:
 	if sim.buy_automation():
@@ -1509,12 +2089,16 @@ func buy_automation_from_hud() -> void:
 
 func update_hud() -> void:
 	ui.get_node("Bottom/PauseButton").text = TranslationServer.translate("暂停  [Esc]")
+	refresh_push_button()
 	dev_bar.visible=dev_mode
 	city_tactics.refresh()
 	stage_label.text = "%02d   %s" %[sim.stage+1,TranslationServer.translate(sim.stage_data().title)]
 	scale_label.text = TranslationServer.translate(sim.stage_data().subtitle)+"     /     "+TranslationServer.translate(sim.stage_data().scale_label)
+	if sim.siege:
+		stage_label.text = TranslationServer.translate("核心攻防战 · 练习场" if siege.practice else "核心攻防战")
+		scale_label.text = TranslationServer.translate("只有核心 · 按方向键组装武器")
 	wave_label.text = TranslationServer.translate("巨型威胁") if sim.mode=="boss" else TranslationServer.translate("第 %02d / 10 波") %sim.wave
-	health_label.text = TranslationServer.translate("防线 %.0f%%") %sim.health
+	health_label.text = TranslationServer.translate("防线耐久 %.0f%%") %sim.health
 	wave_fx_label.text = protocol_ui.wave_effect_line() if sim.mode=="wave" else ""
 	wave_fx_label.visible = wave_fx_label.text != ""
 	health_label.modulate = Color("ffc94d") if sim.health<40 else Color.WHITE
@@ -1528,7 +2112,7 @@ func update_hud() -> void:
 	boss_was_visible = boss_box.visible
 	if sim.mode=="boss":
 		boss_title.text = TranslationServer.translate(sim.stage_data().boss_title)
-		boss_timer.text = TranslationServer.translate("撞击倒计时  %.1f s") %sim.boss_remaining
+		boss_timer.text = TranslationServer.translate("撞击倒计时：%.1f 秒") %sim.boss_remaining
 		boss_fx.name_text = boss_title.text
 		boss_fx.timer_text = boss_timer.text
 		if not sim.enemies.is_empty() and bool(sim.enemies[0].boss):
@@ -1542,14 +2126,14 @@ func update_hud() -> void:
 	var parts: Array[String] = []
 	for i in range(sim.STAGE_COUNT):
 		if sim.owned[i]:
-			parts.append(TranslationServer.translate(sim.catalog.weapons[i].title).trim_suffix(TranslationServer.translate("阵列")))
-	var auto_available: bool = sim.automation_available() and sim.mode not in ["title","victory"]
+			parts.append(TranslationServer.translate(sim.catalog.weapons[i].title).trim_suffix(TranslationServer.translate("防御阵列")))
+	var auto_available: bool = sim.automation_available() and sim.mode not in ["title","victory"] and not sim.siege
 	if auto_available and not hud_auto_button.visible:
-		show_notice(TranslationServer.translate("自动防御已开放 · 花 $200 购买，所有武器自主索敌"))
+		show_notice(TranslationServer.translate("自动防御已解锁 · 消耗 $200 启用全武器自动索敌"))
 	hud_auto_button.visible = auto_available
 	hud_auto_button.disabled = sim.money<200
-	hud_auto_button.text = TranslationServer.translate("开启自动防御 · $200") if sim.money>=200 else TranslationServer.translate("自动防御 · $200（还差 $%d）")%ceili(200-sim.money)
-	hud_auto_button.tooltip_text = TranslationServer.translate("购买后所有武器自动索敌；点击目标可指定集火。")
+	hud_auto_button.text = TranslationServer.translate("开启自动防御 · $200") if sim.money>=200 else TranslationServer.translate("解锁自动防御 · $200（还需 $%d）")%ceili(200-sim.money)
+	hud_auto_button.tooltip_text = TranslationServer.translate("自动索敌 · 购买后所有武器自动攻击，点击目标可指定集火")
 	hint.position.x = 360 if auto_available else 24
 	hint.visible = sim.mode!="boss" and size.x>1500
 	update_ult_button()
@@ -1558,11 +2142,11 @@ func update_hud() -> void:
 	if auto_available:
 		hint.text = TranslationServer.translate("已开放购买 · 开启后自动攻击")
 	elif not sim.automation:
-		hint.text = TranslationServer.translate("点击 / 按住目标发射 · 第六波可花 $200 购买自动防御")
+		hint.text = TranslationServer.translate("点击或长按目标开火 · 第 6 波起可花费 $200 解锁自动防御")
 	elif not sim.owned[sim.stage]:
-		hint.text = TranslationServer.translate("新武器可部署：")+TranslationServer.translate(sim.catalog.weapons[sim.stage].title)+TranslationServer.translate("  ·  打开升级防线")
+		hint.text = TranslationServer.translate("新武器已解锁，可部署：")+TranslationServer.translate(sim.catalog.weapons[sim.stage].title)+TranslationServer.translate("  · 强化防线")
 	else:
-		hint.text = TranslationServer.translate("自动拦截  ·  点击集火    /    ")+" + ".join(parts)
+		hint.text = TranslationServer.translate("自动拦截中 · 点击目标集火 /    ")+" + ".join(parts)
 	if hint.text.length()>52:
 		hint.add_theme_font_size_override("font_size",12)
 	else:
@@ -1571,38 +2155,47 @@ func update_hud() -> void:
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hint.size.x = maxf(0.0, (dock.rest_left-36.0 if dock.rest_left > 0.0 else size.x-912.0)-hint.position.x-24.0)
 
-const ARCH_LABEL: Dictionary = {"swarm": "蜂群", "dart": "飞镖", "armored": "重甲", "splitter": "分裂者", "shielded": "护盾者", "mother": "母舰"}
-const ARCH_HINT: Dictionary = {"dart": "速度快，走弧线", "armored": "血厚、行动慢，装甲会一块块剥落", "splitter": "打碎后会裂成两块", "shielded": "先打破护盾才能伤到本体", "mother": "途中会不断放出小型敌人"}
+const ARCH_LABEL: Dictionary = {"swarm": "蜂群", "dart": "飞镖", "armored": "重型装甲", "splitter": "分裂者", "shielded": "护盾者", "mother": "母舰"}
+const ARCH_HINT: Dictionary = {"dart": "高速移动 · 弧线轨迹", "armored": "高耐久 · 低机动性 · 装甲将随受击逐步剥落", "splitter": "击毁后将分裂为 2 个目标", "shielded": "护盾未击破 · 本体免疫伤害", "mother": "持续释放小型敌方单位"}
 
 func on_arch_introduced(arch: String, title: String, id: int) -> void:
 	# A new kind of threat: a short tag, and a ring on the first one. No pause.
+	if sim.siege:
+		# Core Siege says nothing of new threats: its own hints teach what matters there.
+		return
 	field.intro_id = id
 	field.intro_t = 3.0
 	var cjk: bool = language in ["zh", "zh_TW", "ja"]
 	if arch in sim.LateGame.NAMES:
 		show_notice(late_intro(arch))
 		return
-	show_notice(TranslationServer.translate("新威胁 · ") + TranslationServer.translate(title) + ("（" if cjk else " (") + TranslationServer.translate(ARCH_LABEL.get(arch, arch)) + ("）—— " if cjk else ") — ") + TranslationServer.translate(ARCH_HINT.get(arch, "")))
+	show_notice(TranslationServer.translate("新威胁出现 · ") + TranslationServer.translate(title) + ("（" if cjk else " (") + TranslationServer.translate(ARCH_LABEL.get(arch, arch)) + ("）—— " if cjk else ") — ") + TranslationServer.translate(ARCH_HINT.get(arch, "")))
 
 func late_intro(kind: String) -> String:
 	match kind:
 		"jammer":
-			return words("新威胁 · 干扰体 —— 会让最近的主炮停火，点它集火击落", "New threat · Jammer — silences the nearest gun; click it to focus fire")
+			return words("新威胁：干扰体 · 使距离最近的主炮停止射击，点击目标集中火力将其摧毁", "New threat · Jammer — silences the nearest gun; click it to focus fire")
 		"bastion":
 			if not sim.LateGame.overload_open(sim):
 				# Chapter 5 previews it before the overload exists.
-				return words("新威胁 · 护盾母舰 —— 罩内敌人只受 20% 伤害：点它集火击落", "New threat · Bastion — threats in its dome take 20% damage: click it to shoot it down")
-			return words("新威胁 · 护盾母舰 —— 罩内敌人只受 20% 伤害：击落它，或按 E 核心过载", "New threat · Bastion — threats in its dome take 20% damage: shoot it down or overload [E]")
+				return words("新威胁：护盾母舰 · 护盾范围内的敌人仅承受 20% 伤害。", "New threat · Bastion — threats in its dome take 20% damage: click it to shoot it down")
+			return words("新威胁：护盾母舰 · 护盾范围内的敌人仅承受 20% 伤害。建议：优先击毁母舰，或按 E 启动核心过载快速处理", "New threat · Bastion — threats in its dome take 20% damage: shoot it down or overload [E]")
 		"runner":
-			return words("新威胁 · 突袭者 —— 红色预警线亮起后高速冲向核心，伤害很高", "New threat · Runner — after its red warning line it dashes at the core and hits hard")
+			return words("新威胁：突袭者 · 红色预警线出现后，将不顾一切代价高速冲向核心并造成大量伤害", "New threat · Runner — after its red warning line it dashes at the core and hits hard")
 		"rift":
-			return words("新威胁 · 裂隙 —— 不断放出敌人直到被关闭，点它集火", "New threat · Rift — keeps releasing threats until closed; click it to focus")
+			return words("新威胁：裂隙 · 持续生成敌方单位，直至裂隙被关闭。", "New threat · Rift — keeps releasing threats until closed; click it to focus")
 	return ""
 
 func show_notice(message: String) -> void:
+	# Over a menu (title, chapter select) the battle HUD is hidden: the notice comes up above the menu.
+	var host: Control = ui if ui.visible else self
+	if toast.get_parent() != host:
+		toast.reparent(host, false)
+	if host == self:
+		move_child(toast, -1)
 	toast.text = message
 	toast_time = 5.0
-	if is_instance_valid(audio) and (message.to_lower().contains(TranslationServer.translate("突破").to_lower()) or message.to_lower().contains(TranslationServer.translate("进化").to_lower())):
+	if is_instance_valid(audio) and (message.to_lower().contains(TranslationServer.translate("突破").to_lower()) or message.to_lower().contains(TranslationServer.translate("协议进化").to_lower())):
 		audio.play("milestone",-11,1,false,true)
 
 func place_skill_buttons() -> void:
@@ -1637,7 +2230,7 @@ func activate_skill(tag: String) -> void:
 		# Aimed skills wait for a click on the battlefield; right click or Esc cancels.
 		skill_aim = "" if skill_aim == tag else tag
 		if skill_aim != "":
-			show_notice(words("点击战场释放：", "Click the field to cast: ") + protocol_ui.t(sim.SKILLS[tag].n))
+			show_notice(words("选择战场位置释放：", "Click the field to cast: ") + protocol_ui.t(sim.SKILLS[tag].n))
 		return
 	if sim.cast_skill(tag):
 		audio.ui("ui_open")
@@ -1655,7 +2248,36 @@ func chapter_report() -> String:
 func damage_source_name(tag: String) -> String:
 	if tag.begins_with("w"):
 		return TranslationServer.translate(sim.catalog.weapons[int(tag.substr(1))].title)
-	return {"burn": words("燃烧", "Burn"), "frost": words("冰霜", "Frost"), "shock": words("雷电", "Shock"), "blast": words("爆破", "Blast"), "cull": words("处决", "Cull"), "reaction": words("元素反应", "Reactions"), "skill": words("主动技能", "Skills")}.get(tag, tag)
+	return {"burn": words("燃烧", "Burn"), "frost": words("冰霜", "Frost"), "shock": words("雷电", "Shock"), "blast": words("爆破", "Blast"), "cull": words("处决", "Cull"), "reaction": words("元素反应", "Reactions"), "skill": words("终极技能", "Skills"), "body": words("天体武器", "Celestial"), "turret": words("炮台", "Turrets")}.get(tag, tag)
+
+func show_wave_report() -> void:
+	# A wave closed: once nothing else is up, hold the fight a moment and show what happened.
+	if pending_report.is_empty() or is_instance_valid(wave_report):
+		return
+	if int(pending_report.get("stage", -1)) != sim.stage or sim.siege or not (sim.mode in ["wave", "intermission", "boss"]):
+		pending_report = {}
+		return
+	if menu != "" or cinema.ending_active():
+		return
+	var report: Dictionary = pending_report
+	pending_report = {}
+	wave_report = WaveReport.new()
+	# Between waves the field is already quiet: the report is the break's screen and holds nothing.
+	wave_report.break_mode = sim.mode == "intermission"
+	if not wave_report.break_mode:
+		menu = "wave_report"
+		sim.paused = true
+		sim.manual_held = false
+	add_child(wave_report)
+	wave_report.setup(self, report)
+
+func end_wave_report(node: Control) -> void:
+	if is_instance_valid(node):
+		node.queue_free()
+	wave_report = null
+	if menu == "wave_report":
+		menu = ""
+		sim.paused = false
 
 func update_ult_button() -> void:
 	var combat: bool = sim.mode in ["wave","boss","intermission"]
@@ -1665,9 +2287,9 @@ func update_ult_button() -> void:
 	var ready: bool = sim.ultimate_ready()
 	var name: String = sim.ultimate_name()
 	if not sim.ult.is_empty() and not sim.ult_unlimited:
-		ult_button.text = name+TranslationServer.translate(" · 打击中")
+		ult_button.text = name+TranslationServer.translate(" · 正在执行打击")
 	elif ready:
-		ult_button.text = name+TranslationServer.translate(" · 就绪  [Q]")
+		ult_button.text = name+TranslationServer.translate(" · 已就绪 [Q]")
 	else:
 		ult_button.text = "%s  %d%%" %[name,int(sim.ult_charge*100)]
 	var px := 16
@@ -1675,7 +2297,7 @@ func update_ult_button() -> void:
 		px -= 1
 	ult_button.add_theme_font_size_override("font_size", px)
 	ult_button.disabled = not ready
-	if ready and not ult_ready_seen:
+	if ready and not ult_ready_seen and not rigs.armed() and not sim.siege:
 		show_notice(name+TranslationServer.translate("已就绪 · 按 Q 或点击按钮发动"))
 		dock.flash("ult")
 	ult_ready_seen = ready
@@ -1690,7 +2312,7 @@ func on_ult_fired(kind: String, point: Vector2) -> void:
 
 # Big beats get a full-screen cinematic: boss entrance, boss destroyed + scale jump.
 func stage_cinema() -> void:
-	if sim.mode == cine_mode:
+	if sim.mode == cine_mode or sim.gate_wait:
 		return
 	var previous: String = cine_mode
 	cine_mode = sim.mode
@@ -1714,7 +2336,10 @@ func stage_cinema() -> void:
 	elif sim.mode == "victory" and previous == "boss":
 		hitstop = .3
 		field.punch = 1.6
-		play_ending()
+		if sim.playtest():
+			show_result()  # the Playtest stops after chapter 3: no ending film, its own close
+		else:
+			play_ending()
 
 func play_ending() -> void:
 	close_modal()
@@ -1827,6 +2452,52 @@ func on_ult_impact(_kind: String, _point: Vector2) -> void:
 	cam_target = 1.0
 	cam_zoom = 1.2
 
+func press_overload() -> void:
+	# Charged, the only way in is the lever or its code; otherwise this refuses as ever.
+	if sim.LateGame.overload_ready(sim):
+		lever.open_code()
+	else:
+		fire_overload()
+
+func lever_locked() -> void:
+	# The lever reached its seat.
+	if not sim.LateGame.fire_overload(sim):
+		return
+	audio.mech("lever_thunk", 3.0)
+	audio.mech("lever_slam", -4.0)
+	hitstop = maxf(hitstop, .09)
+	field.punch = maxf(field.punch, .8)
+	field.trauma = minf(.8, field.trauma + .3)
+	dock.flash("overload")
+
+func hide_hud(hidden: bool) -> void:
+	# The HUD and the battlefield's labels step aside for the inside of the core.
+	var goal: float = 0.0 if hidden else 1.0
+	if ui_motion:
+		var fade := ui.create_tween()
+		fade.tween_property(ui, "modulate:a", goal, .35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		ui.modulate.a = goal
+
+func engage_jump() -> void:
+	# The core has its new shell: the jump's film and sound start from here.
+	sim.gate_wait = false
+	sim.mode = "transition"
+	sim.mode_time = 0.0
+	hitstop = maxf(hitstop, .1)
+	field.punch = maxf(field.punch, 1.0)
+	field.trauma = minf(.9, field.trauma + .4)
+
+func land_last_blow() -> void:
+	var boss: Dictionary = sim.boss_actor()
+	if not boss.is_empty():
+		lever.last_blow(boss.pos)
+	field.trauma = minf(1.0, field.trauma + .6)
+	field.punch = maxf(field.punch, 1.4)
+	sim.LateGame.execute(sim)
+	audio.mech("lever_thunk", 4.0, .8)
+	audio.mech("lever_slam", 0.0, .7)
+
 func fire_overload() -> void:
 	if menu != "" or not sim.LateGame.fire_overload(sim):
 		if sim.LateGame.overload_open(sim):
@@ -1837,7 +2508,7 @@ func fire_overload() -> void:
 
 func update_overload_button() -> void:
 	var LateGame = sim.LateGame
-	var show: bool = sim.mode in ["wave", "boss"] and LateGame.overload_open(sim) and menu == ""
+	var show: bool = sim.mode in ["wave", "boss"] and LateGame.lever_open(sim) and menu == ""
 	overload_button.visible = show
 	if not show:
 		return
@@ -1846,9 +2517,9 @@ func update_overload_button() -> void:
 	var k: float = float(sim.overload_charge)
 	if float(sim.overload_t) > 0.0:
 		overload_button.text = title + "  %.1fs" % float(sim.overload_t)
-		k = float(sim.overload_t) / LateGame.OVERLOAD_TIME
+		k = float(sim.overload_t) / LateGame.overload_time(sim)
 	elif float(sim.overload_cd) > 0.0:
-		overload_button.text = title + "  " + words("冷却", "cooling") + " %ds" % ceili(float(sim.overload_cd))
+		overload_button.text = title + "  " + words("冷却中", "cooling") + " %ds" % ceili(float(sim.overload_cd))
 		k = 0.0
 	elif ready:
 		overload_button.text = title + "  [E]"
@@ -1866,7 +2537,7 @@ func update_overload_button() -> void:
 func on_late_event(kind: String, _point: Vector2) -> void:
 	match kind:
 		"overload":
-			show_notice(words("核心过载 · 5 秒内全部武器射速翻倍，护盾母舰的护盾被击穿", "Core overload · every gun fires twice as fast for 5 s; bastion shields burst"))
+			show_notice(words("核心过载 · 全部武器射速提升 100%，持续 5 秒，并可击穿护盾母舰的护盾", "Core overload · every gun fires twice as fast for 5 s; bastion shields burst") if sim.stage >= 4 else words("核心过载 · 全部武器射速提升 100%，持续 5 秒", "Core overload · every gun fires twice as fast for 5 s"))
 		"weak_open":
 			if not weak_hint_seen:
 				weak_hint_seen = true
@@ -1874,8 +2545,168 @@ func on_late_event(kind: String, _point: Vector2) -> void:
 		"weak_break":
 			show_notice(words("弱点全破 · 技能被打断，巨像眩晕", "All weak points hit · skill broken, colossus stunned"))
 
+var siren_voice: AudioStreamPlayer = null
+var call_button: Button
+const CALL_KEY_GRACE := 2.0  # seconds into a wave before Space can call it (TODO 385)
+
+func call_wave_now() -> void:
+	# Space or the dock's keycap during a space wave: the rest of the wave comes in now (TODO 379).
+	if menu != "" or not sim.call_wave():
+		if menu == "" and sim.mode == "wave":
+			dock.refuse("call")
+		return
+	dock.flash("call")
+
+func on_peak_warned(kind: String, _from: Vector2) -> void:
+	audio.mech("boss_alarm", -3.0, 1.0)
+	show_notice(words("警报 · 精英集群即将来袭", "Warning · an elite pack is coming") if kind == "pack" else words("警报 · 先锋舰即将来袭 · 击毁可得赏金", "Warning · a vanguard is coming · bounty for bringing it down"))
+
+func on_peak_came(_kind: String, from: Vector2) -> void:
+	audio.mech("lever_slam", -2.0, .7)
+	field.trauma = minf(.6, field.trauma + .3)
+	field.punch = maxf(field.punch, .5)
+	field.add_wave(from, 50.0, 1.2)
+
+func on_vanguard_down(at: Vector2, bounty: float) -> void:
+	audio.mech("quake_boom", 0.0, 1.2)
+	field.trauma = minf(.7, field.trauma + .4)
+	field.punch = maxf(field.punch, .8)
+	field.add_wave(at, 70.0, 1.6)
+	field.add_feedback("flash", at, 0, 160.0, .6)
+	show_notice(words("先锋舰击毁 · 赏金 +%s", "Vanguard down · bounty +%s") % Catalog.number(bounty))
+
+func on_wave_called(amount: float) -> void:
+	audio.mech("panel_fly", -2.0, .8)
+	audio.mech("lever_slam", -6.0, 1.3)
+	field.punch = maxf(field.punch, .35)
+	field.add_wave(sim.defense_position(), 40.0, 1.0)
+	show_notice(words("提前叫波 · 本波剩余敌人立即来袭 · 本波收入 +%s 已到账", "Wave called early · the rest comes in now · this wave's income +%s paid") % Catalog.number(amount))
+
+func auto_buy_trunks(delta: float) -> bool:
+	# TODO 388: with auto upgrade on, the trunks buy their next level, cheapest first, twice a second.
+	# Never with the money the cheapest big upgrade open right now needs: it saves for the big steps.
+	if not auto_trunks or menu != "" or sim.paused or proof or not sim.mode in ["wave", "intermission", "boss"]:
+		return false
+	auto_trunk_t -= delta
+	if auto_trunk_t > 0.0:
+		return false
+	auto_trunk_t = .5
+	var Data = preload("res://scripts/tech_tree_data.gd")
+	var reserve: float = 0.0
+	for big in Data.BIG:
+		if not Data.owned(sim, big) and Data.blockers(sim, big).is_empty() and not Data.uses_research(big):
+			var cost: float = Data.price(sim, big)
+			reserve = cost if reserve <= 0.0 else minf(reserve, cost)
+	var bought: bool = false
+	# TODO 439: the chips first, then the trunks — a chip that is open now is bought before any
+	# trunk level, and until it can be paid for the trunks wait (a trunk level raises every chip's
+	# price on its row, so levelling first used to price the chips out for good).
+	for n in range(8):
+		var chip: String = ""
+		var chip_cost: float = INF
+		for id in Data.all_chips():
+			if Data.owned(sim, id) or Data.uses_research(id) or id in Data.BIG or not Data.blockers(sim, id).is_empty():
+				continue
+			var cc: float = Data.price(sim, id)
+			if cc < chip_cost:
+				chip_cost = cc
+				chip = id
+		if chip == "":
+			break
+		if sim.money - chip_cost < reserve or not Data.buy(sim, chip):
+			reserve = maxf(reserve, chip_cost)  # save for it before any trunk level
+			break
+		bought = true
+		if is_instance_valid(tech_tree):
+			tech_tree.queue_redraw()
+	for n in range(12):
+		var best: int = -1
+		var best_cost: float = INF
+		for i in range(sim.catalog.upgrades.size()):
+			var key: String = str(sim.catalog.upgrades[i].key)
+			if Data.free_row(key) or not Data.trunk_open(sim, key):
+				continue
+			var cost2: float = sim.upgrade_cost(i, sim.Growth.LEVEL_STEP)
+			if cost2 < best_cost:
+				best_cost = cost2
+				best = i
+		if best < 0 or sim.money - best_cost < reserve or sim.buy_upgrade(best, 1) <= 0:
+			break
+		bought = true
+	if bought:
+		update_hud()
+	return bought
+
+var autonomy_t: float = 0.0
+
+func field_clear() -> bool:
+	for e in sim.enemies:
+		if not bool(e.dead):
+			return false
+	return true
+
+func auto_modules(delta: float) -> void:
+	# The autonomy modules that act from here (TODO 399 step 5); threat sort lives in the sim's aim.
+	if menu != "" or sim.paused or proof or sim.siege or not sim.mode in ["wave", "intermission", "boss"]:
+		return
+	autonomy_t -= delta
+	if autonomy_t > 0.0:
+		return
+	autonomy_t = .5
+	var on: Dictionary = Civ.powered(sim)
+	if bool(on.autowave) and sim.can_call_wave() and sim.wave_elapsed >= CALL_KEY_GRACE and field_clear():
+		call_wave_now()
+	if bool(on.autobig):
+		var id: String = Civ.next_big(sim)
+		var Data = preload("res://scripts/tech_tree_data.gd")
+		if id != "" and sim.research - Data.price(sim, id) >= Civ.spec_reserve(sim) - 0.00001 and Data.buy(sim, id):
+			var card: Dictionary = preload("res://scripts/protocol.gd").CARDS.get(id, {})
+			var title: String = words(str(card.n[0]), str(card.n[1])) if not card.is_empty() else id
+			show_notice(words("自动大升级 · %s", "Auto big upgrade · %s") % title)
+			audio.sfx("upgrade", -4.0, 1.0, true)
+			update_hud()
+	if bool(on.selfbuild):
+		var best: int = -1
+		var best_cost: float = INF
+		for key in sim.nodes:
+			var c: float = Civ.node_cost(sim, int(key))
+			if c < best_cost:
+				best_cost = c
+				best = int(key)
+		if best >= 0 and best_cost <= sim.money * .1 and Civ.expand(sim, best):
+			update_hud()
+
+func auto_ultimate(delta: float) -> void:
+	# Full auto: a ready ultimate left alone goes off by itself after AUTO_ULT_WAIT s, at the auto
+	# share, on the densest crowd, without its launcher (no siren, no doors to open by hand).
+	if auto_ops < 2 or menu != "" or rigs.armed() or not sim.ultimate_ready() or sim.siege or proof:
+		ult_idle = 0.0
+		return
+	ult_idle += delta
+	if ult_idle >= sim.AUTO_ULT_WAIT:
+		ult_idle = 0.0
+		fire_ultimate_at(Vector2.INF)
+		if not sim.ult.is_empty():
+			sim.ult["power"] = sim.AUTO_POWER
+
 func fire_ultimate_from_hud() -> void:
-	fire_ultimate_at(Vector2.INF)
+	ask_ultimate(Vector2.INF)
+
+func ask_ultimate(point: Vector2) -> void:
+	# No ultimate goes without the red button: asked again, it goes back unused.
+	if rigs.armed():
+		rigs.disarm()
+		if is_instance_valid(siren_voice):
+			siren_voice.stop()
+	elif menu == "" and sim.ultimate_ready():
+		rigs.arm(point)
+		toast_time = 0  # the "ready, press Q" line has done its work
+		if sim.ultimate_kind() == "nuke":
+			# The air-raid siren (a real mechanical siren, pitched down) goes up as the launcher opens.
+			audio.mech("nuke_siren", -3.0, .72)
+			siren_voice = audio.last_voice
+	else:
+		fire_ultimate_at(point)
 
 func fire_ultimate_at(point: Vector2) -> void:
 	if menu!="" or not sim.fire_ultimate(point):
@@ -1934,7 +2765,10 @@ func animate_hud(delta: float) -> void:
 	# above the developer row when that is open.
 	toast.size = toast.get_combined_minimum_size()
 	toast.position.x = (size.x - toast.size.x) * .5
-	var floor_y: float = size.y - 108.0 - lift - (52.0 if dev_bar.visible else 0.0)
+	var floor_y: float = size.y - 108.0 - lift - (dev_bar.size.y+14.0 if dev_bar.visible else 0.0)
+	if toast.get_parent() == self:
+		# Over a menu: up top, clear of the menu's own rows and the chapter ruler.
+		floor_y = size.y * .2 + toast.size.y
 	toast.position.y = floor_y - toast.size.y + (1-enter)*(1-enter)*18
 	toast.visible = toast.text != ""
 	# Away from the bottom the bar fades back so the battlefield reads; hotkeys still work.
@@ -1954,12 +2788,12 @@ func open_body_card(slot: int) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation",8)
 	body_card.add_child(v)
-	v.add_child(label(TranslationServer.translate("改造 ") + TranslationServer.translate(str(spec.name)),20))
-	var detail := label("→ " + TranslationServer.translate(str(spec.weapon)) + TranslationServer.translate("  ·  每 0.4 秒开火，相当于全体系火力 +12%"),13,Color("b4b4b4"))
+	v.add_child(label(TranslationServer.translate("装备改造 ") + TranslationServer.translate(str(spec.name)),20))
+	var detail := label("→ " + TranslationServer.translate(str(spec.weapon)) + TranslationServer.translate("  · 每 0.4 攻击一次，火力提升 12%"),13,Color("b4b4b4"))
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.custom_minimum_size.x = 260
 	v.add_child(detail)
-	var fold := label(TranslationServer.translate("换章后缩入核心，继续开火"),12,Color("7f7f7f"))
+	var fold := label(TranslationServer.translate("切换章节后自动收回核心，保持火力输出"),12,Color("7f7f7f"))
 	fold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fold.custom_minimum_size.x = 260
 	v.add_child(fold)
@@ -1967,7 +2801,7 @@ func open_body_card(slot: int) -> void:
 	v.add_child(body_card_price)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",8)
-	body_card_button = button(TranslationServer.translate("改造"),confirm_body_card,true)
+	body_card_button = button(TranslationServer.translate("装备改造"),confirm_body_card,true)
 	body_card_button.custom_minimum_size = Vector2(150,40)
 	row.add_child(body_card_button)
 	var cancel := button(TranslationServer.translate("取消"),close_body_card)
@@ -1991,21 +2825,56 @@ func open_body_details(body_stage: int, slot: int) -> void:
 	var spec: Dictionary = sim.BODIES[body_stage][slot]
 	body_card = PanelContainer.new()
 	body_card.add_theme_stylebox_override("panel",panel_style(Color("1a1a1a"),Color("ffc94d"),10))
+	var shell:=VBoxContainer.new()
+	shell.add_theme_constant_override("separation",8)
+	body_card.add_child(shell)
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.x=308
+	shell.add_child(scroll)
+	body_card.set_meta("detail_scroll",scroll)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation",8)
-	body_card.add_child(v)
+	v.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(v)
 	v.add_child(label(TranslationServer.translate(str(spec.weapon)),20))
-	v.add_child(label(TranslationServer.translate(str(spec.name)) + words(" · 在役"," · ACTIVE"),13,Color("b4b4b4")))
+	v.add_child(label(TranslationServer.translate(str(spec.name)) + words(" · 服役中"," · ACTIVE"),13,Color("b4b4b4")))
 	body_card_details = label("",14,Color("ededed"))
 	body_card_details.custom_minimum_size.x = 270
 	v.add_child(body_card_details)
-	var inherited: String = words("保留原攻击方式 · 全局升级继续生效","Original attack · Global upgrades apply")
+	body_card_stars = label("",16,Color("ffc94d"))
+	body_card_stars.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_card_stars.custom_minimum_size.x = 270
+	v.add_child(body_card_stars)
+	body_card_star = button("",confirm_body_star,true)
+	body_card_star.custom_minimum_size = Vector2(200,40)
+	v.add_child(body_card_star)
+	if sim.stage >= Civ.ROLE_OPEN and not sim.siege:
+		# Specialisation: three roles for research once the body has a star.
+		body_card_role_box = VBoxContainer.new()
+		body_card_role_box.add_theme_constant_override("separation",6)
+		v.add_child(body_card_role_box)
+		body_card_role_box.add_child(label(words("天体专精 · 科研 %s", "Specialisation · %s research") % Catalog.number(Civ.ROLE_COST),16))
+		var roles := HBoxContainer.new()
+		roles.add_theme_constant_override("separation",6)
+		body_card_role_box.add_child(roles)
+		for key in Civ.ROLE_ORDER:
+			var role: String = key
+			var choice: Button = button("",func(): confirm_body_role(role))
+			choice.custom_minimum_size = Vector2(88,38)
+			roles.add_child(choice)
+			body_card_roles.append(choice)
+		body_card_role_note = label("",13,Color("b4b4b4"))
+		body_card_role_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_card_role_note.custom_minimum_size.x = 270
+		body_card_role_box.add_child(body_card_role_note)
+	var inherited: String = words("保留原攻击方式","Original attack · Global upgrades apply")
 	var note := label(inherited,12,Color("b4b4b4"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 270
 	v.add_child(note)
 	if sim.stage==0 and body_stage==0:
-		var caption := label(words("这座炮台的射击方式", "This installation's fire mode"),16)
+		var caption := label(words("当前炮台 · 射击模式", "This installation's fire mode"),16)
 		v.add_child(caption)
 		var modes := HBoxContainer.new()
 		modes.add_theme_constant_override("separation",8)
@@ -2016,11 +2885,11 @@ func open_body_details(body_stage: int, slot: int) -> void:
 			choice.custom_minimum_size=Vector2(140,42)
 			modes.add_child(choice)
 			body_card_modes.append(choice)
-		var explanation := label(words("只修改这座炮台。单发：一次打满伤害，适合打 Boss 和硬目标。三连发：每发 30% 伤害（合计 90%），但命中三次，更容易挂上燃烧、冰霜、电弧和暴击。下一轮攻击起生效。", "Only this installation changes. Single shot: full damage in one hit, best against bosses and tough targets. Burst: 30% per shot (90% in all) but three hits, so burn, frost, arcs and crits land more often. Applies from the next volley."),13,Color("b4b4b4"))
+		var explanation := label(words("仅作用于当前炮台。单发模式：每次射击造成 100% 伤害，适合对付 Boss 及高耐久目标。三连发模式：连续发射 3 枚弹丸，每发造成 30% 伤害，总计 90%，可通过多次命中提高燃烧、冰霜、电弧及暴击的触发机会。模式切换将在下一轮攻击时生效。", "Only this installation changes. Single shot: full damage in one hit, best against bosses and tough targets. Burst: 30% per shot (90% in all) but three hits, so burn, frost, arcs and crits land more often. Applies from the next volley."),13,Color("b4b4b4"))
 		explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		explanation.custom_minimum_size.x=270
 		v.add_child(explanation)
-	v.add_child(button(words("关闭","CLOSE"),close_body_card))
+	shell.add_child(button(words("关闭","CLOSE"),close_body_card))
 	ui.add_child(body_card)
 	refresh_body_card()
 
@@ -2034,7 +2903,7 @@ func open_silo_card() -> void:
 	column.add_theme_constant_override("separation",8)
 	body_card.add_child(column)
 	column.add_child(label(words("导弹发射井","Missile silo"),20))
-	column.add_child(label(words("城市 · 在役","City · ACTIVE"),13,Color("b4b4b4")))
+	column.add_child(label(words("城市防线 · 运行中","City · ACTIVE"),13,Color("b4b4b4")))
 	body_card_details=label("",14)
 	body_card_details.custom_minimum_size.x=270
 	column.add_child(body_card_details)
@@ -2049,7 +2918,7 @@ func open_silo_card() -> void:
 		var choice: Button=button("",func():sim.set_city_mode(selected); refresh_body_card(); save_game())
 		choice.custom_minimum_size=Vector2(140,42)
 		row.add_child(choice); silo_card_modes.append(choice)
-	var note:=label(words("重点：集中目标。分路：最多三目标，各得 1/3 火力。战斗中修改，下波生效。","Focus: one target. Split: up to three targets, 1/3 payload each. Combat changes apply next wave."),13,Color("b4b4b4"))
+	var note:=label(words("重点拦截：全部火力集中于单一目标。分路拦截：同时锁定最多 3 个目标，每个目标分配 1/3 火力。战斗期间可调整，下波生效。","Focus: one target. Split: up to three targets, 1/3 payload each. Combat changes apply next wave."),13,Color("b4b4b4"))
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x=270
 	silo_card_options.add_child(note)
@@ -2065,37 +2934,83 @@ func configure_body_shots(count: int) -> void:
 func refresh_body_card() -> void:
 	if not is_instance_valid(body_card):
 		return
+	if body_card.has_meta("detail_scroll"):
+		var scroll: ScrollContainer=body_card.get_meta("detail_scroll")
+		var content: Control=scroll.get_child(0)
+		var shell: VBoxContainer=scroll.get_parent()
+		var close: Control=shell.get_child(1)
+		var chrome: float=body_card.get_theme_stylebox("panel").get_minimum_size().y+close.get_combined_minimum_size().y+shell.get_theme_constant("separation")
+		var height: float=minf(content.get_combined_minimum_size().y,maxf(100.0,size.y-234.0-chrome))
+		if scroll.custom_minimum_size.y!=height:
+			scroll.custom_minimum_size.y=height
+			body_card.reset_size()
 	if (body_card_slot < 0 and not body_card_silo) or (body_card_silo and sim.stage!=0) or sim.mode in ["title","transition","victory","failed"] or (not body_card_silo and not body_card_readonly and sim.body_converted_at(sim.stage,body_card_slot)):
 		close_body_card()
 		return
 	if body_card_silo:
-		body_card_details.text=words("基础齐射  ","Base volley  ")+Catalog.number(sim.shot_damage(0))+"\n"+words("攻击间隔  ","Attack interval  ")+("%.2f s" % sim.shot_interval(0))
+		body_card_details.text=words("基础齐射  ","Base volley  ")+Catalog.number(sim.shot_damage(0))+"\n"+words("射击间隔  ","Attack interval  ")+("%.2f s" % sim.shot_interval(0))
 		if silo_card_options.visible!=(sim.wave>=6):
 			silo_card_options.visible=sim.wave>=6
 			body_card.reset_size()
 			body_card.call_deferred("reset_size")
 			body_card_pinned=false
 		for i in range(silo_card_modes.size()):
-			silo_card_modes[i].text=("● " if sim.city_mode_next==i else "")+(words("重点拦截","Focused") if i==0 else words("分路拦截","Split"))
+			silo_card_modes[i].text=("● " if sim.city_mode_next==i else "")+(words("优先拦截","Focused") if i==0 else words("多路拦截","Split"))
 			silo_card_modes[i].disabled=sim.wave<6 or sim.city_mode_next==i
 	elif body_card_readonly:
 		var stats: Dictionary = sim.body_weapon_stats(body_card_stage,body_card_slot)
+		if is_instance_valid(body_card_star):
+			var stars: int = int(stats.get("stars", 0))
+			# What the next star brings (TODO 358): 1 damage, 2 cadence, 3 damage + reach + awakening.
+			var next_star: String = [words("下一星：伤害 ×1.5", "Next star: ×1.5 damage"), words("下一星：射速 +40%", "Next star: +40% fire rate"), words("下一星：伤害 ×1.5、覆盖目标翻倍、觉醒", "Next star: ×1.5 damage, twice the reach, awakening"), words("已觉醒", "Awakened")][mini(stars, 3)]
+			var wake: Array = sim.AWAKENINGS.get("%d:%d" % [body_card_stage, body_card_slot], [])
+			if not wake.is_empty():
+				# The awakening by name: what the third star brings, or what it now does.
+				next_star += "\n" + words("觉醒 · ", "Awakening · ") + words(str(wake[0]), str(wake[1])) + "\n" + words(str(wake[2]), str(wake[3]))
+			body_card_stars.text = "★".repeat(stars) + "☆".repeat(sim.STAR_MAX - stars) + "   " + next_star
+			if stars >= sim.STAR_MAX:
+				body_card_star.text = words("已满星", "Fully starred")
+				body_card_star.disabled = true
+			else:
+				var cost: float = sim.star_cost(body_card_stage,body_card_slot)
+				var short: float = cost - sim.money
+				body_card_star.disabled = short > 0
+				body_card_star.text = (words("升星  $", "Raise a star  $") + Catalog.number(cost)) if short <= 0 else (words("资金缺口 $", "Short $") + Catalog.number(short))
+		if not body_card_roles.is_empty():
+			var open: bool = Civ.role_open(sim, body_card_stage, body_card_slot)
+			var held: String = Civ.role_of(sim, body_card_stage, body_card_slot)
+			var can: bool = sim.research + 0.00001 >= Civ.ROLE_COST
+			for i in range(body_card_roles.size()):
+				var key: String = Civ.ROLE_ORDER[i]
+				body_card_roles[i].text = ("● " if held == key else "") + words(str(Civ.ROLES[key].n[0]), str(Civ.ROLES[key].n[1]))
+				body_card_roles[i].disabled = not open or held == key or not can
+			if not open:
+				body_card_role_note.text = words("升到 1 星后可选专精", "Raise it one star to specialise")
+			elif held != "":
+				body_card_role_note.text = words(str(Civ.ROLES[held].d[0]), str(Civ.ROLES[held].d[1]))
+			else:
+				var lines: PackedStringArray = []
+				for key in Civ.ROLE_ORDER:
+					lines.append(words(str(Civ.ROLES[key].n[0]), str(Civ.ROLES[key].n[1])) + "：" + words(str(Civ.ROLES[key].d[0]), str(Civ.ROLES[key].d[1])))
+				body_card_role_note.text = "
+".join(lines) + ("" if can else "
+" + words("科研不足", "Not enough research"))
 		if not body_card_modes.is_empty():
-			body_card_details.text = words("单发基础伤害  ","Base damage per shot  ") + Catalog.number(stats.damage) + "\n" + words("每轮发射  ","Shots per volley  ") + str(stats.shots) + "\n" + words("每轮基础伤害  ","Base damage per volley  ") + Catalog.number(stats.volley_damage) + "\n" + words("攻击间隔  ","Volley interval  ") + ("%.2f s" % stats.interval) + "\n" + words("每发覆盖  ","Coverage per shot  ") + Catalog.number(stats.coverage)
+			body_card_details.text = words("单发基础伤害  ","Base damage per shot  ") + Catalog.number(stats.damage) + "\n" + words("单轮发射数  ","Shots per volley  ") + str(stats.shots) + "\n" + words("单轮基础伤害  ","Base damage per volley  ") + Catalog.number(stats.volley_damage) + "\n" + words("射击间隔  ","Volley interval  ") + ("%.2f s" % stats.interval) + "\n" + words("单发覆盖范围  ","Coverage per shot  ") + Catalog.number(stats.coverage)
 			for i in range(body_card_modes.size()):
 				var shots: int=1 if i==0 else 3
-				body_card_modes[i].text=("● " if int(stats.shots)==shots else "") + (words("单发", "Single shot") if shots==1 else words("三连发", "Three-shot burst"))
+				body_card_modes[i].text=("● " if int(stats.shots)==shots else "") + (words("单发射击", "Single shot") if shots==1 else words("三连射", "Three-shot burst"))
 				body_card_modes[i].disabled=int(stats.shots)==shots
 		else:
-			body_card_details.text = words("基础齐射  ","Base volley  ") + Catalog.number(stats.damage) + "\n" + words("攻击间隔  ","Attack interval  ") + ("%.2f s" % stats.interval) + "\n" + words("每次覆盖  ","Coverage  ") + Catalog.number(stats.coverage)
+			body_card_details.text = words("基础齐射  ","Base volley  ") + Catalog.number(stats.damage) + "\n" + words("射击间隔  ","Attack interval  ") + ("%.2f s" % stats.interval) + "\n" + words("单次覆盖范围  ","Coverage  ") + Catalog.number(stats.coverage)
 	else:
 		var price: float = sim.body_cost()
 		var missing: float = price - sim.money
 		body_card_price.text = TranslationServer.translate("价格  $") + Catalog.number(price)
 		body_card_button.disabled = missing > 0
-		body_card_button.text = TranslationServer.translate("改造") if missing <= 0 else TranslationServer.translate("还差 $") + Catalog.number(missing)
+		body_card_button.text = TranslationServer.translate("装备改造") if missing <= 0 else TranslationServer.translate("资金缺口 $") + Catalog.number(missing)
 	if (body_card_silo or not body_card_modes.is_empty()) and body_card_pinned:
-		var settled: Vector2 = body_card.get_combined_minimum_size()
+		var settled: Vector2 = body_card.size.max(body_card.get_combined_minimum_size())
 		body_card.position.x=clampf(body_card.position.x,20,maxf(20,size.x-settled.x-20))
 		body_card.position.y=clampf(body_card.position.y,124,maxf(124,size.y-110-settled.y))
 		return
@@ -2115,6 +3030,42 @@ func confirm_body_card() -> void:
 		play_tone("buy")
 		close_body_card()
 
+func confirm_body_role(role: String) -> void:
+	if body_card_readonly and Civ.set_role(sim, body_card_stage, body_card_slot, role):
+		audio.sfx("upgrade", -2.0, 1.0, true)
+		field.add_feedback("flash", sim.body_position(body_card_stage, body_card_slot), 0, 90.0, .45)
+		refresh_body_card()
+		update_hud()
+		save_game()
+
+func confirm_body_star() -> void:
+	if body_card_readonly and sim.raise_star(body_card_stage,body_card_slot):
+		play_tone("buy")
+		refresh_body_card()
+		pop_card_stars()
+		save_game()
+
+func star_up_sound(_body_stage: int, _slot: int, stars: int) -> void:
+	# Real recordings (no synth): parts flying in, the latch and slam at the lock, the third star's surge.
+	audio.mech("panel_fly", -6.0, 1.1)
+	get_tree().create_timer(field.STAR_UP_LOCK).timeout.connect(func():
+		audio.mech("latch_click", -2.0)
+		audio.mech("lever_slam", -5.0, 1.15))
+	if stars >= 3:
+		get_tree().create_timer(field.STAR_UP_LOCK + .3).timeout.connect(func(): audio.mech("overload_up_3", -4.0))
+
+func pop_card_stars() -> void:
+	# The card answers too: its stars swell and flash white, then settle back to amber.
+	if not is_instance_valid(body_card_stars):
+		return
+	var lbl: Label = body_card_stars
+	lbl.pivot_offset = Vector2(0.0, lbl.size.y * .5)
+	lbl.scale = Vector2(1.18, 1.18)
+	lbl.modulate = Color(1.6, 1.6, 1.6)
+	var tw: Tween = lbl.create_tween().set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector2.ONE, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(field.STAR_UP_LOCK * .5)
+	tw.tween_property(lbl, "modulate", Color.WHITE, .6).set_delay(field.STAR_UP_LOCK * .5)
+
 func close_body_card() -> void:
 	if is_instance_valid(body_card):
 		body_card.queue_free()
@@ -2127,10 +3078,13 @@ func close_body_card() -> void:
 	body_card_readonly = false
 	body_card_details = null
 	body_card_modes.clear()
+	body_card_roles.clear()
+	body_card_role_note = null
+	body_card_role_box = null
 	body_card_pinned = false
 
 func settings_payload() -> Dictionary:
-	return {"city_combat_hints":city_combat_hints,"sound":sound_on,"camera_comfort":camera_comfort,"reduced_effects":reduced_effects,"ui_motion":ui_motion,"music_level":audio.music_level,"effects_level":audio.effects_level,"game_speed":game_speed,"language":language,"screen_fx":cockpit.fx.duplicate()}
+	return {"city_combat_hints":city_combat_hints,"sound":sound_on,"camera_comfort":camera_comfort,"reduced_effects":reduced_effects,"auto_ops":auto_ops,"auto_trunks":auto_trunks,"ui_motion":ui_motion,"enemy_click_priority":enemy_click_priority,"music_level":audio.music_level,"effects_level":audio.effects_level,"game_speed":game_speed,"language":language,"screen_fx":cockpit.fx.duplicate(),"tutorials":tutorials_seen.duplicate()}
 
 func available_languages() -> Array[String]:
 	# The web build ships one Chinese/Latin font subset, so it offers Chinese and English only.
@@ -2220,17 +3174,20 @@ func apply_language(value: String, rebuild: bool = true) -> void:
 		return
 	# Static HUD controls may have been constructed while English was selected.
 	# Refresh from Chinese message IDs so switching back works after a native restart too.
-	ui.get_node("Bottom/ShopButton").text = TranslationServer.translate("升级防线  [U]")
+	ui.get_node("Bottom/ShopButton").text = TranslationServer.translate("防线升级 [U]")
 	ui.get_node("Bottom/PauseButton").text = TranslationServer.translate("暂停  [Esc]")
 	place_system_buttons()
-	ending_skip.text = TranslationServer.translate("跳过结局  Esc")
-	speed_button.tooltip_text = TranslationServer.translate("加速游戏：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "加速游戏：×1 / ×2")
+	ending_skip.text = TranslationServer.translate("跳过结局 [Esc]")
+	speed_button.tooltip_text = TranslationServer.translate("游戏速度：×1 / ×2 / ×4 / ×8" if OS.is_debug_build() else "游戏速度：×1 / ×2")
 	var dev_labels := ["开发：资金 ×10", "上一波", "跳过本波", "击毁 Boss", "上一章", "直达下一章"]
 	for i in range(dev_labels.size()):
 		dev_bar.get_child(i).text = TranslationServer.translate(dev_labels[i])
+	dev_lever_button.text = words("弹出拉杆", "Pop Lever")
+	dev_neutrino_button.text = words("弹出中微子", "Pop Neutrino")
+	refresh_rig_button()
 	dev_god_button.text = TranslationServer.translate("无敌：开" if dev_god else "无敌：关")
-	dev_ult_button.text = TranslationServer.translate("大招冷却：0" if sim.ult_unlimited else "大招冷却：正常")
-	dev_ult_kind_button.text = TranslationServer.translate("大招：本章") if sim.ult_override == "" else TranslationServer.translate("大招：") + sim.ultimate_name()
+	dev_ult_button.text = TranslationServer.translate("终极技能冷却：0" if sim.ult_unlimited else "终极技能冷却：正常")
+	dev_ult_kind_button.text = TranslationServer.translate("终极技能：本章") if sim.ult_override == "" else TranslationServer.translate("终极技能：") + sim.ultimate_name()
 	# Rebuild composed strings from their templates; preserve the paused campaign.
 	toast_time = 0.0
 	field.banner = {}
@@ -2267,12 +3224,16 @@ func update_rates(delta: float) -> void:
 	last_kills = sim.kills
 	last_rate_time = sim.elapsed
 	rate_label.visible = sim.mode in ["wave","boss","intermission"]
-	rate_label.text = TranslationServer.translate("每秒伤害 %s   ·   每秒击毁 %s") %[Catalog.number(rate_damage),Catalog.number(rate_kills)]
+	rate_label.text = TranslationServer.translate("每秒伤害：%s · 每秒击毁：%s") %[Catalog.number(rate_damage),Catalog.number(rate_kills)]
+	if not sim.siege:
+		rate_label.text += "  ·  " + words("科研：%s", "Research: %s") % Catalog.number(sim.research)  # TODO 399
 
 func allowed_speeds() -> Array[int]:
 	return SPEEDS if OS.is_debug_build() else RELEASE_SPEEDS
 
 func cycle_speed() -> void:
+	if sim.siege:
+		return
 	var steps: Array[int]=allowed_speeds().duplicate()
 	if OS.is_debug_build() and dev_mode:
 		steps.append_array([16,32])
@@ -2310,13 +3271,14 @@ func toggle_dev_mode(refresh_menu: bool=true) -> void:
 		return
 	dev_mode = not dev_mode
 	dev_bar.visible = dev_mode
+	sim.machines_all = dev_mode
 	if not dev_mode:
 		dev_god = false
 		dev_god_button.text = TranslationServer.translate("无敌：关")
 		sim.ult_unlimited = false
 		sim.ult_override = ""
-		dev_ult_button.text = TranslationServer.translate("大招冷却：正常")
-		dev_ult_kind_button.text = TranslationServer.translate("大招：本章")
+		dev_ult_button.text = TranslationServer.translate("终极技能冷却：正常")
+		dev_ult_kind_button.text = TranslationServer.translate("终极技能：本章")
 		if game_speed not in allowed_speeds():
 			game_speed = allowed_speeds().back()
 			refresh_speed_button()
@@ -2347,7 +3309,7 @@ func dev_prev_wave() -> void:
 		show_notice(TranslationServer.translate("已经是本章第一波"))
 		return
 	sim.start_wave()
-	show_notice(TranslationServer.translate("回到第 %d 波") % sim.wave)
+	show_notice(TranslationServer.translate("返回第 %d 波") % sim.wave)
 
 func dev_prev_stage() -> void:
 	if not OS.is_debug_build():
@@ -2359,7 +3321,49 @@ func dev_prev_stage() -> void:
 	sim.wave = 1
 	sim.start_wave()
 	field.reset_growth()
-	show_notice(TranslationServer.translate("回到") + TranslationServer.translate(sim.stage_data().title))
+	show_notice(TranslationServer.translate("返回至") + TranslationServer.translate(sim.stage_data().title))
+
+func dev_open_lab() -> void:
+	# The test bench for every hands-on job (core_forge.gd).
+	if OS.is_debug_build() and menu == "" and sim.mode in ["wave","boss"]:
+		forge.open_lab()
+
+func dev_pop_lever() -> void:
+	if not OS.is_debug_build():
+		return
+	if not sim.LateGame.overload_open(sim) or sim.mode not in ["wave","boss"]:
+		show_notice(words("拉杆装置将在第 2 章及后续章节的战斗中启用", "The lever only appears in battle from chapter 2"))
+		return
+	sim.overload_t = 0.0
+	sim.overload_cd = 0.0
+	sim.lever_wait = 0.0
+	sim.overload_charge = 1.0
+
+func refresh_rig_button() -> void:
+	var names: Array = [words("飞轮", "Flywheel"), words("重锤", "Hammer"), words("铡刀", "Guillotine")]
+	dev_rig_button.text = words("弹出：", "Pop: ") + str(names[dev_rig_next])
+
+func dev_pop_rig() -> void:
+	# Any machine in any battle, past its chapter and the limit on the field, one per click.
+	if not OS.is_debug_build():
+		return
+	if sim.mode not in ["wave","boss"]:
+		show_notice(words("仅限战斗期间弹出", "Machines only appear in battle"))
+		return
+	var types: Array[String] = sim.LateGame.Machines.TYPES
+	if not types[dev_rig_next] in sim.machine_up:
+		sim.machine_up.append(types[dev_rig_next])
+	dev_rig_next = wrapi(dev_rig_next + 1, 0, types.size())
+	refresh_rig_button()
+
+func dev_pop_neutrino() -> void:
+	# The core's event at once, in any chapter: the five keys and the ring gun.
+	if not OS.is_debug_build():
+		return
+	if sim.mode not in ["wave","boss"]:
+		show_notice(words("仅限战斗期间弹出", "Machines only appear in battle"))
+		return
+	sim.neutrino_up = true
 
 func dev_kill_boss() -> void:
 	if not OS.is_debug_build():
@@ -2392,7 +3396,7 @@ func dev_toggle_ult() -> void:
 	sim.ult_unlimited = not sim.ult_unlimited
 	if sim.ult_unlimited:
 		sim.ult_charge = 1.0
-	dev_ult_button.text = TranslationServer.translate("大招冷却：0") if sim.ult_unlimited else TranslationServer.translate("大招冷却：正常")
+	dev_ult_button.text = TranslationServer.translate("终极技能冷却：0") if sim.ult_unlimited else TranslationServer.translate("终极技能冷却：正常")
 	update_ult_button()
 
 func dev_cycle_ult_kind() -> void:
@@ -2402,13 +3406,54 @@ func dev_cycle_ult_kind() -> void:
 	var kinds: Array[String] = sim.ULT_KINDS
 	var i: int = kinds.find(sim.ult_override)
 	sim.ult_override = kinds[i + 1] if i + 1 < kinds.size() else ""
-	dev_ult_kind_button.text = TranslationServer.translate("大招：本章") if sim.ult_override == "" else TranslationServer.translate("大招：")+sim.ultimate_name()
+	dev_ult_kind_button.text = TranslationServer.translate("终极技能：本章") if sim.ult_override == "" else TranslationServer.translate("终极技能：")+sim.ultimate_name()
 	update_ult_button()
 
 func refresh_speed_button() -> void:
 	if is_instance_valid(speed_button):
-		speed_button.text = TranslationServer.translate("加速 ×%d  [F]") %game_speed
+		speed_button.text = TranslationServer.translate("战斗加速 ×%d [F]") %game_speed
+		refresh_push_button()
 		place_system_buttons()
+
+func refresh_push_button() -> void:
+	# The zone map button in the campaign; the auto-push switch once there is a choice (TODO 429:
+	# chapter 1 runs on by itself until the first breach).
+	if not is_instance_valid(map_button):
+		return
+	var show: bool = not sim.siege and sim.challenge < 0 and sim.mode != "title"
+	var show_push: bool = show and (sim.home() > 0 or sim.farm_open)
+	var text: String = words("自动推进：开 [P]", "Auto push: on [P]") if sim.auto_push else words("自动推进：关 [P]", "Auto push: off [P]")
+	var changed: bool = map_button.visible != show or push_button.visible != show_push or push_button.text != text
+	map_button.visible = show
+	push_button.visible = show_push
+	push_button.text = text
+	if changed:
+		place_system_buttons()
+
+func auto_push_glide() -> void:
+	# TODO 430: auto push moves on with a sideways glide, started so the zone changes mid-smear.
+	if sim.mode != "intermission" or sim.siege or sim.challenge >= 0 or not sim.push_on() or sim.paused:
+		return
+	if menu != "" or is_instance_valid(zone_map) or cinema.ending_active() or not ui_motion:
+		return
+	var mark: String = "%d_%d_%d" % [sim.stage, sim.wave, sim.attempts]
+	if mark == push_glide_mark or sim.break_left() > PushGlide.LEN * PushGlide.SWAP:
+		return
+	push_glide_mark = mark
+	var next_w: int = int(sim.wave) + 1
+	var place: String = words("巨型威胁", "the colossus") if next_w >= 11 else words(str(ZoneMap.PLACES[sim.stage][next_w - 1][0]), str(ZoneMap.PLACES[sim.stage][next_w - 1][1]))
+	var to_w: String = words("巨型威胁", "Colossus") if next_w >= 11 else words("第 %d 波", "Wave %d") % next_w
+	var g: Control = PushGlide.new()
+	add_child(g)
+	move_child(g, ui.get_index())  # under the HUD: only the field glides, the readouts stay put
+	g.setup(self, words("推进 · 第 %d 波 → %s · %s", "Push · wave %d → %s · %s") % [sim.wave, to_w, place])
+
+func toggle_auto_push() -> void:
+	sim.auto_push = not sim.auto_push
+	refresh_push_button()
+	show_notice(words("自动推进已开 · 守住一波就自动打下一波", "Auto push on · each wave held moves on to the next") if sim.auto_push else words("自动推进已关 · 守住的这一波会原地循环", "Auto push off · the wave you hold runs again"))
+	audio.ui("ui_open" if sim.auto_push else "ui_close")
+	save_game()
 
 func place_system_buttons() -> void:
 	# Speed, upgrade and pause sit right-aligned at the end of the bar, each as wide as its own
@@ -2419,6 +3464,12 @@ func place_system_buttons() -> void:
 	var bottom: Control = ui.get_node("Bottom")
 	var row: Array[Control] = [bottom.get_node("PauseButton"), bottom.get_node("ShopButton"), speed_button]
 	var least: Array[float] = [140.0, 192.0, 124.0]
+	if is_instance_valid(map_button) and map_button.visible:
+		row.append(map_button)
+		least.append(140.0)
+	if is_instance_valid(push_button) and push_button.visible:
+		row.append(push_button)
+		least.append(150.0)
 	var px: int = 16
 	var widths: Array[float] = []
 	while true:
@@ -2438,11 +3489,20 @@ func place_system_buttons() -> void:
 		row[i].position = Vector2(x, 13)
 		row[i].add_theme_font_size_override("font_size", px)
 		row[i].set_meta("base_pos", row[i].position)
-		x -= 8.0
+		x -= 22.0  # room for the hover lift and the divider (TODO 423: they used to touch)
+	for i in range(row.size()):
+		for c in row[i].get_children():
+			if c is BarKey:
+				c.first = i == row.size() - 1
 	if is_instance_valid(dock):
-		dock.right_limit = 36 + speed_button.position.x
+		# The action dock stops short of the leftmost system button (the map button included).
+		var leftmost: float = speed_button.position.x
+		for b in row:
+			leftmost = minf(leftmost, b.position.x)
+		dock.right_limit = 36 + leftmost
 
 func save_game() -> void:
+	checkpoint_save_requested=false
 	persist_preferences()
 	store.save_game(sim,settings_payload())
 
@@ -2490,7 +3550,9 @@ func _process(delta: float) -> void:
 	field.profile_add("main_process", started)
 
 func _process_frame(delta: float) -> void:
+	store.poll()
 	var started: int=Time.get_ticks_usec()
+	show_wave_report()
 	if proof and benchmark:
 		sim.mode="wave"
 		sim.health=100
@@ -2503,6 +3565,9 @@ func _process_frame(delta: float) -> void:
 	if field.slowmo_request:
 		field.slowmo_request=false
 		slowmo=.7
+	if field.hitstop_request > 0.0:
+		hitstop = maxf(hitstop, field.hitstop_request)
+		field.hitstop_request = 0.0
 	slowmo=maxf(0,slowmo-delta)
 	hitstop=maxf(0,hitstop-delta)
 	cam_hold=maxf(0,cam_hold-delta)
@@ -2513,7 +3578,11 @@ func _process_frame(delta: float) -> void:
 	if sim.ult.is_empty() and cam_hold<=0:
 		cam_target=.95 if menu in ["city_pause","city_general","pause"] and ui_motion else 1.0
 	cam_zoom=lerpf(cam_zoom,cam_target,1.0-exp(-delta*(2.4 if cam_target>cam_zoom else 4.0)))
-	var time_scale: float=0.0 if hitstop>0 else game_speed*(.2 if slowmo>0 else 1.0)
+	if sim.execute_t > 0.0 and menu == "":
+		sim.execute_t = maxf(0.0, sim.execute_t - delta)
+		if sim.execute_t <= 0.0:
+			land_last_blow()
+	var time_scale: float=0.0 if hitstop>0 or sim.execute_t>0.0 else game_speed*(.2 if slowmo>0 else 1.0)
 	if freeze_t > 0.0:
 		freeze_t = maxf(0.0, freeze_t - delta)
 		var run_down: float = freeze_t / FREEZE
@@ -2537,8 +3606,9 @@ func _process_frame(delta: float) -> void:
 	# Direct weak-point input belongs to the battlefield, never a target menu.
 	var aiming_control: Control = get_viewport().gui_get_hovered_control()
 	var aiming_on_ui: bool = aiming_control != null and aiming_control != ui and ui.is_ancestor_of(aiming_control)
-	sim.city_aim_point = field.to_local(cockpit.glass_map(get_global_mouse_position()))
+	sim.city_aim_point = field.to_local(cockpit.glass_map(cursor_screen()))
 	sim.city_aim_held = menu=="" and sim.manual_held and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not aiming_on_ui
+	steer_held_aim(aiming_on_ui)
 	var advanced: float = advance_frame(delta, time_scale)
 	# Cosmetic rounds and hit feedback follow the ticks actually processed,
 	# including when a low-end browser cannot sustain the requested speed.
@@ -2559,17 +3629,17 @@ func _process_frame(delta: float) -> void:
 	field.scale=Vector2.ONE*field_zoom*kick
 	field.position=field_origin+(Vector2.ZERO if camera_comfort else field.shake_offset())-pivot*field_zoom*(kick-1.0)
 	audio.cinematic_cut = false
-	audio.muffled = menu != "" and menu != "title"
+	audio.muffled = menu != "" and menu != "title" and menu != "duel"  # the duel is a fight, not a menu: heard clear
 	depth.update(delta)
 	audio.update(sim,delta)
 	# The cursor looks through the curved glass: the field sees where it points (cockpit.gd).
-	field.hover = field.to_local(cockpit.glass_map(get_global_mouse_position()))
+	field.hover = field.to_local(cockpit.glass_map(cursor_screen()))
 	# Preserve combat targeting eligibility while the shared cursor covers all UI.
-	var mouse: Vector2 = get_global_mouse_position()
+	var mouse: Vector2 = cursor_screen()
 	var seen: Vector2 = cockpit.glass_map(mouse)
 	var over_field: bool = menu=="" and sim.mode in ["wave","boss","intermission"] and seen.y > 118 and seen.y < size.y-104
 	var hovered_button: Button = UiFx.hovered_button(get_viewport())
-	var over_button: bool = ui_motion and hovered_button != null and hovered_button.has_meta("fx") and not hovered_button.disabled
+	var over_button: bool = ui_motion and hovered_button != null and (hovered_button.has_meta("fx") or hovered_button.has_meta("frame")) and not hovered_button.disabled
 	field.show_reticle = over_field and not over_button
 	if Input.mouse_mode != Input.MOUSE_MODE_HIDDEN:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -2604,9 +3674,17 @@ func _process_frame(delta: float) -> void:
 	animate_hud(delta)
 	refresh_body_card()
 	toast_time = maxf(0,toast_time-delta)
+	if toast_time <= 0 and siege_news != "" and menu == "" and not sim.paused:
+		# Core Siege's opening waits for the chapter's own notices to finish.
+		show_notice(siege_news)
+		siege_news = ""
+		announce_siege()
 	toast.modulate.a = minf(1,toast_time)
 	save_timer += delta
-	if save_timer>=10 and not sim.paused:
+	# Checkpoints emitted inside a fixed tick are captured only after the tick completes.
+	# Multiple purchases/checkpoints in the same frame share one consistent snapshot.
+	if checkpoint_save_requested or (save_timer>=10 and not sim.paused):
+		checkpoint_save_requested=false
 		save_timer = 0
 		store.save_game_async(sim,settings_payload())
 	# A boss can fall during advance_frame: start its ending before opening results.
@@ -2617,7 +3695,34 @@ func _process_frame(delta: float) -> void:
 	if not cinema.ending_active() and audio.forced_music != "":
 		audio.forced_music = ""
 	pointer_frame.visible = not pointer_frame.suppressed
-	if sim.mode in ["failed","victory","cleared"] and menu=="" and not cinema.ending_active():
+	hear_rewind()
+	sim.auto_ops = auto_ops
+	auto_ultimate(delta)
+	auto_buy_trunks(delta)
+	auto_modules(delta)
+	field.nuke_alert_on = (rigs.armed() and sim.ultimate_kind() == "nuke") or (not sim.ult.is_empty() and str(sim.ult.get("kind", "")) == "nuke" and float(sim.ult.get("age", 9.0)) < sim.NUKE_IMPACT)
+	auto_push_glide()
+	if sim.mode == "failed" and sim.challenge < 0 and not sim.siege and menu == "" and not cinema.ending_active() and not sim.rewinding():
+		# TODO 417: a breach is just the rewind — time runs back and the wave begins again. No
+		# panel; to go somewhere easier, the zone map.
+		# TODO 429: a breach turns auto push off (no failing the same wave over and over) and, the
+		# first time, opens going back to farm what was held.
+		var first_breach: bool = not sim.farm_open
+		sim.farm_open = true
+		var was_pushing: bool = sim.auto_push
+		sim.auto_push = false
+		sim.retry()
+		refresh_push_button()
+		if first_breach:
+			farm_hint = true
+			if is_instance_valid(tutor):
+				tutor.breached()
+			show_notice(words("时间回退 · 本波重新开始 · 打不过可以回到之前的区域刷钱 [M]", "Rewound · the wave begins again · go back to an earlier zone to farm [M]"))
+		elif was_pushing:
+			show_notice(words("时间回退 · 本波重新开始 · 自动推进已关闭", "Rewound · the wave begins again · auto push off"))
+		else:
+			show_notice(words("时间回退 · 本波重新开始 · 想换区域请打开地图", "Rewound · the wave begins again · open the map to go elsewhere"))
+	elif sim.mode in ["failed","victory","cleared"] and menu=="" and not cinema.ending_active() and not sim.rewinding():
 		show_result()
 	field.queue_redraw()
 	if proof:
@@ -2629,7 +3734,203 @@ func _process_frame(delta: float) -> void:
 		if proof_frame==capture_at:
 			capture_frame.call_deferred()
 
+func _input(event: InputEvent) -> void:
+	# Behind the glass mapping (cockpit.gd), ahead of the interface: a hand on the lever keeps it
+	# wherever the cursor wanders.
+	if forge.lab and event is InputEventKey and event.pressed and not event.echo:
+		if forge.lab_key(event.keycode):
+			get_viewport().set_input_as_handled()
+			return
+	if forge.lab and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		forge.press(event.position)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and rigs.prime_key(event.keycode):
+		get_viewport().set_input_as_handled()
+		return
+	# The red button stands on a keycap, so its hand has to come ahead of the keycap.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and rigs.armed() and (rigs.press(event.position) or rigs.over_plate(event.position)):
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion:
+		lever.drag_to(field.to_local(event.position))
+		rigs.drag(event.position)
+		forge.drag(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		lever.release()
+		rigs.release()
+		forge.release()
+	elif event is InputEventKey and event.pressed and not event.echo and lever.code_open():
+		# Before the interface, so the arrows never move a button's focus and Esc never pauses.
+		if event.keycode == KEY_ESCAPE:
+			lever.close_code()
+			get_viewport().set_input_as_handled()
+			return
+		var way: int = lever.key_of(event.keycode)
+		if way >= 0:
+			lever.key(way)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE and menu == "" and sim.mode == "wave" and (is_instance_valid(wave_report) or sim.wave_elapsed < CALL_KEY_GRACE):
+		# TODO 385: a Space meant to close the wave's report (still folding away) or to start the wave
+		# must not also call the wave that has just begun. Swallowed, it does nothing.
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE and menu == "" and sim.can_call_wave():
+		# Ahead of the interface, so a focused button never takes the Space meant for the wave.
+		call_wave_now()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and siege.on and lever.key_of(event.keycode) >= 0:
+		siege.key(lever.key_of(event.keycode))
+		get_viewport().set_input_as_handled()
+
+func open_civ_view() -> void:
+	# The civilization network (TODO 399): the fight holds while it is open.
+	if is_instance_valid(civ_view) or sim.siege or menu == "title":
+		return
+	civ_was_paused = sim.paused
+	sim.paused = true
+	if int(sim.stage) >= Civ.SPLIT_OPEN:
+		sim.split_seen = true
+	civ_view = CivView.new()
+	ui.hide()  # the battle HUD steps aside
+	add_child(civ_view)
+	civ_view.setup(self)
+	move_child(civ_view, cockpit.get_index())  # behind the glass like the rest of the screen
+
+func open_doctrine_view() -> void:
+	# TODO 438: the main protocol is a page of the upgrades now — open them on it.
+	if not Civ.protocol_open(sim) or menu == "title" or sim.siege:
+		return
+	if not is_instance_valid(tech_tree):
+		open_shop()
+	if is_instance_valid(tech_tree):
+		tech_tree.show_page("protocol")
+
+func open_doctrine_window() -> void:
+	# The old stand-alone protocol window (kept; nothing opens it now).
+	if is_instance_valid(doctrine_view) or not Civ.protocol_open(sim) or menu == "title":
+		return
+	doctrine_was_paused = sim.paused
+	sim.paused = true
+	ui.hide()
+	doctrine_view = DoctrineView.new()
+	add_child(doctrine_view)
+	doctrine_view.setup(self)
+	move_child(doctrine_view, cockpit.get_index())
+
+func close_doctrine_view() -> void:
+	if not is_instance_valid(doctrine_view):
+		return
+	doctrine_view.queue_free()
+	doctrine_view = null
+	sim.paused = doctrine_was_paused
+	if menu == "":
+		ui.show()
+	audio.ui("ui_close")
+
+func open_zone_map() -> void:
+	# The zone map (TODO 417): the fight holds while it is open. First the battle is drawn into
+	# the core (screen_pinch.gd), then the map opens out of that point.
+	if is_instance_valid(zone_map) or is_instance_valid(zone_pinch) or sim.siege or sim.challenge >= 0 or menu == "title" or not sim.mode in ["wave", "boss", "intermission"]:
+		return
+	zone_was_paused = sim.paused
+	sim.paused = true
+	if ui_motion:
+		zone_pinch = ScreenPinch.new()
+		add_child(zone_pinch)
+		zone_pinch.setup("in", .32, open_zone_map_now)
+		move_child(zone_pinch, cockpit.get_index())
+		audio.sfx("upgrade", -10.0, .45, true)
+		return
+	open_zone_map_now()
+
+func open_zone_map_now() -> void:
+	zone_pinch = null
+	zone_map = ZoneMap.new()
+	zone_map.guide = is_instance_valid(zone_guide)
+	ui.hide()
+	add_child(zone_map)
+	zone_map.setup(self)
+	move_child(zone_map, cockpit.get_index())
+
+func close_zone_map() -> void:
+	if not is_instance_valid(zone_map):
+		return
+	zone_map.queue_free()
+	zone_map = null
+	if menu == "":
+		ui.show()
+	sim.paused = zone_was_paused
+	audio.ui("ui_close")
+	if ui_motion:
+		# The battle comes back pushing out from the core.
+		var p: Control = ScreenPinch.new()
+		add_child(p)
+		p.setup("out", .5)
+		move_child(p, cockpit.get_index())
+
+func zone_travel(s: int, w: int) -> void:
+	# The core goes to zone (s, w): within the chapter, or across scales (TODO 419).
+	if not sim.zone_open(s, w):
+		audio.ui("ui_deny")
+		return
+	if is_instance_valid(zone_map):
+		zone_map.queue_free()
+		zone_map = null
+		if menu == "":
+			ui.show()
+	# The core charges, jumps, arrives: the zone changes at the white-out (zone_warp.gd). Across
+	# scales the scale opens (out) or closes (in) around the core first.
+	var resume: bool = not zone_was_paused
+	sim.paused = true
+	var dir: int = signi(s - int(sim.stage))
+	var caption: String = ""
+	if dir != 0:
+		caption = words("尺度跃迁 · %s → %s", "Scale jump · %s → %s") % [TranslationServer.translate(sim.stage_data().title), TranslationServer.translate(sim.catalog.stages[s].title)]
+	var warp: Control = ZoneWarp.new()
+	add_child(warp)
+	warp.setup(self, func():
+		sim.paused = not resume
+		if sim.travel_zone(s, w):
+			if is_instance_valid(zone_guide):
+				zone_guide.queue_free()
+				zone_guide = null
+				see_tutorial("zones")
+			farm_hint = false
+			show_notice(words("跃迁完成 · %s · %s", "Jumped · %s · %s") % [TranslationServer.translate(sim.stage_data().title), words("巨型威胁", "the colossus") if w >= 11 else words("第 %d 波", "wave %d") % w])
+			update_hud()
+			layout()
+			save_game(), dir, caption)
+	move_child(warp, cockpit.get_index())
+
+func close_civ_view() -> void:
+	if not is_instance_valid(civ_view):
+		return
+	civ_view.queue_free()
+	civ_view = null
+	if menu == "":
+		ui.show()
+	sim.paused = civ_was_paused
+	audio.ui("ui_close")
+
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(civ_view):
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			civ_view.close()
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(doctrine_view):
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			doctrine_view.close()
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(zone_map):
+		if event is InputEventKey and event.pressed and (event.keycode == KEY_ESCAPE or event.keycode == KEY_M):
+			zone_map.close()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P and push_button.visible:
+			toggle_auto_push()
+			get_viewport().set_input_as_handled()
+		return
 	if cinema.ending_active():
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 			cinema.skip_ending()
@@ -2640,8 +3941,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if window_mode==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		elif event.keycode==KEY_QUOTELEFT and sim.mode!="title":
 			toggle_dev_mode()
+		elif event.keycode==KEY_J and dev_mode and menu=="" and is_instance_valid(civ_hud):
+			# Dev: replay the chapter-end draw-in (TODO 399) without beating a colossus.
+			civ_hud.play_join(sim.stage, field.get_global_transform_with_canvas() * sim.defense_position())
 		elif event.keycode==KEY_F and menu=="" and sim.mode!="title":
 			cycle_speed()
+		elif event.keycode==KEY_M and menu=="" and sim.mode in ["wave","boss","intermission"]:
+			open_zone_map()
+		elif event.keycode==KEY_P and menu=="" and is_instance_valid(push_button) and push_button.visible:
+			toggle_auto_push()
 		elif event.keycode in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5] and menu=="" and sim.mode in ["wave","boss"]:
 			var open: Array[String] = sim.skills_open()
 			var slot: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(event.keycode)
@@ -2649,10 +3957,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				activate_skill(open[slot])
 		elif event.keycode==KEY_ESCAPE and skill_aim != "":
 			skill_aim = ""
+		elif event.keycode==KEY_E and menu=="" and sim.gate_wait:
+			forge.hand_it_over()
 		elif event.keycode==KEY_E and menu=="" and sim.mode in ["wave","boss"]:
-			fire_overload()
+			press_overload()
 		elif event.keycode==KEY_Q and menu=="" and sim.mode in ["wave","boss"]:
-			fire_ultimate_at(field.hover if field.show_reticle else Vector2.INF)
+			ask_ultimate(field.hover if field.show_reticle else Vector2.INF)
 		elif event.keycode==KEY_ESCAPE and is_instance_valid(body_card):
 			close_body_card()
 		elif event.keycode in [KEY_U,KEY_ESCAPE] and sim.mode!="title" and menu!="title":
@@ -2666,6 +3976,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				open_shop()
 			else:
 				open_pause()
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed and rigs.armed():
+		rigs.disarm()
+		return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed and skill_aim != "":
 		skill_aim = ""
 		return
@@ -2674,7 +3987,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		if not event.pressed:
 			sim.manual_held = false
+			aim_drag = false
+		elif menu=="" and sim.gate_wait:
+			forge.press(event.position)
 		elif menu=="" and sim.mode in ["wave","boss"]:
+			if sim.execute_t > 0.0:
+				sim.execute_t = 0.0
+				land_last_blow()
+				return
 			# Battle mouse events already carry the point behind the glass (see _input).
 			var point: Vector2 = field.to_local(event.position)
 			if skill_aim != "":
@@ -2687,9 +4007,23 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			if sim.sling_point().distance_to(point) < 28.0 and sim.release_sling():
 				return
+			if lever.press(point) or rigs.press(event.position):
+				return
 			if sim.LateGame.hit_weak(sim, point) > 0:
 				return
+			if sim.stage > 0 and point.distance_to(sim.defense_position()) <= sim.LateGame.KNOCK_TOUCH and sim.LateGame.knock_core(sim):
+				lever.knocked()
+				return
 			field.on_click(point)
+			if enemy_click_priority:
+				var enemy: int = sim.select_target(point)
+				if enemy >= 0:
+					close_body_card()
+					aim_drag = true
+					if not sim.automation or (sim.stage==0 and sim.CityBoss.available(sim.boss_actor())):
+						sim.manual_held = true
+						if not sim.automation: sim.manual_queued = true
+					return
 			var body: int = field.body_at(point)
 			if body >= 0:
 				open_body_card(body)
@@ -2703,9 +4037,33 @@ func _unhandled_input(event: InputEvent) -> void:
 				city_tactics.open_silo()
 				return
 			var selected: int = sim.select_target(point)
+			# On an enemy or on bare field alike, the held button now steers (steer_held_aim):
+			# dragged onto an enemy from bare field, it locks on — the way past a planet over it.
+			aim_drag = true
 			if selected>=0 and (not sim.automation or (sim.stage==0 and sim.CityBoss.available(sim.boss_actor()))):
 				sim.manual_held = true
 				if not sim.automation: sim.manual_queued = true
+
+func steer_held_aim(on_ui: bool) -> void:
+	# Held fire follows the cursor (a playtester's ask): whichever enemy it passes over becomes
+	# the target, so a kill no longer needs a release and a fresh press; off enemies the last
+	# target stays. Only where a press itself could hold fire (no auto attack, or the city boss).
+	if not aim_drag:
+		return
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or menu != "" or skill_aim != "":
+		aim_drag = false
+		return
+	if on_ui or sim.paused or not (sim.mode in ["wave","boss"]) or sim.execute_t > 0.0:
+		return
+	if sim.automation and not (sim.stage==0 and sim.CityBoss.available(sim.boss_actor())):
+		return
+	var point: Vector2 = sim.city_aim_point
+	var over: int = sim.enemy_at(point)
+	if over < 0 or (over == sim.priority_id and sim.manual_held):
+		return
+	if sim.select_target(point) >= 0:
+		sim.manual_held = true
+		if not sim.automation: sim.manual_queued = true
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
@@ -2728,6 +4086,9 @@ func parse_proof() -> void:
 	if benchmark:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	store.enabled = false
+	# Proof runs measure the fight itself: no first-run card, no breaks held by the report.
+	tutorials_on = false
+	wave_reports = false
 	start_game()
 	var idx: int = 0
 	var proof_mode: String = "wave"
@@ -2817,4 +4178,7 @@ func capture_frame() -> void:
 	get_tree().quit()
 
 func _exit_tree() -> void:
+	RenderMode.on_clean_exit()
+	if checkpoint_save_requested:
+		store.save_game(sim,settings_payload())
 	store.finish_pending()

@@ -2,8 +2,8 @@
 [ext_resource type="Script" path="res://data/weapon_spec.gd" id="1"]
 [resource]
 script=ExtResource("1")
-title="共振破坏器"
-role="结构疲劳 / 共振解体"
+title="共振瓦解炮"
+role="结构疲劳 / 共振崩解"
 interval=1.4
 damage_multiplier=2.0
 coverage=16

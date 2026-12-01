@@ -16,7 +16,7 @@ static func buy(c: RefCounted, policy: String="balanced") -> void:
 			var u: Resource=c.catalog.upgrades[i]
 			if c.stage<int(u.unlock_stage) or bool(u.retired):
 				continue
-			var cost: float=c.upgrade_cost(i)
+			var cost: float=c.Growth.step_cost(c,i)
 			if policy=="balanced" and cost>c.money-reserve:
 				continue
 			var level: int=c.levels[u.key]
@@ -41,5 +41,5 @@ static func buy(c: RefCounted, policy: String="balanced") -> void:
 				best=i
 		if best<0:
 			break
-		if c.upgrade_cost(best)>c.money-reserve:break
-		c.buy_upgrade(best)
+		if c.Growth.step_cost(c,best)>c.money-reserve:break
+		if c.buy_upgrade(best)==0:break

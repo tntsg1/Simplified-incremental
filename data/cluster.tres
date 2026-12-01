@@ -4,7 +4,7 @@
 script=ExtResource("1")
 title="超星系团"
 subtitle="SUPERCLUSTER / LANIAKEA"
-scale_label="超星系团防线 · 520 Mly"
+scale_label="超星系团防御阵线 · 520 Mly"
 accent=Color(0.95,0.48,0.73,1)
 count_multiplier=4194304
 reward_multiplier=0.10546875
@@ -16,4 +16,4 @@ boss_title="外星巨构战舰 · CATHEDRAL"
 boss_kind="cathedral"
 weapon_price=140000000000000.0
 boss_reward=176947200.0
-briefing="星系沿着拉尼亚凯亚的引力流奔向巨引源。引力透镜把敌群拉向一点，坍缩时挤进去的越多，伤害越重。"
+briefing="拉尼亚凯亚超星系团正沿引力流向巨引源汇聚。引力透镜能够将附近的敌人牵引到同一区域，并在引力场坍缩时造成范围伤害。聚集的敌人越多，坍缩造成的伤害越高。"

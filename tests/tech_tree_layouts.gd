@@ -43,7 +43,7 @@ func run() -> void:
 	await wait(.6)
 	game.open_shop()
 	var tree = game.tech_tree
-	for id in ["ignite", "fuel", "chill_wave", "deep_freeze", "calibration", "killing_edge", "conductor", "wide_fuse", "timed_fuse", "high_explosive", "armor_piercer", "quick_load", "turret_mesh", "thermal_shock", "magma_core"]:
+	for id in ["ignite", "fuel", "chill_wave", "deep_freeze", "deadly_crit", "arc_chain", "detonation", "hi_ex", "armor_piercer", "twin_mount", "turret_mesh", "thermal_shock", "magma_core"]:
 		tree.try_buy(id)
 	sim.money = 3e12
 	for lay in tree.LAYOUTS:
@@ -52,7 +52,7 @@ func run() -> void:
 		await wait(2.2)
 		await shot("%s/%s_idle.png" % [out, lay])
 		tree.view.get_texture().get_image().save_png("%s/%s_canvas.png" % [out, lay])
-		var target: Vector2 = tree.project(tree.node_center("conductor"))
+		var target: Vector2 = tree.project(tree.node_center("arc_chain"))
 		tree.mouse_override = target
 		var frames: Array[float] = await wait(1.6)
 		await shot("%s/%s_hover.png" % [out, lay])

@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "天穹防线 · 游戏内部结构",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1280,
+      640
+    ],
+    "views": [
+      {
+        "id": "frame",
+        "label": "一帧怎么跑",
+        "focus": [
+          "player",
+          "main",
+          "sim",
+          "field",
+          "art"
+        ],
+        "note": "输入进总控，总控推进模拟，模拟的结果交给战场画出来。"
+      },
+      {
+        "id": "growth",
+        "label": "成长与配置",
+        "focus": [
+          "ui",
+          "sim",
+          "rules",
+          "data"
+        ],
+        "note": "界面买升级，规则模块算数值，关卡和武器数据只读。"
+      },
+      {
+        "id": "persist",
+        "label": "存档与 Steam",
+        "focus": [
+          "main",
+          "save",
+          "steam"
+        ],
+        "note": "总控负责写检查点存档和解锁成就。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "player",
+      "type": "external",
+      "label": "玩家",
+      "sublabel": "鼠标 · 快捷键",
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "main",
+      "type": "backend",
+      "label": "总控 main.gd",
+      "sublabel": "搭场景 · 接信号 · 切页面",
+      "tag": "2820 行",
+      "pos": [
+        290,
+        280
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "sim",
+      "type": "backend",
+      "label": "战斗模拟 combat.gd",
+      "sublabel": "敌人 · 炮台 · 波次 · 大招",
+      "tag": "3991 行",
+      "pos": [
+        570,
+        280
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "field",
+      "type": "frontend",
+      "label": "战场 battlefield.gd",
+      "sublabel": "敌人 · 弹道 · 特效",
+      "tag": "4965 行",
+      "pos": [
+        860,
+        280
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "art",
+      "type": "frontend",
+      "label": "美术与着色器",
+      "sublabel": "敌人 · 大招 · 着色器",
+      "pos": [
+        1090,
+        280
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "菜单与成长界面",
+      "sublabel": "选关 · 防线电路 · 星图",
+      "pos": [
+        290,
+        90
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "rules",
+      "type": "backend",
+      "label": "玩法规则模块",
+      "sublabel": "数值 · 协议 · Boss · 后期",
+      "pos": [
+        570,
+        90
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "audio",
+      "type": "messagebus",
+      "label": "声音 audio_director.gd",
+      "sublabel": "按事件播放音效",
+      "pos": [
+        860,
+        90
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "游戏数据 catalog.gd",
+      "sublabel": "关卡 · 武器 · 升级",
+      "pos": [
+        570,
+        480
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "save",
+      "type": "database",
+      "label": "存档",
+      "sublabel": "save_store · meta_store",
+      "pos": [
+        290,
+        480
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "steam",
+      "type": "external",
+      "label": "Steam",
+      "sublabel": "steam_features.gd",
+      "pos": [
+        40,
+        480
+      ],
+      "size": [
+        150,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "逻辑层（不碰画面）",
+      "wraps": [
+        "sim",
+        "rules",
+        "data"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "表现层",
+      "wraps": [
+        "field",
+        "art",
+        "audio"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "player-to-main",
+      "from": "player",
+      "to": "main",
+      "label": "输入",
+      "variant": "emphasis"
+    },
+    {
+      "id": "main-to-sim",
+      "from": "main",
+      "to": "sim",
+      "label": "sim.advance",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sim-to-field",
+      "from": "sim",
+      "to": "field",
+      "label": "信号",
+      "variant": "emphasis",
+      "labelDx": 22
+    },
+    {
+      "id": "field-to-art",
+      "from": "field",
+      "to": "art",
+      "variant": "emphasis"
+    },
+    {
+      "id": "main-to-ui",
+      "from": "main",
+      "to": "ui",
+      "label": "打开页面",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "ui-to-rules",
+      "from": "ui",
+      "to": "rules",
+      "label": "买升级"
+    },
+    {
+      "id": "sim-to-rules",
+      "from": "sim",
+      "to": "rules",
+      "label": "算数值",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "sim-to-audio",
+      "from": "sim",
+      "to": "audio",
+      "label": "信号",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "sim-to-data",
+      "from": "sim",
+      "to": "data",
+      "label": "读配置",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 70
+    },
+    {
+      "id": "main-to-save",
+      "from": "main",
+      "to": "save",
+      "label": "检查点",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 70
+    },
+    {
+      "id": "main-to-steam",
+      "from": "main",
+      "to": "steam",
+      "label": "成就",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "逻辑和画面分开",
+      "items": [
+        "combat.gd 是 RefCounted，不是场景节点",
+        "战场靠信号和 field.sim 读取状态"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "三个大文件",
+      "items": [
+        "battlefield、combat、main 共 11776 行",
+        "占全部 28044 行脚本的 42%"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "两份存档",
+      "items": [
+        "战役进度：skyguard_save_v1.json",
+        "永久进度：skyguard_meta_v1.json"
+      ]
+    }
+  ]
+}

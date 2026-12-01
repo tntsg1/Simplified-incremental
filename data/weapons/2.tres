@@ -2,8 +2,8 @@
 [ext_resource type="Script" path="res://data/weapon_spec.gd" id="1"]
 [resource]
 script=ExtResource("1")
-title="质量投射器"
-role="直线贯穿 / 动能弹丸"
+title="重型质量投射器"
+role="动能贯穿 / 直线穿透"
 interval=1.8
 damage_multiplier=1.275
 coverage=5

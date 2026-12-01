@@ -251,3 +251,36 @@
 [Resolution: piano and soft choir]
 [Outro: organ fades to silence]
 ```
+
+---
+
+## 升级界面 · 防线电路（方案 A：电路板，推荐）
+
+**文件名**：`upgrade.wav` · 纯器乐
+**风格**：`minimal analog electronica, warm modular synth sequence, soft tape-saturated pulse, muted electric piano chords, gentle mechanical ticks and relay clicks as percussion, felt piano accents, calm and focused, thoughtful workshop mood, 84 BPM, D minor, spacious mix, steady and hypnotic, no drums kit, seamless loop feel`
+**补充排除**：`orchestra, choir, epic trailer, big drums, risers, supersaw, bright lead melody, tension, horror`
+**结构**：
+```
+[Intro: soft modular pulse and relay ticks]
+[Main Loop: muted electric piano chords over the pulse]
+[Variation: felt piano notes answer, sparse]
+[Main Loop: pulse and chords return, unchanged in energy]
+[Breakdown: pads only, then the pulse comes back]
+[Main Loop: same energy, no ending, no fade]
+```
+
+---
+
+## 升级界面 · 防线电路（方案 B：控制室，更安静）
+
+**文件名**：`upgrade.wav` · 纯器乐
+**风格**：`dark ambient control room, slow warm analog pads, sparse Rhodes electric piano, soft sub bass pulse, faint distant radio static, tape hiss texture, patient and contemplative, 72 BPM, A minor, late night engineering lab, understated, no melody hook, seamless loop feel`
+**补充排除**：`orchestra, choir, epic trailer, drums, risers, supersaw, bright lead melody, horror, sad piano ballad`
+**结构**：
+```
+[Intro: pads and faint radio static]
+[Main Loop: sparse Rhodes over a soft sub pulse]
+[Variation: pads open slightly, Rhodes drops out]
+[Main Loop: Rhodes returns, same energy]
+[Sustain: pads hold, no ending, no fade]
+```

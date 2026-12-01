@@ -3,7 +3,7 @@
 [resource]
 script=ExtResource("1")
 key="targets"
-title="多重锁定"
+title="多目标锁定"
 base_cost=6e10
 unlock_stage=4
-description="每级齐射伤害 +25%、覆盖 +30%，增加弹头与攻击束。"
+description="每级齐射伤害 +25%，覆盖范围 +30%。同步增加弹头数量与攻击束规模。"

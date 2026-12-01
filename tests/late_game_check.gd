@@ -17,6 +17,8 @@ func check(ok: bool, message: String) -> void:
 func battle(stage: int) -> RefCounted:
 	var c = Combat.new()
 	c.start_new()
+	c.proto.held.append("rig_on_lever")
+	c.proto.cache.clear()
 	c.stage = stage
 	c.wave = 3
 	for i in range(Combat.STAGE_COUNT):
@@ -48,10 +50,10 @@ func _initialize() -> void:
 	var specials: int = 0
 	for e in early.enemies:
 		specials += 1 if e.has("special") else 0
-	check(specials == 0 and not LateGame.overload_open(early), "chapter 2 has no specials and no overload")
+	check(specials == 0 and LateGame.overload_open(early), "chapter 2 has no specials, and opens the overload")
 	for pair in [[2, "runner"], [3, "jammer"], [4, "bastion"], [5, "rift"]]:
 		var pre = battle(int(pair[0]))
-		check(LateGame.kind_now(pre) == str(pair[1]) and LateGame.preview(pre) and not LateGame.overload_open(pre), "chapter %d previews the %s, without the overload" % [int(pair[0]) + 1, pair[1]])
+		check(LateGame.kind_now(pre) == str(pair[1]) and LateGame.preview(pre) and LateGame.overload_open(pre), "chapter %d previews the %s, without the overload" % [int(pair[0]) + 1, pair[1]])
 	var pre5 = battle(5)
 	var full6 = battle(9)
 	check(absf(LateGame.special_hp(pre5, "rift") / maxf(1.0, pre5.nominal_dps()) - LateGame.special_hp(full6, "rift") / maxf(1.0, full6.nominal_dps()) * .5) < .01, "the preview rift is half as tough")

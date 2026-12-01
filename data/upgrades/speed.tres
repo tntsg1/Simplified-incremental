@@ -7,4 +7,4 @@ title="拦截速度"
 base_cost=15
 unlock_stage=0
 retired=true
-description="每级弹速 +8%，最高 20 倍。弹头更快命中，减少在途浪费。"
+description="弹头速度 · 每级弹速 +8%，最高提升至 20 倍。缩短弹头飞行时间，减少目标被提前击毁造成的火力浪费。"

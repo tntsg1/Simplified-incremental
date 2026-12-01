@@ -3,7 +3,7 @@
 [resource]
 script=ExtResource("1")
 key="pierce"
-title="贯穿能力"
+title="弹头贯穿"
 base_cost=1e7
 unlock_stage=3
-description="每级覆盖 +25%；溢出火力继续命中邻近敌人。"
+description="每级火力覆盖 +25%。目标被击毁后，溢出火力将自动转移至附近敌人。"

@@ -62,7 +62,8 @@ void fragment() {
 	vec2 c = uv * 2.0 - 1.0;
 	float r2 = dot(c, c);
 	// Edge fringe: red and blue part a little towards the rim.
-	vec2 fringe = ((src - 0.5) * 0.0032 * r2 * (1.0 + glitch * 2.0) + vec2(0.00045, 0.0)) * fringe_k;
+	// (Kept slight: near the rim a strong split doubled the HUD's text into red and blue.)
+	vec2 fringe = ((src - 0.5) * 0.0011 * min(r2, 1.0) * (1.0 + glitch * 2.0) + vec2(0.0003, 0.0)) * fringe_k;
 	vec3 col;
 	col.r = textureLod(screen_tex, src + fringe, 0.0).r;
 	col.g = textureLod(screen_tex, src, 0.0).g;
@@ -91,7 +92,9 @@ void fragment() {
 	float px = uv.y * view_size.y;
 	// Scanlines show most on what is bright (text, flashes), as on a tube.
 	float bright = smoothstep(0.35, 0.9, lum(col));
-	col *= 1.0 - scan * ((0.05 + 0.13 * bright) * (0.5 + 0.5 * sin(px * 3.14159)) + 0.025 * smoothstep(0.0, 1.0, sin(uv.y * 3.0 - time * 0.6)));
+	// They fade towards the rim, where the HUD's text sits: lines through small text read as noise.
+	float scan_edge = 1.0 - 0.8 * smoothstep(0.35, 1.2, r2);
+	col *= 1.0 - scan * ((0.05 + 0.13 * bright * scan_edge) * (0.5 + 0.5 * sin(px * 3.14159)) * scan_edge + 0.025 * smoothstep(0.0, 1.0, sin(uv.y * 3.0 - time * 0.6)));
 	// Reflections: two soft diagonal bands and a curved sheen, sliding against the cursor.
 	vec2 m = mouse / view_size - 0.5;
 	float d = uv.x * 0.75 + uv.y * 0.55 - m.x * 0.08 - m.y * 0.05;

@@ -28,6 +28,7 @@ func sim_rate(seconds: float) -> float:
 func run() -> void:
 	game = preload("res://scenes/main.tscn").instantiate()
 	game.store.enabled = false
+	game.wave_reports = false  # the between-wave report would hold the clock this measures
 	root.add_child(game)
 	await process_frame
 	game.saved = {}

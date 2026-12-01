@@ -16,7 +16,8 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.saved = {}
-	game.start_game()
+	game.protocol_ui.meta.apply({})
+	game.start_game(0)
 	game.audio.set_enabled(false)
 	var sim = game.sim
 	sim.stage = stage
@@ -58,7 +59,9 @@ func run() -> void:
 		game.field.visible = false
 	var hit_handlers: Array = []
 	for sig_name in ["hit", "destroyed", "status_fx", "members_removed", "pierced"]:
-		sim.connect(sig_name, func(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null): sim.sim_profile["~sig_" + sig_name] = int(sim.sim_profile.get("~sig_" + sig_name, 0)) + 1000)
+		var handler: Callable=func(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null): sim.sim_profile["~sig_" + sig_name] = int(sim.sim_profile.get("~sig_" + sig_name, 0)) + 1000
+		hit_handlers.append([sig_name,handler])
+		sim.connect(sig_name,handler)
 	sim.sim_profile.clear()
 	var vp: RID = root.get_viewport_rid()
 	var keys_total: Dictionary = {}
@@ -125,4 +128,9 @@ func run() -> void:
 	var AC = preload("res://scripts/art_canvas.gd")
 	print("FPS art  : ms/frame=%.2f redraws/frame=%.1f" % [AC.draw_usec / 1000.0 / rows.size(), float(AC.draw_count) / rows.size()])
 	print("FPS draw_calls=%.0f" % Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	for pair in hit_handlers: sim.disconnect(pair[0],pair[1])
+	hit_handlers.clear()
+	game.queue_free()
+	await process_frame
+	await process_frame
 	quit()

@@ -2,8 +2,8 @@
 [ext_resource type="Script" path="res://data/weapon_spec.gd" id="1"]
 [resource]
 script=ExtResource("1")
-title="轨道弹弓"
-role="绕恒星蓄能 / 重型撞击"
+title="引力轨道弹弓"
+role="恒星轨道蓄能 / 高能撞击"
 interval=4.8
 damage_multiplier=5.28
 coverage=10

@@ -1,0 +1,75 @@
+<html><head><meta charset="utf-8"></head><body>
+<h1>天穹防线 · 本轮新增文案（待去 AI 味）</h1>
+<p>2026-11-12。TODO 346–349 新加的玩家可见文字都在这里。直接改“中文”这一列；改完告诉我，我按你的版本写回游戏，英文跟着你的意思重写。</p>
+<p>注意：<b>%d</b>、<b>%s</b>、<b>$</b>、<b>×1.5</b> 这类是程序填的数字或符号，请保留它们的位置（可以挪到句子别处）。“位置”一列不用改。</p>
+
+<h2>一、每波战报（每波打完弹 3 秒）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>标题</td><td>第 %d 波 · 战报</td><td>Wave %d report</td></tr>
+<tr><td>右上数据行</td><td>用时 %d 秒 · 击杀 %s · 每秒 %s</td><td>%ds · %s kills · %s / s</td></tr>
+<tr><td>左栏小标题</td><td>伤害来源</td><td>Damage by source</td></tr>
+<tr><td>右栏小标题</td><td>伤害类型</td><td>Damage by type</td></tr>
+<tr><td>本波没伤害时</td><td>本波没有造成伤害</td><td>No damage this wave</td></tr>
+<tr><td>底部提示</td><td>点击或按任意键继续</td><td>Click or press any key to go on</td></tr>
+<tr><td>伤害来源名</td><td>天体武器</td><td>Celestial</td></tr>
+<tr><td>伤害来源名</td><td>炮台</td><td>Turrets</td></tr>
+<tr><td>伤害类型名</td><td>直接命中</td><td>Direct hits</td></tr>
+<tr><td>伤害类型名</td><td>暴击</td><td>Critical hits</td></tr>
+<tr><td>伤害类型名</td><td>元素伤害</td><td>Elemental</td></tr>
+<tr><td>伤害类型名</td><td>元素反应</td><td>Reactions</td></tr>
+<tr><td>伤害类型名</td><td>终极技能</td><td>Skills</td></tr>
+</table>
+
+<h2>二、升级电路 · 天体阵列（新的一排）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>总线名称</td><td>天体阵列</td><td>Celestial Array</td></tr>
+<tr><td>总线说明</td><td>所有改装天体共用此电路。芯片依次接通：伤害、射速、波及各两级，顶端芯片让全部天体定时齐射。改装第一颗天体后开放。</td><td>Every converted body runs off this line. Its chips go in order: damage, cadence and reach twice each, then a salvo of every body at once. Opens with your first converted body.</td></tr>
+<tr><td>接通条件</td><td>改装至少 1 颗天体</td><td>At least one body converted</td></tr>
+<tr><td>芯片上的锁定标签</td><td>需天体</td><td>Body</td></tr>
+<tr><td>芯片 1 名称</td><td>天体增幅</td><td>Celestial Power</td></tr>
+<tr><td>芯片 1 说明</td><td>全部天体武器伤害 +50%</td><td>Every celestial weapon deals 50% more damage</td></tr>
+<tr><td>芯片 2 名称</td><td>天体速射</td><td>Celestial Cadence</td></tr>
+<tr><td>芯片 2 说明</td><td>全部天体武器射速 +30%</td><td>Every celestial weapon fires 30% faster</td></tr>
+<tr><td>芯片 3 名称</td><td>天体波及</td><td>Celestial Reach</td></tr>
+<tr><td>芯片 3 说明</td><td>天体武器每次攻击波及的目标 +50%</td><td>Celestial weapons reach 50% more targets per attack</td></tr>
+<tr><td>芯片 4 名称</td><td>天体增幅 II</td><td>Celestial Power II</td></tr>
+<tr><td>芯片 4 说明</td><td>全部天体武器伤害再 +50%</td><td>Every celestial weapon deals another 50% more</td></tr>
+<tr><td>芯片 5 名称</td><td>天体速射 II</td><td>Celestial Cadence II</td></tr>
+<tr><td>芯片 5 说明</td><td>全部天体武器射速再 +30%</td><td>Every celestial weapon fires another 30% faster</td></tr>
+<tr><td>芯片 6 名称</td><td>天体波及 II</td><td>Celestial Reach II</td></tr>
+<tr><td>芯片 6 说明</td><td>天体武器每次攻击波及的目标再 +50%</td><td>Celestial weapons reach another 50% more targets</td></tr>
+<tr><td>芯片 7 名称（顶端）</td><td>天体齐射</td><td>Celestial Salvo</td></tr>
+<tr><td>芯片 7 说明</td><td>每 8 秒，全部已改装天体同时额外齐射一次</td><td>Every 8 s every converted body fires one extra volley at once</td></tr>
+<tr><td>主干升级价格前缀</td><td>+%d 级</td><td>+%d Lv</td></tr>
+</table>
+
+<h2>三、天体升星（点已改装的天体弹出的卡片）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>星级行（★☆ 由程序画）</td><td>★★☆   每星伤害 ×1.5</td><td>★★☆   ×1.5 damage a star</td></tr>
+<tr><td>按钮 · 可升</td><td>升星  $（价格）</td><td>Raise a star  $</td></tr>
+<tr><td>按钮 · 钱不够</td><td>资金缺口 $（差额）</td><td>Short $</td></tr>
+<tr><td>按钮 · 满星</td><td>已满星</td><td>Fully starred</td></tr>
+</table>
+
+<h2>四、世界观卡（第一次开新战役，三句依次出现）</h2>
+<p>这一段是你点过头的草稿原文，如果也想再改，一起改。</p>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>第 1 句</td><td>宇宙正在走向热寂。所有恒星都会熄灭，所有结构都会散开。</td><td>The universe is running down to heat death. Every star will go out; everything that holds together will come apart.</td></tr>
+<tr><td>第 2 句</td><td>天穹防线是最后一道防线。它从一座城市的楼顶开始，一路守到宇宙膜的边缘。</td><td>Skyguard is the last line. It begins on a city rooftop and holds all the way out to the edge of the brane.</td></tr>
+<tr><td>第 3 句（金色）</td><td>击落来袭的一切，升级你的防线，成为宇宙热寂前的最后一道光。</td><td>Shoot down everything that comes, build up your defense, and be the last light before the heat death.</td></tr>
+<tr><td>右下角</td><td>任意键跳过</td><td>Any key to skip</td></tr>
+</table>
+
+<h2>五、升级电路三步引导（第一次打开电路）</h2>
+<table border="1">
+<tr><th>位置</th><th>中文</th><th>English（参考）</th></tr>
+<tr><td>第 1 步（指着核心）</td><td>这是防线电路。每个芯片是一项升级，接通就生效。</td><td>This is the Defense Circuit. Every chip is an upgrade; power it and it works.</td></tr>
+<tr><td>第 2 步（指着右侧面板）</td><td>点芯片看它做什么，钱够了点“接通”。×1 / ×10 / 最多 可以一次连升多级。</td><td>Click a chip to see what it does; when you can afford it, press Power Up. ×1 / ×10 / MAX buy several levels at once.</td></tr>
+<tr><td>第 3 步（指着返回按钮）</td><td>打开电路时战斗暂停。随时按 U 回到战场。</td><td>The battle waits while the circuit is open. Press U to go back at any time.</td></tr>
+<tr><td>每步底部提示</td><td>点击继续 · Esc 跳过</td><td>Click to go on · Esc skips</td></tr>
+</table>
+</body></html>

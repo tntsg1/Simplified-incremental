@@ -15,6 +15,10 @@ const GOLD := Color(1.0, 0.79, 0.30)
 const RESONANCE := Color(0.94, 0.90, 0.82)
 const RING_PEAK := 0.84  # where the ring texture is brightest, as a share of its radius
 const MAX_PARTICLES := 450
+const CROWD_PARTICLES := 260  # the cap while the field is thinning a crowd (TODO 328)
+
+func particle_cap() -> int:
+	return CROWD_PARTICLES if bool(field.crowd_slow) else MAX_PARTICLES
 const PARTICLE_CAP: Array[int] = [450, 280, 150]  # live particles per frame-governor level
 const DRAG := {"steam": 1.6, "ember": 1.2, "shard": 2.2, "glint": 3.0}
 const HALO_BUDGET := 90
@@ -106,7 +110,7 @@ func on_event(kind: String, origin: Vector2, destination: Vector2) -> void:
 		"slug":
 			# Sparks thrown forward along the slug's line.
 			for i in range(5):
-				if particles.size() >= MAX_PARTICLES:
+				if particles.size() >= particle_cap():
 					break
 				var spray: Vector2 = Vector2(destination).rotated(rng.randf_range(-.6, .6)) * rng.randf_range(120.0, 320.0)
 				particles.append({"kind": "spark", "p": origin, "v": spray, "age": 0.0, "life": rng.randf_range(.15, .3), "size": 2.6, "c": GOLD.lerp(Color.WHITE, .4), "spin": 0.0, "rot": 0.0})
@@ -125,14 +129,14 @@ func on_event(kind: String, origin: Vector2, destination: Vector2) -> void:
 			emit("shard", origin, 12, Vector2(140, 320), ICE_HOT, 5.0, Vector2(.4, .7))
 		"react_pulse":
 			for i in range(14):
-				if particles.size() >= MAX_PARTICLES:
+				if particles.size() >= particle_cap():
 					break
 				var dir: Vector2 = Vector2.from_angle(TAU * i / 14.0)
 				particles.append({"kind": "spark", "p": origin, "v": dir * 260.0, "age": 0.0, "life": .4, "size": 3.0, "c": VOLT_HOT, "spin": 0.0, "rot": 0.0})
 
 func inflow(center: Vector2, radius: float) -> void:
 	# Dust drawn into a gravity lens: born on the rim, falling toward the centre.
-	if particles.size() >= MAX_PARTICLES or int(field.perf_level) >= 2:
+	if particles.size() >= particle_cap() or int(field.perf_level) >= 2:
 		return
 	var rim: Vector2 = center + Vector2.from_angle(rng.randf() * TAU) * radius * rng.randf_range(.8, 1.0)
 	particles.append({"kind": "spark", "p": rim, "v": (center - rim) * 1.6, "age": 0.0, "life": .55, "size": 2.2, "c": FIRE_HOT, "spin": 0.0, "rot": 0.0})

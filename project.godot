@@ -13,8 +13,12 @@ config_version=5
 config/name="天穹防线"
 config/description="从城市到宇宙的科幻防御增量战役"
 run/main_scene="res://scenes/main.tscn"
+config/project_settings_override="user://render_override.cfg"
 config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/image="res://assets/brand/splash.png"
 config/icon="res://assets/emblem.svg"
+config/windows_native_icon="res://assets/brand/icon.ico"
 run/main_scene.web="res://scenes/web.tscn"
 
 [display]

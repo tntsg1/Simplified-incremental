@@ -12,11 +12,11 @@ func open_pause_root() -> void:
 	game.sim.manual_held=false; game.sim.manual_queued=false
 	# The pause panel rises out of the defense core like a hologram.
 	game.modal_origin=game.field_core_screen()
-	var column: VBoxContainer=game.new_modal(minf(640,game.size.x-64),game.words("暂停","Paused"),game.words("战斗与计时已暂停","Battle and timers paused"))
+	var column: VBoxContainer=game.new_modal(minf(640,game.size.x-64),game.words("暂停","Paused"),game.words("战斗及计时已暂停","Battle and timers paused"))
 	column.add_theme_constant_override("separation",10)
-	column.add_child(game.button(game.words("继续","Continue"),game.close_modal,true))
-	column.add_child(game.button(game.words("防御设置","Defense Settings"),func():game.open_pause(true)))
-	var leave: Button=game.button(game.words("回到主菜单","Main Menu"),game.save_and_exit_to_title)
+	column.add_child(game.button(game.words("继续游戏","Continue"),game.close_modal,true))
+	column.add_child(game.button(game.words("防御配置","Defense Settings"),func():game.open_pause(true)))
+	var leave: Button=game.button(game.words("返回主菜单","Main Menu"),game.save_and_exit_to_title)
 	leave.tooltip_text=game.words("保存进度并回到主菜单","Save progress and return to the main menu")
 	column.add_child(leave)
 	if OS.is_debug_build() and game.dev_mode:

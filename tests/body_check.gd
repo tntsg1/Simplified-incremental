@@ -39,7 +39,7 @@ func run() -> void:
 	click_field(moon)
 	await process_frame
 	check(is_instance_valid(game.body_card) and game.body_card_slot == 0, "click opens the conversion card")
-	check(game.body_card_button.disabled and game.body_card_button.text.begins_with("还差"), "card shows the missing amount")
+	check(game.body_card_button.disabled and game.body_card_button.text.begins_with(TranslationServer.translate("资金缺口 $")), "card shows the missing amount")
 	game.confirm_body_card()
 	check(not sim.body_converted_at(1, 0) and is_equal_approx(sim.money, 10.0), "cannot convert without funds")
 	var price: float = sim.body_cost()

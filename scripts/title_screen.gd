@@ -9,6 +9,10 @@ var continue_button: Button
 const MENU_TOP := 410.0
 const MENU_STEP := 62.0
 const MENU_ROW := 54.0
+const CORE_AT := Vector2(1056, 450)  # the core on the right, in the 1600x900 frame
+const DUEL_AT := Vector2(0, 166)  # the duel's line, under the core's name and best result
+const CORE_REACH := 72.0
+var core_hover := 0.0  # the core lighting up under the pointer, 0..1
 var dialog: Control
 var active_view := ""
 var view_from := Rect2()  # the menu button a page opened from (canvas units); it folds back into it
@@ -114,7 +118,7 @@ func refresh() -> void:
 	text("—  T H E  L A S T  L I G H T  O F  C I V I L I Z A T I O N",Vector2(128,219),660,10,Color("b4b4b4"))
 	text("S K Y G U A R D",Vector2(122,249),780,68)
 	text(words("天 穹 防 线","LAST LIGHT"),Vector2(128,337),500,18,Color("b4b4b4"))
-	text(words("从第一枚导弹，到宇宙最后的光。","From the first missile to the last light in the universe."),Vector2(128,378),570,14,Color("898989"))
+	text(words("从城市进化到5维超时空膜，你就是宇宙热寂的最后一道光。","From the first missile to the last light in the universe."),Vector2(128,378),570,14,Color("898989"))
 	# Four doors and a line of small links: what players reach for most stands out.
 	var has_save: bool = not game.saved.is_empty()
 	var chapter := ""
@@ -125,13 +129,14 @@ func refresh() -> void:
 		if has_save: game.continue_game()
 		else: game.start_game(),true)
 	continue_button = new_button
-	row("02",words("选择关卡","Chapters"),"10 SCALES  ↗",MENU_TOP + MENU_STEP,game.open_chapter_select)
+	# Core Siege has no row: the core on the right is its door (press_core).
+	row("02",words("关卡选择","Chapters"),"10 SCALES  ↗",MENU_TOP + MENU_STEP,game.open_chapter_select)
 	var chart: Button = row("03",words("星图","Star chart"),"✦  %d" % game.protocol_ui.meta.afterglow,MENU_TOP + MENU_STEP * 2,game.open_star_chart)
 	for child in chart.get_children():
 		if child is Label and child.text.begins_with("✦"): child.add_theme_color_override("font_color",Color("ffc94d"))
 	row("04",words("设置","Settings"),"SETTINGS",MENU_TOP + MENU_STEP * 3,func():open_view("settings"))
 	var lx: float = 128.0
-	for link in [[words("成就","Achievements"),func():open_view("achievements")],[words("操作指南","Field manual"),func():open_view("manual")],[words("退出","Exit"),func():game.get_tree().quit()]]:
+	for link in [[words("成就","Achievements"),func():open_view("achievements")],[words("操作说明","Field manual"),func():open_view("manual")],[words("退出","Exit"),func():game.get_tree().quit()]]:
 		var b: Button = game.button(str(link[0]),link[1])
 		b.flat = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -146,10 +151,10 @@ func refresh() -> void:
 			b.add_theme_stylebox_override(state,game.panel_style(Color(0,0,0,0),Color(1,1,1,.0 if state == "normal" else .25),8))
 		canvas.add_child(b)
 		lx += 112.0
-	text(words("战役已保存 · 本机进度" if not game.saved.is_empty() else "准备开始你的第一道防线。","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 4 + 64),580,12,Color("898989"))
-	text(words("点击 / 按住目标发射 · F 加速 · U 升级 · Esc 暂停 · F11 全屏","Click / hold to fire · F speed · U upgrades · Esc pause · F11 fullscreen"),Vector2(128,866),1000,12,Color("777777"))
+	text(words("战役进度已保存至本机" if not game.saved.is_empty() else "部署你的第一道防线","Campaign saved · On this computer" if not game.saved.is_empty() else "Your first line of defense awaits."),Vector2(128,MENU_TOP + MENU_STEP * 4 + 64),580,12,Color("898989"))
+	text(words("点击或长按目标开火 · F 战斗加速 · U 防线升级 · Esc 暂停 · F11 全屏","Click / hold to fire · F speed · U upgrades · Esc pause · F11 fullscreen"),Vector2(128,866),1000,12,Color("777777"))
 	text("O R B I T A L   D E F E N S E   N E T W O R K",Vector2(1250,760),350,9,Color("777777"))
-	text(words("最后的光，留给文明。","The last light belongs to civilization."),Vector2(1250,786),340,13,Color("a2a2a2"))
+	text(words("为了阻止热寂的最后一道光。","The last light belongs to civilization."),Vector2(1250,786),340,13,Color("a2a2a2"))
 	arrange()
 	if active_view == "": call_deferred("focus_default")
 	if active_view != "": open_view(active_view, false)
@@ -158,18 +163,60 @@ func focus_default() -> void:
 	if is_visible_in_tree() and active_view == "" and game.modal == null and is_instance_valid(new_button) and new_button.is_inside_tree() and new_button.focus_mode == Control.FOCUS_ALL:
 		new_button.grab_focus()
 
-func row(index: String, caption: String, tag: String, y: float, callback: Callable, primary := false) -> Button:
+func siege_best() -> String:
+	var meta = game.protocol_ui.meta
+	if not game.siege_open():
+		return words("通关第 2 章后开放","Opens after chapter 2")
+	if int(meta.siege_wave) >= 11:
+		return words("已通关 · 最快 %d:%02d","Cleared · best %d:%02d") % [int(meta.siege_time) / 60, int(meta.siege_time) % 60]
+	if int(meta.siege_wave) > 0:
+		return words("最远第 %d 波","Best: wave %d") % int(meta.siege_wave)
+	return words("尚无纪录","No run yet")
+
+func over_core() -> bool:
+	# The pointer on the core (through the screen's curved glass), with nothing laid over the title.
+	if active_view != "" or game.modal != null or leaving or not is_visible_in_tree():
+		return false
+	var at: Vector2 = canvas.get_global_transform_with_canvas().affine_inverse() * game.cockpit.glass_map(get_global_mouse_position())
+	return at.distance_to(CORE_AT) < CORE_REACH
+
+func over_duel() -> bool:
+	# The duel's line under the core's name, shown while the core is lit and the siege is open.
+	if core_hover < .5 or not game.siege_open() or active_view != "" or game.modal != null or leaving or not is_visible_in_tree():
+		return false
+	var at: Vector2 = canvas.get_global_transform_with_canvas().affine_inverse() * game.cockpit.glass_map(get_global_mouse_position())
+	return Rect2(CORE_AT + DUEL_AT - Vector2(100, 22), Vector2(200, 34)).has_point(at)
+
+func press_core() -> void:
+	# Core Siege's door: the title dives into its core and the siege opens out of it.
+	if game.siege_open():
+		game.audio.ui("ui_open")
+		game.start_siege()
+	else:
+		game.play_tone("deny")
+		game.show_notice(words("核心攻防战 · 通关第 2 章后开放", "Core Siege · opens once chapter 2 is cleared"))
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and over_duel():
+		game.audio.ui("ui_open")
+		game.start_duel()
+		accept_event()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and over_core():
+		press_core()
+		accept_event()
+
+func row(index: String, caption: String, tag: String, y: float, callback: Callable, primary := false, x := 128.0, wide := 440.0) -> Button:
 	var b: Button = game.button("",callback)
 	b.name = "Menu" + index
-	b.position = Vector2(128,y)
-	b.size = Vector2(440,MENU_ROW)
-	b.custom_minimum_size = Vector2(440,MENU_ROW)
+	b.position = Vector2(x,y)
+	b.size = Vector2(wide,MENU_ROW)
+	b.custom_minimum_size = Vector2(wide,MENU_ROW)
 	var ink := Color("0b0b0b") if primary else Color("ededed")
 	b.add_theme_stylebox_override("normal",game.panel_style(Color("ededed") if primary else Color(.045,.045,.045,.94),Color("ededed") if primary else Color(1,.86,.6,.16),game.KEY_RADIUS))
 	b.add_theme_stylebox_override("hover",game.panel_style(Color("ffffff") if primary else Color("242424"),Color("ededed"),game.KEY_RADIUS))
 	b.add_theme_stylebox_override("pressed",game.panel_style(Color("b4b4b4") if primary else Color("383838"),Color.WHITE,game.KEY_RADIUS))
 	canvas.add_child(b)
-	for data in [[index,Vector2(20,0),28,10],[caption,Vector2(50,0),240,17],[tag,Vector2(255,0),163,10]]:
+	for data in [[index,Vector2(20,0),28,10],[caption,Vector2(50,0),wide - 200.0,17],[tag,Vector2(wide - 185.0,0),163,10]]:
 		var l: Label = game.label(str(data[0]),int(data[3]),ink if data[0] == caption else (Color("777777") if primary else Color("999999")))
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		l.text = str(data[0])
@@ -254,35 +301,44 @@ func build_settings(v: VBoxContainer) -> void:
 		list.add_child(custom)
 
 	list.add_child(section(words("屏幕效果","SCREEN EFFECTS")))
-	list.add_child(note(words("战场像在一台老式显像管电视里：弯曲的玻璃、扫描线、色散。选一档，或在下面单独调每一项。“关闭”是完全平直的原始画面，滤镜也回到原版黑白。","The battle is seen on an old tube screen: curved glass, scanlines, fringing. Pick a level, or tune each trait below. Off is the flat original screen, with the filter back to the original black and white.")))
+	list.add_child(note(words("模拟经典 CRT 显示效果，包括屏幕曲率、扫描线和色差。可选择预设档位，也可在下方单独调整各项参数。选择「关闭」将恢复平直画面，并使用原版黑白滤镜。","The battle is seen on an old tube screen: curved glass, scanlines, fringing. Pick a level, or tune each trait below. Off is the flat original screen, with the filter back to the original black and white.")))
 	choice_row.call([["max", words("最高","Full")], ["soft", words("柔和","Soft")], ["off", words("关闭","Off")]], preset_buttons, cockpit.apply_preset, "PresetCustom")
-	for entry in [["bend", words("屏幕弯曲","Screen curvature")], ["fringe", words("边缘色散","Edge colour fringing")], ["scan", words("扫描线","Scanlines")], ["halo", words("荧光光晕","Phosphor glow")], ["vignette", words("四角暗角","Corner vignette")], ["reflect", words("玻璃反光","Glass reflections")], ["glitch", words("受击干扰","Hit interference")]]:
+	for entry in [["bend", words("屏幕弯曲","Screen curvature")], ["fringe", words("边缘色散","Edge colour fringing")], ["scan", words("CRT 扫描线","Scanlines")], ["halo", words("荧光光晕","Phosphor glow")], ["vignette", words("画面暗角","Corner vignette")], ["reflect", words("玻璃反射效果","Glass reflections")], ["glitch", words("受击干扰","Hit interference")]]:
 		sliders[entry[0]] = fx_slider(list, entry[1], str(entry[0]), 0, 100, func(): refresh_preset.call(); save.call())
 
-	list.add_child(section(words("滤镜","COLOUR FILTER")))
-	list.add_child(note(words("章节色调：每章有自己的色调（地球偏暖、外太空偏冷）。原版黑白：去掉所有调色和暖黄光，回到最初的黑白画面。纯灰度：连提示色也变灰。","Chapter tones: each chapter has its own tint (warm Earth, cold deep space). Original: no grade and no warm light, the first black-and-white look. Greyscale: every colour turns grey.")))
-	choice_row.call([["chapter", words("章节色调","Chapter tones")], ["mono", words("原版黑白","Original B&W")], ["gray", words("纯灰度","Greyscale")]], tone_buttons, cockpit.apply_tone, "ToneCustom")
-	sliders["grade"] = fx_slider(list, words("章节调色","Chapter colour grade"), "grade", 0, 100, func(): refresh_preset.call(); save.call())
-	sliders["warm"] = fx_slider(list, words("暖色光（光晕/核心/爆炸）","Warm light (glow, core, blasts)"), "warm", 0, 100, func(): refresh_preset.call(); save.call())
+	list.add_child(section(words("画面滤镜","COLOUR FILTER")))
+	list.add_child(note(words("章节色调：根据章节环境调整画面色彩，地球区域偏暖，深空区域偏冷。经典黑白：关闭所有色彩调整及暖色光照，黑白风格。纯灰度：所有画面元素均以灰度显示，包括状态提示色。","Chapter tones: each chapter has its own tint (warm Earth, cold deep space). Original: no grade and no warm light, the first black-and-white look. Greyscale: every colour turns grey.")))
+	choice_row.call([["chapter", words("章节主题色调","Chapter tones")], ["mono", words("经典黑白","Original B&W")], ["gray", words("纯灰度模式","Greyscale")]], tone_buttons, cockpit.apply_tone, "ToneCustom")
+	sliders["grade"] = fx_slider(list, words("章节色彩","Chapter colour grade"), "grade", 0, 100, func(): refresh_preset.call(); save.call())
+	sliders["warm"] = fx_slider(list, words("暖色光","Warm light (glow, core, blasts)"), "warm", 0, 100, func(): refresh_preset.call(); save.call())
 	sliders["color"] = fx_slider(list, words("色彩饱和度","Colour saturation"), "color", 0, 100, func(): refresh_preset.call(); save.call())
 
-	list.add_child(section(words("画面","PICTURE")))
-	sliders["depth"] = fx_slider(list, words("星空纵深背景","Starfield depth"), "depth", 0, 100, save)
-	sliders["brightness"] = fx_slider(list, words("整体亮度","Brightness"), "brightness", 70, 130, save)
+	list.add_child(section(words("画面设置","PICTURE")))
+	sliders["depth"] = fx_slider(list, words("星空景深背景","Starfield depth"), "depth", 0, 100, save)
+	sliders["brightness"] = fx_slider(list, words("画面亮度","Brightness"), "brightness", 70, 130, save)
 	var motes := CheckButton.new()
-	motes.text = words("前景飘过的虚焦光斑","Drifting foreground motes")
+	motes.text = words("前景虚化光斑","Drifting foreground motes")
 	motes.custom_minimum_size.y = 40
 	motes.button_pressed = float(cockpit.fx.motes) > .5
 	motes.toggled.connect(func(on: bool): cockpit.fx.motes = 1.0 if on else 0.0; save.call())
 	list.add_child(motes)
-	for entry in [["reduced_effects",words("柔和战斗特效","Softer combat effects")],["camera_comfort",words("关闭镜头运动（震动、推拉）","Disable camera motion (shake, zoom)")]]:
+	if not OS.has_feature("web"):
+		var RenderMode = preload("res://scripts/render_mode.gd")
+		var compat := CheckButton.new()
+		compat.text = words("兼容渲染模式","Compatibility rendering")
+		compat.custom_minimum_size.y = 40
+		compat.button_pressed = RenderMode.compat_on()
+		compat.toggled.connect(func(on: bool): RenderMode.set_compat(on); game.show_notice(words("重启游戏后生效。","Takes effect after a restart.")))
+		list.add_child(compat)
+		list.add_child(note(words("更稳定但帧率更低。游戏异常退出后会自动开启；重启游戏后生效。","Steadier but slower. Switched on by itself after the game closes abnormally; takes effect after a restart.")))
+	for entry in [["reduced_effects",words("柔和战斗特效","Softer combat effects")],["camera_comfort",words("禁用镜头动态效果","Disable camera motion (shake, zoom)")]]:
 		list.add_child(toggle_row(str(entry[0]), entry[1]))
 
-	list.add_child(section(words("声音","SOUND")))
-	list.add_child(toggle_row("sound_on", words("声音","Sound")))
+	list.add_child(section(words("音频设置","SOUND")))
+	list.add_child(toggle_row("sound_on", words("音频设置","Sound")))
 	for key in ["music_level","effects_level"]:
 		var line := HBoxContainer.new()
-		var caption: Label = game.label(words("音乐","Music") if key == "music_level" else words("音效","Effects"),16)
+		var caption: Label = game.label(words("背景音乐","Music") if key == "music_level" else words("游戏音效","Effects"),16)
 		caption.custom_minimum_size.x = 170
 		line.add_child(caption)
 		var slider := HSlider.new()
@@ -298,15 +354,25 @@ func build_settings(v: VBoxContainer) -> void:
 		slider.value_changed.connect(func(amount: float):game.audio.set(key,amount/100.0);value.text="%.0f%%" % amount;game.persist_preferences())
 		list.add_child(line)
 
-	list.add_child(section(words("界面与操作","INTERFACE")))
+	list.add_child(section(words("界面与控制","INTERFACE")))
+	var hit_priority: Button = game.button("", func(): pass)
+	hit_priority.name = "ClickPriority"
+	var priority_text := func():
+		hit_priority.text = words("点击优先：敌人", "Click priority: Enemy") if game.enemy_click_priority else words("点击优先：行星", "Click priority: Planet")
+	priority_text.call()
+	hit_priority.pressed.connect(func():
+		game.enemy_click_priority = not game.enemy_click_priority
+		priority_text.call()
+		save.call())
+	list.add_child(hit_priority)
 	list.add_child(toggle_row("ui_motion", words("主页与界面动态效果","Menu and interface motion")))
-	list.add_child(game.button(words("窗口 / 全屏  [F11]","Window / fullscreen  [F11]"),func():
+	list.add_child(game.button(words("窗口模式 / 全屏模式 [F11]","Window / fullscreen  [F11]"),func():
 		var mode := DisplayServer.window_get_mode()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)))
 	var language: Button = game.button(words("语言","Language") + "  ·  " + str(game.LANGUAGE_NAMES.get(game.language, game.language)) + "  ▾",game.open_language_menu)
 	language.name = "LanguageTag"
 	list.add_child(language)
-	list.add_child(note(words("设置会保存在本机，下次启动继续生效。","Preferences are saved on this computer.")))
+	list.add_child(note(words("设置将自动保存至本地，并在下次启动时生效。","Preferences are saved on this computer.")))
 	refresh_preset.call()
 
 func section(text: String) -> Label:
@@ -376,7 +442,7 @@ func open_view(view: String, animate: bool = true) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation",18)
 	panel.add_child(v)
-	var heading := words("设置","SETTINGS") if view == "settings" else (words("成就","ACHIEVEMENTS") if view == "achievements" else words("操作指南","FIELD MANUAL"))
+	var heading := words("设置","SETTINGS") if view == "settings" else (words("成就","ACHIEVEMENTS") if view == "achievements" else words("操作说明","FIELD MANUAL"))
 	v.add_child(game.label(heading,28))
 	if view == "settings":
 		build_settings(v)
@@ -401,14 +467,14 @@ func open_view(view: String, animate: bool = true) -> void:
 			row_box.add_child(detail)
 			list.add_child(row_box)
 		v.add_child(scroll)
-		var hint := words("本机成就已保存，Steam 可用时会重试同步。","Achievements save locally and retry syncing when Steam is available.")
+		var hint := words("成就已保存至本机 · Steam 服务恢复后将自动重试同步","Achievements save locally and retry syncing when Steam is available.")
 		if features.status == "awaiting_configuration": hint = words("Steam 成就同步尚未启用，本机记录已保留。","Steam achievement sync is not enabled yet. Local progress is preserved.")
 		var caption: Label = game.label(hint,13,Color("969696"))
 		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		caption.custom_minimum_size.x = 530
 		v.add_child(caption)
 	else:
-		var copy: Label = game.label(words("01  点击或按住来袭目标，手动发射导弹。\n\n02  按 U 打开升级面板，升级时战斗暂停。\n\n03  自动防御开放后，在升级面板购买自动化；\n      之后点击目标即可指定集火。\n\n04  按 Q 发动已充能的大招，按 F 切换 ×1 / ×2。\n\n05  Esc 暂停；F11 切换全屏。\n\n战役会自动保存，可随时继续或导出本地备份。","01  Click or hold incoming targets to fire missiles.\n\n02  Press U to upgrade. Combat pauses while upgrading.\n\n03  Buy automation when it becomes available.\n      Click targets to focus your automated defenses.\n\n04  Q fires a charged ultimate. F switches ×1 / ×2 speed.\n\n05  Esc pauses. F11 toggles fullscreen.\n\nYour campaign saves automatically. Continue or export a backup."),16)
+		var copy: Label = game.label(words("01  点击来袭目标，手动发射导弹。\n\n02  按 U 打开升级面板，在升级面板界面时战斗暂停。\n\n03  自动防御开放后，在升级面板购买自动化；\n      点击目标指定集火。\n\n04  按 Q 或点终极技能按钮，操作弹出的装置发射终极技能；按 F 切换 ×1 / ×2。\n\n05  Esc 暂停；F11 切换全屏。\n\n战役会自动保存，可随时继续或导出本地备份。","01  Click or hold incoming targets to fire missiles.\n\n02  Press U to upgrade. Combat pauses while upgrading.\n\n03  Buy automation when it becomes available.\n      Click targets to focus your automated defenses.\n\n04  Q fires a charged ultimate. F switches ×1 / ×2 speed.\n\n05  Esc pauses. F11 toggles fullscreen.\n\nYour campaign saves automatically. Continue or export a backup."),16)
 		copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		copy.custom_minimum_size = Vector2(530,400)
 		v.add_child(copy)
@@ -463,8 +529,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree(): return
+	var on_duel: bool = over_duel()
+	var on_core: bool = over_core() or on_duel
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on_core else Control.CURSOR_ARROW
+	var was: float = core_hover
+	core_hover = lerpf(core_hover, 1.0 if on_core else 0.0, 1.0 - exp(-(12.0 if on_core else 7.0) * delta)) if game.ui_motion else (1.0 if on_core else 0.0)
 	if game.ui_motion:
 		clock += minf(delta,.05)
+		queue_redraw()
+	elif absf(was - core_hover) > .001:
 		queue_redraw()
 
 func polygon(center: Vector2, radius: float, sides: int, rotation: float, color: Color, filled := false) -> void:
@@ -482,6 +555,8 @@ func _draw() -> void:
 	var offset := (size-Vector2(1600,900)*k)*.5
 	var core := offset+Vector2(1056,450)*k
 	var parallax := (get_local_mouse_position()-size*.5)*-.012 if is_instance_valid(game) and game.ui_motion else Vector2.ZERO
+	# A pointer far off the window (another screen, an off-screen test window) must not fling the field away.
+	parallax = parallax.limit_length(40.0)
 	var want := Vector2i(int(size.x)+68,int(size.y)+68)
 	if grid_tex == null or grid_size != want:
 		grid_size = want
@@ -503,8 +578,37 @@ func _draw() -> void:
 		else: polygon(pos,12*k,int(body.sides),clock*.3,Color(1,1,1,.58))
 		for j in range(3):
 			draw_arc(pos,(27+j*18)*k,0,TAU,40,Color(1,1,1,.08),1,true)
-	for j in range(4): polygon(core,(12+j*11)*k,6,clock*(.3 if j%2 == 0 else -.25),Color(1,1,1,.24))
-	polygon(core,10*k,6,0,Color("b4b4b4"),true)
+	# The core is Core Siege's door: once open it breathes amber, and under the pointer it
+	# lights up with a ring and its name.
+	var amber := Color("ffc94d")
+	var open: bool = game.siege_open()
+	var breathe: float = .5 + .5 * sin(clock * 1.6)
+	var h: float = core_hover
+	var ink := Color(1,1,1).lerp(amber, (.35 + .25 * breathe) * (1.0 - h) + h if open else 0.0)
+	for j in range(4): polygon(core,(12+j*11)*k*(1.0 + .12 * h),6,clock*(.3 if j%2 == 0 else -.25),Color(ink,.24 + .4 * h))
+	polygon(core,10*k*(1.0 + .2 * h),6,0,Color("b4b4b4").lerp(amber, .7 if open else 0.0),true)
+	if h > .01:
+		var tone: Color = amber if open else Color("9a9a9a")
+		draw_arc(core,(64.0 + 6.0 * h)*k,0,TAU,96,Color(tone,.75 * h),2.0*k,true)
+		draw_arc(core,(78.0 + 10.0 * h)*k,clock,clock+TAU*.3,32,Color(tone,.5 * h),1.4*k,true)
+		draw_arc(core,(78.0 + 10.0 * h)*k,clock+PI,clock+PI+TAU*.3,32,Color(tone,.5 * h),1.4*k,true)
+		var name_text: String = words("核心攻防战","CORE SIEGE")
+		var best: String = siege_best()
+		var nw: float = game.font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(20*k)).x
+		var bw: float = game.font.get_string_size(best,HORIZONTAL_ALIGNMENT_LEFT,-1,int(13*k)).x
+		var below := core + Vector2(0, (112.0 + 6.0 * (1.0 - h)) * k)
+		draw_string(game.font,below + Vector2(-nw * .5, 0),name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(20*k),Color(tone,h))
+		draw_string(game.font,below + Vector2(-bw * .5, 24*k),best,HORIZONTAL_ALIGNMENT_LEFT,-1,int(13*k),Color(tone,.75 * h))
+		if open:
+			var duel_text: String = words("双人对战  >", "Duel  >")
+			var dw: float = game.font.get_string_size(duel_text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(16*k)).x
+			var lit: float = 1.0 if over_duel() else .7
+			draw_string(game.font,core + DUEL_AT * k + Vector2(-dw * .5, 0),duel_text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(16*k),Color(tone,lit * h))
+	if game.siege_new() and h < .99:
+		# Open and never entered: the core says so until the pointer brings up its name.
+		var tag: String = words("新 · 核心攻防战","NEW · CORE SIEGE")
+		var tw: float = game.font.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,int(14*k)).x
+		draw_string(game.font,core + Vector2(-tw * .5, 112.0*k),tag,HORIZONTAL_ALIGNMENT_LEFT,-1,int(14*k),Color(amber,(.65 + .3 * breathe) * (1.0 - h)))
 	for j in range(14):
 		var angle := j*TAU/14+clock*.2
 		polygon(core+Vector2.from_angle(angle)*60*k,3.6*k,3,angle,Color(1,1,1,.42),true)

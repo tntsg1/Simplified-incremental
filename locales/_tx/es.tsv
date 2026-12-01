@@ -15,20 +15,20 @@
 14	Sol
 15	 en línea
 16	  ·  Conversión celeste completada
-17	Convertir
+17	Convertir 
 18	 · Activo
-19	Salva
-20	Cobertura
+19	Salva 
+20	Cobertura 
 21	 objetivos
 22	Nave de élite
 23	Flota alienígena
 24	Cuerpo celeste de élite
 25	Enjambre de amenazas
 26	Cuerpo entrante
-27	Miembros
+27	Miembros 
 28	PV totales
 29	Impacto en %.1f s
-30	Daño en vuelo
+30	Daño en vuelo 
 31	Haz clic para concentrar todas las armas
 32	Clic / mantener para disparar
 33	Radio 300 · Vaporización total
@@ -37,13 +37,13 @@
 36	Desplegando nueva defensa  %.1f s
 37	Amenazas ocultas  %.1f s
 38	FOTOIDE
-39	Amenaza colosal acercándose ·
+39	Amenaza colosal acercándose · 
 40	Núcleo de la catástrofe disperso · Todas las defensas aseguradas
-41	Salto de escala · Siguiente defensa:
+41	Salto de escala · Siguiente defensa: 
 42	Defensa rota · Se conservan fondos, mejoras y armas
 43	Ataque nuclear
 44	Golpe fotoide
-45	Lámina dimensional
+45	Cuerda dimensional
 46	Golpe primo
 47	Reducir la luz
 48	Reescribir π
@@ -105,7 +105,7 @@
 104	Motor del supercúmulo
 105	Vacío de Bootes
 106	Motor del vacío
-107	 convertido ·
+107	 convertido · 
 108	Oleada %d completada · Defensa restaurada
 109	BRAZO DE ORIÓN
 110	GRUPO LOCAL
@@ -149,7 +149,7 @@
 148	SKYGUARD
 149	SKYGUARD  /  Del primer misil a la última luz del universo
 150	Ciudad → Tierra → Sistema Solar → Galaxia → Cúmulo → Universo
-151	Continuar campaña ·
+151	Continuar campaña · 
 152	Nueva campaña
 153	Salir
 154	Ratón · U Mejoras · Esc Pausa · F11 Pantalla completa
@@ -165,13 +165,13 @@
 164	Comprar ×10
 165	Comprar máx.
 166	Defensa automática  $200  ·  Apuntado automático
-167	Desplegar
+167	Desplegar 
 168	Reanudar defensa  [U / Esc]
 169	Todos los avances de ojiva completados
 170	Ojiva Lv.%d duplica el daño
 171	Tamaño máximo de lanzadores alcanzado
 172	Recarga Lv.%d duplica los lanzadores
-173	Siguiente avance:
+173	Siguiente avance: 
 174	   ·   Las armas antiguas siguen activas
 175	DPS a un objetivo $d   ·   Lanzadores por salva $l   ·   Cobertura $c objetivos
 176	Defensa en pausa
@@ -208,9 +208,9 @@
 207	Todas las armas apuntan solas. Haz clic en un objetivo para concentrar el fuego.
 208	Disponible para comprar · Activa los ataques automáticos
 209	Clic / mantener para disparar · Defensa automática por $200 desde la oleada 6
-210	Nueva arma disponible:
+210	Nueva arma disponible: 
 211	  ·  Abrir mejoras
-212	Intercepción automática · Clic para concentrar el fuego    /
+212	Intercepción automática · Clic para concentrar el fuego    /    
 213	Avance
 214	Evolución
 215	 · Disparando
@@ -223,20 +223,20 @@
 222	Precio  $
 223	Faltan $
 224	Daño / s  %s   ·   Bajas / s  %s
-225	Modo desarrollador:
+225	Modo desarrollador: 
 226	Sí · Velocidad hasta ×32
 227	No
 228	Ya estás en la primera oleada de este capítulo
 229	Vuelta a la oleada %d
 230	Ya estás en el primer capítulo
-231	Vuelta a:
+231	Vuelta a: 
 232	No hay combate contra jefe
 233	Ya estás en el último capítulo
 234	Invencible: Sí
 235	Recarga definitiva: 0
-236	Definitiva:
+236	Definitiva: 
 237	Velocidad ×%d  [F]
-238	ALERTA   ·   AMENAZA COLOSAL ACERCÁNDOSE   ·
+238	ALERTA   ·   AMENAZA COLOSAL ACERCÁNDOSE   ·   
 239	AMENAZA COLOSAL DESTRUIDA
 240	2D → 1D  ·  DESPLIEGUE DIMENSIONAL
 241	DOMINIO NEGRO SELLADO
@@ -352,7 +352,7 @@
 351	Nube de Hills
 352	Asistencia gravitatoria / Proyectil pesado
 353	Cañón de lente gravitacional
-354	Vibración de cuerda  ·  armónico n =
+354	Vibración de cuerda  ·  armónico n = 
 355	Vibración de cuerda / Resonancia multidimensional
 356	Materia de interacción fuerte  ·  una superficie perfectamente lisa
 357	Cañón de cola de cometa
@@ -446,7 +446,7 @@
 445	No se pudo escribir el archivo. Elige otra ubicación.
 446	Movimiento de cámara: No
 447	Movimiento de cámara: Sí
-448	Logro desbloqueado:
+448	Logro desbloqueado: 
 449	SALIR  ↗
 450	LOGROS
 451	LAST LIGHT
@@ -536,7 +536,7 @@
 535	El peso de la luz
 536	Lanza la definitiva fotoide.
 537	Plegar dimensiones
-538	Lanza la definitiva Lámina dimensional.
+538	Lanza la definitiva Cuerda dimensional.
 539	Juicio primo
 540	Lanza la definitiva de números primos.
 541	La luz me obedece
@@ -624,8 +624,8 @@
 623	Se parte en dos al romperlo
 624	Rompe el escudo antes de poder dañar el núcleo
 625	Suelta enemigos pequeños sin parar por el camino
-626	Élite ·
-627	Nueva amenaza ·
+626	Élite · 
+627	Nueva amenaza · 
 628	Modos de misiles desbloqueados: céntrate en objetivos duros o reparte el fuego entre las amenazas
 629	Grieta sellada: la lluvia de meteoros pasa de 10 a 4
 630	Última luz · la defensa se recupera al 50 %
@@ -649,17 +649,17 @@
 648	Solo cambia esta instalación. Cada disparo conserva su daño y efectos; los disparos en ráfaga van separados 0,12 s. Se aplica desde la siguiente salva.
 649	Ciudad · ACTIVA
 650	Concentrado: un objetivo. Repartido: hasta tres objetivos, 1/3 de la carga cada uno. En combate, el cambio se aplica en la siguiente oleada.
-651	Salva base
-652	Intervalo de ataque
+651	Salva base  
+652	Intervalo de ataque  
 653	Concentrado
 654	Repartido
-655	Daño base por disparo
-656	Disparos por salva
-657	Daño base por salva
-658	Cobertura por disparo
+655	Daño base por disparo  
+656	Disparos por salva  
+657	Daño base por salva  
+658	Cobertura por disparo  
 659	Disparo único
 660	Ráfaga de tres
-661	Cobertura
+661	Cobertura  
 662	Nivel de apocalipsis
 663	Cuanto más alto el nivel, más duras las reglas y más resplandor ganas. Cada victoria desbloquea el siguiente.
 664	Apocalipsis %d
@@ -674,9 +674,9 @@
 673	Volver a sacar (quedan %d)
 674	×%d en posesión, efectos acumulados
 675	Tomar
-676	Protocolo activo ·
+676	Protocolo activo · 
 677	Aún no tienes protocolos
-678	En posesión (%d):
+678	En posesión (%d): 
 679	Resplandor +%d · %d en total
 680	Resplandor de la partida +%d   ·   %d guardado
 681	Apocalipsis %d desbloqueado
@@ -808,549 +808,1243 @@
 807	RESPLANDOR
 808	%d / %d encendidas
 809	Acelerador de masa
-811	Honda orbital
-813	Rompedor resonante
-815	Clic para soltar
-994	Cañón de eco causal
-996	Plegador espacial
-1010	Satélite de inducción
 810	Perforación en línea / proyectil cinético
+811	Honda orbital
 812	Se carga alrededor de la estrella / impacto pesado
+813	Rompedor resonante
 814	Fatiga estructural / ruptura por resonancia
+815	Clic para soltar
 816	Las amenazas avanzan en masa por los brazos espirales. El Rompedor de resonancia acumula fatiga estructural con pulsos rítmicos hasta que el objetivo se desintegra.
 817	El espacio entre las estrellas cercanas empieza a hervir. La Honda orbital toma impulso alrededor de la estrella; cuantas más vueltas, más fuerte golpea, y un clic la suelta antes.
 818	Propulsores alienígenas agitan el cinturón de asteroides. El pesado proyectil del Acelerador de masa atraviesa toda la línea: apunta donde las amenazas se alinean.
 819	Ajustes de defensa
-820	Menú principal
-821	Guardar progreso y volver al menú principal
-822	Limpieza rápida · %d%% antes · bonificación $
-823	Quemadura: las quemaduras crecen con cada impacto
-824	Descarga: probabilidad de arco +%.1f%%
-825	Ejecución: umbral de ejecución +%.1f%%
-826	Explosión: radio de explosión +%d%%
-827	Escarcha: %d acumulaciones menos para congelar (una cada 10 niveles)
-828	Descarga: los arcos saltan %d veces más (una cada 10 niveles)
-829	Muy por delante de tus otras mejoras del núcleo: precio +%d%%
-830	Solo cambia esta instalación. Disparo único: todo el daño en un impacto, ideal contra jefes y objetivos duros. Ráfaga: 30% por disparo (90% en total) pero tres impactos, así que quemadura, escarcha, arcos y críticos se aplican más a menudo. Se aplica desde la siguiente andanada.
-831	Recompensa de ruta: elige un protocolo. El combate está en pausa.
-832	Estrellas gemelas: toma dos de estas cartas
-833	Una más y evoluciona: una copia extra del efecto, cuenta doble para su vía
-834	Reacción:
-835	Abre una vía:
-836	 (sus cartas de apoyo empiezan a aparecer)
-837	Desbloquea
-838	Protocolo evolucionado ·
-839	Vía activa ·
-840	Bifurcación de rutas
-841	Oleada %d: elige una ruta. Define esta oleada y su recompensa.
-842	RIESGO ALTO
-843	SEGURA
-844	Esta oleada:
-845	Ir
-846	Ruta ·
-847	Evento ·
-848	A la amenaza colosal le quedaba %d%% de PV: hacía falta unas %.1f× más de daño
-849	Prueba: instalaciones de disparo único, Perforablindaje o Ejecución; las marcas de hielo frenan su cuenta atrás, y las cartas de energía te dejan abrir con la definitiva
-850	élites
-851	dardos
-852	amenazas con escudo
-853	enjambres
-854	La brecha vino sobre todo de %s (%d%%)
-855	Prueba: haz clic en las élites para concentrar el fuego, o una vía de Ejecución para rematarlas
-856	Prueba: la escarcha ralentiza, más velocidad de proyectil u objetivos para abatirlas a medio camino
-857	Prueba: más daño de ojiva, instalaciones de disparo único, o Quemadura para desgastarlas
-858	Prueba: cobertura, Explosión o cadenas de Descarga para limpiar los fragmentos de una vez
-859	Prueba: más perforación, o ráfagas que golpean varias veces para quitar escudos
-860	Prueba: concentra el fuego primero en las naves nodriza antes de que lancen más
-861	Prueba: más cobertura y recarga, o Explosión y Descarga contra los grupos
-862	Alimentación por cinta
-863	Cadencia +10%, daño +6%
-864	Banco de condensadores
-865	La definitiva carga un 15% más rápido, daño +8%
-866	Matriz de escudos
-867	La defensa recibe un 15% menos de daño, las amenazas colosales tardan un 5% más en impactar
-868	Orden de andanada
-869	Cadencia +25%, cada torreta suma otro 1% a la potencia de fuego total
-870	Núcleo de sobretensión
-871	La definitiva carga un 40% más rápido y gana un 25% cuando aparece una amenaza colosal
-872	Contrabatería
-873	Daño contra amenazas colosales +25%, la defensa recibe un 10% menos de daño
-874	Ignición
-875	Los impactos prenden fuego a las amenazas: un 45% del impacto otra vez durante 3 s, acumulable 3 veces (6 en amenazas colosales)
-876	Acelerante
-877	Daño de quemadura +40%
-878	Napalm
-879	Las quemaduras duran un 50% más y se acumulan 2 veces más
-880	Fuego descontrolado
-881	Las amenazas en llamas propagan su fuego a 2 vecinas al morir
-882	Abrasador
-883	Daño contra amenazas en llamas +30%
-884	Frente frío
-885	Los impactos ralentizan un 12%; cinco acumulaciones las congelan 1,5 s. Las amenazas colosales nunca se congelan, pero cada marca de hielo frena su cuenta atrás un 8%
-886	Congelación profunda
-887	La congelación dura 1 s más
-888	Fragilidad
-889	Daño contra amenazas congeladas +40%
-890	Permafrost
-891	Cada acumulación ralentiza un 6% más; una acumulación menos para congelar
-892	Púas de hielo
-893	Las amenazas congeladas estallan en púas de hielo al morir y golpean a 5 vecinas
-894	Conductor
-895	Los impactos tienen un 20% de probabilidad de lanzar un arco que salta dos veces entre amenazas (60% del daño)
-896	Alta tensión
-897	Daño de arco +50%
-898	Bobina de relevo
-899	Los arcos saltan 2 veces más
-900	Campo estático
-901	Las amenazas alcanzadas por un arco reciben un 25% más de daño durante 3 s
-902	Espoleta de retardo
-903	Las bajas tienen un 20% de probabilidad de detonar y golpear a 4 vecinas
-904	Detonador
-905	Daño de explosión +50%
-906	Detonación por simpatía
-907	Radio de explosión +40%, probabilidad de detonación +10%
-908	Umbral de ejecución
-909	Las amenazas por debajo del 10% de PV se destruyen al instante (salvo las amenazas colosales)
-910	Cazarrecompensas
-911	Cada ejecución paga los fondos de una baja más
-912	Motor de fase
-913	El Cambio de fase hace el doble (requiere Ignición + Frente frío)
-914	Núcleo de plasma
-915	El Estallido de plasma hace un 80% más y empuja más lejos (requiere Ignición + Conductor)
-916	Bobina criogénica
-917	La Ruptura de red deja a las amenazas un 40% más expuestas en un área mayor (requiere Frente frío + Conductor)
-918	Catalizador
-919	Cada reacción elemental hace un 50% más
-920	Núcleo de magma
-921	Las amenazas que mueren quemadas siempre explotan (requiere Ignición + Espoleta de retardo)
-922	Forja estelar
-923	Daño de quemadura ×2, cada impacto aplica todas las acumulaciones
-924	Cero absoluto
-925	Los impactos congelan 0,6 s al instante (no élites ni amenazas colosales), daño contra congeladas +50%
-926	Tormenta eléctrica
-927	Cada 1,5 s caen 3 rayos al azar por un 40% de tu daño por segundo
-928	Quemadura
-929	Las amenazas en llamas propagan su fuego a 1 vecina al morir
-930	Las amenazas que mueren quemadas explotan
-931	Daño de quemadura ×2
-932	Escarcha
-933	La congelación dura 0,5 s más, cada acumulación ralentiza un 3% más
-934	Las amenazas congeladas estallan en púas de hielo; una amenaza colosal con todas las marcas de hielo se agrieta y recibe un golpe pesado
-935	Daño contra congeladas otro +100%
-936	Descarga
-937	Probabilidad de arco +10%
-938	Las amenazas alcanzadas por un arco reciben un 20% más de daño durante 3 s
-939	Cada 1,5 s caen 2 rayos; si hay una amenaza colosal, la mitad la golpean
-940	Explosión
-941	Probabilidad de detonación +10%
-942	Radio de explosión +40%, daño +50%, y las explosiones también alcanzan a las amenazas colosales
-943	Daño de explosión otro +100%
-944	Ejecución
-945	Umbral de ejecución +5%
-946	Los críticos duplican el umbral de ejecución; las amenazas colosales por debajo del 20% reciben un 50% más
-947	Umbral de ejecución otro +10%; las amenazas colosales por debajo del 20% reciben otro 100% más
-948	Fuego
-949	Hielo
-950	Voltio
-951	CAMBIO DE FASE
-952	Fuego + Hielo: calor súbito sobre materia congelada, la quemadura restante estalla con cerca del triple de daño
-953	ESTALLIDO DE PLASMA
-954	Fuego + Voltio: la amenaza se ioniza y revienta, golpea la zona y empuja a las amenazas
-955	RUPTURA DE RED
-956	Hielo + Voltio: la corriente quiebra la red congelada; la amenaza y sus vecinas reciben un 40% más de daño durante 4 s
-957	LLAMARADA
-958	Explosión + Fuego: la explosión prende lo que alcanza y hace un 50% más
-959	CRIOEXPLOSIÓN
-960	Explosión + Hielo: las amenazas enfriadas o congeladas reciben el doble de daño de explosión
-961	PEM
-962	Explosión + Voltio: las amenazas cargadas y sus vecinas quedan aturdidas 0,8 s
-963	Caza de élites
-964	Las élites abundan en esta oleada
-965	Recompensa: una elección sin cartas comunes
-966	Bóveda
-967	Las bajas pagan ×2,5 en esta oleada
-968	Recompensa: una elección de protocolo
-969	Anomalía
-970	PV de las amenazas +60% y velocidad +20% en esta oleada
-971	Recompensa: cuatro cartas, una de ellas legendaria
-972	PV de las amenazas +30% en esta oleada
-973	Recompensa: toma dos de cuatro cartas
-974	Depósito de suministros
-975	PV de las amenazas -25% en esta oleada
-976	Recompensa: una elección y una tirada extra
-977	Fiebre del oro
-978	Fondos obtenidos ×2 en esta oleada
-979	Lluvia de meteoros
-980	Las amenazas van un 30% más rápido y pagan un 50% más en esta oleada
-981	Incursión de élites
-982	El doble de élites en esta oleada
-983	Eclipse
-984	Probabilidad de crítico +20% en esta oleada
-985	Sobretensión
-986	La definitiva carga el doble de rápido en esta oleada
-987	Enjambre
-988	PV de las amenazas -30% y velocidad +25% en esta oleada
-989	Las bifurcaciones solo ofrecen dos rutas
-990	Las galaxias caen a lo largo de Laniakea hacia el Gran Atractor. La Lente gravitatoria atrae a las amenazas a un punto; cuantas más reúne, más fuerte es su colapso.
-991	Toda la red cósmica arde. Cada golpe del Cañón de eco causal se repite un instante después, y el eco también aplica estados y provoca reacciones.
-992	Nuestro universo es una brana en un espacio superior, y otra se acerca. El Motor de pliegue devuelve a lo lejos a las amenazas que llegan a la línea.
-993	Reúne amenazas / golpe de colapso
-995	Repetición retardada / segundo impacto
-997	Pliega el espacio / devuelve las amenazas
-998	Daño del capítulo anterior:
-999	Haz clic en el campo para lanzar:
-1000	Reacciones
-1001	Habilidades
-1002	Prueba: más daño de ojiva y crítico, instalaciones de disparo único, y guarda la definitiva para la amenaza colosal
-1003	Prueba: haz clic en las élites para concentrar el fuego, y sube el daño de ojiva
-1004	Prueba: más velocidad de proyectil y objetivos para abatirlas a medio camino
-1005	Prueba: más daño de ojiva e instalaciones de disparo único
-1006	Prueba: más cobertura para limpiar los fragmentos de una vez
-1007	Prueba: más cobertura y recarga
-1008	Daño de este capítulo:
-1009	Las amenazas van un 15% más rápido
-1011	Haz clic en el campo · clic derecho cancela
-1012	Enfriando %ds
-1013	Lista · pulsa %s
-1014	Sobrecarga %.1fs
-1015	Lista · pulsa E
-1016	Cargando %d%% · el combate y las bajas la cargan
-1017	Golpeando
-1018	Lista · pulsa Q
-1019	Cargando %d%% · el tiempo de combate y las bajas la cargan
-1020	Sobrecarga del núcleo
-1021	Todas las armas disparan el doble de rápido durante 5 s, y los escudos de los bastiones revientan. Luego 30 s de enfriamiento.
-1022	El golpe apocalíptico de este capítulo. Contra un coloso quita una parte fija, menor con cada golpe siguiente.
-1023	LISTA
-1024	Nueva campaña (sustituye el progreso actual)
-1025	Continuar campaña · oleada %d
-1026	Empezar campaña
-1027	Repetir desafío · inicio estándar · da resplandor
-1028	VIAJE DE ESCALAS
-1029	Rueda / flechas para recorrer · haz clic en una marca para volar allí
-1030	Escala inexplorada
-1031	Superado · repite para ganar resplandor
-1032	Campaña aquí · oleada %d
-1033	Alcanzado
-1034	Supera el capítulo anterior para desbloquear
-1035	Mueve para apartar el polvo estelar · mantén para reunirlo · haz clic para lanzar fuegos artificiales
-1036	LA LÍNEA RESISTIÓ
-1037	DIEZ LÍNEAS · TODAS RESISTIERON
-1038	DERROTADO
-1039	TIEMPO
-1040	DESTRUIDOS
-1041	ARMA PRINCIPAL
-1042	COMBATE CONTRA EL COLOSO
-1043	REINTENTOS
-1044	Librado antes de que empezaran los registros
-1045	Desde el primer silo de la ciudad hasta más allá del universo
-1046	ARCHIVO DE HONOR
-1047	en
-1048	TIEMPO TOTAL
-1049	DESTRUIDOS
-1050	DAÑO TOTAL
-1051	RESPLANDOR
-1052	Resplandor guardado en la carta estelar · apocalipsis %d desbloqueado
-1053	Carta estelar
-1054	Repetir final
-1055	Interferidor
-1056	Bastión
-1057	Corredor
-1058	Capítulo %d · desafío repetido · la campaña no se toca
-1059	Capítulo %d superado
-1060	Resplandor guardado en la carta estelar · campaña sin cambios
-1061	Resplandor guardado: %d
-1062	Jugar otra vez
-1063	Volver a los capítulos
-1064	Sobremarcha: %d proyectiles pesados extra por andanada
-1065	Superado el tope de cadencia, las andanadas añaden proyectiles pesados de sobremarcha
-1066	Máximo
-1067	Suave
-1068	Personalizado
-1069	Efectos de pantalla:
-1070	Tonos por capítulo
-1071	B/N original
-1072	Escala de grises
-1073	Filtro:
-1074	Nueva amenaza · Interferidor — silencia el cañón más cercano; haz clic en él para concentrar el fuego
-1075	Nueva amenaza · Bastión — las amenazas bajo su cúpula solo reciben el 20% del daño: haz clic en él para derribarlo
-1076	Nueva amenaza · Bastión — las amenazas bajo su cúpula solo reciben el 20% del daño: derríbalo o usa la sobrecarga [E]
-1077	Nueva amenaza · Corredor — tras su línea de aviso roja se lanza contra el núcleo y golpea fuerte
-1078	Nueva amenaza · Grieta — libera amenazas hasta que se cierra; haz clic en ella para concentrar el fuego
-1079	enfriando
-1080	Sobrecarga del núcleo · todas las armas disparan el doble de rápido durante 5 s; los escudos de los bastiones revientan
-1081	Puntos débiles del coloso · haz clic en los 3: cada uno quita un 4%, los tres rompen su habilidad y lo aturden
-1082	Todos los puntos débiles alcanzados · habilidad rota, coloso aturdido
-1083	Prueba: acierta los 3 puntos débiles cuando el coloso los muestre (4% cada uno; los tres lo rompen y aturden), el doble durante una sobrecarga
-1084	Prueba: haz clic en un interferidor en cuanto aparezca; el cañón silenciado vuelve al instante
-1085	Prueba: pulsa E para sobrecargar y reventar la cúpula, o concentra primero el fuego en el bastión
-1086	Prueba: haz clic en un corredor en cuanto aparezca su línea de aviso roja; es más fácil antes de la embestida
-1087	Prueba: haz clic en la grieta para cerrarla, más rápido durante una sobrecarga
-1088	Mueve el ratón para explorar  ·  la rueda hace zoom  ·  clic para encender  ·  clic derecho / Esc para volver
-1089	CELESTE
-1090	CIRCUITO
-1091	BALUARTE
-1092	PIEDRA ANGULAR
-1093	SUPERNOVA Nv. %d
-1094	MÁX.
-1095	ACTIVAR
-1096	Volver  [U]
-1097	Núcleo de mando
-1098	Automatización
-1099	Alimenta todos los circuitos. Cada tronco es un valor que puedes subir una y otra vez; cuando un tronco alcanza el nivel de un chip, ese chip de mecánica puede activarse. Los chips de reacción necesitan dos o tres líneas con corriente a la vez.
-1100	Los misiles eligen sus propios objetivos; ya no hace falta hacer clic para disparar.
-1101	CIRCUITO DE DEFENSA
-1102	Combate en pausa · sube troncos · activa chips de mecánica · dos líneas con corriente encienden una reacción
-1103	ACTIVO
-1104	DISPONIBLE
-1105	BLOQUEADO
-1106	DOSIER DE INTELIGENCIA
-1107	Chip de mando
-1108	Chip de tronco · repetible
-1109	Periférico
-1110	Chip de reacción
-1111	Chip de mecánica
-1112	Nivel %d
-1113	Nv. %d activa: %s
-1114	MEJORAR
-1115	Mueve el ratón para explorar  ·  la rueda hace zoom  ·  clic en un chip para verlo de cerca, otro clic o doble clic para activarlo  ·  clic derecho / Esc para salir, otra vez para volver  ·  Tab cambia la disposición
-1116	%s en Nv. %d
-1117	%s activado
-1118	Se abre más adelante en la campaña
-1119	NÚCLEO
-1120	Capítulos
-1121	Actual: personalizado
-1122	EFECTOS DE PANTALLA
-1123	La batalla se ve en una vieja pantalla de tubo: cristal curvo, líneas de barrido, franjas de color. Elige un nivel o ajusta cada rasgo abajo. Desactivado es la pantalla plana original, con el filtro de vuelta al blanco y negro original.
-1124	Curvatura de pantalla
-1125	Franjas de color en el borde
-1126	Líneas de barrido
-1127	Brillo de fósforo
-1128	Viñeta en las esquinas
-1129	Reflejos del cristal
-1130	Interferencia al recibir daño
-1131	FILTRO DE COLOR
-1132	Tonos por capítulo: cada capítulo tiene su propio tono (Tierra cálida, espacio frío). Original: sin gradación ni luz cálida, el primer aspecto en blanco y negro. Escala de grises: todos los colores se vuelven grises.
-1133	Gradación por capítulo
-1134	Luz cálida (brillo, núcleo, explosiones)
-1135	Saturación del color
-1136	IMAGEN
-1137	Profundidad del campo estelar
-1138	Brillo
-1139	Destellos desenfocados en primer plano
-1140	Desactivar movimientos de cámara (sacudidas, zoom)
-1141	INTERFAZ
-1142	Lente de resplandor
-1143	Resplandor obtenido +10%
-1144	Lucero del alba
-1145	Resplandor de victoria +50%
-1146	Restos del gigante
-1147	Las amenazas colosales dan un 25% más de resplandor
-1148	Polvo estelar
-1149	Eco del apocalipsis
-1150	Cada nivel de apocalipsis da un 5% más de resplandor
-1151	Restos del gigante II
-1152	Las amenazas colosales dan otro 25% más de resplandor
-1153	Eco del apocalipsis II
-1154	Cada nivel de apocalipsis da otro 5% más de resplandor
-1155	Lucero del alba II
-1156	Resplandor de victoria otro +50%
-1157	Cosecha de resplandor II
-1158	Eco del apocalipsis III
-1159	Resplandor estelar II
-1160	Resplandor obtenido +20%
-1161	Marea de resplandor
-1162	Piedra angular: las amenazas colosales dan el doble de resplandor
-1163	Supernova · Resplandor
-1164	+3% de resplandor por nivel, sin límite
-1165	Bonos de guerra
-1166	Empieza cada campaña con 400 $ más
-1167	Compras eficientes
-1168	Precio de mejoras -5%
-1169	Complejo militar-industrial
-1170	Fondos obtenidos +12%
-1171	Reserva estratégica
-1172	Empieza cada campaña con 900 $ más
-1173	Negociación al por mayor
-1174	Botín de guerra
-1175	Fondos obtenidos +15%
-1176	Presupuesto de defensa
-1177	Fondos +10%, precio de mejoras -3%
-1178	Cadena de suministro
-1179	Precio de mejoras -7%
-1180	Motor de interés compuesto
-1181	Piedra angular: cada oleada paga un 3% de interés sobre tus fondos (como máximo el doble de los ingresos de la oleada)
-1182	Supernova · Economía
-1183	+3% de fondos por nivel, sin límite
-1184	Calibración de torretas
-1185	Cada torreta hace un 20% más de daño
-1186	Puesto avanzado
-1187	Empieza con 2 torretas
-1188	Calibración de torretas II
-1189	Cada torreta hace otro 20% más de daño
-1190	Línea de suministro
-1191	Empieza con 3 torretas más
-1192	Fuego enlazado
-1193	Cañones pesados
-1194	Cada torreta hace otro 30% más de daño
-1195	Base avanzada
-1196	Empieza con 4 torretas más
-1197	Calibración de torretas III
-1198	Emplazamientos reforzados
-1199	La defensa recibe un 5% menos de daño
-1200	Red de fuego
-1201	Cada torreta hace otro 40% más de daño
-1202	Fábrica de torretas
-1203	Fuego cruzado
-1204	Línea de acero
-1205	Empieza con 6 torretas más
-1206	Anillo de acero
-1207	Piedra angular: empieza con 8 torretas más, cada una con un 60% más de daño
-1208	Supernova · Torretas
-1209	+8% de daño de torreta por nivel, sin límite
-1210	Calor residual II
-1211	Cada capítulo empieza con un 20% más de carga de la definitiva
-1212	Golpe preventivo
-1213	Cuando aparece una amenaza colosal, la definitiva gana un 20% de carga
-1214	Retorno singular
-1215	Cada definitiva devuelve un 20% de su carga
-1216	Ventana de intercepción II
-1217	Las amenazas colosales tardan un 8% más en impactar
-1218	Carga III
-1219	Retorno singular II
-1220	Cada definitiva devuelve un 15% más de carga
-1221	Reactor
-1222	La definitiva carga un 10% más rápido y gana un 15% cuando aparece una amenaza colosal
-1223	Ventana de intercepción III
-1224	Carga IV
-1225	La definitiva carga un 20% más rápido
-1226	Tensión máxima
-1227	Piedra angular: cada capítulo empieza con la definitiva totalmente cargada
-1228	Supernova · Definitiva
-1229	+3% de velocidad de carga de la definitiva por nivel, sin límite
-1230	Blindaje I
-1231	Alerta temprana
-1232	Las amenazas colosales tardan un 5% más en impactar
-1233	Campo de interferencia
-1234	Las amenazas tienen un 3% menos de PV
-1235	Radar profundo
-1236	Blindaje II
-1237	La defensa recibe un 7% menos de daño
-1238	Arrastre gravitatorio
-1239	Las amenazas van un 3% más lento
-1240	Azote de gigantes
-1241	Las amenazas colosales tienen un 5% menos de PV
-1242	Campo de interferencia II
-1243	Las amenazas tienen un 4% menos de PV
-1244	Blindaje III
-1245	La defensa recibe un 8% menos de daño
-1246	Red de alerta
-1247	Las amenazas colosales tardan un 6% más en impactar
-1248	Arrastre gravitatorio II
-1249	Azote de gigantes II
-1250	Las amenazas colosales tienen un 6% menos de PV
-1251	Campo de interferencia III
-1252	Las amenazas tienen un 5% menos de PV
-1253	Piedra angular: una vez por capítulo, se detiene una brecha y la defensa se recupera al 50%
-1254	Supernova · Baluarte
-1255	-2% de daño recibido por nivel, sin límite
-1256	Gravitación
-1257	Las armas celestes hacen un 10% más de daño
-1258	Arrendamiento orbital
-1259	Convertir cuerpos celestes cuesta un 10% menos
-1260	Mecánica orbital
-1261	Arrendamiento orbital II
-1262	Convertir cuerpos celestes cuesta otro 10% menos
-1263	Acoplamiento de marea
-1264	Las armas celestes hacen un 12% más de daño
-1265	Honda gravitatoria
-1266	Reconocimiento del sistema
-1267	Límite de Roche
-1268	Las armas celestes hacen un 15% más de daño
-1269	Halo
-1270	Reconocimiento del sistema II
-1271	Punto de Lagrange
-1272	Las armas celestes hacen un 18% más de daño
-1273	Resonancia orbital
-1274	Las armas celestes hacen un 20% más de daño
-1275	Pozo profundo
-1276	Lanzamiento celeste
-1277	Piedra angular: cada capítulo empieza con su primer cuerpo celeste ya convertido
-1278	Supernova · Celeste
-1279	+3% de daño celeste por nivel, sin límite
-1280	Plano del circuito
-1281	Los chips del Circuito de defensa cuestan un 5% menos
-1282	Alimentación precargada
-1283	Empieza con Recarga Nv. 5
-1284	Plano del circuito II
-1285	Los chips del Circuito de defensa cuestan otro 5% menos
-1286	Miras precalibradas
-1287	Crítico empieza en Nv. 4 al abrirse
-1288	Grabado
-1289	Los chips del Circuito de defensa cuestan otro 6% menos
-1290	Espoletas precargadas
-1291	Área empieza en Nv. 4 al abrirse
-1292	Alimentación precargada II
-1293	Empieza con 5 niveles más de Recarga
-1294	Penetradores precargados
-1295	Perforación empieza en Nv. 4 al abrirse
-1296	Fijación precargada
-1297	Objetivos empieza en Nv. 4 al abrirse
-1298	Grabado II
-1299	Miras precalibradas II
-1300	Crítico empieza 4 niveles más alto al abrirse
-1301	Plano cuántico
-1302	Los chips del Circuito de defensa cuestan otro 8% menos
-1303	Espoletas precargadas II
-1304	Área empieza 4 niveles más alto al abrirse
-1305	Precableado
-1306	Piedra angular: cada campaña empieza con Ignición, Frente frío y Conductor activados
-1307	Supernova · Circuito
-1308	-1% en el precio de mejoras por nivel, sin límite
-1309	Penetración
-1310	Daño contra amenazas colosales +15%
-1311	Fuego rápido I
-1312	Cadencia +8%
-1313	Golpe letal
-1314	Daño crítico +30%
-1315	Fuego rápido II
-1316	Cadencia +12%
-1317	Ojivas precargadas II
-1318	Empieza con 5 niveles más de Daño de ojiva
-1319	Potencia de fuego IV
-1320	Daño +30%
-1321	Arte del asedio
-1322	Daño contra amenazas colosales +25%
-1323	Precisión letal
-1324	Probabilidad de crítico +5%, daño crítico +30%
-1325	Ojivas de núcleo estelar
-1326	Piedra angular: daño crítico +100%, probabilidad de crítico +5%
-1327	Supernova · Potencia de fuego
-1328	+3% de daño por nivel, sin límite
-1329	Potencia de fuego completa: daño +20%
-1330	Economía completa: fondos +20%
-1331	Definitiva completa: la definitiva carga un 20% más rápido
-1332	Resplandor completo: resplandor +20%
-1333	Torretas completas: cada torreta hace un 100% más de daño
-1334	Celeste completo: las armas celestes hacen un 25% más de daño
-1335	Circuito completo: mejoras un 5% más baratas, chips un 10% más baratos
-1336	Baluarte completo: la defensa recibe un 15% menos de daño
-1337	Interrupciones perfectas
-1338	Interrumpe todos los ataques especiales en un mismo combate contra una amenaza colosal (al menos dos).
-1339	Desgarro de marea
-1340	Haz clic en el brillo para concentrar el fuego e interrumpirlo
-1341	Apertura · daño ×2 · cuenta atrás detenida
-1342	Segunda forma
-1343	Tercera forma
-1344	Núcleo de lava
-1345	Concentra para interrumpir
-1346	Abultamiento de marea · enfocado
-1347	Abultamiento de marea · clic para enfocar
-1348	Apertura
-1349	Interrupciones perfectas %d/%d
-1350	Luna capturada · enfocada
-1351	Luna capturada · clic para enfocar
-1352	Luna derribada
-1353	Ya no llega corteza por este lado
-1354	DESTRUIDOS
-1355	Y OTRA VEZ · LA ÚLTIMA LUZ
+820	Guardar progreso y volver al menú principal
+821	Limpieza rápida · %d%% antes · bonificación $
+822	Quemadura: las quemaduras crecen con cada impacto
+823	Descarga: probabilidad de arco +%.1f%%
+824	Ejecución: umbral de ejecución +%.1f%%
+825	Explosión: radio de explosión +%d%%
+826	Escarcha: %d acumulaciones menos para congelar (una cada 10 niveles)
+827	Descarga: los arcos saltan %d veces más (una cada 10 niveles)
+828	Muy por delante de tus otras mejoras del núcleo: precio +%d%%
+829	Solo cambia esta instalación. Disparo único: todo el daño en un impacto, ideal contra jefes y objetivos duros. Ráfaga: 30% por disparo (90% en total) pero tres impactos, así que quemadura, escarcha, arcos y críticos se aplican más a menudo. Se aplica desde la siguiente andanada.
+830	Recompensa de ruta: elige un protocolo. El combate está en pausa.
+831	Estrellas gemelas: toma dos de estas cartas
+832	Una más y evoluciona: una copia extra del efecto, cuenta doble para su vía
+833	Reacción: 
+834	Abre una vía: 
+835	 (sus cartas de apoyo empiezan a aparecer)
+836	Desbloquea
+837	Protocolo evolucionado · 
+838	Vía activa · 
+839	Bifurcación de rutas
+840	Oleada %d: elige una ruta. Define esta oleada y su recompensa.
+841	RIESGO ALTO
+842	SEGURA
+843	Esta oleada: 
+844	Ir
+845	Ruta · 
+846	Evento · 
+847	A la amenaza colosal le quedaba %d%% de PV: hacía falta unas %.1f× más de daño
+848	Prueba: instalaciones de disparo único, Perforablindaje o Ejecución; las marcas de hielo frenan su cuenta atrás, y las cartas de energía te dejan abrir con la definitiva
+849	élites
+850	dardos
+851	amenazas con escudo
+852	enjambres
+853	La brecha vino sobre todo de %s (%d%%)
+854	Prueba: haz clic en las élites para concentrar el fuego, o una vía de Ejecución para rematarlas
+855	Prueba: la escarcha ralentiza, más velocidad de proyectil u objetivos para abatirlas a medio camino
+856	Prueba: más daño de ojiva, instalaciones de disparo único, o Quemadura para desgastarlas
+857	Prueba: cobertura, Explosión o cadenas de Descarga para limpiar los fragmentos de una vez
+858	Prueba: más perforación, o ráfagas que golpean varias veces para quitar escudos
+859	Prueba: concentra el fuego primero en las naves nodriza antes de que lancen más
+860	Prueba: más cobertura y recarga, o Explosión y Descarga contra los grupos
+861	Alimentación por cinta
+862	Cadencia +10%, daño +6%
+863	Banco de condensadores
+864	La definitiva carga un 15% más rápido, daño +8%
+865	Matriz de escudos
+866	La defensa recibe un 15% menos de daño, las amenazas colosales tardan un 5% más en impactar
+867	Orden de andanada
+868	Cadencia +25%, cada torreta suma otro 1% a la potencia de fuego total
+869	Núcleo de sobretensión
+870	La definitiva carga un 40% más rápido y gana un 25% cuando aparece una amenaza colosal
+871	Contrabatería
+872	Daño contra amenazas colosales +25%, la defensa recibe un 10% menos de daño
+873	Ignición
+874	Los impactos prenden fuego a las amenazas: un 45% del impacto otra vez durante 3 s, acumulable 3 veces (6 en amenazas colosales)
+875	Acelerante
+876	Daño de quemadura +40%
+877	Napalm
+878	Las quemaduras duran un 50% más y se acumulan 2 veces más
+879	Fuego descontrolado
+880	Las amenazas en llamas propagan su fuego a 2 vecinas al morir
+881	Abrasador
+882	Daño contra amenazas en llamas +30%
+883	Frente frío
+884	Los impactos ralentizan un 12%; cinco acumulaciones las congelan 1,5 s. Las amenazas colosales nunca se congelan, pero cada marca de hielo frena su cuenta atrás un 8%
+885	Congelación profunda
+886	La congelación dura 1 s más
+887	Fragilidad
+888	Daño contra amenazas congeladas +40%
+889	Permafrost
+890	Cada acumulación ralentiza un 6% más; una acumulación menos para congelar
+891	Púas de hielo
+892	Las amenazas congeladas estallan en púas de hielo al morir y golpean a 5 vecinas
+893	Conductor
+894	Los impactos tienen un 20% de probabilidad de lanzar un arco que salta dos veces entre amenazas (60% del daño)
+895	Alta tensión
+896	Daño de arco +50%
+897	Bobina de relevo
+898	Los arcos saltan 2 veces más
+899	Campo estático
+900	Las amenazas alcanzadas por un arco reciben un 25% más de daño durante 3 s
+901	Espoleta de retardo
+902	Las bajas tienen un 20% de probabilidad de detonar y golpear a 4 vecinas
+903	Detonador
+904	Daño de explosión +50%
+905	Detonación por simpatía
+906	Radio de explosión +40%, probabilidad de detonación +10%
+907	Umbral de ejecución
+908	Las amenazas por debajo del 10% de PV se destruyen al instante (salvo las amenazas colosales)
+909	Cazarrecompensas
+910	Cada ejecución paga los fondos de una baja más
+911	Motor de fase
+912	El Cambio de fase hace el doble (requiere Ignición + Frente frío)
+913	Núcleo de plasma
+914	El Estallido de plasma hace un 80% más y empuja más lejos (requiere Ignición + Conductor)
+915	Bobina criogénica
+916	La Ruptura de red deja a las amenazas un 40% más expuestas en un área mayor (requiere Frente frío + Conductor)
+917	Catalizador
+918	Cada reacción elemental hace un 50% más
+919	Núcleo de magma
+920	Las amenazas que mueren quemadas siempre explotan (requiere Ignición + Espoleta de retardo)
+921	Forja estelar
+922	Daño de quemadura ×2, cada impacto aplica todas las acumulaciones
+923	Cero absoluto
+924	Los impactos congelan 0,6 s al instante (no élites ni amenazas colosales), daño contra congeladas +50%
+925	Tormenta eléctrica
+926	Cada 1,5 s caen 3 rayos al azar por un 40% de tu daño por segundo
+927	Quemadura
+928	Las amenazas en llamas propagan su fuego a 1 vecina al morir
+929	Las amenazas que mueren quemadas explotan
+930	Daño de quemadura ×2
+931	Escarcha
+932	La congelación dura 0,5 s más, cada acumulación ralentiza un 3% más
+933	Las amenazas congeladas estallan en púas de hielo; una amenaza colosal con todas las marcas de hielo se agrieta y recibe un golpe pesado
+934	Daño contra congeladas otro +100%
+935	Descarga
+936	Probabilidad de arco +10%
+937	Las amenazas alcanzadas por un arco reciben un 20% más de daño durante 3 s
+938	Cada 1,5 s caen 2 rayos; si hay una amenaza colosal, la mitad la golpean
+939	Explosión
+940	Probabilidad de detonación +10%
+941	Radio de explosión +40%, daño +50%, y las explosiones también alcanzan a las amenazas colosales
+942	Daño de explosión otro +100%
+943	Ejecución
+944	Umbral de ejecución +5%
+945	Los críticos duplican el umbral de ejecución; las amenazas colosales por debajo del 20% reciben un 50% más
+946	Umbral de ejecución otro +10%; las amenazas colosales por debajo del 20% reciben otro 100% más
+947	Fuego
+948	Hielo
+949	CAMBIO DE FASE
+950	Fuego + Hielo: calor súbito sobre materia congelada, la quemadura restante estalla con cerca del triple de daño
+951	ESTALLIDO DE PLASMA
+952	Fuego + Voltio: la amenaza se ioniza y revienta, golpea la zona y empuja a las amenazas
+953	RUPTURA DE RED
+954	Hielo + Voltio: la corriente quiebra la red congelada; la amenaza y sus vecinas reciben un 40% más de daño durante 4 s
+955	LLAMARADA
+956	Explosión + Fuego: la explosión prende lo que alcanza y hace un 50% más
+957	CRIOEXPLOSIÓN
+958	Explosión + Hielo: las amenazas enfriadas o congeladas reciben el doble de daño de explosión
+959	PEM
+960	Explosión + Voltio: las amenazas cargadas y sus vecinas quedan aturdidas 0,8 s
+961	Caza de élites
+962	Las élites abundan en esta oleada
+963	Recompensa: una elección sin cartas comunes
+964	Bóveda
+965	Las bajas pagan ×2,5 en esta oleada
+966	Recompensa: una elección de protocolo
+967	Anomalía
+968	PV de las amenazas +60% y velocidad +20% en esta oleada
+969	Recompensa: cuatro cartas, una de ellas legendaria
+970	PV de las amenazas +30% en esta oleada
+971	Recompensa: toma dos de cuatro cartas
+972	Depósito de suministros
+973	PV de las amenazas -25% en esta oleada
+974	Recompensa: una elección y una tirada extra
+975	Fiebre del oro
+976	Fondos obtenidos ×2 en esta oleada
+977	Lluvia de meteoros
+978	Las amenazas van un 30% más rápido y pagan un 50% más en esta oleada
+979	Incursión de élites
+980	El doble de élites en esta oleada
+981	Eclipse
+982	Probabilidad de crítico +20% en esta oleada
+983	Sobretensión
+984	La definitiva carga el doble de rápido en esta oleada
+985	Enjambre
+986	PV de las amenazas -30% y velocidad +25% en esta oleada
+987	Las bifurcaciones solo ofrecen dos rutas
+988	Las galaxias caen a lo largo de Laniakea hacia el Gran Atractor. La Lente gravitatoria atrae a las amenazas a un punto; cuantas más reúne, más fuerte es su colapso.
+989	Toda la red cósmica arde. Cada golpe del Cañón de eco causal se repite un instante después, y el eco también aplica estados y provoca reacciones.
+990	Nuestro universo es una brana en un espacio superior, y otra se acerca. El Motor de pliegue devuelve a lo lejos a las amenazas que llegan a la línea.
+991	Reúne amenazas / golpe de colapso
+992	Cañón de eco causal
+993	Repetición retardada / segundo impacto
+994	Plegador espacial
+995	Pliega el espacio / devuelve las amenazas
+996	Daño del capítulo anterior: 
+997	Haz clic en el campo para lanzar: 
+998	Reacciones
+999	Prueba: más daño de ojiva y crítico, instalaciones de disparo único, y guarda la definitiva para la amenaza colosal
+1000	Prueba: haz clic en las élites para concentrar el fuego, y sube el daño de ojiva
+1001	Prueba: más velocidad de proyectil y objetivos para abatirlas a medio camino
+1002	Prueba: más daño de ojiva e instalaciones de disparo único
+1003	Prueba: más cobertura para limpiar los fragmentos de una vez
+1004	Prueba: más cobertura y recarga
+1005	Daño de este capítulo: 
+1006	Las amenazas van un 15% más rápido
+1007	Satélite de inducción
+1008	Haz clic en el campo · clic derecho cancela
+1009	Enfriando %ds
+1010	Lista · pulsa %s
+1011	Sobrecarga %.1fs
+1012	Lista · pulsa E
+1013	Cargando %d%% · el combate y las bajas la cargan
+1014	Golpeando
+1015	Lista · pulsa Q
+1016	Cargando %d%% · el tiempo de combate y las bajas la cargan
+1017	Sobrecarga del núcleo
+1018	Todas las armas disparan el doble de rápido durante 5 s, y los escudos de los bastiones revientan. Luego 30 s de enfriamiento.
+1019	El golpe apocalíptico de este capítulo. Contra un coloso quita una parte fija, menor con cada golpe siguiente.
+1020	LISTA
+1021	Nueva campaña (sustituye el progreso actual)
+1022	Continuar campaña · oleada %d
+1023	Empezar campaña
+1024	Repetir desafío · inicio estándar · da resplandor
+1025	VIAJE DE ESCALAS
+1026	Rueda / flechas para recorrer · haz clic en una marca para volar allí
+1027	Escala inexplorada
+1028	Superado · repite para ganar resplandor
+1029	Campaña aquí · oleada %d
+1030	Alcanzado
+1031	Supera el capítulo anterior para desbloquear
+1032	Mueve para apartar el polvo estelar · mantén para reunirlo · haz clic para lanzar fuegos artificiales
+1033	LA LÍNEA RESISTIÓ
+1034	DIEZ LÍNEAS · TODAS RESISTIERON
+1035	DERROTADO  
+1036	TIEMPO
+1037	DESTRUIDOS
+1038	ARMA PRINCIPAL
+1039	COMBATE CONTRA EL COLOSO
+1040	REINTENTOS
+1041	Librado antes de que empezaran los registros
+1042	Desde el primer silo de la ciudad hasta más allá del universo
+1043	ARCHIVO DE HONOR
+1044	en
+1045	TIEMPO TOTAL
+1046	DESTRUIDOS
+1047	DAÑO TOTAL
+1048	RESPLANDOR
+1049	Resplandor guardado en la carta estelar · apocalipsis %d desbloqueado
+1050	Carta estelar
+1051	Repetir final
+1052	Interferidor
+1053	Bastión
+1054	Corredor
+1055	Capítulo %d · desafío repetido · la campaña no se toca
+1056	Capítulo %d superado
+1057	Resplandor guardado en la carta estelar · campaña sin cambios
+1058	Volver a los capítulos
+1059	Sobremarcha: %d proyectiles pesados extra por andanada
+1060	Superado el tope de cadencia, las andanadas añaden proyectiles pesados de sobremarcha
+1061	Máximo
+1062	Suave
+1063	Personalizado
+1064	Efectos de pantalla: 
+1065	Tonos por capítulo
+1066	B/N original
+1067	Escala de grises
+1068	Filtro: 
+1069	Nueva amenaza · Interferidor — silencia el cañón más cercano; haz clic en él para concentrar el fuego
+1070	Nueva amenaza · Bastión — las amenazas bajo su cúpula solo reciben el 20% del daño: haz clic en él para derribarlo
+1071	Nueva amenaza · Bastión — las amenazas bajo su cúpula solo reciben el 20% del daño: derríbalo o usa la sobrecarga [E]
+1072	Nueva amenaza · Corredor — tras su línea de aviso roja se lanza contra el núcleo y golpea fuerte
+1073	Nueva amenaza · Grieta — libera amenazas hasta que se cierra; haz clic en ella para concentrar el fuego
+1074	enfriando
+1075	Sobrecarga del núcleo · todas las armas disparan el doble de rápido durante 5 s; los escudos de los bastiones revientan
+1076	Puntos débiles del coloso · haz clic en los 3: cada uno quita un 4%, los tres rompen su habilidad y lo aturden
+1077	Todos los puntos débiles alcanzados · habilidad rota, coloso aturdido
+1078	Prueba: acierta los 3 puntos débiles cuando el coloso los muestre (4% cada uno; los tres lo rompen y aturden), el doble durante una sobrecarga
+1079	Prueba: haz clic en un interferidor en cuanto aparezca; el cañón silenciado vuelve al instante
+1080	Prueba: pulsa E para sobrecargar y reventar la cúpula, o concentra primero el fuego en el bastión
+1081	Prueba: haz clic en un corredor en cuanto aparezca su línea de aviso roja; es más fácil antes de la embestida
+1082	Prueba: haz clic en la grieta para cerrarla, más rápido durante una sobrecarga
+1083	Mueve el ratón para explorar  ·  la rueda hace zoom  ·  clic para encender  ·  clic derecho / Esc para volver
+1084	CELESTE
+1085	CIRCUITO
+1086	BALUARTE
+1087	PIEDRA ANGULAR
+1088	SUPERNOVA Nv. %d
+1089	MÁX.
+1090	ACTIVAR
+1091	Volver  [U]
+1092	Núcleo de mando
+1093	Automatización
+1094	Alimenta todos los circuitos. Cada tronco es un valor que puedes subir una y otra vez; cuando un tronco alcanza el nivel de un chip, ese chip de mecánica puede activarse. Los chips de reacción necesitan dos o tres líneas con corriente a la vez.
+1095	Los misiles eligen sus propios objetivos; ya no hace falta hacer clic para disparar.
+1096	Combate en pausa · sube troncos · activa chips de mecánica · dos líneas con corriente encienden una reacción
+1097	ACTIVO
+1098	DISPONIBLE
+1099	BLOQUEADO
+1100	DOSIER DE INTELIGENCIA
+1101	Chip de mando
+1102	Chip de tronco · repetible
+1103	Periférico
+1104	Chip de reacción
+1105	Chip de mecánica
+1106	Nivel %d
+1107	Nv. %d activa: %s
+1108	MEJORAR
+1109	Mueve el ratón para explorar  ·  la rueda hace zoom  ·  clic en un chip para verlo de cerca, otro clic o doble clic para activarlo  ·  clic derecho / Esc para salir, otra vez para volver  ·  Tab cambia la disposición
+1110	%s en Nv. %d
+1111	%s activado
+1112	Se abre más adelante en la campaña
+1113	NÚCLEO
+1114	Capítulos
+1115	Actual: personalizado
+1116	EFECTOS DE PANTALLA
+1117	La batalla se ve en una vieja pantalla de tubo: cristal curvo, líneas de barrido, franjas de color. Elige un nivel o ajusta cada rasgo abajo. Desactivado es la pantalla plana original, con el filtro de vuelta al blanco y negro original.
+1118	Curvatura de pantalla
+1119	Franjas de color en el borde
+1120	Líneas de barrido
+1121	Brillo de fósforo
+1122	Viñeta en las esquinas
+1123	Reflejos del cristal
+1124	Interferencia al recibir daño
+1125	FILTRO DE COLOR
+1126	Tonos por capítulo: cada capítulo tiene su propio tono (Tierra cálida, espacio frío). Original: sin gradación ni luz cálida, el primer aspecto en blanco y negro. Escala de grises: todos los colores se vuelven grises.
+1127	Gradación por capítulo
+1128	Luz cálida (brillo, núcleo, explosiones)
+1129	Saturación del color
+1130	IMAGEN
+1131	Profundidad del campo estelar
+1132	Brillo
+1133	Destellos desenfocados en primer plano
+1134	Desactivar movimientos de cámara (sacudidas, zoom)
+1135	INTERFAZ
+1136	Lente de resplandor
+1137	Resplandor obtenido +10%
+1138	Lucero del alba
+1139	Resplandor de victoria +50%
+1140	Restos del gigante
+1141	Las amenazas colosales dan un 25% más de resplandor
+1142	Polvo estelar
+1143	Eco del apocalipsis
+1144	Cada nivel de apocalipsis da un 5% más de resplandor
+1145	Restos del gigante II
+1146	Las amenazas colosales dan otro 25% más de resplandor
+1147	Eco del apocalipsis II
+1148	Cada nivel de apocalipsis da otro 5% más de resplandor
+1149	Lucero del alba II
+1150	Resplandor de victoria otro +50%
+1151	Cosecha de resplandor II
+1152	Eco del apocalipsis III
+1153	Resplandor estelar II
+1154	Resplandor obtenido +20%
+1155	Marea de resplandor
+1156	Piedra angular: las amenazas colosales dan el doble de resplandor
+1157	Supernova · Resplandor
+1158	+3% de resplandor por nivel, sin límite
+1159	Bonos de guerra
+1160	Empieza cada campaña con 400 $ más
+1161	Compras eficientes
+1162	Precio de mejoras -5%
+1163	Complejo militar-industrial
+1164	Fondos obtenidos +12%
+1165	Reserva estratégica
+1166	Empieza cada campaña con 900 $ más
+1167	Negociación al por mayor
+1168	Botín de guerra
+1169	Fondos obtenidos +15%
+1170	Presupuesto de defensa
+1171	Fondos +10%, precio de mejoras -3%
+1172	Cadena de suministro
+1173	Precio de mejoras -7%
+1174	Motor de interés compuesto
+1175	Piedra angular: cada oleada paga un 3% de interés sobre tus fondos (como máximo el doble de los ingresos de la oleada)
+1176	Supernova · Economía
+1177	+3% de fondos por nivel, sin límite
+1178	Calibración de torretas
+1179	Cada torreta hace un 20% más de daño
+1180	Puesto avanzado
+1181	Empieza con 2 torretas
+1182	Calibración de torretas II
+1183	Cada torreta hace otro 20% más de daño
+1184	Línea de suministro
+1185	Empieza con 3 torretas más
+1186	Fuego enlazado
+1187	Cañones pesados
+1188	Cada torreta hace otro 30% más de daño
+1189	Base avanzada
+1190	Empieza con 4 torretas más
+1191	Calibración de torretas III
+1192	Emplazamientos reforzados
+1193	La defensa recibe un 5% menos de daño
+1194	Red de fuego
+1195	Cada torreta hace otro 40% más de daño
+1196	Fábrica de torretas
+1197	Fuego cruzado
+1198	Línea de acero
+1199	Empieza con 6 torretas más
+1200	Anillo de acero
+1201	Piedra angular: empieza con 8 torretas más, cada una con un 60% más de daño
+1202	Supernova · Torretas
+1203	+8% de daño de torreta por nivel, sin límite
+1204	Calor residual II
+1205	Cada capítulo empieza con un 20% más de carga de la definitiva
+1206	Golpe preventivo
+1207	Cuando aparece una amenaza colosal, la definitiva gana un 20% de carga
+1208	Retorno singular
+1209	Cada definitiva devuelve un 20% de su carga
+1210	Ventana de intercepción II
+1211	Las amenazas colosales tardan un 8% más en impactar
+1212	Carga III
+1213	Retorno singular II
+1214	Cada definitiva devuelve un 15% más de carga
+1215	Reactor
+1216	La definitiva carga un 10% más rápido y gana un 15% cuando aparece una amenaza colosal
+1217	Ventana de intercepción III
+1218	Carga IV
+1219	La definitiva carga un 20% más rápido
+1220	Tensión máxima
+1221	Piedra angular: cada capítulo empieza con la definitiva totalmente cargada
+1222	Supernova · Definitiva
+1223	+3% de velocidad de carga de la definitiva por nivel, sin límite
+1224	Blindaje I
+1225	Alerta temprana
+1226	Las amenazas colosales tardan un 5% más en impactar
+1227	Campo de interferencia
+1228	Las amenazas tienen un 3% menos de PV
+1229	Radar profundo
+1230	Blindaje II
+1231	La defensa recibe un 7% menos de daño
+1232	Arrastre gravitatorio
+1233	Las amenazas van un 3% más lento
+1234	Azote de gigantes
+1235	Las amenazas colosales tienen un 5% menos de PV
+1236	Campo de interferencia II
+1237	Las amenazas tienen un 4% menos de PV
+1238	Blindaje III
+1239	La defensa recibe un 8% menos de daño
+1240	Red de alerta
+1241	Las amenazas colosales tardan un 6% más en impactar
+1242	Arrastre gravitatorio II
+1243	Azote de gigantes II
+1244	Las amenazas colosales tienen un 6% menos de PV
+1245	Campo de interferencia III
+1246	Las amenazas tienen un 5% menos de PV
+1247	Piedra angular: una vez por capítulo, se detiene una brecha y la defensa se recupera al 50%
+1248	Supernova · Baluarte
+1249	-2% de daño recibido por nivel, sin límite
+1250	Gravitación
+1251	Las armas celestes hacen un 10% más de daño
+1252	Arrendamiento orbital
+1253	Convertir cuerpos celestes cuesta un 10% menos
+1254	Mecánica orbital
+1255	Arrendamiento orbital II
+1256	Convertir cuerpos celestes cuesta otro 10% menos
+1257	Acoplamiento de marea
+1258	Las armas celestes hacen un 12% más de daño
+1259	Honda gravitatoria
+1260	Reconocimiento del sistema
+1261	Límite de Roche
+1262	Las armas celestes hacen un 15% más de daño
+1263	Halo
+1264	Reconocimiento del sistema II
+1265	Punto de Lagrange
+1266	Las armas celestes hacen un 18% más de daño
+1267	Resonancia orbital
+1268	Las armas celestes hacen un 20% más de daño
+1269	Pozo profundo
+1270	Lanzamiento celeste
+1271	Piedra angular: cada capítulo empieza con su primer cuerpo celeste ya convertido
+1272	Supernova · Celeste
+1273	+3% de daño celeste por nivel, sin límite
+1274	Plano del circuito
+1275	Los chips del Circuito de defensa cuestan un 5% menos
+1276	Alimentación precargada
+1277	Empieza con Recarga Nv. 5
+1278	Plano del circuito II
+1279	Los chips del Circuito de defensa cuestan otro 5% menos
+1280	Miras precalibradas
+1281	Crítico empieza en Nv. 4 al abrirse
+1282	Grabado
+1283	Los chips del Circuito de defensa cuestan otro 6% menos
+1284	Espoletas precargadas
+1285	Área empieza en Nv. 4 al abrirse
+1286	Alimentación precargada II
+1287	Empieza con 5 niveles más de Recarga
+1288	Penetradores precargados
+1289	Perforación empieza en Nv. 4 al abrirse
+1290	Fijación precargada
+1291	Objetivos empieza en Nv. 4 al abrirse
+1292	Grabado II
+1293	Miras precalibradas II
+1294	Crítico empieza 4 niveles más alto al abrirse
+1295	Plano cuántico
+1296	Los chips del Circuito de defensa cuestan otro 8% menos
+1297	Espoletas precargadas II
+1298	Área empieza 4 niveles más alto al abrirse
+1299	Precableado
+1300	Piedra angular: cada campaña empieza con Ignición, Frente frío y Conductor activados
+1301	Supernova · Circuito
+1302	-1% en el precio de mejoras por nivel, sin límite
+1303	Penetración
+1304	Daño contra amenazas colosales +15%
+1305	Fuego rápido I
+1306	Cadencia +8%
+1307	Golpe letal
+1308	Daño crítico +30%
+1309	Fuego rápido II
+1310	Cadencia +12%
+1311	Ojivas precargadas II
+1312	Empieza con 5 niveles más de Daño de ojiva
+1313	Potencia de fuego IV
+1314	Daño +30%
+1315	Arte del asedio
+1316	Daño contra amenazas colosales +25%
+1317	Precisión letal
+1318	Probabilidad de crítico +5%, daño crítico +30%
+1319	Ojivas de núcleo estelar
+1320	Piedra angular: daño crítico +100%, probabilidad de crítico +5%
+1321	Supernova · Potencia de fuego
+1322	+3% de daño por nivel, sin límite
+1323	Potencia de fuego completa: daño +20%
+1324	Economía completa: fondos +20%
+1325	Definitiva completa: la definitiva carga un 20% más rápido
+1326	Resplandor completo: resplandor +20%
+1327	Torretas completas: cada torreta hace un 100% más de daño
+1328	Celeste completo: las armas celestes hacen un 25% más de daño
+1329	Circuito completo: mejoras un 5% más baratas, chips un 10% más baratos
+1330	Baluarte completo: la defensa recibe un 15% menos de daño
+1331	Interrupciones perfectas
+1332	Interrumpe todos los ataques especiales en un mismo combate contra una amenaza colosal (al menos dos).
+1333	Desgarro de marea
+1334	Haz clic en el brillo para concentrar el fuego e interrumpirlo
+1335	Apertura · daño ×2 · cuenta atrás detenida
+1336	Segunda forma
+1337	Tercera forma
+1338	Núcleo de lava
+1339	Concentra para interrumpir
+1340	Abultamiento de marea · enfocado
+1341	Abultamiento de marea · clic para enfocar
+1342	Apertura
+1343	Interrupciones perfectas %d/%d
+1344	Luna capturada · enfocada
+1345	Luna capturada · clic para enfocar
+1346	Luna derribada
+1347	Ya no llega corteza por este lado
+1348	DESTRUIDOS  
+1349	Y OTRA VEZ · LA ÚLTIMA LUZ
+1350	Listo · arrastra la palanca o pulsa E
+1351	Palanca fuera · tira hasta el final o pulsa E e introduce el código
+1352	Haz clic para golpear · repele las amenazas cercanas
+1353	Arrastra · o pulsa E
+1354	Introduce el código · Esc cancela
+1355	Mantén y gira para cargar más rápido
+1356	Haz clic para detonar
+1357	Sobrecarga del núcleo · todas las armas disparan el doble de rápido durante 5 s
+1358	Sacar palanca
+1359	La palanca solo aparece en combate desde el capítulo 2
+1360	Empuja hasta el fondo para iniciar el salto · o pulsa E
+1361	Tira hasta el fondo para desbloquear · o pulsa E
+1362	Gira el volante para mover los engranajes · o pulsa E
+1363	Empuja hasta el fondo para arrancar el motor · o pulsa E
+1364	NÚCLEO MEJORADO
+1365	Abre todos los pestillos para liberar · o pulsa E
+1366	Arrastra el cable al enchufe · o pulsa E
+1367	Tira de la cuerda de arranque · o pulsa E
+1368	Cierra el interruptor de cuchilla · o pulsa E
+1369	Libera una onda de choque anular que elimina a los enemigos alrededor del núcleo.
+1370	Dispara un láser de alta energía que atraviesa a los enemigos en línea recta; derriba élites de un solo golpe.
+1371	Las cuchillas giran a gran velocidad alrededor del núcleo y cortan a los enemigos a su paso.
+1372	Lanza 28 pequeños misiles teledirigidos a la vez, que fijan a los enemigos automáticamente.
+1373	Crea un pequeño agujero negro que atrae a los enemigos cercanos al centro y luego detona.
+1374	Solicita un bombardeo: 7 proyectiles pesados caen seguidos sobre el campo de batalla.
+1375	El núcleo embiste con un taladro de antimateria y atraviesa a los enemigos a su paso; derriba élites de un solo golpe.
+1376	Un clavo de acero gigante cae desde lo alto y atraviesa directamente a los enemigos de alta defensa.
+1377	Despliega una enorme red cortante que se contrae hacia el centro y corta a los enemigos dentro.
+1378	Genera 6 torretas automáticas durante 10 segundos que atacan primero a los enemigos de élite.
+1379	Dispara 7 haces de alta energía que barren en abanico la mitad de la pantalla.
+1380	Hace retroceder a todos los enemigos y, al terminar el retroceso, lanza un golpe fuerte.
+1381	Lanza una rueda de luz que gira a gran velocidad y rebota 5 veces entre enemigos de élite.
+1382	Despliega un anillo de cañones automáticos que dispara agujas de acero en todas direcciones, formando una cortina espiral que cubre todo el campo.
+1383	Abre 5 grietas espaciotemporales desde el núcleo hacia fuera, que no dejan de escupir fragmentos de espacio.
+1384	Lanza un haz de plasma que barre la zona en abanico de delante, abrasa los cuerpos celestes y deja nubes ionizadas.
+1385	Suelta 8 minas autoguiadas que saltan hacia los grupos de enemigos cercanos y detonan.
+1386	Pulsa la primera flecha de una de las cadenas para elegir esa arma. Al completar toda la cadena, dispara automáticamente.
+1387	Las flechas doradas se pueden omitir. Si las completas a tiempo, aumentas el daño de este ataque.
+1388	Las entradas correctas seguidas suben el nivel de sobrecarga. Al llegar al nivel 3, el arma cambia a su forma máxima.
+1389	Introduce todas las flechas rojas antes de que el enemigo termine de cargar para interrumpir su ataque.
+1390	Los enemigos de élite solo reciben el 30 % del daño en área. Un ataque a un solo objetivo los derriba de un golpe.
+1391	Cañón anular
+1392	Cañón láser
+1393	Cuchillas del anillo estelar
+1394	Misiles de racimo Colmena
+1395	Pozo de colapso gravitatorio
+1396	Solicitud de bombardeo de dimensión superior
+1397	Taladro de aniquilación de antimateria
+1398	Clavo del Juicio
+1399	Red lógica de pliegue dimensional
+1400	Torretas de incertidumbre cuántica
+1401	Lente de oscilación de cuerdas
+1402	Neguentropía
+1403	Rueda de luz eterna
+1404	Loto de acero de la ira de Buda
+1405	Desgarrar la brana cósmica
+1406	Antorcha estelar
+1407	Autómatas
+1408	Detenido en la oleada %d
+1409	 · récord
+1410	Superado en %d:%02d
+1411	 · mejor marca personal
+1412	Total destruidos: %s
+1413	Núcleos enemigos derribados %d / 2
+1414	Sobrecarga máxima: nivel %d
+1415	Bonificaciones acertadas %d / %d
+1416	Resplandor de la partida +%d
+1417	Núcleo destruido
+1418	Revivir · %d de resplandor (tienes %d)
+1419	Revivir · ya usado en esta partida
+1420	Resultados
+1421	Asedio del núcleo · superado
+1422	Asedio del núcleo · fin
+1423	Otra partida
+1424	%s · Compresión de comandos
+1425	%s · Ampliación de potencia de fuego
+1426	Ataque especial contra élites
+1427	Aceleración de sobrecarga
+1428	Protección contra errores
+1429	Margen de bonificación
+1430	Mejora de fuego de emergencia
+1431	Reparación de emergencia
+1432	Flechas ×%d｜%s
+1433	Esta arma solo necesita %d teclas en lugar de %d.
+1434	El área de ataque de esta arma aumenta un 30 %.
+1435	Los ataques en área causan un 15 % más de daño a las élites.
+1436	Cada cadena de flechas completa sube un nivel de sobrecarga.
+1437	Pulsar una flecha equivocada ya no baja el nivel de sobrecarga.
+1438	El tiempo para las flechas doradas aumenta 0,5 segundos.
+1439	La onda de choque base cubre más área y se activa 1 segundo antes.
+1440	Restaura al instante el 30 % de la integridad del núcleo.
+1441	Oleada %d terminada · elige una mejora
+1442	Bastión espinoso
+1443	Red defensiva de tres anillos
+1444	Vigía tuerto
+1445	 · fase 2
+1446	Núcleo principal enemigo · 
+1447	Defensa caída · daño doble
+1448	Asedio del núcleo
+1449	Asedio del núcleo · práctica
+1450	Solo el núcleo · monta armas con las flechas
+1451	Listo · Q para activar
+1452	A toda marcha · quedan %.1f s · cadencia +%d%%
+1453	Inmovilizado %.1f s
+1454	Desplegado · úsalo en el campo · quedan %.1f s
+1455	Volante manual
+1456	Martillo pesado
+1457	Guillotina
+1458	Tira de la cuerda para acelerar el volante hasta la velocidad objetivo. Al activarse, durante %d segundos la cadencia de todas las armas sube un %d%%. Se puede usar cada %d segundos aprox.
+1459	El martillo clava la cuña por completo y libera una onda de choque en todo el campo que repele a los enemigos y los inmoviliza %.1f–%.1f segundos. Cuanto más alto se levanta el martillo, más dura. Mientras un jefe está inmovilizado, su cuenta atrás se detiene. Cada %d segundos aprox.
+1460	La guillotina cae y abre una gran grieta en la dirección del corte. La grieta elimina al instante a los enemigos normales que la tocan (¿te suena?) y quita a un jefe el %d%% de su vida. Cada %d segundos aprox.
+1461	Durante %d segundos, la cadencia de todas las armas se duplica y perfora escudos. Enfriamiento: %d segundos.
+1462	Q cancela
+1463	Volver   Esc
+1464	Disponible tras superar el capítulo 2
+1465	Superado · mejor %d:%02d
+1466	Más lejos: oleada %d
+1467	Sin récord aún
+1468	Entrar en el núcleo
+1469	Rejugar este capítulo · inicio estándar · resplandor repetible
+1470	V I A J E   D E   E S C A L A S
+1471	Rueda / flechas para cambiar · clic en la regla para saltar · Intro para entrar
+1472	Origen · núcleo
+1473	Solo el núcleo · armas montadas con flechas
+1474	Sin torretas, solo el núcleo de defensa. Introduce cadenas de flechas para montar las piezas en el núcleo una a una, forma armas contra los cuerpos celestes que llegan y resiste diez oleadas y el núcleo enemigo.
+1475	Se desbloquea tras superar el capítulo anterior
+1476	Neutrino extraño capturado
+1477	Nueva máquina desbloqueada: %s · conéctala en «Mejorar defensa»
+1478	Gira la llave y pulsa el botón rojo para soltarlo · Q o clic derecho para cancelar
+1479	Arranca el precinto para soltarlo · Q o clic derecho para cancelar
+1480	Lleva la palanca hasta el tope para soltarla · Q o clic derecho para cancelar
+1481	Arrastra el enchufe a la toma para soltarlo · Q o clic derecho para cancelar
+1482	Tira de la gota hasta atrás del todo y suelta para lanzarla · Q o clic derecho para cancelar
+1483	Saca hacia arriba los tres tapones de aire y deja salir el aire para soltarlo · Q o clic derecho para cancelar
+1484	Pulsa los tres botones hasta el fondo para soltarlo · Q o clic derecho para cancelar
+1485	Baja el pistón dos veces, empújalo al depósito para soltarlo · Q o clic derecho para cancelar
+1486	Desliza el ratón arriba y abajo; solo hacia abajo hace fuerza, cada vez más rápido · Q o clic derecho para cancelar
+1487	Arrastra los dos deslizadores para fijar las coordenadas; el punto va solo hasta allí · Q o clic derecho para cancelar
+1488	Abre la tapa de seguridad y mantén pulsado el botón rojo para soltarlo · Q / clic derecho para cancelar
+1489	Expulsar neutrino
+1490	Asedio del núcleo · monta armas con las flechas y ataca a los enemigos
+1491	Asedio del núcleo · práctica · arma y ajustes a la izquierda
+1492	Volante
+1493	Sacar: 
+1494	Solo se saca durante el combate
+1495	Bus de máquinas
+1496	Las máquinas del campo comparten este circuito. Cada máquina tiene dos chips: el de enfriamiento acorta el intervalo de activación y el de mejora aumenta su efecto. Al desbloquear la máquina, puedes conectar sus chips.
+1497	Bus del sistema · no requiere mejora
+1498	Se desbloquea en el capítulo %d
+1499	Capítulo %d
+1500	Asedio del núcleo · disponible tras superar el capítulo 2
+1501	Palanca de sobrecarga del núcleo
+1502	En combate sale una palanca: al llevarla al tope, todas las armas disparan el doble de rápido durante 5 segundos
+1503	Volante sobreacelerado · se despliega un volante manual en el campo; llevado a la velocidad objetivo y mantenido 10 segundos: cadencia de todas las armas +50%
+1504	Martillazo represor · aparece en el campo un martillo de guerra gigante; al caer y partir la cuña, repele e inmoviliza a todos los enemigos. Mientras una amenaza colosal está inmovilizada, su cuenta atrás de impacto se detiene.
+1505	Ruptura de guillotina · aparece en el campo una guillotina gigante; al caer abre una grieta que elimina al instante a los enemigos normales que la tocan y quita a un jefe el 5 % de su vida
+1506	Trampa de neutrinos
+1507	Pulso de neutrinos · el núcleo captura periódicamente neutrinos anómalos; introduce las flechas en el orden indicado (↑ ↓ ← →) para lanzar un pulso del núcleo que elimina a los enemigos normales cercanos.
+1508	Palanca de trinquete
+1509	Mejora de palanca · tiempo de carga y de enfriamiento -25%
+1510	Sobrecarga prolongada
+1511	Sobrecarga del núcleo · duración 7 segundos
+1512	Polea ligera
+1513	Mejora del volante · tiempo de carga y de enfriamiento del volante manual -25%
+1514	Volante pesado
+1515	La bonificación de cadencia del volante sube a +75%
+1516	Cuña templada
+1517	Mejora del martillo · tiempo de carga y de enfriamiento del martillo -25%
+1518	Cabeza de martillo pesada
+1519	La inmovilización máxima del martillo sube a 3,5 segundos
+1520	Sistema de rearme automático
+1521	Tiempo de carga y de enfriamiento de la guillotina -25%
+1522	Filo de aleación
+1523	Anchura de la grieta de la guillotina +50%
+1524	Campaña guardada · en este equipo
+1525	Tu primera línea de defensa te espera.
+1526	A S E D I O   D E L   N Ú C L E O
+1527	Campaña independiente · no afecta al progreso principal
+1528	Campaña independiente
+1529	Campaña principal · capítulos 1–10
+1530	NUEVO
+1531	Nueva campaña independiente abierta: Asedio del núcleo · entra desde el núcleo de la pantalla de título o la selección de capítulos
+1532	NUEVO · ASEDIO DEL NÚCLEO
+1533	ESPACIO
+1534	Espacio: el resto de la oleada llega ya · los ingresos de la oleada se pagan
+1535	Llamar a la oleada
+1536	¿Te parece demasiado fácil? Todos los enemigos que aún no han aparecido llegan de golpe, los ingresos que esta oleada habría dado se abonan al instante y el descanso empieza al despejarla.
+1537	Duelo
+1538	En el juego completo
+1539	Este es el circuito de la defensa. Cada chip tiene su propia mejora, que se aplica cuando está activado.
+1540	Haz clic en un chip para ver su efecto exacto. Con fondos suficientes, pulsa «Activar» para comprarlo; ×1, ×10 y «Máx.» suben varios niveles a la vez.
+1541	El combate se pausa solo mientras estás en el circuito. Pulsa U en cualquier momento para volver al campo.
+1542	Clic para seguir · Esc para saltar
+1543	Haz clic en los botones o pulsa sus números · Q o clic derecho cancela
+1544	El universo avanza despacio hacia la muerte térmica. Todas las estrellas acabarán apagándose y las estructuras del cielo se desharán.
+1545	Skyguard nació en la azotea de una sola ciudad. Su alcance no dejó de crecer hasta llegar al borde de la brana.
+1546	Derriba todo lo que venga, mejora sin parar tus defensas y sé la última luz antes de la muerte térmica del universo.
+1547	Cualquier tecla para saltar
+1548	No se pudo escribir la partida guardada. Revisa el espacio en disco y los permisos de la carpeta.
+1549	La última sesión no se cerró con normalidad, así que ahora está activado el renderizado de compatibilidad (más estable, más lento). Puedes volver atrás en Ajustes › Imagen.
+1550	Prioridad del clic: enemigo
+1551	Prioridad del clic: planeta
+1552	Máquinas auto
+1553	Todo auto
+1554	Operación automática:
+1555	Fin de la prueba
+1556	SKYGUARD · Playtest
+1557	Has resistido los 3 primeros capítulos. El juego completo tiene 10, con la campaña completa del Asedio del Núcleo y el duelo para dos jugadores. ¡Gracias por jugar!
+1558	Cuerpos celestes
+1559	Torretas
+1560	Alerta · llega una manada de élite
+1561	Alerta · llega una nave de vanguardia · recompensa por derribarla
+1562	Nave de vanguardia derribada · recompensa +%s
+1563	Oleada llamada · el resto llega ya · ingresos de la oleada +%s abonados
+1564	Siguiente estrella: daño ×1,5
+1565	Siguiente estrella: cadencia +40 %
+1566	Siguiente estrella: daño ×1,5, alcance doble, despertar
+1567	Despertado
+1568	Despertar ·
+1569	Estrellas al máximo
+1570	Subir una estrella  $
+1571	Amarillo
+1572	Azul
+1573	Segundo jugador
+1574	Ordenador · fácil
+1575	Ordenador · normal
+1576	Ordenador · difícil
+1577	Al mejor de %d
+1578	<  Volver
+1579	Códice de ataques  >
+1580	Otra vez  Intro
+1581	Continuar  Intro
+1582	Salir del duelo  Esc
+1583	Otra partida  Intro
+1584	Volver  Esc
+1585	Suministro de remonte · límite de sobrecarga +1 · una intercepción sin enfriamiento
+1586	Interceptado · sobrecarga rival -1 · enfriamientos -3 s
+1587	¡Interrumpido!
+1588	Ronda %d
+1589	Izquierda: WASD    Derecha: flechas
+1590	C O M B A T E
+1591	gana
+1592	Ronda %d  ·  %d : %d
+1593	DERROTADO
+1594	APLASTADO
+1595	Llamadas %d / %d · interceptados %d / %d · escuadrones derribados %d / %d
+1596	En pausa
+1597	Ronda %d · %d : %d
+1598	Ordenador ·
+1599	fácil
+1600	difícil
+1601	Amarillo · WASD
+1602	Azul · flechas
+1603	AIRE
+1604	ÓRBITA
+1605	INTERFERIR
+1606	GUARDIA
+1607	 · interferido
+1608	Enfriamiento %.1f s
+1609	Escuadrón derribado · rearme %d s
+1610	Escuadrón rearmando · %d s
+1611	Escuadrón %d / %d
+1612	PEM · teclas bloqueadas %.1f s
+1613	Señal anulada · el próximo ataque orbital se desvía
+1614	Elige tus apoyos
+1615	Ocho cada uno · el interceptor y la salva antiaérea siempre están disponibles
+1616	Azul · ordenador
+1617	%d / %d elegidos
+1618	WASD mover · Espacio elegir / quitar
+1619	Flechas mover · Intro elegir / quitar
+1620	El ordenador ya ha elegido
+1621	Ambos listos · combate en %d s
+1622	También puedes hacer clic en las cartas · el combate empieza cuando ambos tengan ocho · Esc volver
+1623	C Ó D I C E   D E   A T A Q U E S
+1624	  ·  enfriamiento %d s
+1625	  ·  usa una salida del escuadrón
+1626	Respuesta:
+1627	Amarillo lo lanza contra el núcleo de Azul; ningún núcleo pierde vida
+1628	Arriba/abajo elegir · Intro otra vez · clic · Esc volver
+1629	D U E L O
+1630	Izquierda WASD · derecha flechas · introduce códigos para llamar apoyos y romper su núcleo
+1631	R I V A L
+1632	R O N D A S
+1633	I N I C I O
+1634	Tú estás a la izquierda con WASD; el ordenador toma la derecha
+1635	Clic para elegir · arriba/abajo elegir · izquierda/derecha cambiar · Intro iniciar · Tab códice de ataques · Esc volver
+1636	Palanca pesada · recámara
+1637	Dial pesado · teclas estampadas
+1638	Mejora automática de troncos: sí
+1639	Mejora automática de troncos: no
+1640	GRANDES MEJORAS · DOS POR CAPÍTULO
+1641	TRONCOS
+1642	MÁQUINAS · CUERPOS · ECONOMÍA · REACCIONES
+1643	ACTIVADO
+1644	Falta:
+1645	SIGUIENTE
+1646	LISTO
+1647	Matriz celeste
+1648	Todos los cuerpos convertidos comparten este circuito. Activa sus chips en orden para subir dos niveles el daño, la cadencia y el alcance; el chip superior hace que todos los cuerpos disparen a la vez a intervalos fijos. Se desbloquea cuando conviertes tu primer cuerpo.
+1649	+%d niveles
+1650	Se desbloquea al convertir al menos un cuerpo
+1651	Necesita un cuerpo
+1652	Renderizado de compatibilidad
+1653	Se aplica al reiniciar el juego.
+1654	Más estable pero más lento. Se activa solo cuando el juego se cierra de forma anómala; se aplica al reiniciar el juego.
+1655	Duelo  >
+1656	Impactos directos
+1657	Elemental
+1658	Informe de la oleada %d
+1659	%d s · %s bajas (%s/s) · %s de daño (%s/s)
+1660	El coloso llega en %d s
+1661	Siguiente oleada en %d s
+1662	   ·   Espacio o clic: empezar ya   ·   U: mejoras
+1663	Haz clic o pulsa una tecla para continuar
+1664	Bajas (izquierda)
+1665	Daño (derecha)
+1666	cada %d s
+1667	Demasiado corta para una curva
+1668	%d–%d s
+1669	Bajas
+1670	Daño
+1671	Daño por tipo
+1672	Daño por origen
+1673	Esta oleada no ha causado daño
+1674	El arma de cada cuerpo convertido causa un 50 % más de daño
+1675	Cadencia
+1676	El arma de cada cuerpo convertido dispara un 30 % más rápido
+1677	Alcance
+1678	Cada cuerpo convertido alcanza un 50 % más de objetivos por ataque
+1679	El arma de cada cuerpo convertido causa otro 50 % más de daño
+1680	Cadencia II
+1681	El arma de cada cuerpo convertido dispara otro 30 % más rápido
+1682	Alcance II
+1683	Cada cuerpo convertido alcanza otro 50 % más de objetivos por ataque
+1684	Cada 8 s, todos los cuerpos convertidos disparan una salva extra a la vez
+1685	Montaje doble
+1686	Cada torreta dispara dos proyectiles a la vez, daño +25 %
+1687	Críticos letales
+1688	Daño crítico +200 %, probabilidad de crítico +5 %
+1689	Los impactos lanzan arcos que saltan 5 veces entre las amenazas; con un crítico, 40 % de probabilidad de lanzar otro arco
+1690	Detonación
+1691	Cada baja explota; las explosiones golpean un 50 % más fuerte y alcanzan un 40 % más lejos
+1692	Volante a plena potencia
+1693	La bonificación de cadencia del volante sube a +85 %; carga y se enfría un 35 % más rápido
+1694	Cadena volátil
+1695	Cabeza explosiva + Detonación: las explosiones golpean otra vez el doble de fuerte y alcanzan un 30 % más lejos
+1696	Críticos de tormenta
+1697	Críticos letales + Arco: los arcos también pueden ser críticos
+1698	Doble disparo
+1699	Montaje doble + Críticos letales: uno de cada dos proyectiles es un golpe crítico
+1700	Cabeza explosiva
+1701	Los impactos estallan y hieren a las amenazas de al lado, cobertura +50 %, daño +10 %
+1702	Capítulos %d–10 · más adelante
+1703	Se abre en el capítulo %d
+1704	Infierno
+1705	Cada objetivo en llamas estalla: el 150 % de su quemadura restante de golpe, y explosiones que hieren a los enemigos cercanos.
+1706	Campo gélido
+1707	Despliega un campo de hielo en la zona indicada · dura 6 s, frena mucho a los enemigos dentro y acumula capas de escarcha sin parar
+1708	Llamar al rayo
+1709	Indica la zona de impacto · caen 10 rayos seguidos en 2 s
+1710	Todas las espoletas activas
+1711	Explosión en cadena · durante los siguientes 4 s, cada enemigo destruido explota
+1712	Marca mortal
+1713	Indica un objetivo · marca de muerte durante 8 s, el umbral de ejecución sube al 30 %, el daño recibido +50 %
+1714	GUARDIÁN DEL FIN
+1715	CIELO IMPECABLE
+1716	DEFENSA INTACTA
+1717	GUARDIÁN VELOZ
+1718	GUARDIÁN DEL CIELO
+1719	Pasada de ametrallamiento
+1720	Fuego de cañón a lo largo de una línea, destroza lo que el rival ha puesto
+1721	Bombardeo en alfombra
+1722	Una hilera de bombas tendida a lo ancho del núcleo rival
+1723	Bomba pesada
+1724	Un solo golpe enorme, cae despacio y es fácil de interceptar
+1725	Bomba de racimo
+1726	Estalla sobre el rival en un campo de pequeñas explosiones
+1727	Nido de cohetes
+1728	Una salva de cohetes que va a por las torretas rivales
+1729	Napalm
+1730	Deja en el suelo una zona en llamas que sigue ardiendo
+1731	Ataque de precisión
+1732	Un solo proyectil con 2 s de retardo, mucho daño
+1733	Cortina Gatling
+1734	Una ráfaga de proyectiles pequeños para someter al rival
+1735	Cortina andante
+1736	Avanza desde el frente rival hasta su núcleo
+1737	Sin daño: el rival no puede introducir códigos durante 2 s
+1738	Láser orbital
+1739	Un haz que persigue el núcleo rival y lo quema unos segundos, el enfriamiento más largo
+1740	Cañón orbital
+1741	El golpe más grande del juego, con el aviso más largo
+1742	Torreta de ametralladora
+1743	Colocada en tu frente, dispara sin parar a las instalaciones y al núcleo rivales
+1744	Colmena de drones
+1745	Lanza unos cuantos drones pequeños que van a estallar
+1746	Mortero
+1747	Lanza un proyectil al otro lado a intervalos regulares
+1748	Torre de arco
+1749	Electrocuta los drones, cohetes y aviones de ametrallamiento rivales que se acercan
+1750	Inhibidor de códigos
+1751	Revuelve los dos códigos actuales del rival
+1752	Apagón de señal
+1753	El próximo ataque orbital del rival no da aviso y el punto de impacto se desvía
+1754	Interceptor
+1755	Derriba una bomba o un proyectil que se acerca
+1756	Salva antiaérea
+1757	Derriba el escuadrón rival y lo obliga a volver antes a rearmarse
+1758	¡Basura! ¿Te atreves a desafiarme?
+1759	Frente a mí, el retador eres tú
+1760	Ante mí eres una efímera mirando al cielo azul
+1761	Ante mí eres la rana del pozo mirando la luna clara
+1762	Comparado conmigo, te queda mucho camino
+1763	Demasiado fácil
+1764	Escalera
+1765	Oblea
+1766	Placa base 3D
+1767	Matriz de panal
+1768	Potencia de fuego
+1769	Investigación
+1770	Autonomía
+1771	Avance de %s · nivel %d
+1772	Gran mejora ·
+1773	Especialización ·
+1774	Nodo %s Nv.%d · energía ×2
+1775	Listo
+1776	faltan %s de investigación
+1777	faltan $%s
+1778	SIGUIENTE OBJETIVO
+1779	protocolo
+1780	Reparto de energía abierto · haz clic para ajustar
+1781	Desde este capítulo, el orden de amenazas usa energía de autonomía
+1782	energía · clic: red
+1783	energía · red
+1784	%s · se une a la red
+1785	Energía +%s / s
+1786	RED DE CIVILIZACIÓN
+1787	Cada escala que conquistas se convierte en un nodo que te da energía
+1788	energía / s
+1789	derrota al coloso de este capítulo
+1790	Derriba al coloso de este capítulo y se convertirá en el primer nodo de la red
+1791	Nivel %d  ·  energía +%s / s
+1792	energía ×2
+1793	  ·  desbloquea:
+1794	Siguiente avance · Nv.%d
+1795	faltan %d niveles
+1796	Habilidad ·
+1797	Ampliar  →  +%s / s
+1798	faltan $%s
+1799	REPARTO DE ENERGÍA
+1800	+%s investigación/s
+1801	%s energía · módulos usan %s
+1802	faltan %s de energía para el avance
+1803	todos los avances
+1804	sobrante %s → los astros disparan +%d%%
+1805	Arrastra el punto · haz clic en una esquina para darle todo
+1806	Se abre en el capítulo 4 · hasta entonces todo a potencia de fuego
+1807	AUTONOMÍA
+1808	Apagado
+1809	Activo · gratis hasta el cap. 4
+1810	Activo · %s energía
+1811	Necesita %s de autonomía
+1812	Capítulo %d · elige un protocolo principal
+1813	Flechas o clic · gran mejora del núcleo −30% de investigación
+1814	ACTIVO
+1815	Núcleo · %s
+1816	completo
+1817	Comprar · %s de investigación
+1818	Limpieza rápida · maestría %d · recompensa de esta zona +%d%%
+1819	Nueva zona abierta · %s · abre el mapa de zonas [M]
+1820	Mapa de zonas [M]
+1821	Gran mejora automática · %s
+1822	Especialización · %s de investigación
+1823	Súbelo a una estrella para especializarlo
+1824	Investigación insuficiente
+1825	Avance auto: sí [P]
+1826	Avance auto: no [P]
+1827	Avance · oleada %d → %s · %s
+1828	Avance auto activado · cada oleada resistida pasa a la siguiente
+1829	Avance auto desactivado · la oleada resistida se repite
+1830	Retroceso temporal · la oleada empieza de nuevo · vuelve a una zona anterior para farmear [M]
+1831	Retroceso temporal · la oleada empieza de nuevo · avance auto desactivado
+1832	Retroceso temporal · la oleada empieza de nuevo · abre el mapa para ir a otra zona
+1833	Salto de escala · %s → %s
+1834	Salto completado · %s · %s
+1835	Red >
+1836	Protocolo >
+1837	Mejora auto (chips primero): sí
+1838	Mejora auto (chips primero): no
+1839	Investigación
+1840	Protocolo: %s >
+1841	Mueve el ratón para explorar  ·  rueda: zoom  ·  clic en un chip: primer plano, otro clic o doble clic: conectar  ·  clic derecho / Esc: salir, otra vez: volver  ·  1 / 2: circuito / protocolo
+1842	Haz clic o mantén sobre un objetivo
+1843	Tus misiles vuelan hacia él · primero el más cercano
+1844	Suficiente para mejorar
+1845	Abre las mejoras [U] · el combate se pausa mientras están abiertas
+1846	Oleada resistida · recompensa pagada, defensa reparada
+1847	El capítulo 1 avanza solo · las oleadas posteriores pagan más
+1848	¿No puedes resistir? Vuelve y farmea
+1849	Limpiezas rápidas (menos de 40 s) en una zona acumulan maestría, +5% de recompensa cada una · mapa de zonas [M] · avance auto [P]
+1850	Se ha abierto una zona nueva
+1851	Esta oleada sigue · abre el mapa de zonas para elegir la siguiente [M]
+1852	ESTÁS AQUÍ
+1853	Haz clic aquí para saltar a la siguiente zona
+1854	MAPA DE ZONAS
+1855	Rueda abajo: escala mayor; arriba: menor · arrastra para girar · haz clic en un lugar para saltar
+1856	Si no resistes: haz clic en una zona resistida para farmear · las limpiezas rápidas (menos de 40 s) en una zona acumulan maestría, +5% de recompensa cada una
+1857	Campo de visión
+1858	Resistida · clic para saltar
+1859	Siguiente zona · clic para saltar
+1860	Aún no abierta
+1861	Salto entre escalas · clic para ir
+1862	Cada torreta dispara dos proyectiles a la vez, daño +60%
+1863	Daño crítico +200%, probabilidad crítica +5%, daño +30%
+1864	Los impactos lanzan arcos que saltan 5 veces entre amenazas; los críticos tienen un 40% de probabilidad de otro arco; daño +30%
+1865	Cada destrucción explota; las explosiones dañan un 50% más y llegan un 40% más lejos; daño +30%
+1866	La bonificación de cadencia del volante sube a +85%; carga y se enfría un 35% más rápido; daño +30%
+1867	Los impactos estallan y dañan a las amenazas cercanas, cobertura +50%, daño +40%
+1868	Ráfaga
+1869	Más proyectiles a la vez, para objetivos duros
+1870	Arco
+1871	Los arcos saltan entre la multitud, cuanto más densa mejor
+1872	Explosión
+1873	Las destrucciones provocan explosiones en cadena, la limpieza más rápida
+1874	Perforante
+1875	Concentración
+1876	Conducción
+1877	Ionización
+1878	Descarga
+1879	Limpieza
+1880	Recarga rápida
+1881	Cadencia +25%
+1882	Cadena rápida
+1883	Cada impacto seguido sobre un objetivo +4% de daño, hasta +40%
+1884	Ráfaga astral
+1885	Cada 8 s todos los astros disparan una ráfaga extra
+1886	Bombardeo
+1887	Límite de sobremarcha +50%
+1888	Núcleo perforante
+1889	Daño crítico +60%
+1890	Azote blindado
+1891	+40% de daño a élites y colosos
+1892	Remate
+1893	Los colosos por debajo del 20% reciben el doble de daño
+1894	Punto débil
+1895	Los críticos contra colosos hacen +100% más
+1896	Calibración
+1897	Los proyectiles atraviesan una amenaza más
+1898	Doble disparo
+1899	Al menos uno de cada dos proyectiles es crítico
+1900	Tu objetivo marcado recibe +50%
+1901	Bobinas de salto
+1902	Los arcos saltan 2 veces más
+1903	Daño de arco +80%
+1904	Arcos críticos
+1905	Los arcos pueden ser críticos
+1906	Bifurcación
+1907	+40% de probabilidad de que un crítico bifurque otro arco
+1908	Marca de carga
+1909	Las amenazas alcanzadas por arcos reciben +25% durante 3 s
+1910	Ionización profunda
+1911	Exposición +40% adicional
+1912	Cada 1,5 s caen 3 rayos al azar
+1913	Resonancia
+1914	Reacciones elementales +50%
+1915	Descarga rápida
+1916	+15% de probabilidad de arco al impactar
+1917	Estallido de arco
+1918	Los arcos estallan donde caen
+1919	Descarga residual
+1920	Las amenazas cargadas lanzan un arco al ser destruidas
+1921	Tormenta
+1922	Cada 20 impactos de arco desatan una gran tormenta
+1923	Carga alta
+1924	Daño de explosión +80%
+1925	Onda expansiva
+1926	Radio de explosión +40%
+1927	Voladura pesada
+1928	Las explosiones también dañan a los colosos
+1929	Reacción en cadena
+1930	Las amenazas destruidas por una explosión explotan a su vez, hasta 3 niveles
+1931	Los impactos prenden fuego a las amenazas
+1932	Incendio
+1933	Las amenazas en llamas pasan el fuego a 2 vecinas al morir
+1934	Tormenta de fuego
+1935	Las amenazas que mueren quemadas siempre explotan
+1936	Calor blanco
+1937	Las quemaduras duran y dañan un 50% más
+1938	Carga compacta
+1939	Detonaciones +30% de daño
+1940	Pago por limpieza
+1941	Cada destrucción paga un 15% más
+1942	Las amenazas por debajo del 10% se destruyen al instante
+1943	Barrido
+1944	Los grupos de élite y escoltas de vanguardia reciben el doble de daño de explosión
+1945	Orden de amenazas
+1946	Los cañones van primero a por élites, picos y vanguardias
+1947	Llamada auto
+1948	Llama al resto de la oleada en cuanto el campo está despejado
+1949	Grandes mejoras automáticas
+1950	Compra las grandes mejoras en orden cuando la investigación alcanza
+1951	Autoconstrucción
+1952	Los nodos se amplían solos con el dinero sobrante
+1953	Barrido
+1954	Alcanza ×2 objetivos, ×0,85 de daño
+1955	Perforación
+1956	×1,5 de daño
+1957	Apoyo
+1958	Los astros vecinos de su capítulo disparan un 25% más rápido
+1959	Fondos +20%
+1960	Investigación +20%
+1961	Los astros disparan un 15% más rápido
+1962	Reparto de potencia de fuego +25% más eficaz
+1963	Necesidad de autonomía −30%
+1964	Enlaces +50%
+1965	Sinergia de protocolos +50%
+1966	Reglas globales +50%
+1967	La definitiva se carga un 20% más rápido
+1968	Centro financiero
+1969	Puerto
+1970	Orilla Norte
+1971	Parque tecnológico
+1972	Casco antiguo
+1973	Aeropuerto
+1974	Cinturón industrial
+1975	Campos del Este
+1976	Cresta Oeste
+1977	Ciudad satélite
+1978	Órbita baja
+1979	EEI
+1980	Órbita polar
+1981	GPS (MEO)
+1982	Órbita geoestacionaria
+1983	L1 Sol-Tierra
+1984	Órbita lunar
+1985	L2 Sol-Tierra
+1986	Espacio cislunar
+1987	Corona solar
+1988	Asteroides cercanos a la Tierra
+1989	Fobos
+1990	Cinturón principal
+1991	Ceres
+1992	Europa
+1993	Titán
+1994	Tritón
+1995	Cinturón de Kuiper
+1996	Eris
+1997	Choque de terminación
+1998	Heliopausa
+1999	Voyager 2
+2000	Foco de la lente solar
+2001	Nube de Oort interior
+2002	Nube de Oort exterior
+2003	Cometas de período largo
+2004	Wolf 359
+2005	Lalande 21185
+2006	Luyten 726-8
+2007	Ross 154
+2008	Ross 248
+2009	Épsilon Eridani
+2010	Proción
+2011	Brazo de Orión
+2012	Brazo de Perseo
+2013	Brazo de Sagitario
+2014	Brazo de Escudo-Centauro
+2015	Brazo de Norma
+2016	Barra galáctica
+2017	Sagitario A*
+2018	Grupo Local
+2019	Grupo del Escultor
+2020	Grupo de M81
+2021	Centaurus A
+2022	Cúmulo de Fornax
+2023	Laniakea
+2024	Supercúmulo de Shapley
+2025	Gran Muralla de Hércules-Corona Boreal
+2026	Huge-LQG
+2027	Galaxia primigenia GN-z11
+2028	Borde del universo observable
+2029	Nuestra brana
+2030	Ondas de la brana
+2031	El bulk
+2032	Fuga gravitatoria
+2033	Brana Alfa
+2034	Brana Beta
+2035	La brecha
+2036	Frente de colisión
+2037	Reliquia de la inflación
+2038	Fuente de cuerdas
+2039	~20 km
+2040	~1,5 millones de km
+2041	~4 UA
+2042	~60 UA
+2043	~100 000 UA
+2044	~24 años luz
+2045	~100 000 años luz
+2046	~200 millones de años luz
+2047	~93 000 millones de años luz
+2048	más allá de lo observable
+2049	Investigación: %s

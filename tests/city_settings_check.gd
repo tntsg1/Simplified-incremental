@@ -40,7 +40,7 @@ func run() -> void:
 	await key(KEY_ESCAPE); await create_timer(.7).timeout
 	var buttons: Array[Button]=primary(game)
 	check(game.menu=="city_pause" and game.sim.paused, "Esc opens first pause page")
-	check(buttons.size()==3 and buttons[0].text=="继续" and buttons[1].text=="防御设置" and buttons[2].text=="回到主菜单", "Exactly Continue, Defense Settings, Main Menu")
+	check(buttons.size()==3 and buttons[0].text=="继续游戏" and buttons[1].text=="防御配置" and buttons[2].text=="返回主菜单", "Exactly Continue, Defense Settings, Main Menu")
 	check(not all_text(game.modal).contains("导弹发射井") and not all_text(game.modal).contains("摩天楼"), "No weapons in pause menu")
 	var time: float=game.sim.elapsed; await create_timer(.1).timeout
 	check(is_equal_approx(game.sim.elapsed,time), "Battle time is paused")
@@ -49,7 +49,7 @@ func run() -> void:
 	check(game.menu=="city_general", "Settings is a child page")
 	check(game.modal.find_children("*","HSlider",true,false).size()==2, "Audio volume sliders are in Settings")
 	var text: String=all_text(game.modal)
-	check(not text.contains("导弹发射井") and not text.contains("重点拦截") and not text.contains("三连发") and not text.contains("摩天楼"), "No weapons or attack selectors in Settings")
+	check(not text.contains("导弹发射井") and not text.contains("优先拦截") and not text.contains("三连射") and not text.contains("摩天楼"), "No weapons or attack selectors in Settings")
 	check(text.contains("开发者模式"), "Developer mode can also be toggled in preferences")
 	await capture("settings")
 	await key(KEY_ESCAPE); check(game.menu=="city_pause", "Back from settings returns to first page")
@@ -66,7 +66,7 @@ func run() -> void:
 	await process_frame; game.refresh_body_card()
 	check(is_instance_valid(game.body_card) and game.body_card_stage==0 and game.body_card_slot==2, "Click right installation opens its own page")
 	if is_instance_valid(game.body_card):
-		check(all_text(game.body_card).contains("东区摩天楼") and not all_text(game.body_card).contains("导弹发射井") and not all_text(game.body_card).contains("西区摩天楼"), "Installation page lists only itself")
+		check(all_text(game.body_card).contains("东区高楼群") and not all_text(game.body_card).contains("导弹发射井") and not all_text(game.body_card).contains("西区摩天楼"), "Installation page lists only itself")
 		game.body_card_modes[1].pressed.emit()
 		check(game.sim.body_modes.count(0,2)==3 and game.sim.body_modes.count(0,0)==1, "Individual setting leaves neighbors alone")
 		await capture("right-tower")
@@ -78,7 +78,7 @@ func run() -> void:
 	await create_timer(.7).timeout
 	check(game.menu=="" and game.body_card_silo and not game.sim.paused, "Silo opens a small non-pausing card")
 	text=all_text(game.body_card)
-	check(text.contains("导弹发射井") and text.contains("重点拦截") and text.contains("分路拦截") and not text.contains("摩天楼"), "Silo page contains only silo modes")
+	check(text.contains("导弹发射井") and text.contains("优先拦截") and text.contains("多路拦截") and not text.contains("摩天楼"), "Silo page contains only silo modes")
 	check(not is_instance_valid(game.modal) and not game.shade.visible, "No centered modal or background dimming for silo")
 	check(absf(game.body_card.size.x-tower_width)<2 and game.body_card.size.x<=350, "Silo card matches the other installation card width")
 	var silo_rect: Rect2=game.body_card.get_global_rect()

@@ -2,8 +2,8 @@
 [ext_resource type="Script" path="res://data/weapon_spec.gd" id="1"]
 [resource]
 script=ExtResource("1")
-title="因果回声炮"
-role="延迟重放 / 二次命中"
+title="因果回响炮"
+role="延时重击 / 二次打击"
 interval=8.0
 damage_multiplier=21.2
 coverage=60

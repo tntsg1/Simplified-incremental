@@ -147,7 +147,9 @@ func observe(snapshot: Dictionary) -> void:
 	var stage := clampi(int(snapshot.get("stage",0)),0,Combat.LAST_STAGE)
 	var stages := ["CITY_SAFE","EARTH_SAFE","SOLAR_SAFE","OUTER_SAFE","OORT_SAFE","NEIGHBOR_SAFE","GALAXY_SAFE","CLUSTER_SAFE","COSMOS_SAFE"]
 	for i in range(stage): unlock(stages[i])
-	if str(snapshot.get("mode","")) == "victory": unlock("LAST_LIGHT")
+	if str(snapshot.get("mode","")) == "victory":
+		if Combat.playtest(): unlock(stages[stage])  # the Playtest's last chapter held, not the game
+		else: unlock("LAST_LIGHT")
 
 func sync_pending() -> void:
 	if not active or not enabled or not in_flight.is_empty(): return

@@ -4,7 +4,7 @@
 script=ExtResource("1")
 title="外太阳系"
 subtitle="OUTER SOL / GIANT'S REACH"
-scale_label="巨行星防线 · 50 AU"
+scale_label="巨行星防御阵线 · 50 AU"
 accent=Color(0.93,0.82,0.55,1)
 count_multiplier=4096
 reward_multiplier=0.55
@@ -16,4 +16,4 @@ boss_title="外星攻城母舰 · LEVIATHAN"
 boss_kind="mothership"
 weapon_price=10000000000.0
 boss_reward=1200000.0
-briefing="外星舰队从木星背后现身。引力炮借巨行星之力投出重弹。"
+briefing="外星舰队从木星背面进入防区。引力炮利用巨行星的引力场为重型弹头加速，对远距离目标实施重火力打击。"

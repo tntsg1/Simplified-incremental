@@ -12,6 +12,7 @@ const FEATHER := 0.9  # soft edge on lines and arcs, in canvas units (stands in 
 
 static var native: bool = false  # comparison captures: draw with the plain canvas calls
 static var fans: Dictionary = {}
+static var arc_units: Dictionary = {}
 static var draw_usec: int = 0  # profiling: time spent re-recording art
 static var draw_count: int = 0  # segment count -> unit triangle fan (centre, rim, rim) x n
 
@@ -132,10 +133,18 @@ func arc_line(c: Vector2, r: float, from: float, to: float, segments: int, color
 		return
 	if r <= 0.0 or segments < 1:
 		return
-	var points := PackedVector2Array()
-	points.resize(segments + 1)
-	for i in range(segments + 1):
-		points[i] = c + Vector2.from_angle(lerpf(from, to, float(i) / segments)) * r
+	# Reuse the unit arc: position, radius and rotation are applied in native array code.
+	# Bound the cache because a few animations change the span continuously.
+	var span: float=to-from
+	var key:=Vector2(span,segments)
+	if not arc_units.has(key):
+		if arc_units.size()>=256: arc_units.erase(arc_units.keys()[0])
+		var unit:=PackedVector2Array()
+		unit.resize(segments+1)
+		for i in range(segments+1): unit[i]=Vector2.from_angle(span*float(i)/segments)
+		arc_units[key]=unit
+	var basis:=Transform2D(Vector2.from_angle(from)*r,Vector2.from_angle(from+PI*.5)*r,c)
+	var points: PackedVector2Array=basis*arc_units[key]
 	strip(points, color, width)
 
 func _draw() -> void:

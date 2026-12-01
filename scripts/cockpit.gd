@@ -56,7 +56,9 @@ const TONES := {
 	"mono": {"grade": 0.0, "warm": 0.0, "color": 1.0},
 	"gray": {"grade": 0.0, "warm": 0.0, "color": 0.0},
 }
-var fx: Dictionary = {"bend": 1.0, "fringe": 1.0, "scan": 1.0, "halo": 1.0, "vignette": 1.0, "reflect": 1.0, "glitch": 1.0, "grade": 1.0, "warm": 1.0, "color": 1.0, "depth": 1.0, "motes": 1.0, "brightness": 1.0}
+# Starts on the middle preset ("soft"; the user, 2026-11-21: default to the middle, not the most).
+# "v" marks settings saved after that change.
+var fx: Dictionary = {"bend": .45, "fringe": .35, "scan": .5, "halo": .7, "vignette": .6, "reflect": .5, "glitch": .4, "grade": .6, "warm": .6, "color": 1.0, "depth": 1.0, "motes": 1.0, "brightness": 1.0, "v": 2.0}
 var amount: float = 1.0  # the glass fades in and out (0.4 s) instead of switching
 var grade_low := Vector3.ZERO
 var grade_high := Vector3.ONE
@@ -114,6 +116,12 @@ func load_settings(saved: Variant) -> void:
 		for key in saved:
 			if fx.has(key):
 				fx[key] = clampf(float(saved[key]), 0.0, 2.0)
+		# Saved before the default moved to the middle, and never tuned off the old default
+		# (the full preset): move it to the middle once. Anything the player set stays.
+		if not saved.has("v"):
+			if preset_name() == "max":
+				apply_preset("soft")
+			fx["v"] = 2.0
 
 func active() -> bool:
 	# Everything sits behind the glass but the ending film. (The star chart and the Defense

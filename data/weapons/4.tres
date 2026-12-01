@@ -2,8 +2,8 @@
 [ext_resource type="Script" path="res://data/weapon_spec.gd" id="1"]
 [resource]
 script=ExtResource("1")
-title="彗核投射器"
-role="冰核散射 / 长尾弹雨"
+title="彗核散射炮"
+role="冰核散射 / 彗尾弹幕"
 interval=2.4
 damage_multiplier=2.4
 coverage=9

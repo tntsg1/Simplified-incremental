@@ -15,6 +15,8 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func shot(path: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # no frame is ever drawn headless, so frame_post_draw would wait forever
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)
 
@@ -45,6 +47,7 @@ func run() -> void:
 	sim.levels.pierce = 6
 	sim.levels.targets = 4
 	sim.money = 1e14
+	sim.research = 1e9
 	sim.start_wave()
 	game.close_modal()
 	await wait(1.0)
@@ -58,17 +61,17 @@ func run() -> void:
 	var held_before: int = sim.proto.held.size()
 	var lv: int = int(sim.levels.damage)
 	tree.try_buy("T:damage")
-	check(int(sim.levels.damage) == lv + 1, "a trunk chip buys a level")
+	check(int(sim.levels.damage) == lv + sim.Growth.LEVEL_STEP, "a trunk chip buys a level")
 	tree.try_buy("ignite")
 	check("ignite" in sim.proto.held, "a mechanic chip adds its card")
 	tree.try_buy("chill_wave")
-	tree.try_buy("high_explosive")
+	tree.try_buy("hi_ex")
 	check(not "fuel" in sim.proto.held, "nothing is bought that was not asked for")
 	tree.selected = "thermal_shock"
 	tree.try_buy("thermal_shock")
 	check("thermal_shock" in sim.proto.held, "a reaction chip lights once both rows are powered")
-	tree.try_buy("relay")
-	check(not "relay" in sim.proto.held, "a chip with an unpowered predecessor stays dark")
+	tree.try_buy("static_field")
+	check(not "static_field" in sim.proto.held, "a chip with an unpowered predecessor stays dark")
 	check(sim.proto.held.size() == held_before + 4, "four chips powered")
 	await wait(.25)
 	await shot(out + "/surge.png")

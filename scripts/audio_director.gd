@@ -5,6 +5,20 @@ const BodyArsenal = preload("res://scripts/body_arsenal.gd")
 const SFX: Dictionary = preload("res://assets/audio/sfx/sfx_manifest.json").data
 # Per-role mix levels (dB on top of the files' own loudness targets).
 const LEVEL := {"ult": -5.0, "ult_event": -9.0, "boss": -5.0, "flow": -5.0, "body": -12.0, "fire": -9.0, "fire_side": -15.0, "turret": -17.0, "hit": -13.0, "kill": -10.0, "kill_big": -6.0, "coin": -11.0, "ui": -6.0, "reward": -6.0}
+# The held machine loops, set so their peaks match a turret shot, and like every effect they follow
+# the effects slider (loop_db). The engine stands forward only inside the core, with the battle stopped.
+const GEAR_LEVEL := -13.0
+const BURN_LEVEL := -16.0  # Core Siege at full overload: a low burn under everything
+const SPIN_LEVEL := -13.0  # cut to the gear loop's loudness: a free flywheel runs in its place
+const JET_LEVEL := -6.0
+const RAPID_LEVEL := -10.0  # under the guns, not over them
+const OVERCLOCK_SEMIS := 1.5  # how much higher the guns sound at double rate
+const TAIL_UNDER := 7.0  # the overclock sizzle sits this far under its shot
+const MUSIC_FADE := 1.2  # seconds of an ordinary crossfade
+const JUMP_IN := 2.5  # the jump's music rising out of the quiet the forge left
+const JUMP_OUT := 3.0  # and the new chapter's coming up through its tail
+const ENGINE_BATTLE := -15.0
+const ENGINE_FORGE := -1.0
 # Pentatonic steps for sounds that climb (Fourier notes, prime beats).
 const PENTA: Array[int]=[0,2,4,7,9]
 # How many copies of one sound may ring at once.
@@ -58,6 +72,25 @@ var alarm_second: int=-1
 var stage_now: int=0
 var random:=RandomNumberGenerator.new()
 var music_level: float=.55
+var menu_music: String=""  # a screen's own music, over whatever the fight would play
+var music_fade: float=MUSIC_FADE  # seconds the crossfade under way takes
+var music_bed: float=1.0  # how far the forge has drawn the fight's music down
+var music_bed_goal: float=1.0
+var music_bed_rate: float=2.0
+var gear_player: AudioStreamPlayer
+var spin_player: AudioStreamPlayer
+var jet_player: AudioStreamPlayer
+var rapid_player: AudioStreamPlayer
+var engine_player: AudioStreamPlayer
+var gear_level: float=0.0
+var burn_player: AudioStreamPlayer
+var burn_level: float=0.0
+var spin_level: float=0.0
+var jet_level: float=0.0
+var rapid_level: float=0.0
+var fire_tempo: float=1.0  # how much faster than usual every gun is running
+var boost_seen: float=1.0  # the overclock last heard: a rise sounds the switch, a fall the power-down
+var tail_limit: float=0
 var effects_level: float=.65
 # Space in the mix (default_bus_layout.tres): field sounds sit left or right where they happen
 # (five panned lanes into "Skyguard SFX"); the lead (interface, ultimates) stays centred and clear.
@@ -66,6 +99,7 @@ var pan_of: Callable  # field point -> 0..1 across the screen (main.gd)
 # Behind a menu the battle sounds as if through the glass: low-passed, music a little less.
 var muffled: bool=false
 var muffle: float=0.0
+var siege_muffle: float=0.0  # Core Siege: the music held closed, opening as the overload climbs
 # An ultimate's wind-up hushes the field and the music; its impact brings everything back at once.
 var hush: float=0.0
 var ult_landed: bool=true
@@ -165,6 +199,8 @@ func sfx(key: String, volume: float=0.0, pitch: float=1.0, important: bool=false
 	var pick: int=random.randi()%count
 	if count>1 and pick==int(last_variant.get(key,-1)):
 		pick=(pick+1)%count
+	if key=="foil_flatten":
+		pick=(int(last_variant.get(key,-1))+1)%count
 	last_variant[key]=pick
 	var voice: AudioStreamPlayer
 	if important:
@@ -193,6 +229,9 @@ func lane(key: String, pan: float) -> String:
 	# field's bus is muffled: they take the clear lead so their bright click is heard.
 	if key.begins_with("ult_") or key.begins_with("ui_") or key.begins_with("upgrade") or key=="purchase":
 		return "Skyguard Lead"
+	# An ultimate's own beats land while the field is hushed for it, and the hush must not take them.
+	if key.begins_with("prime_") or key.begins_with("drop_") or key=="fourier_note" or key=="foil_flatten" or key=="launch_go":
+		return "Skyguard Lead"
 	if pan<0.0:
 		return "SFX C"
 	return PAN_BUSES[clampi(int(pan*5.0),0,4)]
@@ -205,14 +244,40 @@ func fire(index: int, _point: Vector2, _end: Vector2, _critical: bool) -> void:
 		return
 	var focus: bool=index==focus_weapon
 	# The pulsar lighthouse fires in fours: its beat must survive the limiter.
-	fire_limits[index]=(.075 if index==6 else .11) if focus else .34
-	sfx("w%d_fire" %index,LEVEL.fire if focus else LEVEL.fire_side,1.0,false,pan_at(_point))
+	fire_limits[index]=((.075 if index==6 else .11) if focus else .34)/fire_tempo
+	sfx("w%d_fire" %index,LEVEL.fire if focus else LEVEL.fire_side,hot_pitch(),false,pan_at(_point))
+	if fire_tempo>1.01 and tail_limit<=0:
+		# Overclocked: a short electric sizzle just after the shot, the gun running hot.
+		tail_limit=.09
+		var level: float=(LEVEL.fire if focus else LEVEL.fire_side)-TAIL_UNDER
+		var pan: float=pan_at(_point)
+		get_tree().create_timer(.035).timeout.connect(func(): sfx("overclock_tail",level,1.0,false,pan))
+
+func overclock_edges(sim: RefCounted) -> void:
+	# Every gun sped up (core lever, flywheel): a switch thrown as a boost comes on, power falling
+	# away as one runs out. Read from the boosts themselves, so pausing or a menu is no edge.
+	if sim.paused:
+		return
+	var now: float=float(sim.LateGame.fire_rate(sim))
+	if not sim.mode in ["wave","boss"] or bool(sim.get("siege")):
+		# Between waves, or in Core Siege (its own overload burn): follow along silently.
+		boost_seen=now
+		return
+	if now>boost_seen+.2:
+		sfx("overclock_on",LEVEL.reward,1.0,true)
+	elif now<boost_seen-.2:
+		sfx("overclock_off",LEVEL.reward-2.0,1.0,true)
+	boost_seen=now
+
+func hot_pitch() -> float:
+	# Overclocked (core lever, flywheel) the guns run hot: a touch higher, up to 1.5 semitones at double rate.
+	return pow(2.0, OVERCLOCK_SEMIS * clampf(fire_tempo - 1.0, 0.0, 1.0) / 12.0)
 
 func turret(_slot: int, _origin: Vector2, _end: Vector2, _critical: bool) -> void:
 	if turret_limit>0:
 		return
-	turret_limit=.12
-	sfx("turret",LEVEL.turret)
+	turret_limit=.12/fire_tempo
+	sfx("turret",LEVEL.turret,hot_pitch())
 
 func impact(_point: Vector2, index: int, _amount: float, critical: bool, boss: bool, kind: String) -> void:
 	if hit_limit>0 or ult_duck<-6.0:
@@ -269,6 +334,8 @@ func coins(count: int, ult_count: int=0) -> void:
 
 func ultimate(kind: String, _point: Vector2) -> void:
 	ult_landed=false
+	if kind=="nuke":
+		mech("nuke_silo",0.0,1.0)  # the silo doors part as the warhead goes
 	if SFX.has("ult_"+kind):
 		sfx("ult_"+kind,LEVEL.ult,1.0,true)
 		ult_voice=last_voice
@@ -302,8 +369,9 @@ func droplet_shatter(_point: Vector2, _radius: float, _pieces: int, boss: bool) 
 		sfx("drop_shatter",LEVEL.ult_event+(3.0 if boss else 0.0),.8 if boss else 1.0,true)
 
 func flattened(_point: Vector2, _radius: float, _sides: int, _heading: float, _members: int) -> void:
-	if not limited("foil_flatten",.05):
-		sfx("foil_flatten",LEVEL.ult_event,1.0,true)
+	# Fragments fall in a steady climbing figure over the boom, not a scatter of bells on top of it.
+	if not limited("foil_flatten",.18):
+		sfx("foil_flatten",LEVEL.ult_event-7.0,1.0,true)
 
 func fourier_hit(_point: Vector2, index: int, total: int) -> void:
 	# The pen climbs two octaves of a pentatonic scale over the whole tour.
@@ -347,6 +415,7 @@ func late_event(kind: String, _point: Vector2) -> void:
 	# Chapters 7-10's hand-skill layer (late_game.gd), voiced from the existing library.
 	match kind:
 		"overload": sfx("body_quasar", LEVEL.ult_event, 1.15, true)
+		"knock": sfx("core_knock", LEVEL.ui, 1.0, true)
 		"weak_open": sfx("boss_tick", LEVEL.boss, 1.25, true)
 		"weak_hit": sfx("shield_break", LEVEL.boss, 1.2, true)
 		"weak_break": sfx("boss_broken", LEVEL.boss + 2.0, 1.0, true)
@@ -409,14 +478,144 @@ func apply_space() -> void:
 			var lp=AudioServer.get_bus_effect(int(pair[0]),0)
 			if lp is AudioEffectLowPassFilter:
 				# Sweep in log frequency so the close and open both sound even.
-				lp.cutoff_hz=exp(lerpf(log(20000.0),log(float(pair[1])),muffle))
+				lp.cutoff_hz=exp(lerpf(log(20000.0),log(float(pair[1])),maxf(muffle,siege_muffle) if int(pair[0])==music_bus else muffle))
 
 func ui(key: String) -> void:
 	sfx(key,LEVEL.ui,1.0,true)
 
+func gears(amount: float, pitch: float) -> void:
+	# The lever's train of gears: a held loop whose level and speed follow the handle.
+	if amount <= 0.01 and (gear_player == null or not gear_player.playing):
+		return
+	if gear_player == null:
+		gear_player = AudioStreamPlayer.new()
+		gear_player.bus = "Skyguard SFX"
+		var loop: AudioStreamOggVorbis = get_stream("sfx/gear_loop_0")
+		loop.loop = true
+		gear_player.stream = loop
+		add_child(gear_player)
+	var delta: float = get_process_delta_time()
+	gear_level = move_toward(gear_level, amount, delta * (9.0 if amount > gear_level else 5.0))
+	gear_player.pitch_scale = pitch
+	gear_player.volume_db = loop_db(GEAR_LEVEL) + linear_to_db(maxf(.001, gear_level))
+	if gear_level > .01 and not gear_player.playing and enabled and effects_level > 0:
+		gear_player.play()
+	elif gear_level <= .01 or effects_level <= 0:
+		gear_player.stop()
+
+func burn(amount: float) -> void:
+	# Core Siege's full overload: a held roar that swells in and dies away with the tier.
+	if amount <= 0.01 and (burn_player == null or not burn_player.playing):
+		return
+	if burn_player == null:
+		if not SFX.has("overload_burn"):
+			return
+		burn_player = AudioStreamPlayer.new()
+		burn_player.bus = "Skyguard SFX"
+		var loop: AudioStreamOggVorbis = get_stream("sfx/overload_burn_0")
+		loop.loop = true
+		burn_player.stream = loop
+		add_child(burn_player)
+	var delta: float = get_process_delta_time()
+	burn_level = move_toward(burn_level, amount, delta * (1.5 if amount > burn_level else 2.5))
+	burn_player.volume_db = loop_db(BURN_LEVEL) + linear_to_db(maxf(.001, burn_level))
+	if burn_level > .01 and not burn_player.playing and enabled and effects_level > 0:
+		burn_player.play()
+	elif burn_level <= .01 or effects_level <= 0:
+		burn_player.stop()
+
+func flywheel(amount: float, pitch: float) -> void:
+	# A flywheel running free: it swells and climbs with its speed, and runs down when it is spent.
+	if amount <= 0.01 and (spin_player == null or not spin_player.playing):
+		return
+	if spin_player == null:
+		spin_player = AudioStreamPlayer.new()
+		spin_player.bus = "Skyguard SFX"
+		var loop: AudioStreamOggVorbis = get_stream("sfx/fly_spin_0")
+		loop.loop = true
+		spin_player.stream = loop
+		add_child(spin_player)
+	var delta: float = get_process_delta_time()
+	spin_level = move_toward(spin_level, amount, delta * (6.0 if amount > spin_level else 2.5))
+	spin_player.pitch_scale = pitch
+	spin_player.volume_db = loop_db(SPIN_LEVEL) + linear_to_db(maxf(.001, spin_level))
+	if spin_level > .01 and not spin_player.playing and enabled and effects_level > 0:
+		spin_player.play()
+	elif spin_level <= .01 or effects_level <= 0:
+		spin_player.stop()
+
+func jet(amount: float) -> void:
+	# Steam blowing off: it rises as each chamber opens, and dies quickly when the valve is gone.
+	if amount <= 0.01 and (jet_player == null or not jet_player.playing):
+		return
+	if jet_player == null:
+		jet_player = AudioStreamPlayer.new()
+		jet_player.bus = "Skyguard Lead"
+		var loop: AudioStreamOggVorbis = get_stream("sfx/bleed_jet_0")
+		loop.loop = true
+		jet_player.stream = loop
+		add_child(jet_player)
+	var delta: float = get_process_delta_time()
+	jet_level = move_toward(jet_level, amount, delta * (9.0 if amount > jet_level else 3.0))
+	jet_player.pitch_scale = .9 + .25 * jet_level
+	jet_player.volume_db = loop_db(JET_LEVEL) + linear_to_db(maxf(.001, jet_level))
+	if jet_level > .01 and not jet_player.playing and enabled and effects_level > 0:
+		jet_player.play()
+	elif jet_level <= .01 or effects_level <= 0:
+		jet_player.stop()
+
+func rapid(amount: float) -> void:
+	# The guns at the double: a hammering run of fire under them, for as long as it lasts.
+	if amount <= 0.01 and (rapid_player == null or not rapid_player.playing):
+		return
+	if rapid_player == null:
+		rapid_player = AudioStreamPlayer.new()
+		rapid_player.bus = "SFX C"
+		var loop: AudioStreamOggVorbis = get_stream("sfx/rapid_loop_0")
+		loop.loop = true
+		rapid_player.stream = loop
+		add_child(rapid_player)
+	var delta: float = get_process_delta_time()
+	rapid_level = move_toward(rapid_level, amount, delta * (8.0 if amount > rapid_level else 2.5))
+	rapid_player.pitch_scale = .72 + .18 * rapid_level + .1 * minf(fire_tempo - 1.0, 1.0)
+	rapid_player.volume_db = loop_db(RAPID_LEVEL) + linear_to_db(maxf(.001, rapid_level))
+	if rapid_level > .01 and not rapid_player.playing and enabled and effects_level > 0:
+		rapid_player.play()
+	elif rapid_level <= .01 or effects_level <= 0:
+		rapid_player.stop()
+
+func loop_db(level: float) -> float:
+	return level + linear_to_db(maxf(.01, effects_level))
+
+func engine(amount: float, pitch: float, level: float = ENGINE_FORGE) -> void:
+	# The engine in the core: it idles as the jobs wake it and roars once the throttle is home.
+	if amount <= .01 and (engine_player == null or not engine_player.playing):
+		return
+	if engine_player == null:
+		engine_player = AudioStreamPlayer.new()
+		engine_player.bus = "Skyguard SFX"
+		var loop: AudioStreamOggVorbis = get_stream("sfx/engine_loop_0")
+		loop.loop = true
+		engine_player.stream = loop
+		add_child(engine_player)
+	engine_player.pitch_scale = pitch
+	engine_player.volume_db = loop_db(level) + linear_to_db(maxf(.001, amount))
+	if amount > .01 and not engine_player.playing and enabled and effects_level > 0:
+		engine_player.play()
+	elif amount <= .01 or effects_level <= 0:
+		engine_player.stop()
+
+func mech(key: String, volume: float=0.0, pitch: float=1.0) -> void:
+	# The core lever's hardware: real recordings, heard over the battle.
+	sfx(key,LEVEL.ui+volume,pitch,true)
+
 func music_cue(sim: RefCounted) -> String:
+	if menu_music != "":
+		return menu_music
 	if sim.mode == "title":
 		return "bgm_main"
+	if sim.mode == "gate":
+		return current_music_key
 	if sim.mode == "transition":
 		return "music/scale_jump"
 	if sim.mode == "boss":
@@ -425,10 +624,19 @@ func music_cue(sim: RefCounted) -> String:
 		return current_music_key
 	return TRACKS[clampi(sim.stage,0,TRACKS.size()-1)]
 
+func music_bed_to(goal: float, seconds: float) -> void:
+	# The sequence inside the core draws the fight's music down under its own machinery.
+	music_bed_goal = goal
+	music_bed_rate = absf(goal - music_bed) / maxf(seconds, .01)
+
 func update_music(sim: RefCounted, delta: float) -> void:
 	current_track = sim.stage
 	var key: String = forced_music if forced_music != "" else music_cue(sim)
 	if key != current_music_key:
+		music_fade = JUMP_IN if key == "music/scale_jump" else (JUMP_OUT if current_music_key == "music/scale_jump" else MUSIC_FADE)
+		# What was drawn down stays down: the bed only lets go of the music that replaces it.
+		music_gains[active_music] *= music_bed
+		music_bed = 1.0
 		active_music = 1 - active_music
 		var player: AudioStreamPlayer = music[active_music]
 		if player.playing:
@@ -438,7 +646,7 @@ func update_music(sim: RefCounted, delta: float) -> void:
 		player.stream.loop = key != "music/scale_jump"
 		music_gains[active_music] = 0.0
 		player.volume_db = -80.0
-		var resume: float = float(music_resume.get(player.stream.resource_path,0.0)) if key in TRACKS or key == "bgm_main" else 0.0
+		var resume: float = float(music_resume.get(player.stream.resource_path,0.0)) if key in TRACKS or key == "bgm_main" or key == menu_music else 0.0
 		if key == forced_music:
 			resume = forced_from
 		player.play(resume)
@@ -449,9 +657,14 @@ func update_music(sim: RefCounted, delta: float) -> void:
 		level -= 7.0
 	if forced_music != "":
 		level = forced_level
+	if sim.mode != "gate":
+		music_bed_goal = 1.0
+		music_bed_rate = 2.0
+	music_bed = move_toward(music_bed,music_bed_goal,delta * music_bed_rate)
 	for i in range(music.size()):
-		music_gains[i] = move_toward(music_gains[i],1.0 if i == active_music else 0.0,delta / 1.2)
-		music[i].volume_db = level + linear_to_db(maxf(.0001,music_gains[i] * music_level))
+		music_gains[i] = move_toward(music_gains[i],1.0 if i == active_music else 0.0,delta / music_fade)
+		var bed: float = music_bed if i == active_music else 1.0
+		music[i].volume_db = level + linear_to_db(maxf(.0001,music_gains[i] * bed * music_level))
 		if i != active_music and music_gains[i] <= 0.0 and music[i].playing:
 			music_resume[music[i].stream.resource_path] = music[i].get_playback_position()
 			music[i].stop()
@@ -474,6 +687,7 @@ func update(sim: RefCounted, delta: float) -> void:
 	destruction_limit=maxf(0,destruction_limit-delta)
 	big_limit=maxf(0,big_limit-delta)
 	turret_limit=maxf(0,turret_limit-delta)
+	tail_limit=maxf(0,tail_limit-delta)
 	coin_limit=maxf(0,coin_limit-delta)
 	pressure*=pow(.06,delta)
 	var ult_on: bool=sim.ult is Dictionary and not sim.ult.is_empty()
@@ -484,6 +698,8 @@ func update(sim: RefCounted, delta: float) -> void:
 	hush=move_toward(hush,1.0 if ult_on and not ult_landed else 0.0,delta*(.9 if ult_on and not ult_landed else 6.0))
 	muffle=move_toward(muffle,1.0 if muffled else 0.0,delta*4.0)
 	apply_space()
+	fire_tempo=float(sim.LateGame.fire_rate(sim)) if sim.mode in ["wave","boss"] and not sim.paused else 1.0
+	overclock_edges(sim)
 	coin_quiet+=delta
 	if coin_quiet>.3 and ult_stream>=20:
 		sfx("coin_jackpot",LEVEL.reward-2.0,1.0,true)
@@ -502,7 +718,7 @@ func update(sim: RefCounted, delta: float) -> void:
 	var tension_target: float=(-29+linear_to_db(maxf(.001,music_level))) if sim.mode=="boss" and not sim.paused else -60
 	tension.volume_db=move_toward(tension.volume_db,tension_target,delta*25)
 	if sim.mode!="boss" and tension.volume_db<=-59:tension.stop()
-	if sim.mode!=last_mode:
+	if sim.mode!=last_mode and not sim.gate_wait:
 		match sim.mode:
 			"boss":sfx("boss_alarm",LEVEL.boss,1.0,true)
 			"intermission":play("wave_clear")

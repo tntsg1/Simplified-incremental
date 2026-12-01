@@ -126,7 +126,7 @@ func run() -> void:
 		game.open_pause(true)
 		await frames(5)
 		for b in game.modal.find_children("*", "Button", true, false):
-			if str(b.text).begins_with(game.words("滤镜：", "Filter: ")):
+			if str(b.text).begins_with(game.words("当前滤镜：", "Filter: ")):
 				b.pressed.emit()
 				break
 		await frames(5)

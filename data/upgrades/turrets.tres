@@ -3,8 +3,8 @@
 [resource]
 script=ExtResource("1")
 key="turrets"
-title="增设炮台"
+title="扩建炮台阵列"
 base_cost=25
 unlock_stage=0
 cost_growth=1.25
-description="每级增设一座自动炮台，每座每 0.25 秒独立开火一次；全部炮台合计相当于每座 +5% 全体系火力。"
+description="自动炮台 · 每级部署 1 座独立炮台，以 0.25 秒间隔自动开火。每座炮台为全体系提供相当于 5% 的额外火力。"

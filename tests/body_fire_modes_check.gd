@@ -110,7 +110,8 @@ func run() -> void:
 	game.store.enabled=false
 	root.add_child(game)
 	await process_frame
-	game.start_game(); game.sim.wave=6
+	game.protocol_ui.meta.apply({})
+	game.start_game(0); game.sim.wave=6
 	game.sim.bodies[0]=7
 	game.sim.paused=true
 	await create_timer(.6).timeout

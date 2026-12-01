@@ -248,12 +248,12 @@ func rank() -> Array:
 	if doom >= 6:
 		return ["终焉守望者", "WARDEN OF THE END"]
 	if retries == 0 and doom >= 1:
-		return ["无瑕的天穹", "FLAWLESS SKY"]
+		return ["无瑕天穹", "FLAWLESS SKY"]
 	if retries == 0:
-		return ["完美防线", "PERFECT DEFENSE"]
+		return ["防线完好", "PERFECT DEFENSE"]
 	if hours < 1.0:
-		return ["疾速守护者", "SWIFT GUARDIAN"]
-	return ["天穹守护者", "GUARDIAN OF THE SKY"]
+		return ["极速守护者", "SWIFT GUARDIAN"]
+	return ["天穹守卫者", "GUARDIAN OF THE SKY"]
 
 # --- input ---
 
@@ -713,7 +713,7 @@ func draw_art() -> void:
 	if now < ARCHIVE_AT and now > JOURNEY_AT + .5:
 		var hint_a: float = clampf((now - JOURNEY_AT - .5) / .6, 0, 1) * (1.0 - smooth((now - JOURNEY_AT - 9.0) / 1.0))
 		if hint_a > 0.0:
-			text(game.words("移动光标拨开星尘 · 按住聚拢 · 点击发射礼花", "Move to part the stardust · hold to gather · click to launch fireworks"), Vector2(size.x * .5, size.y - 54.0 * u_scale - 18.0 * u_scale), int(13 * u_scale), Color(INK, .55 * hint_a))
+			text(game.words("移动光标驱散星尘 · 长按聚集星光 · 单击释放礼花", "Move to part the stardust · hold to gather · click to launch fireworks"), Vector2(size.x * .5, size.y - 54.0 * u_scale - 18.0 * u_scale), int(13 * u_scale), Color(INK, .55 * hint_a))
 	if now >= ARCHIVE_AT:
 		draw_archive(now - ARCHIVE_AT, u_scale)
 	draw_reticle(u_scale)
@@ -741,7 +741,7 @@ func spaced_text(value: String, centre: Vector2, px: int, col: Color, reveal: fl
 func draw_title(now: float, u_scale: float) -> void:
 	# Over the colliding branes: the line held.
 	var a: float = clampf(now / .4, 0, 1) * (1.0 - smooth((now - 2.4) / .8))
-	spaced_text(game.words("防线守住了", "THE LINE HELD"), size * Vector2(.5, .3), int(56 * u_scale), Color(INK, a), clampf(now / 1.0, 0, 1), 16.0 * u_scale)
+	spaced_text(game.words("防御成功 · 防线坚守至最后一刻", "THE LINE HELD"), size * Vector2(.5, .3), int(56 * u_scale), Color(INK, a), clampf(now / 1.0, 0, 1), 16.0 * u_scale)
 
 func draw_reticle(u_scale: float) -> void:
 	# The cursor during the ending: a targeting reticle that tightens while held.
@@ -770,7 +770,7 @@ func draw_stop(stop: int, u: float, u_scale: float) -> void:
 	art.draw_string(font, Vector2(x0 - 4 * u_scale, y0 - 38 * u_scale), "%02d" % (k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(84 * u_scale), Color(INK, .13 * a))
 	art.draw_string(font, Vector2(x0, y0), str(info.get("title", "")) + "   ·   " + str(info.get("boss_title", "")).split(" · ")[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * u_scale), Color(INK, a))
 	var entry: Dictionary = chapter_record(k)
-	var figure: String = game.words("击毁  ", "DESTROYED  ") + (Catalog.number(float(entry.get("kills", 0)) * ease_out((u - .4) / 1.2)) if not entry.is_empty() else "—")
+	var figure: String = game.words("目标击毁  ", "DESTROYED  ") + (Catalog.number(float(entry.get("kills", 0)) * ease_out((u - .4) / 1.2)) if not entry.is_empty() else "—")
 	art.draw_string(font, Vector2(x0, y0 + 30 * u_scale), figure, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u_scale), Color(accent(k).lerp(AMBER, .5), a))
 	art.draw_line(Vector2(x0, y0 + 42 * u_scale), Vector2(x0 + 300 * u_scale * a, y0 + 42 * u_scale), Color(AMBER, .45 * a), 1.0)
 
@@ -784,7 +784,7 @@ func draw_cover() -> void:
 	cover.draw_rect(Rect2(-position - Vector2.ONE * 40.0, size + Vector2.ONE * 80.0), Color(0, 0, 0, lift))
 	var a: float = clampf((now - CUT_AT - .5) / .5, 0, 1) * (1.0 - smooth((now - ARCHIVE_AT + .5) / .5))
 	if a > 0.0:
-		spaced_text(game.words("轮回 · 又一次，最后的光", "AND AGAIN · THE LAST LIGHT"), size * Vector2(.5, .5), int(40 * u_scale), Color(INK, a), clampf((now - CUT_AT - .5) / 1.2, 0, 1), 10.0 * u_scale, cover)
+		spaced_text(game.words("轮回 · 最后的光，再次亮起", "AND AGAIN · THE LAST LIGHT"), size * Vector2(.5, .5), int(40 * u_scale), Color(INK, a), clampf((now - CUT_AT - .5) / 1.2, 0, 1), 10.0 * u_scale, cover)
 
 func archive_rect(u_scale: float, rise: float) -> Rect2:
 	var w: float = 820.0 * u_scale
@@ -805,7 +805,7 @@ func draw_archive(age: float, u_scale: float) -> void:
 		art.draw_polyline(PackedVector2Array([p + Vector2(0, d.y * arm), p, p + Vector2(d.x * arm, 0)]), Color(AMBER, .8 * rise), 1.6 * u_scale)
 	var x: float = box.position.x + 44 * u_scale
 	var y: float = box.position.y + 52 * u_scale
-	art.draw_string(font, Vector2(x, y), game.words("荣誉档案", "HONOR ARCHIVE") + "  ·  SKYGUARD", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u_scale), Color(AMBER, .85 * rise))
+	art.draw_string(font, Vector2(x, y), game.words("荣誉记录", "HONOR ARCHIVE") + "  ·  SKYGUARD", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u_scale), Color(AMBER, .85 * rise))
 	var title: Array = rank()
 	spaced_text(game.words(str(title[0]), str(title[1])), Vector2(box.get_center().x, y + 66 * u_scale), int(44 * u_scale), Color(INK, rise), clampf((age - .3) / 1.0, 0, 1), 10.0 * u_scale)
 	if game.words("zh", "en") == "zh":
@@ -814,12 +814,12 @@ func draw_archive(age: float, u_scale: float) -> void:
 	# Six figures roll up together.
 	var roll: float = ease_out((age - .6) / 1.6, 4.0)
 	var tiles: Array = [
-		[game.words("总用时", "TOTAL TIME"), clock_text(float(record.get("seconds", 0.0)) * roll)],
-		[game.words("总击毁", "DESTROYED"), Catalog.number(float(record.get("kills", 0)) * roll)],
-		[game.words("总伤害", "TOTAL DAMAGE"), Catalog.number(float(record.get("damage", 0.0)) * roll)],
-		[game.words("重试", "RETRIES"), str(int(round(float(record.get("attempts", 0)) * roll)))],
+		[game.words("战斗总时长", "TOTAL TIME"), clock_text(float(record.get("seconds", 0.0)) * roll)],
+		[game.words("累计击毁", "DESTROYED"), Catalog.number(float(record.get("kills", 0)) * roll)],
+		[game.words("累计伤害", "TOTAL DAMAGE"), Catalog.number(float(record.get("damage", 0.0)) * roll)],
+		[game.words("重新挑战", "RETRIES"), str(int(round(float(record.get("attempts", 0)) * roll)))],
 		[game.words("末日等级", "DOOM"), str(int(record.get("doom", 0)))],
-		[game.words("本局余晖", "AFTERGLOW"), "+" + str(int(round(float(record.get("afterglow", 0)) * roll)))]]
+		[game.words("本局获得余晖", "AFTERGLOW"), "+" + str(int(round(float(record.get("afterglow", 0)) * roll)))]]
 	var tw: float = (box.size.x - 88 * u_scale) / 3.0
 	for i in range(tiles.size()):
 		var tx: float = x + (i % 3) * tw
@@ -849,12 +849,12 @@ func draw_archive(age: float, u_scale: float) -> void:
 			tip = "%s  ·  %s  ·  %s" % [str(stage_info(k).get("title", "")), str(stage_info(k).get("boss_title", "")), clock_text(float(entry.get("seconds", -1.0))) if not entry.is_empty() else "—"]
 	if tip != "":
 		text(tip, Vector2(box.get_center().x, sy - 30 * u_scale), int(13 * u_scale), Color(AMBER, rise))
-	var glow_line: String = game.words("余晖已存入星图 · 末日等级 %d 已解锁", "Afterglow banked in the star chart · doom %d unlocked") % int(record.get("doom_unlocked", 0))
+	var glow_line: String = game.words("余晖已结算至星图 · 解锁末日难度 Lv.%d", "Afterglow banked in the star chart · doom %d unlocked") % int(record.get("doom_unlocked", 0))
 	text(glow_line, Vector2(box.get_center().x, box.end.y - 84 * u_scale), int(12 * u_scale), Color(1, 1, 1, .45 * rise))
 	layout_buttons(box, u_scale, rise)
 
 func open_archive() -> void:
-	for pair in [[game.words("返回主菜单", "Main menu"), "menu"], [game.words("打开星图", "Star chart"), "chart"], [game.words("重播结局", "Replay ending"), "replay"]]:
+	for pair in [[game.words("返回主菜单", "Main menu"), "menu"], [game.words("进入星图", "Star chart"), "chart"], [game.words("重温结局", "Replay ending"), "replay"]]:
 		var action: String = pair[1]
 		var b: Button = game.button(str(pair[0]), func(): game.ending_action(action), action == "menu")
 		b.focus_mode = Control.FOCUS_NONE

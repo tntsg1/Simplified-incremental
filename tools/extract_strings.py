@@ -30,6 +30,13 @@ for zh, en in PROTOCOL_PAIR.findall(open(os.path.join(ROOT, "scripts", "protocol
 for item in json.load(open(os.path.join(ROOT, "assets", "achievements", "catalog.json"), encoding="utf-8")):
     source.setdefault(item["name_zh"], item["name_en"])
     source.setdefault(item["description_zh"], item["description_en"])
+# Data tables write pairs as ["中文", "English"] in every script (skills, duel supports, ending titles,
+# circuit layout names) and look them up through words(str(x[0]), str(x[1])); pick them all up.
+for name in sorted(os.listdir(os.path.join(ROOT, "scripts"))):
+    if name.endswith(".gd"):
+        for zh, en in PROTOCOL_PAIR.findall(open(os.path.join(ROOT, "scripts", name), encoding="utf-8").read()):
+            if re.search(r"[一-鿿]", zh) and not re.search(r"[一-鿿]", en):
+                source.setdefault(unescape(zh), unescape(en))
 # Conditional pairs the pattern above cannot read (title_screen.gd chooses between two of each).
 source.setdefault("战役已保存 · 本机进度", "Campaign saved · On this computer")
 source.setdefault("准备开始你的第一道防线。", "Your first line of defense awaits.")

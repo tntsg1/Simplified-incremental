@@ -1,7 +1,9 @@
 extends RefCounted
 # Chapters 7-10 (stages 6-9) ask for the player's hand:
-# - Core overload (E): charges from time and kills; 5 s of double fire rate for every gun,
-#   turret and body, and it bursts bastion shields.
+# - Core overload (from chapter 2): charges from time and kills; 5 s of double fire rate for every
+#   gun, turret and body, and it bursts bastion shields. Charged, a lever slides out for
+#   LEVER_WINDOW s (core_lever.gd): haul it, or E and a five-key code. Missed, it keeps its charge
+#   and comes back after Machines.MISS_WAIT s.
 # - One new threat per chapter, spawned on a beat during waves (fewer in boss fights):
 #   jammer (stage 6) hovers and silences the nearest main gun until shot down;
 #   bastion (7) hovers and shields threats around it (80% less damage) until it falls or an
@@ -16,10 +18,19 @@ extends RefCounted
 # Presentation lives in battlefield.gd; state lives on the sim (combat.gd) and is saved.
 
 const FIRST_STAGE := 6
+const Machines = preload("res://scripts/machines.gd")
 const OVERLOAD_TIME := 5.0
 const OVERLOAD_CHARGE := 25.0   # seconds of fighting for a full charge (kills speed it up)
 const OVERLOAD_PER_KILL := 0.004
 const OVERLOAD_COOLDOWN := 30.0
+const OVERLOAD_STAGE := 1
+const LEVER_WINDOW := 8.0
+const CODE_LENGTH := 5
+const KNOCK_COOLDOWN := 6.0
+const KNOCK_RADIUS := 200.0
+const KNOCK_PUSH := 1.6
+const KNOCK_TOUCH := 36.0
+const EXECUTE_WAIT := 2.0
 const KIND_OF_STAGE: Array[String] = ["jammer", "bastion", "runner", "rift"]
 const PREVIEW_OF_STAGE := {2: "runner", 3: "jammer", 4: "bastion", 5: "rift"}
 const PREVIEW_EVERY := 2.0
@@ -58,16 +69,22 @@ static func preview(ctx: RefCounted) -> bool:
 # --- overload ---
 
 static func overload_open(ctx: RefCounted) -> bool:
-	return int(ctx.stage) >= FIRST_STAGE
+	return int(ctx.stage) >= OVERLOAD_STAGE
+
+static func lever_open(ctx: RefCounted) -> bool:
+	# The core knock comes with the chapter; the lever has to be bought on the Defense Circuit.
+	# The developer's button charges it outright, which only ever brings out that one pull.
+	return overload_open(ctx) and (ctx.proto.fx("rig_on_lever") > 0.0 or (bool(ctx.machines_all) and float(ctx.overload_charge) >= 1.0))
 
 static func overload_ready(ctx: RefCounted) -> bool:
-	return overload_open(ctx) and float(ctx.overload_charge) >= 1.0 and float(ctx.overload_t) <= 0.0 and ctx.mode in ["wave", "boss"] and not ctx.paused
+	return lever_open(ctx) and float(ctx.overload_charge) >= 1.0 and float(ctx.overload_t) <= 0.0 and float(ctx.overload_cd) <= 0.0 and ctx.mode in ["wave", "boss"] and not ctx.paused
 
 static func fire_overload(ctx: RefCounted) -> bool:
 	if not overload_ready(ctx):
 		return false
-	ctx.overload_t = OVERLOAD_TIME
+	ctx.overload_t = overload_time(ctx) * float(ctx.machine_power)
 	ctx.overload_charge = 0.0
+	ctx.lever_wait = 0.0
 	# Bastion shields cannot hold against it.
 	for e in ctx.enemies:
 		if str(e.get("special", "")) == "bastion" and not bool(e.dead):
@@ -75,22 +92,80 @@ static func fire_overload(ctx: RefCounted) -> bool:
 	ctx.late_event.emit("overload", Vector2(ctx.defense_position()))
 	return true
 
+static func overload_time(ctx: RefCounted) -> float:
+	return OVERLOAD_TIME + ctx.proto.fx("rig_up_lever")
+
+static func overload_cooldown(ctx: RefCounted) -> float:
+	return OVERLOAD_COOLDOWN * (1.0 - ctx.proto.fx("rig_cd_lever"))
+
 static func fire_rate(ctx: RefCounted) -> float:
-	return 2.0 if float(ctx.overload_t) > 0.0 else 1.0
+	return (2.0 if float(ctx.overload_t) > 0.0 else 1.0) * Machines.fire_rate(ctx)
+
+static func tick_lever(ctx: RefCounted, delta: float) -> void:
+	# In real seconds, and never while a hand is on it.
+	if not overload_ready(ctx) or bool(ctx.lever_busy):
+		return
+	ctx.lever_wait = float(ctx.lever_wait) + delta
+	if float(ctx.lever_wait) >= LEVER_WINDOW:
+		ctx.lever_wait = 0.0
+		if int(ctx.auto_ops) >= 1:
+			# Left alone, it throws itself, at the auto share.
+			ctx.machine_power = ctx.AUTO_POWER
+			fire_overload(ctx)
+			ctx.machine_power = 1.0
+			ctx.late_event.emit("lever_auto", Vector2(ctx.defense_position()))
+			return
+		ctx.overload_cd = Machines.MISS_WAIT
+		ctx.late_event.emit("lever_lost", Vector2(ctx.defense_position()))
+
+static func new_code() -> Array[int]:
+	var keys: Array[int] = []
+	for i in range(CODE_LENGTH):
+		keys.append(randi() % 4)
+	return keys
+
+# --- the core knock and the last blow ---
+
+static func knock_core(ctx: RefCounted) -> bool:
+	if not overload_open(ctx) or float(ctx.knock_cd) > 0.0:
+		return false
+	ctx.knock_cd = KNOCK_COOLDOWN
+	var at: Vector2 = ctx.defense_position()
+	for e in ctx.enemies:
+		if bool(e.dead) or bool(e.boss) or Vector2(e.pos).distance_squared_to(at) > KNOCK_RADIUS * KNOCK_RADIUS:
+			continue
+		if not ctx.push_back(e, KNOCK_PUSH):
+			ctx.BodyArsenal.hold(e, .5, 1.0)
+	ctx.late_event.emit("knock", at)
+	return true
+
+static func execute(ctx: RefCounted) -> void:
+	# The colossus has been held at its last sliver: this is the blow that ends it.
+	ctx.execute_t = 0.0
+	ctx.execute_fire = true
+	var boss: Dictionary = ctx.boss_actor()
+	if not boss.is_empty() and not bool(boss.dead):
+		ctx.apply_damage(boss, float(boss.hp) * 2.0 + 1.0, 1, 0)
+	ctx.execute_fire = false
 
 # --- per tick ---
 
 static func update(ctx: RefCounted, delta: float) -> void:
+	ctx.knock_cd = maxf(0.0, float(ctx.knock_cd) - delta)
 	if float(ctx.overload_t) > 0.0:
 		ctx.overload_t = maxf(0.0, float(ctx.overload_t) - delta)
 		if float(ctx.overload_t) <= 0.0:
-			ctx.overload_cd = OVERLOAD_COOLDOWN
-	elif overload_open(ctx) and ctx.mode in ["wave", "boss"]:
+			ctx.overload_cd = overload_cooldown(ctx)
+	elif lever_open(ctx) and ctx.mode in ["wave", "boss"]:
 		if float(ctx.overload_cd) > 0.0:
 			ctx.overload_cd = maxf(0.0, float(ctx.overload_cd) - delta)
-		else:
-			ctx.overload_charge = minf(1.0, float(ctx.overload_charge) + delta / OVERLOAD_CHARGE + float(ctx.late_kills) * OVERLOAD_PER_KILL)
+		elif float(ctx.overload_charge) < 1.0:
+			var charge: float = minf(1.0, float(ctx.overload_charge) + delta / (OVERLOAD_CHARGE * (1.0 - ctx.proto.fx("rig_cd_lever"))) + float(ctx.late_kills) * OVERLOAD_PER_KILL)
+			# Two on the field already: it waits its turn, a hair short of full.
+			ctx.overload_charge = charge if charge < 1.0 or Machines.room(ctx) else .999
+	Machines.update(ctx, delta)
 	ctx.late_kills = 0
+	update_stun(ctx, delta)
 	if kind_now(ctx) == "" or ctx.mode not in ["wave", "boss"]:
 		ctx.bastions.clear()
 		ctx.jammed = {}
@@ -260,10 +335,12 @@ static func shield_factor(ctx: RefCounted, e: Dictionary) -> float:
 
 # --- weak points ---
 
-static func update_weak(ctx: RefCounted, delta: float) -> void:
+static func update_stun(ctx: RefCounted, delta: float) -> void:
 	if float(ctx.boss_stun) > 0.0:
 		ctx.boss_stun = maxf(0.0, float(ctx.boss_stun) - delta)
 		ctx.boss_penalty = float(ctx.boss_penalty) - delta  # the countdown pauses
+
+static func update_weak(ctx: RefCounted, delta: float) -> void:
 	var boss: Dictionary = ctx.boss_actor()
 	if boss.is_empty() or ctx.mode != "boss":
 		ctx.weak = {}

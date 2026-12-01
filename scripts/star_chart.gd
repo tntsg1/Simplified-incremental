@@ -883,12 +883,12 @@ func draw_header(s: float) -> void:
 	var a: float = cubic_out(intro / 0.6)
 	var slide: float = (1.0 - a) * 18.0 * s
 	draw_string(font, at(Vector2(80, 92)) - Vector2(slide, 0), game.words("星图", "STAR CHART"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(44 * s), Color(INK, a))
-	draw_string(font, at(Vector2(82, 128)) - Vector2(slide * 1.4, 0), game.words("用余晖点亮永久节点 · 击败巨型威胁获得余晖", "Light permanent stars with afterglow · colossal threats pay afterglow"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * s), Color(1, 1, 1, 0.5 * a))
+	draw_string(font, at(Vector2(82, 128)) - Vector2(slide * 1.4, 0), game.words("击毁巨型威胁获取余晖 · 消耗余晖解锁永久强化节点", "Light permanent stars with afterglow · colossal threats pay afterglow"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * s), Color(1, 1, 1, 0.5 * a))
 	draw_line(at(Vector2(82, 146)), at(Vector2(82 + 220 * a, 146)), Color(AMBER, 0.5 * a), 1.0)
 	draw_string(font, at(Vector2(MAP.position.x + 8, MAP.end.y + 6)), hint_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * s), Color(1, 1, 1, 0.32 * a))
 
 func hint_text() -> String:
-	return game.words("移动鼠标浏览  ·  滚轮缩放  ·  点击点亮  ·  右键 / Esc 返回", "Move the mouse to explore  ·  wheel zooms  ·  click to light  ·  right-click / Esc goes back")
+	return game.words("鼠标移动：浏览星图 · 滚轮：缩放 · 点击节点：激活 · 右键 / Esc：返回", "Move the mouse to explore  ·  wheel zooms  ·  click to light  ·  right-click / Esc goes back")
 
 func draw_minimap(s: float) -> void:
 	# Every star as a dot, the camera's view as a box.
@@ -918,14 +918,14 @@ func draw_minimap(s: float) -> void:
 
 func branch_name(b: String) -> String:
 	match b:
-		"f": return game.words("火力", "FIREPOWER")
+		"f": return game.words("火力强化", "FIREPOWER")
 		"e": return game.words("经济", "ECONOMY")
 		"p": return game.words("协议", "PROTOCOLS")
-		"u": return game.words("大招", "ULTIMATE")
+		"u": return game.words("终极技能", "ULTIMATE")
 		"a": return game.words("余晖", "AFTERGLOW")
-		"t": return game.words("炮台", "TURRETS")
+		"t": return game.words("自动炮台", "TURRETS")
 		"b": return game.words("天体", "CELESTIAL")
-		"c": return game.words("电路", "CIRCUIT")
+		"c": return game.words("防线电路", "CIRCUIT")
 		"d": return game.words("守御", "BULWARK")
 	return "✦"
 
@@ -946,7 +946,7 @@ func draw_panel(s: float) -> void:
 	var inner: float = box.size.x - 44.0 * s
 	var y: float = box.position.y
 	# Bank, counting down as afterglow is spent.
-	var bank: String = game.words("余晖  %d", "AFTERGLOW  %d") % int(round(shown_glow))
+	var bank: String = game.words("当前余晖：%d", "AFTERGLOW  %d") % int(round(shown_glow))
 	var bank_px: int = int(32 * s)
 	while bank_px > 18 and font.get_string_size(bank, HORIZONTAL_ALIGNMENT_LEFT, -1, bank_px).x > inner - 60.0 * s:
 		bank_px -= 1
@@ -1047,9 +1047,9 @@ func draw_detail(x: float, y: float, inner: float, e: float, s: float) -> void:
 	var status: String
 	match st:
 		3: status = game.words("已点亮", "Lit")
-		2: status = game.words("点击点亮 · %d 余晖", "Click to light · %d afterglow") % ui.meta.cost(shown)
+		2: status = game.words("激活星图节点 · 消耗 %d 余晖", "Click to light · %d afterglow") % ui.meta.cost(shown)
 		1: status = game.words("需要 %d 余晖", "Needs %d afterglow") % ui.meta.cost(shown)
-		_: status = game.words("先点亮相连的星", "Light a connected star first")
+		_: status = game.words("请先点亮相邻星点", "Light a connected star first")
 	var ink: Color = [Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.6), AMBER, Color(INK, 0.9)][st]
 	ink.a *= e
 	draw_string(font, Vector2(x, row), status, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * s), ink)

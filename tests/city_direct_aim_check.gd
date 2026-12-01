@@ -87,14 +87,15 @@ func run() -> void:
 		motion.position=root.get_final_transform()*game.field.to_global(game.sim.CityBoss.point(game.sim.boss_actor()))
 		motion.global_position=motion.position
 		motion.button_mask=MOUSE_BUTTON_MASK_LEFT
-		root.warp_mouse(motion.position)
+		# Never warp_mouse here: it moves the user's real cursor. The game aims at test_cursor instead.
+		game.test_cursor=game.field.to_global(game.sim.CityBoss.point(game.sim.boss_actor()))
 		Input.parse_input_event(motion)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		if frame==16: root.get_texture().get_image().save_png("res://build/city-direct-aim/tracking.png")
 	check(bool(game.sim.boss_actor().rift_aim_used), "Native mouse tracking triggers the actual interruption")
 	check(not game.city_tactics is Control and game.city_tactics.get_child_count()==0, "There is no target-selection panel on the battlefield")
-	button=button.duplicate(); button.pressed=false; Input.parse_input_event(button); await process_frame
+	button=button.duplicate(); button.pressed=false; Input.parse_input_event(button); await process_frame; await process_frame  # a parsed event lands on the next frame
 	check(not game.sim.manual_held, "Releasing native mouse exits held aiming")
 	root.get_texture().get_image().save_png("res://build/city-direct-aim/interrupted.png")
 	game.queue_free(); await process_frame

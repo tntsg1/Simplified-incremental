@@ -3,7 +3,7 @@
 [resource]
 script=ExtResource("1")
 title="引力透镜"
-role="引力聚拢 / 坍缩重击"
+role="引力汇聚 / 坍缩冲击"
 interval=6.0
 damage_multiplier=10.25
 coverage=24

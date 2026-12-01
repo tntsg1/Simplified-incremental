@@ -71,7 +71,10 @@ func run() -> void:
 	c.take_card("windfall")
 	check(c.money > money, "Windfall pays at once")
 
-	# Save round-trip keeps cards, drafts and doom.
+	# Save round-trip keeps cards, drafts and doom. Folded chips (ladder, TODO 381) belong to their trunk
+	# now and are dropped on load, so they leave the held list before the snapshot.
+	c.proto.held.assign(c.proto.held.filter(func(id): return not Protocol.folded(id)))
+	c.proto.cache.clear()
 	var data: Dictionary = c.snapshot()
 	var restored = Combat.new()
 	check(restored.restore(JSON.parse_string(JSON.stringify(data))), "save with protocol restores")

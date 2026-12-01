@@ -261,7 +261,7 @@ func foil(f: Node2D, u: float, at: Vector2) -> void:
 		f.shape(Vector2(corners[seg]).lerp(corners[seg + 1], g - seg), 2.5, 4, 0, Color(WHITE, fade))
 	f.flush_batch()
 	if half > 0.0:
-		f.centered(TranslationServer.translate("2D → 1D  ·  低维展开"), Vector2(500, 560), 18, Color(WHITE, fade * .7), true)
+		f.centered(TranslationServer.translate("维度压缩 · 从二维展开至一维（2D → 1D）"), Vector2(500, 560), 18, Color(WHITE, fade * .7), true)
 
 func prime_position(f: Node2D, index: int, u: float, at: Vector2) -> Vector2:
 	if f.ulam.is_empty():
@@ -434,7 +434,7 @@ func lightspeed(f: Node2D, u: float, at: Vector2) -> void:
 	var speed: float = lerpf(299792.0, 16.7, pow(smoothstep(0.0, LIGHTSPEED_SEAL, u), 1.6))
 	f.centered("c = %s km/s" % (("%.1f" % speed) if speed < 100 else str(int(speed))), Vector2(500, 560), 25, Color(WHITE, fade), true)
 	var sealed: bool = u >= LIGHTSPEED_SEAL and u < LIGHTSPEED_IMPACT
-	f.centered(TranslationServer.translate("黑域封闭") if sealed else TranslationServer.translate("光速航迹铺设中"), Vector2(500, 536), 13, Color(AMBER, fade * (1.0 if sealed else .7)), true)
+	f.centered(TranslationServer.translate("黑域封闭") if sealed else TranslationServer.translate("光速航迹部署中"), Vector2(500, 536), 13, Color(AMBER, fade * (1.0 if sealed else .7)), true)
 	var legend: float = strength * fade
 	if legend > .01:
 		var x0: float = 380.0
@@ -444,7 +444,7 @@ func lightspeed(f: Node2D, u: float, at: Vector2) -> void:
 			var col: Color = RED.lerp(WHITE, k0 * 2.0) if k0 < .5 else WHITE.lerp(BLUE, (k0 - .5) * 2.0)
 			f.draw_line(Vector2(lerpf(x0, x1, k0), 584), Vector2(lerpf(x0, x1, k0 + 1.0 / 24.0), 584), Color(col, legend), 3.0)
 		f.ink(TranslationServer.translate("红移 · 远离"), Vector2(x0 - 78, 589), Color(RED, legend), 12)
-		f.ink(TranslationServer.translate("接近 · 蓝移"), Vector2(x1 + 10, 589), Color(BLUE, legend), 12)
+		f.ink(TranslationServer.translate("目标接近 · 光谱蓝移"), Vector2(x1 + 10, 589), Color(BLUE, legend), 12)
 
 func spectral_burst(points: Array) -> void:
 	# Each erased threat breaks into red and blue light.
@@ -620,7 +620,7 @@ func droplet(f: Node2D, u: float, at: Vector2) -> void:
 		var hl: Vector2 = center + Vector2.from_angle(aim_heading + PI * .5) * size * lerpf(-.9, .9, sweep)
 		f.draw_line(hl - Vector2.from_angle(aim_heading) * size * .6, hl + Vector2.from_angle(aim_heading) * size * .6, Color(1, 1, 1, .8 * sin(sweep * PI)), 1.6, true)
 		f.centered("T-%.2f" % (pass_t - u), center + Vector2(0, -size * 3.4 - 22), 14, Color(AMBER, .95), true)
-		f.centered(TranslationServer.translate("强相互作用力材料  ·  表面绝对光滑"), Vector2(500, 576), 14, Color(WHITE, .65 * k), true)
+		f.centered(TranslationServer.translate("强相互作用力装甲 · 绝对光滑表面"), Vector2(500, 576), 14, Color(WHITE, .65 * k), true)
 		return
 	var path: PackedVector2Array = droplet_path
 	var hits: int = maxi(0, path.size() - 1)
@@ -939,7 +939,7 @@ func fourier(f: Node2D, u: float, at: Vector2) -> void:
 	for i in range(1, tour_fracs.size()):
 		if tour_fracs[i] <= progress:
 			done += 1
-	var line: String = TranslationServer.translate("采样中") if u < trace_t else TranslationServer.translate("傅里叶项 %d  ·  已击穿 %d / %d") % [tour_terms.size(), done, count]
+	var line: String = TranslationServer.translate("采样中") if u < trace_t else TranslationServer.translate("傅里叶项 %d · 击穿进度 %d/%d") % [tour_terms.size(), done, count]
 	f.centered(line, Vector2(500, 576), 14, Color(AMBER, .9 * fade), true)
 
 func draw_fourier_marks(f: Node2D) -> void:
@@ -1003,7 +1003,7 @@ func mandelbrot(f: Node2D, u: float, at: Vector2) -> void:
 	if u > MANDEL_TEXT_START:
 		var zoom: float = 3.2 / mandel_scale(u)
 		var focus: Vector2 = mandel_focus(u)
-		f.centered(TranslationServer.translate("放大 ×%s  ·  迭代 %d") % [f.sim.Catalog.number(zoom), mandel_iterations(u)], Vector2(500, 576), 14, Color(AMBER, .9 * fade), true)
+		f.centered(TranslationServer.translate("缩放倍率 ×%s · 迭代次数 %d") % [f.sim.Catalog.number(zoom), mandel_iterations(u)], Vector2(500, 576), 14, Color(AMBER, .9 * fade), true)
 		f.centered("c = %.6f %s %.6f i" % [focus.x, "+" if focus.y >= 0 else "−", absf(focus.y)], Vector2(500, 82), 14, Color(WHITE, .6 * fade * smoothstep(2.1, 2.5, u)), true)
 const MANDEL_TEXT_START: float = 1.0
 
@@ -1091,7 +1091,7 @@ func strings(f: Node2D, u: float, at: Vector2) -> void:
 	f.centered("11D  →  4D", Vector2(500, 546), 28, Color(WHITE, fade * smoothstep(.1, .6, u)), true)
 	var harmonics: Array[String] = ["1", "2", "3", "5", "8", "13", "21", "34", "∞"]
 	var hn: String = harmonics[clampi(int(res * 8.0 + (1.0 if u > 1.3 else 0.0)), 0, 8)]
-	var label: String = TranslationServer.translate("额外维度展开") if u < f.sim.STRINGS_REVEAL else (TranslationServer.translate("弦振动  ·  谐波 n = ") + hn if u < impact else TranslationServer.translate("共振断裂"))
+	var label: String = TranslationServer.translate("额外维度展开") if u < f.sim.STRINGS_REVEAL else (TranslationServer.translate("弦振动 · 谐波阶数 n = ") + hn if u < impact else TranslationServer.translate("共振崩解"))
 	f.centered(label, Vector2(500, 576), 14, Color(AMBER, .9 * fade), true)
 
 func strings_snapped(points: PackedVector2Array) -> void:

@@ -11,6 +11,7 @@ const DIM := Color("6a6a6a")
 const DARK := Color("2c2c2c")
 const SHADE := Color("1c1c1c")
 const ACCENT := Color("ffc94d")
+const HOT := Color("ff6a3d")  # an overclocked barrel, glowing
 const RESONANCE := Color("efe6d2")  # the Resonance Breaker: a warm white
 const BuildFx = preload("res://scripts/build_fx.gd")
 const BodyArsenalFx = preload("res://scripts/body_arsenal_fx.gd")
@@ -39,6 +40,12 @@ var scene_transform := Transform2D.IDENTITY
 var draw_ms: float = 0
 var reduced_effects: bool = false
 var city_combat_hints: bool = false
+var core_shift: Vector2 = Vector2.ZERO  # TODO 433: the core's flight during an auto-push dash
+var core_charge: float = 0.0            # and its charge just before it
+var bd_key: String = ""                 # TODO 435: the zone whose sky is showing
+var bd_fade: float = 1.0                # its fade-in (a new sky never pops in)
+var bd_clock: float = 0.0
+var bd_after_transition: bool = false
 var trauma: float = 0
 var labels_left: int = 24
 # Key-art captures (store capsules) draw the battle without any text on the field.
@@ -50,14 +57,21 @@ var feedback_pool: Array[Dictionary] = []
 var numbers: Array[Dictionary] = []
 var number_limits: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var recoil: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+var overheat: float = 0.0  # 0..1: how far over their usual rate the guns run (core lever, flywheel)
 var aims: Array[float] = [-PI * .5, -PI * .5, -PI * .5, -PI * .5, -PI * .5, -PI * .5, -PI * .5, -PI * .5, -PI * .5, -PI * .5]
 var muzzle_limits: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var spark_limits: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var pierce_limits: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var core_pulse: float = 0
+var core_morph: float = 0.0  # 0..1 as the core opens and grows its next shell (core_forge.gd)
+var core_shells: int = 1
+var core_open: float = 0.0  # 0..1 as the shells leave to stand as the ring gun (core_cannon.gd)
+const MORPH_CLOSE := .36  # the shells have opened by here...
+const MORPH_RUN := .56  # ...and lock home, outermost first, over this much of the move
+const OPEN_REACH := 92.0  # where the shells are bound when the core opens for its ring gun
 # Visible growth: purchases made in the (paused) upgrade panel replay on the
 # battlefield once combat resumes, so the defense is seen to grow.
-const GROWTH_NAMES := {"damage": "弹头", "speed": "弹速", "reload": "装填", "crit": "暴击", "area": "范围", "pierce": "贯穿", "targets": "锁定", "turrets": "炮台"}
+const GROWTH_NAMES := {"damage": "弹头", "speed": "弹头速度", "reload": "装填", "crit": "暴击", "area": "攻击范围", "pierce": "贯穿", "targets": "锁定", "turrets": "自动炮台"}
 var prev_levels: Dictionary = {}
 var prev_owned: Array = []
 var growth: Array[Dictionary] = []
@@ -74,6 +88,7 @@ const WEAPONS: int = 10
 const NUMBER_CAP: int = 56
 # Additive glow layer: light trails, flashes and halos drawn over the flat field.
 const GlowTexture = preload("res://assets/glow.svg")
+const ZoneBackdrop = preload("res://scripts/zone_backdrop.gd")
 const COIN_CAP: int = 70
 const ULT_COIN_CAP: int = 720
 var glow: Node2D
@@ -221,6 +236,10 @@ func _ready() -> void:
 	art_layer.show_behind_parent = true
 	add_child(art_layer)
 	move_child(art_layer, 0)
+	body_layer = Node2D.new()
+	body_layer.show_behind_parent = true
+	add_child(body_layer)
+	move_child(body_layer, grid_rect.get_index() + 1)
 	# Boss energy layer: a GPU shader square that follows the boss (plasma, field
 	# light, corona) plus a particle stream; the line silhouette stays on top.
 	boss_fx = ColorRect.new()
@@ -267,6 +286,14 @@ func ngon(sides: int, radius: float, rotation: float, center: Vector2 = Vector2.
 
 func shape(center: Vector2, radius: float, sides: int, rotation: float, fill: Color, outline: Color = Color(0, 0, 0, 0), width: float = 1.5) -> void:
 	if radius <= .3:
+		return
+	if pen.is_valid():
+		var corners := ngon(sides, radius, rotation, center)
+		if fill.a > 0:
+			pen_polygon(corners, fill)
+		if outline.a > 0:
+			corners.append(corners[0])
+			pen_polyline(corners, outline, width * line_thin, true)
 		return
 	if batching and outline.a > 0 and width <= 2.0:
 		if fill.a > 0:
@@ -444,6 +471,9 @@ func stroke(a: Vector2, b: Vector2, color: Color, width: float = 1.5) -> void:
 		draw_line(a, b, color, width * line_thin, true)
 
 func ring(center: Vector2, radius: float, color: Color, width: float = 1.0) -> void:
+	if pen.is_valid():
+		pen_arc(center, radius, 0, TAU, maxi(32, int(radius * .6)), color, width * line_thin, true)
+		return
 	if batching and width <= 2.0:
 		arc_segments(center, radius, 0, TAU, color)
 		return
@@ -520,9 +550,19 @@ func dim_last(index: int) -> void:
 	if legacy(index) and not feedback.is_empty():
 		feedback.back()["dim"] = true
 
+# Moments the player caused and must see (TODO 376): never dropped by the cap or the crowd thinning.
+# A busy late field keeps ~135 hit effects alive, so a gun coming online used to lose its rings.
+const VITAL_FX: Array[String] = ["convert", "boss_death", "power_up"]
+
 func add_feedback(kind: String, point: Vector2, index: int, size: float, duration: float, destination: Vector2 = Vector2.ZERO) -> void:
-	if feedback.size() >= [140, 90, 55][perf_level]:
+	var vital: bool = kind in VITAL_FX
+	if not vital and feedback.size() >= [140, 90, 55][perf_level]:
 		return
+	if not vital and crowd_slow and feedback.size() >= FX_THIN_AT[0]:
+		# A crowded, slow field: every third effect (every second past the higher mark) is left out.
+		fx_n += 1
+		if fx_n % (2 if feedback.size() >= FX_THIN_AT[1] else 3) == 0:
+			return
 	var fx: Dictionary = feedback_pool.pop_back() if not feedback_pool.is_empty() else {}
 	fx.clear()
 	fx.merge({"kind": kind, "pos": point, "weapon": index, "size": size, "age": 0.0, "duration": duration, "end": destination, "seed": int(point.x * 17 + point.y * 23)})
@@ -534,6 +574,8 @@ func barrage_size(index: int) -> int:
 	# Even the first silo volley is a small swarm; it thickens with every launcher
 	# doubling, fire-rate packing and turret bought.
 	var size: float = 3.0 + log(launchers) / log(2.0) * 1.6 + (ceilf(log(packets) / log(2.0)) if packets > 1.0 else 0.0)
+	if sim.proto.fx("twin") > 0.0:
+		size *= 2.0  # Twin Mount: two rounds from every launcher
 	return clampi(int(size), 3, 24)
 
 func flight_time(_index: int, from: Vector2, to: Vector2) -> float:
@@ -697,9 +739,17 @@ var boss_hit_clock: float = 0.0
 func add_number(pos: Vector2, value: float, critical: bool, boss: bool, size: int) -> void:
 	# Skip a number that would land on top of a fresh one: overlapping digits read as noise.
 	if not boss:
+		# Clarity (TODO 382): on a crowded field only a few numbers at a time, well apart.
+		var crowd: bool = clarity and sim.enemies.size() > CLARITY_AT
+		var gap: float = 90.0 if crowd else 26.0
+		var young: int = 0
 		for n in numbers:
-			if float(n.age) < .3 and Vector2(n.pos).distance_squared_to(pos) < 26.0 * 26.0:
-				return
+			if float(n.age) < .3:
+				young += 1
+				if Vector2(n.pos).distance_squared_to(pos) < gap * gap:
+					return
+		if crowd and young >= 3:
+			return
 	var text: String = sim.Catalog.number(value)
 	var key: String = text + "|" + str(size)
 	var line: TextLine = line_cache.get(key)
@@ -721,6 +771,11 @@ func on_members_removed(point: Vector2, index: int, members: int, _kind: String)
 		return
 	# Groups shed members on most hits of a strong build: a handful of shard bursts a frame reads
 	# the same as dozens.
+	if clarity and wave_crowded:
+		var cell := Vector2i(floori(point.x / TIDE_CELL), floori(point.y / TIDE_CELL))
+		if float(burst_cells.get(cell, -9.0)) < clock - TIDE_CELL_GAP:
+			burst_cells[cell] = clock
+			tide_crumb(point, _kind.contains("ship"))
 	if shards_this_frame >= SHARDS_PER_FRAME:
 		return
 	shards_this_frame += 1
@@ -765,6 +820,11 @@ func on_destroyed(point: Vector2, index: int, members: int, boss: bool, _kind: S
 	if boss and feedback.size() >= 140:
 		feedback_pool.append(feedback.pop_front())
 	var size: float = 110 if boss else 18 + minf(20, log(maxf(1, members)) * 2)
+	if not boss and clarity and wave_crowded:
+		# A whole group of the tide wiped out: a big burst, and (spaced out) a breath of stopped time.
+		tide_burst(point, index, members, true, _kind.contains("ship"))
+		if clear_cd <= 0.0:
+			big_clear(false)
 	if not boss and pops_this_frame < POPS_PER_FRAME:
 		pops_this_frame += 1
 		add_feedback("pop", point, index, size, .26)
@@ -907,11 +967,31 @@ var perf_level: int = 0
 var frame_avg: float = 1.0 / 60.0
 var perf_slow: float = 0.0
 var perf_fast: float = 0.0
+# Crowd thinning (TODO 328): only once frames have run under 55 fps for a moment does a crowd get
+# thinned (rounds folded in the sim, effects and stacked threats drawn fewer); it lets go after
+# 3 s back over 58. A fast machine thins nothing.
+var crowd_slow: bool = false
+var crowd_t: float = 0.0
+var fx_n: int = 0
+const FX_THIN_AT: Array[int] = [60, 100]
+var stack_at: int = 110  # threats on the field before stacked ones are drawn fewer
+const STACK_CELL := 16.0
+const STACK_KEEP := 2  # drawn per cell at most
 
 func govern(real_delta: float) -> void:
 	if real_delta <= 0.0 or real_delta > 0.25:
 		return
 	frame_avg = lerpf(frame_avg, real_delta, 0.05)
+	if frame_avg > 1.0 / 55.0:
+		crowd_t = maxf(0.0, crowd_t) + real_delta
+		if crowd_t > .5:
+			crowd_slow = true
+	elif frame_avg < 1.0 / 58.0:
+		crowd_t = minf(0.0, crowd_t) - real_delta
+		if crowd_t < -3.0:
+			crowd_slow = false
+	if sim != null:
+		sim.thin_ok = crowd_slow
 	# Step the effects down as soon as the field sinks below ~52 fps (a sim that falls behind
 	# runs two steps a frame and sinks further); step back up only after 6 s of headroom.
 	if frame_avg > 1.0 / 52.0:
@@ -931,6 +1011,20 @@ func govern(real_delta: float) -> void:
 		perf_fast = 0.0
 
 func animate(delta: float, real_delta: float = -1.0) -> void:
+	# Clarity's big moments (TODO 382): many threats breaking in one frame stop time for a breath.
+	var rd: float = real_delta if real_delta >= 0.0 else delta
+	clear_cd = maxf(0.0, clear_cd - rd)
+	reach_dt = rd
+	clear_flash = maxf(0.0, clear_flash - rd * 1.6)
+	chain_n = 0
+	age_tbursts(delta)
+	if sim != null:
+		if crowd_mode == "wave" and sim.mode == "intermission" and wave_crowded and clarity:
+			big_clear(true)  # a crowded wave swept clean
+		crowd_mode = sim.mode
+		if sim.mode != "wave":
+			wave_crowded = false
+			burst_cells.clear()
 	# A burst of kills after a quiet spell gives the camera a small kick. In a steady fight
 	# threats break every frame, and kicking each time read as the screen shaking non-stop.
 	if kills_this_frame > 0:
@@ -957,6 +1051,9 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		trauma = maxf(trauma, .22 * near)
 	boss_hit_clock = maxf(0.0, boss_hit_clock - delta)
 	core_pulse = maxf(0, core_pulse - delta * 6)
+	# The barrels heat up fast as a boost comes on and cool more slowly after.
+	var boost: float = clampf(float(sim.LateGame.fire_rate(sim)) - 1.0, 0.0, 1.0) if sim.mode in ["wave", "boss"] else 0.0
+	overheat = move_toward(overheat, boost, delta * (4.0 if boost > overheat else 1.2))
 	for i in range(WEAPONS):
 		recoil[i] = maxf(0, recoil[i] - delta * 6.5)
 		muzzle_limits[i] = maxf(0, muzzle_limits[i] - delta)
@@ -1009,6 +1106,17 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 		body_build[key] = maxf(0.0, float(body_build[key]) - delta)
 		if body_build[key] <= 0.0:
 			body_build.erase(key)
+	var real: float = real_delta if real_delta > 0.0 else delta
+	for key in star_ups.keys():
+		var up: Dictionary = star_ups[key]
+		var before: float = float(up.t)
+		up.t = before + real
+		if before < STAR_UP_LOCK and float(up.t) >= STAR_UP_LOCK and not reduced_effects:
+			# The fit-out locks home: the ground takes the blow.
+			trauma = minf(.5, trauma + (.14 if int(up.s) == sim.stage else .08))
+			punch = maxf(punch, .35)
+		if float(up.t) >= star_up_length(int(up.stars)):
+			star_ups.erase(key)
 	reticle_pos = reticle_pos.lerp(hover, minf(1.0, delta * 24.0))
 	var locked: Dictionary = {}
 	if sim != null and show_reticle:
@@ -1052,8 +1160,9 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 			coin_arrivals += 1
 	if sim != null and sim.mode != last_mode:
 		# The boss entrance is staged by the HUD cinematic.
-		if sim.mode == "intermission":
-			show_banner(TranslationServer.translate("第 10 波完成"), TranslationServer.translate("巨型威胁即将降临"), 2.6)
+		if sim.mode == "intermission" and sim.wave >= 10:
+			# Only the break before the colossus: every wave has its own break (TODO 353).
+			show_banner(TranslationServer.translate("第 10 波 · 防御完成"), TranslationServer.translate("警告 · 巨型威胁即将抵达"), 2.6)
 			add_feedback("sweep", sim.defense_position(), 0, 900, 1.0)
 			add_wave(sim.defense_position(), 22.0, 1.6)
 		last_mode = sim.mode
@@ -1281,6 +1390,14 @@ func on_late_event(kind: String, point: Vector2) -> void:
 			punch = maxf(punch, .8)
 		"runner_go":
 			add_wave(point, 10.0, .5)
+		"knock":
+			add_wave(point, 30.0, .9)
+			core_pulse = maxf(core_pulse, .7)
+			punch = maxf(punch, .3)
+
+func draw_outlined_at(canvas: CanvasItem, pos: Vector2, text: String, size: int, color: Color) -> void:
+	canvas.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(BG, .9 * color.a))
+	canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func shake_offset() -> Vector2:
 	if reduced_effects:
@@ -1340,7 +1457,8 @@ func draw_bullets() -> void:
 		# not a hair-thin line spanning half the screen.
 		# Fresh rounds grow their tracer out of the muzzle; swerved ones (flag 2) keep it.
 		var grow: float = 1.0 if b_crit[i] & 2 else minf(1.0, t * 8.0)
-		var back: Vector2 = pos - dir * 14.0 * grow
+		var streak: float = 1.0 + .8 * overheat  # overclocked rounds draw longer tracers
+		var back: Vector2 = pos - dir * 14.0 * grow * streak
 		var crit: bool = b_crit[i] & 1 == 1
 		if round_look > 0:
 			scale_round(round_look, pos, dir, grow, t, i, style == TURRET_STYLE, crit)
@@ -1349,10 +1467,10 @@ func draw_bullets() -> void:
 		# draw their own attacks (draw_weapon_rounds / draw_sweeps / strikes).
 		if style == TURRET_STYLE:
 			if crit:
-				hot.append(pos - dir * 10.0 * grow)
+				hot.append(pos - dir * 10.0 * grow * streak)
 				hot.append(pos)
 			else:
-				needles.append(pos - dir * 10.0 * grow)
+				needles.append(pos - dir * 10.0 * grow * streak)
 				needles.append(pos)
 			continue
 		if crit:
@@ -1374,14 +1492,20 @@ func draw_bullets() -> void:
 	# Rounds fly away from the core: in the slow-light domain they burn red.
 	var dk: float = doppler_k()
 	var red_k: float = dk * .9
+	# Clarity (TODO 382): a sky full of rounds steps back so the threats read; crits stay hot.
+	var hush: float = 1.0
+	if clarity:
+		hush = lerpf(1.0, .4, smoothstep(60.0, 240.0, float(trails.size() + needles.size()) * .5))
+		if hush < .99:
+			glow_trails = PackedVector2Array()
 	if trails.size() > 1:
-		draw_multiline(trails, Color(INK.lerp(RED_SHIFT, red_k), .45 + .35 * dk), 1.4 + 1.2 * dk)
+		draw_multiline(trails, Color(INK.lerp(RED_SHIFT, red_k), (.45 + .35 * dk) * hush), 1.4 + 1.2 * dk)
 	if hot.size() > 1:
 		draw_multiline(hot, Color(ACCENT.lerp(RED_SHIFT, red_k), .75), 1.6)
 	if heads.size() > 1:
-		draw_multiline(heads, INK.lerp(Color(1, .72, .66), red_k), 3.0)
+		draw_multiline(heads, Color(INK.lerp(Color(1, .72, .66), red_k), lerpf(1.0, .55, 1.0 - hush) if hush < 1.0 else 1.0), 3.0 if hush > .7 else 2.2)
 	if needles.size() > 1:
-		draw_multiline(needles, Color(GREY.lerp(RED_SHIFT, red_k), .95), 1.3)
+		draw_multiline(needles, Color(GREY.lerp(RED_SHIFT, red_k), .95 * hush), 1.3)
 	if bright.size() > 1:
 		draw_multiline(bright, Color(1, 1, 1, .95).lerp(RED_SHIFT, red_k), 2.0)
 
@@ -1591,7 +1715,7 @@ func draw_reticle() -> void:
 			draw_line(center + dir * (radius + 3), center + dir * (radius + 9), Color(col, k), 1.5, true)
 
 func draw_staging() -> void:
-	if combo >= 10:
+	if combo >= 10 and not "combo" in skip:
 		if combo != combo_shown:
 			combo_line = TextLine.new()
 			combo_line.add_string(TranslationServer.translate("连击 ×") + sim.Catalog.number(combo), font, 26)
@@ -1609,7 +1733,7 @@ func draw_staging() -> void:
 		var h: float = 52 * smoothstep(0.0, 1.0, letterbox)
 		draw_rect(Rect2(-150, -20, 1300, h), Color(BG, .96))
 		draw_rect(Rect2(-150, 640 - h, 1300, h), Color(BG, .96))
-	if banner.is_empty():
+	if banner.is_empty() or "banner" in skip:
 		return
 	var age: float = banner.age
 	var dur: float = banner.dur
@@ -1715,6 +1839,23 @@ func draw_glow_layer() -> void:
 	if not sim.sling.is_empty():
 		var sling_halo: float = 20.0 + minf(3.0, sim.sling_laps()) * 10.0
 		glow.draw_texture_rect(GlowTexture, Rect2(sim.sling_point() - Vector2.ONE * sling_halo, Vector2.ONE * sling_halo * 2), false, Color(ACCENT, .6))
+	for key in body_build:
+		var bt: float = 1.0 - float(body_build[key]) / BODY_BUILD_TIME
+		var s2: int = int(key) / 16
+		var k2: int = int(key) % 16
+		if bt > .5 and bt < .9 and sim.body_converted_at(s2, k2):
+			var spot2: Vector2 = sim.body_position(s2, k2)
+			var size2: float = body_visual_radius(s2, k2) * 2.4
+			var power2: float = 1.0 - (bt - .5) / .4
+			glow.draw_texture_rect(GlowTexture, Rect2(spot2 - Vector2.ONE * size2, Vector2.ONE * size2 * 2.0), false, Color(1, 1, 1, .5 * power2 * power2))
+	for key in star_ups:
+		var up: Dictionary = star_ups[key]
+		var v: float = float(up.t) - STAR_UP_LOCK
+		if v > -.25 and v < .5 and sim.body_converted_at(int(up.s), int(up.k)):
+			var spot: Vector2 = sim.body_position(int(up.s), int(up.k))
+			var size_now: float = body_visual_radius(int(up.s), int(up.k)) * (2.6 if v > 0.0 else 1.8)
+			var power: float = (1.0 - v / .5) if v > 0.0 else (v + .25) / .25 * .3
+			glow.draw_texture_rect(GlowTexture, Rect2(spot - Vector2.ONE * size_now, Vector2.ONE * size_now * 2.0), false, Color(1, 1, 1, .55 * power * power))
 	var fx_started: int = Time.get_ticks_usec()
 	build_fx.draw_glow(glow)
 	profile_add("build_glow", fx_started)
@@ -1759,7 +1900,11 @@ func draw_glow_layer() -> void:
 					var size: float = r * 3 + bloom * r * 6 + 40
 					glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * size, Vector2.ONE * size * 2), false, Color(1, .92, .7, (1 - bloom) * .9))
 			"muzzle":
-				glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * r * 2.4, Vector2.ONE * r * 4.8), false, Color(1, 1, 1, (1 - t) * .5))
+				# Overclocked the flash runs white-hot: larger, brighter, a warm halo round it.
+				var flare: float = r * (2.4 + 1.4 * overheat)
+				if overheat > .01:
+					glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * flare * 1.5, Vector2.ONE * flare * 3.0), false, Color(HOT, (1 - t) * .35 * overheat))
+				glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * flare, Vector2.ONE * flare * 2.0), false, Color(1, 1, 1, (1 - t) * (.5 + .4 * overheat)))
 			"spark", "critical":
 				var col: Color = Color(ACCENT, (1 - t) * .8) if fx.kind == "critical" else Color(1, 1, 1, (1 - t) * .45)
 				glow.draw_texture_rect(GlowTexture, Rect2(p - Vector2.ONE * r * 1.6, Vector2.ONE * r * 3.2), false, col)
@@ -1793,6 +1938,210 @@ func draw_glow_layer() -> void:
 		var size: float = 2.5 + near * 2.5
 		glow.draw_texture_rect(GlowTexture, Rect2(spot - Vector2.ONE * size, Vector2.ONE * size * 2), false, Color(1, 1, 1, .1 + near * .25))
 
+const WELL_STYLES := {"6:5": "hole", "7:4": "attractor", "8:4": "void", "9:4": "curl"}
+
+func draw_well_style(style: String, at: Vector2, r: float, open: float, k: float) -> void:
+	# The other gravity guns, each in its own shape (TODO 367). White only, no glare.
+	match style:
+		"hole":
+			# Sagittarius A*: a tilted accretion disc round a black heart, its near side brighter.
+			draw_circle(at, r * .2, Color(BG, .95 * open))
+			draw_set_transform_matrix(scene_transform * Transform2D(.35, Vector2(1.0, .32), 0.0, at))
+			for j in range(4):
+				var rr: float = r * (.38 + j * .17)
+				var spin: float = clock * (2.2 - j * .4)
+				draw_arc(Vector2.ZERO, rr, spin, spin + TAU * .7, 32, Color(INK, (.8 - j * .15) * open), 2.0 - j * .3, true)
+			draw_set_transform_matrix(scene_transform)
+			draw_arc(at, r * .24, 0.0, TAU, 28, Color(INK, .9 * open), 1.6, true)
+		"attractor":
+			# The Great Attractor: galaxies stream in from every side along curving paths.
+			for j in range(10):
+				var d0: float = j * TAU / 10.0
+				var u: float = fposmod(clock * .5 + j * .13, 1.0)
+				var pts := PackedVector2Array()
+				for q in range(9):
+					var s: float = q / 8.0
+					pts.append(at + Vector2.from_angle(d0 + s * .9) * r * (1.0 - s * .85))
+				draw_polyline(pts, Color(INK, .25 * open), 1.0, true)
+				var c: Vector2 = at + Vector2.from_angle(d0 + u * .9) * r * (1.0 - u * .85)
+				draw_circle(c, 2.6 * (1.0 - u * .5), Color(INK, .9 * open))
+		"void":
+			# The cold spot: an empty disc, its rim a broken dotted line, nothing alight inside.
+			draw_circle(at, r * .92, Color(BG, .55 * open))
+			for j in range(36):
+				var a: float = j * TAU / 36.0 + clock * .2
+				if j % 3 != 0:
+					draw_circle(at + Vector2.from_angle(a) * r, 1.5, Color(INK, .7 * open))
+			for j in range(6):
+				var a2: float = j * TAU / 6.0 - clock * .4
+				draw_line(at + Vector2.from_angle(a2) * r * .9, at + Vector2.from_angle(a2) * r * .7, Color(INK, .45 * open), 1.0, true)
+		"curl":
+			# The ninth dimension: space wound into a coil, seen end on, turning.
+			var turns: int = 3
+			var pts2 := PackedVector2Array()
+			for q in range(64):
+				var s2: float = q / 63.0
+				var a3: float = clock * 2.5 + s2 * TAU * turns
+				pts2.append(at + Vector2.from_angle(a3) * r * (.15 + .85 * s2) * (1.0 - .3 * k))
+			draw_polyline(pts2, Color(INK, .75 * open), 1.4, true)
+			draw_rect(Rect2(at - Vector2.ONE * r * .12, Vector2.ONE * r * .24), Color(INK, .8 * open), false, 1.2)
+
+func draw_jupiter_well(at: Vector2, r: float, open: float, k: float, spot: bool) -> void:
+	# Jupiter's well (TODO 366): its cloud belts, flattened and turning, squeezing toward the middle
+	# as the well closes, and the Great Red Spot riding round one side. No spirals, no glare.
+	var flat := Transform2D(-.18, Vector2(1.0, .5), 0.0, Vector2.ZERO)
+	draw_set_transform_matrix(scene_transform * Transform2D(0.0, Vector2.ONE, 0.0, at) * flat)
+	var squeeze: float = 1.0 - .45 * k
+	for j in range(5):
+		var rr: float = r * (.35 + j * .16) * squeeze
+		var spin: float = clock * (.6 - j * .08) * (1.0 if j % 2 == 0 else -1.0)
+		var gap: float = .5 + .25 * float(j % 3)
+		draw_arc(Vector2.ZERO, rr, spin, spin + TAU - gap, 36, Color(INK, (.55 - j * .07) * open), 1.6 if j % 2 == 0 else 1.0, true)
+	var eye_at: Vector2 = Vector2.from_angle(clock * .9) * r * .62 * squeeze
+	var eye: float = r * (.16 if not spot else .24)
+	draw_set_transform_matrix(scene_transform * Transform2D(0.0, Vector2.ONE, 0.0, at) * flat * Transform2D(0.0, Vector2(1.6, 1.0), 0.0, eye_at))
+	draw_arc(Vector2.ZERO, eye, 0.0, TAU, 20, Color(INK, (.9 if spot else .65) * open), 1.8 if spot else 1.3, true)
+	draw_arc(Vector2.ZERO, eye * .5, clock * 3.0, clock * 3.0 + 4.0, 10, Color(INK, .5 * open), 1.0, true)
+	draw_set_transform_matrix(scene_transform)
+
+const QUAKE_STYLES := {"0:2": "rooftop", "4:1": "ice", "5:4": "pulse", "6:0": "shell", "7:5": "flow"}
+
+func draw_quake_style(style: String, at: Vector2, r: float, q: float, shock: int, seed_n: int) -> void:
+	var a: float = 1.0 - q
+	match style:
+		"rooftop":
+			# A hammer blow on the roof: jagged cracks run out across the ground, dust where they stop.
+			for j in range(7):
+				var dir: float = j * TAU / 7.0 + seed_n * .9
+				var pts := PackedVector2Array([at])
+				for k in range(1, 6):
+					var bend: float = sin(seed_n * 1.3 + j * 2.1 + k * 1.9) * .35
+					pts.append(at + Vector2.from_angle(dir + bend * .4) * r * k / 5.0)
+				draw_polyline(pts, Color(INK, a * .85), 1.6 * a + .4, true)
+				if shock == 0:
+					draw_circle(pts[pts.size() - 1], 3.0 + 6.0 * q, Color(INK, a * .18))
+		"ice":
+			# Ice crystallises outward: a ring of spikes pointing away from the core.
+			var spikes: int = 18
+			for j in range(spikes):
+				var d: Vector2 = Vector2.from_angle(j * TAU / spikes + seed_n * .3)
+				var base: Vector2 = at + d * r * .82
+				var tip: Vector2 = at + d * r * (1.0 + .12 * float(j % 3))
+				var side: Vector2 = d.orthogonal() * r * .045
+				draw_colored_polygon(PackedVector2Array([base - side, tip, base + side]), Color(INK, a * .55))
+			if shock == 0:
+				draw_circle(at, r * .82, Color(INK, a * .05))
+		"pulse":
+			# A star's pulsation: the halo swells, then strands of corona whip out of its edge.
+			draw_circle(at, r * .85, Color(INK, a * .08))
+			for j in range(9):
+				var d0: float = j * TAU / 9.0 + seed_n * .5
+				var pts := PackedVector2Array()
+				for k in range(8):
+					var u: float = k / 7.0
+					pts.append(at + Vector2.from_angle(d0 + u * .55 * sin(seed_n + j)) * r * (.8 + .35 * u))
+				draw_polyline(pts, Color(INK, a * (.7 - .3 * float(j % 2))), 1.3, true)
+		"shell":
+			# An exploding shell of gas: a grainy ring of particles, thicker the bigger the blast.
+			var grains: int = 46 if r > 200.0 else 30
+			for j in range(grains):
+				var d: Vector2 = Vector2.from_angle(j * TAU / grains + float(seed_n) * .2)
+				var spread: float = 1.0 + .14 * sin(j * 3.7 + seed_n)
+				draw_circle(at + d * r * spread, 1.6 + .8 * float(j % 3), Color(INK, a * .8))
+			draw_circle(at, r * .3 * a, Color(INK, a * .12))
+		"flow":
+			# Galaxies streaming outward along curved filaments.
+			for j in range(6):
+				var d0: float = j * TAU / 6.0 + seed_n * .4
+				var pts := PackedVector2Array()
+				for k in range(10):
+					var u: float = k / 9.0
+					pts.append(at + Vector2.from_angle(d0 + u * 1.1) * r * (.25 + .8 * u))
+				draw_polyline(pts, Color(INK, a * .55), 1.2, true)
+				draw_circle(pts[pts.size() - 1], 2.4, Color(INK, a * .9))
+
+func draw_burst_style(style: String, p: Vector2, r: float, t: float, fade: float, col: Color, seed_value: float) -> void:
+	# Each attack lands its own way (TODO 364), instead of every one ending in the same ring.
+	var out: float = 1.0 - pow(1.0 - t, 3)
+	match style:
+		"salvo":
+			# Sparks thrown out of a short flash.
+			if t < .25:
+				draw_circle(p, r * .35 * (1.0 - t / .25), Color(col, .45 * (1.0 - t / .25)))
+			for j in range(10):
+				var d: Vector2 = Vector2.from_angle(j * 2.39 + seed_value)
+				var len: float = r * (.25 + .15 * float(j % 3))
+				var a0: float = r * .2 + out * r * .75
+				stroke(p + d * a0, p + d * (a0 + len * (1.0 - t)), Color(col, fade * .8), 1.4)
+		"induction":
+			# Lightning forks out from the spike.
+			for j in range(6):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 6.0 + seed_value)
+				var side: Vector2 = d.orthogonal()
+				var pts := PackedVector2Array([p])
+				for k in range(1, 5):
+					var wob: float = (1.0 if (k + j) % 2 == 0 else -1.0) * r * .09 * sin(seed_value * 3.0 + k * 1.7 + t * 30.0)
+					pts.append(p + d * r * out * k / 4.0 + side * wob)
+				draw_polyline(pts, Color(col, fade * .85), 1.4, true)
+		"flare":
+			# A blob of plasma that boils and fades.
+			var blob := PackedVector2Array()
+			for j in range(18):
+				var a: float = j * TAU / 18.0
+				blob.append(p + Vector2.from_angle(a) * r * (.35 + .45 * out) * (1.0 + .18 * sin(a * 5.0 + t * 14.0 + seed_value)))
+			draw_colored_polygon(blob, Color(col, .22 * fade))
+			blob.append(blob[0])
+			draw_polyline(blob, Color(col, .6 * fade), 1.2, true)
+		"crystal":
+			# Shards spinning out of the break.
+			for j in range(8):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 8.0 + seed_value)
+				var c: Vector2 = p + d * r * (.15 + .85 * out)
+				var spin: float = seed_value + j + t * 9.0
+				var s: float = r * .12 * (1.0 - t * .6)
+				draw_colored_polygon(PackedVector2Array([c + Vector2.from_angle(spin) * s * 1.6, c + Vector2.from_angle(spin + 2.4) * s, c + Vector2.from_angle(spin - 2.4) * s]), Color(col, fade * .8))
+		"loom":
+			# The net's threads drawn in to a knot.
+			var pull: float = r * 2.4 * (1.0 - out)
+			for j in range(8):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 8.0 + seed_value)
+				stroke(p + d * pull, p + d * pull * .25, Color(col, fade * .7), 1.1)
+			draw_circle(p, 3.0 + 4.0 * t, Color(col, fade * .8))
+		"infall":
+			# Everything falls to the middle, then one flash.
+			if t < .6:
+				ring(p, r * 1.4 * (1.0 - t / .6), Color(col, .7 * (1.0 - t / .6) + .2), 1.4)
+			else:
+				var k: float = (t - .6) / .4
+				draw_circle(p, r * .5 * (1.0 - k), Color(col, .5 * (1.0 - k)))
+		"darkmine":
+			# A hole in space opens and closes.
+			var open: float = sin(t * PI)
+			draw_circle(p, r * .7 * open, Color(BG, .9 * fade))
+			ring(p, r * .7 * open, Color(col, fade * .5), 1.0)
+		"ghost":
+			# Two slashes cross where the hijacked threat struck.
+			var s2: float = r * (.4 + .6 * out)
+			for j in range(2):
+				var d: Vector2 = Vector2.from_angle(seed_value + j * PI * .5 + PI * .25)
+				stroke(p - d * s2, p + d * s2, Color(col, fade * .85), 1.6)
+		"golden":
+			# A four-point glint.
+			var g: float = r * .6 * (1.0 - abs(t * 2.0 - 1.0))
+			for j in range(4):
+				var d: Vector2 = Vector2.from_angle(j * PI * .5 + t * 1.5)
+				stroke(p - d * g * .15, p + d * g, Color(col, fade), 1.6)
+		"corona":
+			# The whole sky lights up once, without a ring.
+			draw_circle(p, r, Color(col, .12 * (1.0 - t)))
+		"triton":
+			# Triton's one sweep round the dying storm.
+			var a1: float = seed_value + out * TAU
+			draw_arc(p, r, a1 - .9, a1, 16, Color(col, fade * .8), 2.0, true)
+			draw_circle(p + Vector2.from_angle(a1) * r, 4.0, Color(col, fade))
+		_:
+			ring(p, r * out, Color(col, fade * .85), 1.0 + 1.2 * (1 - t))
+
 func draw_feedback() -> void:
 	for fx in feedback:
 		var t: float = float(fx.age) / float(fx.duration)
@@ -1819,12 +2168,33 @@ func draw_feedback() -> void:
 			"burst":
 				var reach: float = r * (1 - pow(1 - t, 3))
 				var col: Color = ACCENT if int(fx.weapon) == 1 else INK
+				if str(fx.get("style", "")) != "":
+					draw_burst_style(str(fx.style), p, r, t, fade, col, seed_value)
+					continue
 				ring(p, reach, Color(col, fade * .85), 1.0 + 1.2 * (1 - t))
 				if t < .35:
 					draw_circle(p, r * .35 * (1 - t / .35), Color(col, .5 * HIT_GAIN * (1 - t / .35)))
 				for j in range(8):
 					var a: float = j * TAU / 8 + seed_value
 					stroke(p + Vector2.from_angle(a) * reach * .8, p + Vector2.from_angle(a) * reach, Color(col, fade * .6), 1.2)
+			"power_up":
+				if t < 0.0:
+					continue
+				# A ring closes in on the gun, it flashes, three chevrons rise off it.
+				var close_in: float = clampf(t / .45, 0.0, 1.0)
+				if close_in < 1.0:
+					ring(p, r * (3.2 - 2.2 * close_in * close_in), Color(ACCENT, .85 * close_in), 1.6)
+				else:
+					var k2: float = (t - .45) / .55
+					if k2 < .4:
+						draw_circle(p, r * (1.0 + .8 * k2), Color(1, 1, 1, .5 * (1.0 - k2 / .4)))
+					ring(p, r * (1.0 + 1.6 * k2), Color(INK, .8 * (1.0 - k2)), 1.4)
+					for j in range(3):
+						var y0: float = -r - 6.0 - j * 7.0 - 18.0 * k2
+						var w2: float = 5.0
+						var a3: float = (1.0 - k2) * (1.0 - j * .25)
+						stroke(p + Vector2(-w2, y0 + 4.0), p + Vector2(0, y0), Color(ACCENT, a3), 1.6)
+						stroke(p + Vector2(0, y0), p + Vector2(w2, y0 + 4.0), Color(ACCENT, a3), 1.6)
 			"pierce":
 				var destination: Vector2 = fx.end
 				for j in range(4):
@@ -1835,7 +2205,7 @@ func draw_feedback() -> void:
 				draw_line(p, destination, Color(INK, fade * .08), r * 6, true)
 				draw_line(p, destination, Color(INK, fade * .9), r, true)
 			"muzzle":
-				draw_circle(p, r * (1 - t * .5), Color(INK, fade))
+				draw_circle(p, r * (1 - t * .5) * (1.0 + .35 * overheat), Color(INK.lerp(Color.WHITE, overheat), fade))
 			"convert":
 				if t < .5:
 					var k: float = t / .5
@@ -1898,7 +2268,9 @@ func draw_feedback() -> void:
 						ring(p, r * (.2 + travel * (1.2 + k * .5)), Color(ACCENT if k == 0 else INK, fade * .7), 3.0 - k)
 				else:
 					ring(p, r * (.3 + travel * 1.4), Color(INK, fade * .5), 1.0)
-				if not reduced_effects or boss:
+				if not boss and not reduced_effects and batching:
+					draw_shards_batched(fx, p, r, t, fade, travel)
+				elif not reduced_effects or boss:
 					# Shards fly at different speeds with a short motion trail.
 					var lag: float = 1 - pow(1 - maxf(0, t - .08), 3)
 					for j in range(28 if boss else 11):
@@ -1909,6 +2281,59 @@ func draw_feedback() -> void:
 						var size: float = (6.0 if boss else 3.4) * (1 - t * .8) + .6
 						stroke(p + dir * reach * lag, q, Color(INK, fade * .45), 1.0)
 						shape(q, size, 3, a + t * 11, Color(INK if j % 3 else GREY, fade))
+
+const SHARD_PIECES := 11
+const SHARD_COS := -0.5  # a third of a turn, for the shard triangles' other two corners
+const SHARD_SIN := 0.8660254
+
+func draw_shards_batched(fx: Dictionary, p: Vector2, r: float, t: float, fade: float, travel: float) -> void:
+	# The kill shards (TODO 369): the same eleven pieces and trails as the plain loop, written
+	# straight into the batch. A late fight keeps ~90 of these alive; per-piece calls cost ~2.4 ms.
+	var reach: PackedVector2Array = fx.get("shard_reach", PackedVector2Array())
+	var turn: PackedFloat32Array = fx.get("shard_turn", PackedFloat32Array())
+	if reach.is_empty():
+		var seed_value: int = int(fx.seed)
+		for j in range(SHARD_PIECES):
+			var a: float = j * 2.399 + seed_value
+			reach.append(Vector2(cos(a), sin(a)) * r * (.6 + (j % 5) * .32))
+			turn.append(a)
+		fx.shard_reach = reach
+		fx.shard_turn = turn
+	var lag: float = 1 - pow(1 - maxf(0, t - .08), 3)
+	var size: float = 3.4 * (1 - t * .8) + .6
+	var spin: float = t * 11
+	var trail := Color(INK, fade * .45)
+	var bright := Color(INK, fade)
+	var dim := Color(GREY, fade)
+	var s0: int = seg_points.size()
+	var c0: int = seg_colors.size()
+	var v0: int = tri_points.size()
+	var i0: int = tri_indices.size()
+	seg_points.resize(s0 + SHARD_PIECES * 2)
+	seg_colors.resize(c0 + SHARD_PIECES)
+	tri_points.resize(v0 + SHARD_PIECES * 3)
+	tri_colors.resize(v0 + SHARD_PIECES * 3)
+	tri_indices.resize(i0 + SHARD_PIECES * 3)
+	for j in range(SHARD_PIECES):
+		var d: Vector2 = reach[j]
+		var q: Vector2 = p + d * travel
+		seg_points[s0] = p + d * lag
+		seg_points[s0 + 1] = q
+		seg_colors[c0 + j] = trail
+		s0 += 2
+		var c: Vector2 = Vector2.from_angle(turn[j] + spin) * size
+		var fill: Color = bright if j % 3 else dim
+		tri_points[v0] = q + c
+		tri_points[v0 + 1] = q + Vector2(c.x * SHARD_COS - c.y * SHARD_SIN, c.x * SHARD_SIN + c.y * SHARD_COS)
+		tri_points[v0 + 2] = q + Vector2(c.x * SHARD_COS + c.y * SHARD_SIN, -c.x * SHARD_SIN + c.y * SHARD_COS)
+		tri_colors[v0] = fill
+		tri_colors[v0 + 1] = fill
+		tri_colors[v0 + 2] = fill
+		tri_indices[i0] = v0
+		tri_indices[i0 + 1] = v0 + 1
+		tri_indices[i0 + 2] = v0 + 2
+		v0 += 3
+		i0 += 3
 
 # ---------- scene ----------
 
@@ -1933,20 +2358,42 @@ func core(center: Vector2, layers: int, live: bool = false, view_stage: int = -1
 			if damage >= threshold:
 				shells += 1
 		shells = mini(shells, 10)
-	inner *= swell
+	# Levelling up: the shells open like an iris with a new one among them, then lock home one at
+	# a time, outermost first, each flaring as it seats.
+	var morphing: bool = live and core_morph > 0.0
+	if morphing:
+		shells += 1
+		core_shells = shells
+	var heart: float = sin(core_morph * PI) if morphing else 0.0
+	inner *= swell * (1.0 + heart * .9)
 	var gap: float = 5.0 * swell
 	# A scale jump starts with the next chapter's world SCALE_STEP times up: its core would fill the
 	# middle of the screen with solid white (and the glass glow would bloom it). Magnified, the
 	# heart dims (glare) and the shells keep thin on screen (line_thin), settling as the camera
 	# pulls back.
 	var g: float = glare()
+	var leaving: float = core_open if live else 0.0
 	for i in range(shells, 0, -1):
 		var spin: float = clock * (.25 if i % 2 else -.18) + i * .3
-		shape(center, inner + i * gap, 6, spin, Color(0, 0, 0, 0), Color(GREY if i == 1 else DIM, .9 * (reveal if i > layers else 1.0) * (.4 + .6 * g)), 1.4 if i <= layers else 1.0)
+		var opened: float = 0.0
+		var seating: float = 0.0
+		if morphing:
+			var seat_at: float = MORPH_CLOSE + MORPH_RUN * float(shells - i) / shells
+			var closing: float = clampf((core_morph - seat_at + MORPH_RUN / shells) / (MORPH_RUN / shells), 0.0, 1.0)
+			opened = smoothstep(0.0, MORPH_CLOSE * .8, core_morph) * (1.0 - closing * closing * closing)
+			seating = exp(-pow((core_morph - seat_at) / .05, 2.0))
+			spin += opened * (2.4 if i % 2 else -2.4)
+		spin += leaving * (1.6 if i % 2 else -1.6)
+		var shell_r: float = lerpf(inner + i * gap * (1.0 + opened * 6.0), OPEN_REACH * (.7 + .3 * float(i) / shells), leaving)
+		shape(center, shell_r, 6, spin, Color(0, 0, 0, 0), Color(ACCENT if seating > .3 else (GREY if i == 1 else DIM), .9 * (reveal if i > layers else 1.0) * (.4 + .6 * g) * (1.0 - leaving)), 1.4 if i <= layers else 1.0)
 	shape(center, inner, 6, clock * .4, Color(INK, INK.a * g))
 	var outer: float = inner + shells * gap
 	if not live:
 		return
+	if sim.mode != "transition" and stage_now == sim.stage:
+		# TODO 437: the rewind cracks belong to this chapter's core only — never on the next scale
+		# arriving 25x large during a chapter transition (it showed as a giant band across the screen).
+		core_cracks(center, inner, outer)
 	var sparks: int = mini(16, int(sim.levels.crit) / 3)
 	for j in range(sparks):
 		var a: float = j * TAU / maxi(1, sparks) - clock * .3
@@ -1974,7 +2421,7 @@ func core(center: Vector2, layers: int, live: bool = false, view_stage: int = -1
 		var spot: Vector2 = center.lerp(home, arrive) - barrel * 3.0 * lit
 		var size: float = (4.6 + 1.2 * lit) * swell * (1.4 if city else 1.0)
 		shape(spot, size, 3, aim, Color(GREY.lerp(INK, lit), arrive))
-		stroke(spot, spot + barrel * (size + 6), Color(GREY.lerp(INK, lit), .9 * arrive))
+		stroke(spot, spot + barrel * (size + 6), Color(GREY.lerp(INK, lit).lerp(HOT, .85 * overheat), .9 * arrive))
 	flush_batch()
 	var owned_turrets: int = int(sim.levels.get("turrets", 0))
 	if owned_turrets > count and count > 0:
@@ -2006,13 +2453,11 @@ func stage_scene_body(index: int, preview_reveal: float = -1.0) -> void:
 	var time: float = 0.0 if reduced_effects else clock
 	match index:
 		0:
-			for i in range(30):
-				var x: float = -150 + i * 44
-				var height: float = 26 + fmod(i * 37.3, 96) + (34 if i % 7 == 0 else 0)
-				draw_rect(Rect2(x, 600 - height, 34, height), SHADE if i % 2 else Color("191919"))
+			# TODO 432: the old block skyline is gone — each district's own silhouettes (zone_backdrop
+			# city_sky) stand on this ground line now.
 			draw_line(Vector2(-150, 600), Vector2(1150, 600), DIM, 1.5)
 			# Left of centre: the notice line above the dock sits over the middle of the ground.
-			ink(TranslationServer.translate("01  /  防御控制中心"), Vector2(-120, 624), DIM, 12)
+			ink(TranslationServer.translate("01 / 防御指挥中心"), Vector2(-120, 624), DIM, 12)
 		1:
 			ring(c, 190, DARK)
 			ring(c, 247, DARK)
@@ -2051,7 +2496,13 @@ func stage_scene_body(index: int, preview_reveal: float = -1.0) -> void:
 			begin_batch()
 			atlas.draw(self, index)
 			flush_batch()
-	core(Vector2(500, 572) if index == 0 else c, index + 1, preview_reveal >= 0.0 or (index == sim.stage and sim.mode != "transition"), index, maxf(0.0,preview_reveal) if preview_reveal >= 0.0 else 1.0)
+	var core_at: Vector2 = (Vector2(500, 572) if index == 0 else c) + (core_shift if index == sim.stage and preview_reveal < 0.0 else Vector2.ZERO)
+	if core_charge > 0.0 and index == sim.stage:
+		# The charge: light gathering hard into the core before the dash.
+		var q: float = core_charge
+		draw_texture_rect(GlowTexture, Rect2(core_at - Vector2.ONE * (60.0 + 90.0 * q), Vector2.ONE * (120.0 + 180.0 * q)), false, Color(1, .88, .6, .55 * q))
+		draw_texture_rect(GlowTexture, Rect2(core_at - Vector2.ONE * 26.0, Vector2.ONE * 52.0), false, Color(1, 1, .95, .8 * q))
+	core(core_at, index + 1, preview_reveal >= 0.0 or (index == sim.stage and sim.mode != "transition"), index, maxf(0.0,preview_reveal) if preview_reveal >= 0.0 else 1.0)
 
 func body_pick_radius(body_stage: int, slot: int) -> float:
 	return 44.0 if body_stage == 7 else 32.0 if body_stage == 8 else float(sim.BODIES[body_stage][slot].size) + 16.0
@@ -2149,15 +2600,125 @@ func shell_shape(form: String, at: Vector2, r: float, spin: float, col: Color, w
 			else:
 				shape(at, r, 6, spin, none, col, w)
 
+const BURST_RINGS := 4
+
 func on_shell_burst(point: Vector2, radius: float, body_stage: int, critical: bool) -> void:
 	# Suppression made visible: a ring sweeps the whole blast area.
 	if legacy_skip(body_stage):
 		return
-	add_feedback("burst", point, 1 if critical else 0, radius, .5)
+	# Fewer rings (TODO 363): a burst close to one that just went off adds no ring of its own,
+	# and no more than BURST_RINGS are ever spreading at once. No screen ripple any more.
+	var live: int = 0
+	for fx in feedback:
+		if str(fx.kind) != "burst" or str(fx.get("style", "")) != "" or str(sim.burst_style) != "":
+			continue
+		live += 1
+		if float(fx.age) < .3 and Vector2(fx.pos).distance_to(point) < maxf(radius, float(fx.size)) * 1.2:
+			return
+	if live >= BURST_RINGS:
+		return
+	var style: String = str(sim.burst_style)
+	var before: int = feedback.size()
+	add_feedback("burst", point, 1 if critical else 0, radius, .9 if style == "corona" else .5)
+	if feedback.size() > before:
+		feedback.back().style = style
 	dim_last(body_stage)
 	shell_bursts += 1
-	if shell_bursts % 3 == 0 and not legacy(body_stage):
-		add_wave(point, 14.0, .9)
+
+# Raising a star (TODO 370): the gun does not just switch looks. Its new fit-out closes in from
+# twice its size while the old one shudders and white streaks gather; at STAR_UP_LOCK it locks
+# home with a flash, a shock ring and sparks, settles with a small overshoot and the new star
+# stamps down over it. The third star then unrolls its awakening's name. Real time, no camera move.
+const STAR_UP_LOCK := .55
+var star_ups: Dictionary = {}  # s * 16 + k -> {t, stars, s, k}
+
+func star_up_length(stars: int) -> float:
+	return 2.0 if stars >= 3 else 1.2
+
+func on_body_starred(body_stage: int, slot: int, stars: int) -> void:
+	star_ups[body_stage * 16 + slot] = {"t": 0.0, "stars": stars, "s": body_stage, "k": slot}
+
+func draw_star_up(up: Dictionary, form: String, mount: Vector2, at: Vector2, r: float, k: int, big: bool, aim: Vector2, scale: float, stars: int, sig: String, reach: float, own_parts: bool) -> void:
+	var t: float = float(up.t)
+	var seed_value: float = float(k) * 1.7 + float(up.s)
+	var before_r: float = r / (1.0 + .05 * stars) * (1.0 + .05 * (stars - 1))
+	if t < STAR_UP_LOCK:
+		var u: float = t / STAR_UP_LOCK
+		# The old fit-out shudders harder as the new one closes in.
+		var shake: Vector2 = Vector2(sin(t * 97.0), cos(t * 83.0)) * 1.8 * u * maxf(scale, .5)
+		draw_form(form, mount + shake, before_r, .4 * u, k, big, aim, 1.0, scale, stars - 1, sig)
+		if not reduced_effects:
+			var c: float = smoothstep(.1, 1.0, u)
+			draw_form(form, mount, r * lerpf(2.3, 1.0, c * c), 1.0, k, big, aim, .1 + .55 * c, scale, stars, sig)
+			for j in range(10):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 10.0 + seed_value)
+				var r0: float = reach * (3.4 - 2.2 * u)
+				draw_line(mount + d * r0, mount + d * maxf(reach * 1.05, r0 - reach * .7 * u), Color(1, 1, 1, .55 * u), 1.4, true)
+		if stars - 1 > 0:
+			draw_body_stars(at, reach, stars - 1, k, own_parts)
+		return
+	var v: float = t - STAR_UP_LOCK
+	var settle: float = 1.0 + .16 * exp(-v * 12.0) * cos(v * 34.0)
+	draw_form(form, mount, r * settle, maxf(0.0, 1.0 - v * 2.5), k, big, aim, 1.0, scale, stars, sig)
+	draw_body_stars(at, reach, stars, k, own_parts)
+	if v < .35:
+		var f: float = 1.0 - v / .35
+		draw_circle(mount, reach * (1.1 + .7 * (1.0 - f)), Color(1, 1, 1, .32 * f * f))
+	if v < .7 and not reduced_effects:
+		var q: float = v / .7
+		var out: float = 1.0 - pow(1.0 - q, 3.0)
+		draw_arc(mount, reach * (1.15 + 2.4 * out), 0.0, TAU, 64, Color(1, 1, 1, .85 * (1.0 - q)), 2.4 * (1.0 - q) + .6, true)
+		for j in range(12):
+			var d: Vector2 = Vector2.from_angle(j * TAU / 12.0 + seed_value * 1.3)
+			var a0: float = reach * (1.05 + 1.8 * out)
+			draw_line(mount + d * a0, mount + d * (a0 + reach * .55 * (1.0 - q)), Color(1, 1, 1, 1.0 - q), 1.5, true)
+	# The new star stamps down: large and faint, then home with a ring.
+	var top: Vector2 = at + Vector2(-(stars - 1) * 5.0, -reach - 9.0 - stars * 5.0)
+	var c: Vector2 = top + Vector2((stars - 1) * 10.0, 0.0)
+	var s_t: float = clampf(v / .25, 0.0, 1.0)
+	if s_t < 1.0:
+		var z: float = lerpf(3.2, 1.0, s_t * s_t)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4) * z, c + Vector2(3, 0) * z, c + Vector2(0, 4) * z, c + Vector2(-3, 0) * z]), Color(STAR_TINT, .35 + .65 * s_t))
+	elif v < .75:
+		var g: float = (v - .25) / .5
+		draw_arc(c, 5.0 + 16.0 * g, 0.0, TAU, 24, Color(STAR_TINT, .9 * (1.0 - g)), 1.4, true)
+	# The third star: its awakening unrolls beside the gun.
+	if stars >= 3 and v > .3:
+		var wake: Array = sim.AWAKENINGS.get(sig, [])
+		if not wake.is_empty():
+			var w: float = clampf((v - .3) / .35, 0.0, 1.0)
+			var gone: float = 1.0 - clampf((t - star_up_length(stars) + .35) / .35, 0.0, 1.0)
+			var e: float = 1.0 - pow(1.0 - w, 3.0)
+			var side: float = 1.0 if at.x < 800.0 else -1.0
+			var from: Vector2 = mount + Vector2(side * (reach + 10.0), -reach * .2)
+			var length: float = 170.0 * e
+			draw_line(from, from + Vector2(side * length, 0.0), Color(1, 1, 1, .8 * gone), 1.2, true)
+			draw_circle(from + Vector2(side * length, 0.0), 2.2, Color(1, 1, 1, gone))
+			var title: String = TranslationServer.translate("觉醒 · ") + (str(wake[0]) if TranslationServer.get_locale().begins_with("zh") else str(wake[1]))
+			var width: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var tx: float = from.x + (8.0 if side > 0 else -8.0 - width)
+			draw_string(font, Vector2(tx, from.y - 8.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(ACCENT, e * gone))
+
+func power_up(keys: Array) -> void:
+	# Back from the circuit (TODO 370): every gun the purchases reached charges up in turn, so the
+	# player sees what got stronger. Turret trunks reach the turrets, the others the main guns and
+	# the core; circuit chips the core alone.
+	if sim == null or keys.is_empty():
+		return
+	var spots: Array[Vector2] = []
+	if keys.has("turrets"):
+		for i in range(sim.turret_count()):
+			spots.append(sim.turret_position(i))
+	var guns: bool = keys.any(func(k): return k != "turrets" and k != "chip")
+	if guns:
+		for i in range(WEAPONS):
+			if sim.owned[i]:
+				spots.append(sim.weapon_origin(i))
+	spots.append(sim.defense_position())
+	for i in range(spots.size()):
+		add_feedback("power_up", spots[i], 0, 18.0 if i < spots.size() - 1 else core_outer + 6.0, 1.0)
+		if not feedback.is_empty() and str(feedback.back().kind) == "power_up":
+			feedback.back().age = -i * .06
 
 func on_body_converted(body_stage: int, slot: int) -> void:
 	var at: Vector2 = sim.body_position(body_stage, slot)
@@ -2167,7 +2728,7 @@ func on_body_converted(body_stage: int, slot: int) -> void:
 	add_wave(at, 34.0, 1.6)
 	punch = maxf(punch, .7)
 	trauma = minf(.55, trauma + .25)
-	show_banner(TranslationServer.translate(str(sim.BODIES[body_stage][slot].weapon)) + TranslationServer.translate("上线"), TranslationServer.translate(str(sim.BODIES[body_stage][slot].name)) + TranslationServer.translate("  ·  天体改造完成"), 1.9)
+	show_banner(TranslationServer.translate(str(sim.BODIES[body_stage][slot].weapon)) + TranslationServer.translate("系统上线"), TranslationServer.translate(str(sim.BODIES[body_stage][slot].name)) + TranslationServer.translate("  · 天体武装改造完成"), 1.9)
 
 func body_visual_radius(body_stage: int, slot: int, view_stage: int = -1) -> float:
 	var original: float = (float(sim.BODIES[body_stage][slot].size) + 7.0) * 1.5
@@ -2233,7 +2794,19 @@ func draw_bodies() -> void:
 				var build_t: float = 1.0 - float(body_build.get(key, 0.0)) / BODY_BUILD_TIME
 				var settle: float = 1.0 if reduced_effects else 1.0 + sin(build_t * PI * 3.0) * pow(1.0 - build_t, 2.0) * .15
 				var mount: Vector2 = at - aim * kick * 1.5 * scale * (.2 if reduced_effects else 1.0)
-				draw_form(str(sim.BODIES[s][k].get("form", "node")), mount, radius * settle, lit, k, s == stage_now, aim, build_t, scale)
+				var stars: int = sim.star_of(s, k)
+				var grow: float = 1.0 + .05 * stars  # each star, a little more of it
+				var sig_key: String = "%d:%d" % [s, k]
+				var form_name: String = str(sim.BODIES[s][k].get("form", "node"))
+				var up: Dictionary = star_ups.get(key, {})
+				if not up.is_empty() and build_t >= 1.0 and int(up.stars) == stars:
+					var own_up: bool = form_name in STAR_FORMS or STAR_KIT.has(form_name) or SIGNATURE.has(sig_key) or MECH.has(sig_key)
+					draw_star_up(up, form_name, mount, at, radius * settle * grow, k, s == stage_now, aim, scale, stars, sig_key, radius * scale, own_up)
+				elif s == stage_now or build_t < 1.0 or not cached_body(s, k, mount, aim, scale, radius * settle * grow, lit, stars, sig_key, form_name):
+					draw_form(form_name, mount, radius * settle * grow, lit, k, s == stage_now, aim, build_t, scale, stars, sig_key)
+				if stars > 0 and build_t >= 1.0 and up.is_empty():
+					var own: String = str(sim.BODIES[s][k].get("form", "node"))
+					draw_body_stars(at, radius * scale, stars, k, own in STAR_FORMS or STAR_KIT.has(own) or SIGNATURE.has("%d:%d" % [s, k]) or MECH.has("%d:%d" % [s, k]))
 				if build_t < 1.0:
 					draw_body_assembly(at, radius * scale, build_t, k)
 				if lit > .01 and build_t > .35:
@@ -2250,12 +2823,140 @@ func draw_bodies() -> void:
 					var a0: float = clock * .4 + j * TAU / 16
 					draw_arc(at, dash_r, a0, a0 + TAU / 16, 4, Color(ACCENT if hovered else GREY, .9 if hovered else .45), 1.4, true)
 				if hovered and s not in atlas.MAPPED:
-					ink(TranslationServer.translate("改造 ") + TranslationServer.translate(str(sim.BODIES[s][k].name)) + "  $" + sim.Catalog.number(sim.body_cost()), at + Vector2(-40, -dash_r - 10), ACCENT, 12)
+					ink(TranslationServer.translate("装备改造 ") + TranslationServer.translate(str(sim.BODIES[s][k].name)) + "  $" + sim.Catalog.number(sim.body_cost()), at + Vector2(-40, -dash_r - 10), ACCENT, 12)
 
-func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: bool, aim: Vector2 = Vector2.UP, build: float = 1.0, visual_scale: float = 1.0) -> void:
+# Body canvas cache (TODO 369). Late chapters carry up to 45 inherited guns round the core, each
+# with its star parts: drawn afresh every frame that was ~2 ms of script and ~440 draw calls. An
+# inherited gun now keeps its drawing on a canvas item of its own (behind the field's layer, over
+# the threats' art, like before); each frame only moves and turns it, and the drawing is
+# re-recorded every BODY_REFRESH frames (staggered) so rotors keep turning.
+const BODY_REFRESH: Array[int] = [1, 2, 3]  # a smooth field redraws every frame; only a slow one steps
+var pen: RID = RID()  # while valid, the pen_* calls record onto this canvas item instead of the field
+var body_layer: Node2D
+var body_items: Dictionary = {}  # s * 16 + k -> {rid, used, drawn, stars, scale}
+
+func pen_line(a: Vector2, b: Vector2, color: Color, width: float = -1.0, antialiased: bool = false) -> void:
+	if pen.is_valid():
+		RenderingServer.canvas_item_add_line(pen, a, b, color, width, antialiased)
+	else:
+		draw_line(a, b, color, width, antialiased)
+
+func pen_circle(c: Vector2, r: float, color: Color) -> void:
+	if pen.is_valid():
+		RenderingServer.canvas_item_add_circle(pen, c, r, color)
+	else:
+		draw_circle(c, r, color)
+
+func pen_arc(c: Vector2, r: float, from: float, to: float, count: int, color: Color, width: float = -1.0, antialiased: bool = false) -> void:
+	if not pen.is_valid():
+		draw_arc(c, r, from, to, count, color, width, antialiased)
+		return
+	if count < 2 or r <= 0.0:
+		return
+	var pts := PackedVector2Array()
+	pts.resize(count)
+	var step: float = (to - from) / float(count - 1)
+	for i in range(count):
+		pts[i] = c + Vector2.from_angle(from + step * i) * r
+	RenderingServer.canvas_item_add_polyline(pen, pts, PackedColorArray([color]), width, antialiased)
+
+func pen_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false) -> void:
+	if pen.is_valid():
+		RenderingServer.canvas_item_add_polyline(pen, points, PackedColorArray([color]), width, antialiased)
+	else:
+		draw_polyline(points, color, width, antialiased)
+
+func pen_rect(rect: Rect2, color: Color, filled: bool = true, width: float = -1.0) -> void:
+	if not pen.is_valid():
+		draw_rect(rect, color, filled, width)
+	elif filled:
+		RenderingServer.canvas_item_add_rect(pen, rect, color)
+	else:
+		var a: Vector2 = rect.position
+		var c: Vector2 = rect.end
+		RenderingServer.canvas_item_add_polyline(pen, PackedVector2Array([a, Vector2(c.x, a.y), c, Vector2(a.x, c.y), a]), PackedColorArray([color]), width)
+
+func pen_polygon(points: PackedVector2Array, color: Color) -> void:
+	if pen.is_valid():
+		if points.size() >= 3 and not Geometry2D.triangulate_polygon(points).is_empty():
+			RenderingServer.canvas_item_add_polygon(pen, points, PackedColorArray([color]))
+	else:
+		draw_colored_polygon(points, color)
+
+func pen_transform(m: Transform2D) -> void:
+	if pen.is_valid():
+		RenderingServer.canvas_item_add_set_transform(pen, m)
+	else:
+		draw_set_transform_matrix(m)
+
+func cached_body(s: int, k: int, mount: Vector2, aim: Vector2, scale: float, radius: float, lit: float, stars: int, sig: String, form: String) -> bool:
+	# Draws an inherited gun from its own canvas item; false when it must be drawn live instead.
+	if body_layer == null or not scene_transform.is_equal_approx(Transform2D.IDENTITY) or sig in UPRIGHT:
+		return false
+	var key: int = s * 16 + k
+	var item: Dictionary = body_items.get(key, {})
+	if item.is_empty():
+		var rid: RID = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(rid, body_layer.get_canvas_item())
+		item = {"rid": rid, "used": -1, "drawn": -100, "stars": -1, "scale": -1.0}
+		body_items[key] = item
+	var rid: RID = item.rid
+	var every: int = BODY_REFRESH[perf_level]
+	if int(item.stars) != stars or not is_equal_approx(float(item.scale), scale) or draw_frame - int(item.drawn) >= every * 2 or (draw_frame + key) % every == 0:
+		RenderingServer.canvas_item_clear(rid)
+		pen = rid
+		draw_form(form, Vector2.ZERO, radius, 0.0, k, false, Vector2.RIGHT, 1.0, 1.0, stars, sig)
+		pen = RID()
+		item.drawn = draw_frame
+		item.stars = stars
+		item.scale = scale
+	if int(item.used) != draw_frame - 1:
+		RenderingServer.canvas_item_set_visible(rid, true)
+	item.used = draw_frame
+	RenderingServer.canvas_item_set_transform(rid, Transform2D(aim.angle(), Vector2.ONE * scale, 0.0, mount))
+	# The firing flash: the ink brightens toward white (INK to WHITE, as the live drawing does).
+	var bright: float = 1.0 + (1.0 / INK.r - 1.0) * lit
+	RenderingServer.canvas_item_set_modulate(rid, Color(bright, bright, bright, 1.0))
+	return true
+
+func tend_body_items() -> void:
+	# Hide the cached guns that were not drawn this frame (another scale, a transition, skipped).
+	for key in body_items:
+		var item: Dictionary = body_items[key]
+		if int(item.used) < draw_frame and int(item.used) != -2:
+			RenderingServer.canvas_item_set_visible(item.rid, false)
+			item.used = -2
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		free_body_items()
+
+func free_body_items() -> void:
+	for key in body_items:
+		RenderingServer.free_rid(body_items[key].rid)
+	body_items.clear()
+
+func draw_body_stars(at: Vector2, r: float, stars: int, k: int, own_parts: bool = false) -> void:
+	# A raised body (TODO 348): one amber orbit per star, each with its own number of marks running
+	# round it, and the stars as small diamonds over the body. More stars, more of it turning.
+	for i in range(0 if own_parts else stars):  # a form with parts of its own needs no borrowed orbits
+		var orbit: float = r + 6.0 + i * 5.0
+		var marks: int = 2 + i
+		var spin: float = clock * (.7 - i * .18) * (1.0 if (k + i) % 2 == 0 else -1.0)
+		draw_arc(at, orbit, 0.0, TAU, 40, Color(STAR_TINT, .16 + .06 * i), 1.0, true)
+		for j in range(marks):
+			var a0: float = spin + j * TAU / marks
+			draw_arc(at, orbit, a0, a0 + .32, 6, Color(STAR_TINT, .75), 1.8, true)
+	var top: Vector2 = at + Vector2(-(stars - 1) * 5.0, -r - 9.0 - stars * 5.0)
+	for i in range(stars):
+		var c: Vector2 = top + Vector2(i * 10.0, 0.0)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(3, 0), c + Vector2(0, 4), c + Vector2(-3, 0)]), STAR_TINT)
+
+func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: bool, aim: Vector2 = Vector2.UP, build: float = 1.0, visual_scale: float = 1.0, stars: int = 0, sig: String = "") -> void:
 	# All geometry shares the same local firing axis; only interior rotors spin.
 	glyph_base = scene_transform * Transform2D(aim.angle(), Vector2.ONE * visual_scale, 0.0, at)
-	draw_set_transform_matrix(glyph_base)
+	var upright: Transform2D = scene_transform * Transform2D(0.0, Vector2.ONE * visual_scale, 0.0, at)
+	pen_transform(glyph_base)
 	at = Vector2.ZERO
 	aim = Vector2.RIGHT
 	# Each converted body gets its own silhouette so the player can tell them apart.
@@ -2265,24 +2966,24 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 	var none := Color(0, 0, 0, 0)
 	match form:
 		"twin":
-			draw_rect(Rect2(at - Vector2(r * .7, r * .5), Vector2(r * 1.4, r)), none, false, w)
+			pen_rect(Rect2(at - Vector2(r * .7, r * .5), Vector2(r * 1.4, r)), none, false, w)
 			for side in [-1.0, 1.0]:
 				var base: Vector2 = at + aim.orthogonal() * side * r * .3
-				draw_line(base, base + aim * (r + 7), col, 2.0, true)
+				pen_line(base, base + aim * (r + 7), col, 2.0, true)
 		"pods":
 			shape(at, r, 3, -PI * .5, none, col, w)
 			for j in range(3):
-				draw_circle(at + Vector2.from_angle(-PI * .5 + j * TAU / 3) * r * .55, r * .18, col)
+				pen_circle(at + Vector2.from_angle(-PI * .5 + j * TAU / 3) * r * .55, r * .18, col)
 		"crescent":
-			draw_arc(at, r, aim.angle() + .7, aim.angle() + TAU - .7, 24, col, w * 2.0, true)
-			draw_line(at, at + aim * (r + 7), col, 2.5, true)
+			pen_arc(at, r, aim.angle() + .7, aim.angle() + TAU - .7, 24, col, w * 2.0, true)
+			pen_line(at, at + aim * (r + 7), col, 2.5, true)
 		"panels":
-			draw_rect(Rect2(at - Vector2.ONE * r * .45, Vector2.ONE * r * .9), none, false, w)
+			pen_rect(Rect2(at - Vector2.ONE * r * .45, Vector2.ONE * r * .9), none, false, w)
 			for side in [-1.0, 1.0]:
-				draw_rect(Rect2(at + Vector2(side * r * .6 - (r * .9 if side < 0 else 0.0), -r * .25), Vector2(r * .9, r * .5)), Color(col, .5), true)
+				pen_rect(Rect2(at + Vector2(side * r * .6 - (r * .9 if side < 0 else 0.0), -r * .25), Vector2(r * .9, r * .5)), Color(col, .5), true)
 		"dish":
 			shape(at, r * .7, 4, 0, none, col, w)
-			draw_arc(at + aim * r * .5, r * .6, aim.angle() - 1.1, aim.angle() + 1.1, 12, col, w, true)
+			pen_arc(at + aim * r * .5, r * .6, aim.angle() - 1.1, aim.angle() + 1.1, 12, col, w, true)
 		"tri":
 			shape(at, r, 3, spin, none, col, w)
 		"penta":
@@ -2293,11 +2994,11 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 			for j in range(points * 2 + 1):
 				var a: float = spin + j * PI / points
 				outline.append(at + Vector2.from_angle(a) * (r if j % 2 == 0 else r * .5))
-			draw_polyline(outline, col, w, true)
+			pen_polyline(outline, col, w, true)
 		"octa":
 			shape(at, r, 8, spin * .5, none, col, w)
-			draw_line(at + Vector2(-r * .8, -r * .25), at + Vector2(r * .8, -r * .25), Color(col, .6), 1.0, true)
-			draw_line(at + Vector2(-r * .8, r * .25), at + Vector2(r * .8, r * .25), Color(col, .6), 1.0, true)
+			pen_line(at + Vector2(-r * .8, -r * .25), at + Vector2(r * .8, -r * .25), Color(col, .6), 1.0, true)
+			pen_line(at + Vector2(-r * .8, r * .25), at + Vector2(r * .8, r * .25), Color(col, .6), 1.0, true)
 		"ringed":
 			ring(at, r * .7, col, w)
 			ring(at, r * 1.25, Color(col, .7), w)
@@ -2307,7 +3008,7 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 		"hole":
 			for j in range(4):
 				var a0: float = clock * (1.2 - j * .2) + j
-				draw_arc(at, r * (.5 + j * .2), a0, a0 + 4.2, 24, Color(col, 1.0 - j * .18), w, true)
+				pen_arc(at, r * (.5 + j * .2), a0, a0 + 4.2, 24, Color(col, 1.0 - j * .18), w, true)
 		"spiral":
 			# Barred, triangular, diffuse, compact, spindle, binary and ring galaxies.
 			var arms: int = [2, 3, 4, 2, 2, 2, 5][k % 7]
@@ -2319,7 +3020,7 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 					if k in [0, 4]:
 						offset.y *= .48 if k == 4 else .7
 					arm.append(at + offset)
-				draw_polyline(arm, col, w, true)
+				pen_polyline(arm, col, w, true)
 			if k == 1:
 				shape(at, r * 1.12, 3, spin, none, col, w)
 			elif k in [3, 6]:
@@ -2328,7 +3029,7 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 				for side in [-1.0, 1.0]:
 					ring(at + Vector2(side * r * .45, 0), r * .35, col, w)
 			elif k == 0:
-				draw_line(at - Vector2(r * .55, 0), at + Vector2(r * .55, 0), col, w * 2, true)
+				pen_line(at - Vector2(r * .55, 0), at + Vector2(r * .55, 0), col, w * 2, true)
 		"potato", "tilted", "trident", "binary", "probe", "sedna", "comet", "lens", "ice", "trinary", "pulsar", "globular", "cluster", "attractor", "wall", "quasar", "cmb", "void", "calabi":
 			glyph(form, at, r, col, w, k)
 		_:
@@ -2341,14 +3042,573 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 			else:
 				for j in range(sides):
 					var dir := Vector2.from_angle(spin + j * TAU / sides)
-					draw_line(at + dir * r * .4, at + dir * r, Color(col, .5), 1.0, true)
-					draw_circle(at + dir * (r + 4), 2.0, col)
-	if form not in ["crescent", "twin"]:
+					pen_line(at + dir * r * .4, at + dir * r, Color(col, .5), 1.0, true)
+					pen_circle(at + dir * (r + 4), 2.0, col)
+	if form not in ["crescent", "twin"] and not (stars >= 2 and (MECH.has(sig) or (SIGNATURE.has(sig) and sig not in UPRIGHT))):
+		# (A body raised to its heavy barrel drops the twin rails: one gun, not two.)
 		# Twin sliding rails give the muzzle a readable direction at every scale.
 		for side in [-1.0, 1.0]:
 			var root_at: Vector2 = at + aim * r * .6 + aim.orthogonal() * side * (2.5 if big else 1.3)
-			draw_line(root_at, root_at + aim * (r * .4 + 7), col, w, true)
-	draw_set_transform_matrix(scene_transform)
+			pen_line(root_at, root_at + aim * (r * .4 + 7), col, w, true)
+	if stars > 0 and MECH.has(sig):
+		draw_mech(MECH[sig], stars, at, r, col, w)
+	elif stars > 0 and SIGNATURE.has(sig):
+		if sig in UPRIGHT:
+			# Rooftop parts (masts, cranes, spires) stand up whichever way the guns turn.
+			glyph_base = upright
+			pen_transform(upright)
+		draw_signature(sig, stars, at, r, col, w)
+	elif stars > 0 and (form in STAR_FORMS or STAR_KIT.has(form)):
+		draw_star_parts(form, stars, at, r, col, w, k)
+	pen_transform(scene_transform)
+
+# Star parts are drawn in white, never amber: the user found the yellow lines ugly (TODO 356).
+const STAR_TINT := Color(1.0, 1.0, 1.0)
+
+# Hand-made stars (TODO 354): each body grows its own story, one star at a time. Local frame: the
+# muzzle points along +x, the body sits at `at` with radius r. Stars 1-2 in the body's ink, the
+# third in amber with a lit core. Bodies not listed here fall back to STAR_FORMS / STAR_KIT.
+const SIGNATURE := {"3:1": true, "0:0": true, "0:1": true, "0:2": true, "1:1": true, "1:2": true, "2:0": true, "2:1": true, "2:2": true, "2:3": true, "2:4": true, "3:2": true, "3:3": true, "3:4": true}
+
+# Mechanisation (TODO 354, user's direction B): a converted body is fitted out a little more with
+# each star. 1: clamps grip its limb. 2: an armour belt round the equator and a heavy barrel.
+# 3: a plated shell over the whole body, its seams lit. White only, local frame muzzle along +x.
+func mech_clamps(at: Vector2, r: float, n: int, rot: float, col: Color, w: float) -> void:
+	for j in range(n):
+		var d: Vector2 = Vector2.from_angle(rot + PI / n + j * TAU / n)
+		var jaw: Vector2 = at + d * r * 1.04
+		pen_line(at + d * r * 1.5, jaw, col, w * 2.2, true)
+		pen_line(jaw - d.orthogonal() * r * .26, jaw + d.orthogonal() * r * .26, col, w * 2.2, true)
+
+func mech_belt(at: Vector2, r: float, col: Color, w: float) -> void:
+	# One heavy band round the equator, open where the barrel comes out.
+	pen_arc(at, r * 1.12, .5, TAU - .5, 40, col, w * 3.0, true)
+
+func mech_barrel(at: Vector2, r: float, length: float, col: Color, w: float) -> void:
+	# One heavy barrel and its muzzle brake.
+	pen_line(at + Vector2(r * .7, 0), at + Vector2(r * length, 0), col, w * 3.2, true)
+	pen_line(at + Vector2(r * length, -r * .2), at + Vector2(r * length, r * .2), col, w * 2.2, true)
+
+func mech_shell(at: Vector2, r: float, sides: int, rot: float, col: Color, w: float, solid: bool = true) -> void:
+	# The plated shell: it covers what was under it (one clean outline, not lines on lines),
+	# a soft light round its edge and three short seams.
+	var outer := PackedVector2Array()
+	for j in range(sides + 1):
+		outer.append(at + Vector2.from_angle(rot + j * TAU / sides) * r * 1.08)
+	var breath: float = .5 + .5 * sin(clock * 1.6)
+	if solid:
+		# Light plates, not a dark hole: from afar a third star reads as a solid bright body,
+		# where the second is still an open band. The closing point is left out of the fill.
+		pen_polygon(outer.slice(0, sides), Color(.07, .07, .07, .94 * col.a))
+		pen_polygon(outer.slice(0, sides), Color(1, 1, 1, col.a * (.16 + .06 * breath)))
+	pen_polyline(outer, Color(1, 1, 1, col.a * (.18 + .14 * breath)), w * 5.0, true)
+	pen_polyline(outer, col, w * 1.6, true)
+	for j in range(0, sides, maxi(1, sides / 3)):
+		pen_line(outer[j], at + (outer[j] - at) * .7, col, w, true)
+
+# Every other body, fitted out with the same kit (TODO 354): [clamps at star 1, clamp turn,
+# barrel at star 2, shell sides at star 3, size of the fitting as a share of the radius]. The shell
+# takes the body's own symmetry where it has one (a four-point star gets four sides, the fifth
+# dimension five ... the tenth ten). Barrels: single, twin, tri (three fanned), rail (with coils),
+# trident.
+const MECH := {
+	"1:0": [3, 0.0, "twin", 8, .85], "1:1": [2, PI * .5, "single", 4, .6], "1:2": [2, 0.0, "rail", 4, .7],
+	"2:0": [3, 0.0, "single", 3, .8], "2:1": [3, .3, "twin", 5, .8], "2:2": [4, PI * .25, "single", 4, .8],
+	"2:3": [3, .6, "tri", 7, .8],
+	"3:0": [4, 0.0, "twin", 8, .8], "3:2": [2, PI * .5, "rail", 6, .75], "3:4": [2, .4, "single", 6, .95],
+	"4:0": [2, 0.0, "rail", 4, .75], "4:1": [3, .2, "single", 7, .8], "4:2": [3, .5, "single", 5, .8],
+	"4:3": [4, 0.0, "twin", 8, .8], "4:4": [3, .3, "tri", 6, .8],
+	"5:0": [3, 0.0, "tri", 9, .9], "5:1": [3, .3, "twin", 5, .75], "5:2": [4, PI * .25, "single", 4, .75],
+	"5:3": [3, .2, "rail", 7, .75], "5:4": [4, 0.0, "twin", 8, .75],
+	"6:0": [3, 0.0, "single", 6, .75], "6:1": [2, PI * .5, "rail", 8, .8], "6:2": [4, .2, "tri", 9, .85],
+	"6:3": [3, .4, "twin", 6, .8], "6:4": [2, .9, "single", 5, .8], "6:5": [4, 0.0, "rail", 12, .8],
+	"7:0": [3, 0.0, "twin", 8, .75], "7:1": [3, .5, "tri", 3, .8], "7:2": [4, .2, "twin", 6, .8],
+	"7:3": [3, .7, "single", 7, .8], "7:4": [4, 0.0, "rail", 10, .8], "7:5": [3, .3, "tri", 9, .8],
+	"8:0": [2, PI * .5, "twin", 6, .8], "8:1": [2, PI * .5, "rail", 5, .8], "8:2": [2, PI * .5, "trident", 8, .8],
+	"8:3": [4, .4, "single", 10, .8], "8:4": [3, 0.0, "twin", 9, .8], "8:5": [4, .2, "rail", 7, .8],
+	"9:0": [3, 0.0, "single", 5, .8], "9:1": [3, .3, "twin", 6, .8], "9:2": [3, .6, "tri", 7, .8],
+	"9:3": [3, .9, "rail", 8, .8], "9:4": [3, 1.2, "trident", 9, .8], "9:5": [3, 1.5, "twin", 10, .8],
+}
+
+func mech_gun(style: String, at: Vector2, r: float, col: Color, w: float) -> void:
+	match style:
+		"twin":
+			for y in [-r * .2, r * .2]:
+				pen_line(at + Vector2(r * .7, y), at + Vector2(r * 1.8, y), col, w * 2.6, true)
+			pen_line(at + Vector2(r * 1.8, -r * .38), at + Vector2(r * 1.8, r * .38), col, w * 2.0, true)
+		"tri":
+			for a in [-.35, 0.0, .35]:
+				var d: Vector2 = Vector2.from_angle(a)
+				pen_line(at + d * r * .75, at + d * r * 1.6, col, w * 2.6, true)
+		"rail":
+			mech_barrel(at, r, 2.0, col, w)
+			for x in [1.1, 1.45]:
+				pen_arc(at + Vector2(r * x, 0), r * .2, 0, TAU, 12, col, w * 1.4, true)
+		"trident":
+			mech_barrel(at, r, 1.6, col, w)
+			for side in [-1.0, 1.0]:
+				pen_line(at + Vector2(r * 1.6, side * r * .2), at + Vector2(r * 1.6, side * r * .38), col, w * 2.0, true)
+				pen_line(at + Vector2(r * 1.6, side * r * .38), at + Vector2(r * 2.0, side * r * .38), col, w * 2.0, true)
+		_:
+			mech_barrel(at, r, 1.9, col, w)
+
+func draw_mech(spec: Array, stars: int, at: Vector2, r: float, col: Color, w: float) -> void:
+	var rr: float = r * float(spec[4])
+	if stars >= 3:
+		mech_shell(at, rr, int(spec[3]), float(spec[1]) + .2, col, w)
+	elif stars >= 2:
+		mech_belt(at, rr, col, w)
+	else:
+		# Small bodies still get clamps that read: never under ten pixels of reach.
+		mech_clamps(at, maxf(rr, 10.0), int(spec[0]), float(spec[1]), col, maxf(w, 1.3))
+	if stars >= 2:
+		mech_gun(str(spec[2]), at, rr, col, w)
+	if stars >= 3:
+		pen_circle(at, rr * .16, col)
+
+const UPRIGHT: Array[String] = ["0:1"]
+
+func poly(points: Array, col: Color, w: float, closed: bool = true) -> void:
+	var line := PackedVector2Array(points)
+	if closed:
+		line.append(points[0])
+	pen_polyline(line, col, w, true)
+
+func draw_signature(sig: String, stars: int, at: Vector2, r: float, col: Color, w: float) -> void:
+	var amber := Color(STAR_TINT, col.a)
+	var soft := Color(col, col.a * .5)
+	var glow := Color(STAR_TINT, col.a * .5)
+	var t: float = clock
+	match sig:
+		"3:1":
+			# Saturn. 1: the ring is plated into one heavy armour band. 2: a heavy barrel.
+			# 3: the planet is shelled over, the band carrying a soft light.
+			pen_transform(glyph_base * Transform2D(-.25, Vector2(1.0, .32), 0, at))
+			if stars >= 3:
+				pen_arc(Vector2.ZERO, r * 1.35, 0, TAU, 48, Color(1, 1, 1, col.a * .25), w * 7.0, true)
+			pen_arc(Vector2.ZERO, r * 1.35, 0, TAU, 48, col, w * 3.0, true)
+			pen_transform(glyph_base)
+			if stars >= 2:
+				mech_barrel(at, r, 1.85, col, w)
+			if stars >= 3:
+				mech_shell(at, r * .7, 6, .3, col, w)
+				pen_circle(at, r * .16, amber)
+		"0:0":
+			# West skyscraper turret: everything grows on the gun itself, symmetric about the
+			# barrels (base barrels run along +x at y = +-0.3r). 1: a turret housing over the barrel
+			# roots. 2: a third barrel between them and muzzle brakes on all three. 3: the barrels
+			# run longer through two cooling bands, a lit core in the housing.
+			poly([at + Vector2(-r * .35, -r * .5), at + Vector2(r * .25, -r * .42), at + Vector2(r * .25, r * .42), at + Vector2(-r * .35, r * .5)], col, w)
+			if stars >= 2:
+				pen_line(at + Vector2(r * .25, 0), at + Vector2(r + 3.0, 0), col, 2.0, true)
+				for y in [-r * .3, 0.0, r * .3]:
+					var tip: float = r + (3.0 if y == 0.0 else 7.0)
+					pen_line(at + Vector2(tip, y - r * .09), at + Vector2(tip, y + r * .09), col, 1.6, true)
+			if stars >= 3:
+				for y in [-r * .3, r * .3]:
+					pen_line(at + Vector2(r + 7.0, y), at + Vector2(r * 1.45 + 7.0, y), amber, 2.0, true)
+				for x in [r * .5, r * .75]:
+					pen_line(at + Vector2(x, -r * .42), at + Vector2(x, r * .42), amber, 1.4, true)
+				pen_circle(at + Vector2(-r * .05, 0), r * .14, amber)
+		"0:1":
+			# Central tower missiles. 1: a grid of vertical launch cells. 2: a spire with a
+			# blinking beacon and launch rails. 3: a crown of missiles fanned over the tower.
+			for i in range(3):
+				for j in range(2):
+					var cell: Vector2 = at + Vector2(-r * .35 + i * r * .25, -r * .05 + j * r * .25)
+					pen_rect(Rect2(cell, Vector2(r * .17, r * .17)), soft, false, 1.0)
+			if stars >= 2:
+				var top: Vector2 = at + Vector2(0, -r)
+				pen_line(top, top + Vector2(0, -r * .9), col, w, true)
+				pen_circle(top + Vector2(0, -r * .9), 2.4, Color(STAR_TINT, col.a * (.3 + .7 * float(fmod(t, 1.0) < .5))))
+				for side in [-1.0, 1.0]:
+					pen_line(at + Vector2(side * r * .7, -r * .2), at + Vector2(side * r * .95, -r * 1.05), col, w, true)
+			if stars >= 3:
+				for j in range(5):
+					var a: float = -PI * .5 + (j - 2) * .38
+					var base: Vector2 = at + Vector2.from_angle(a) * r * 1.35
+					var dir: Vector2 = Vector2.from_angle(a)
+					poly([base + dir * r * .38, base + dir.orthogonal() * r * .09, base - dir.orthogonal() * r * .09], amber, 1.4)
+					pen_line(base - dir * r * .15, base, glow, 1.2, true)
+				pen_circle(at, r * .18, amber)
+		"0:2":
+			# East towers' turret, the same gun grown another way. 1: a round turret. 2: a missile
+			# pod either side. 3: three coils down each barrel, the barrels longer, a lit core.
+			ring(at, r * .45, col, w)
+			if stars >= 2:
+				for side in [-1.0, 1.0]:
+					var pod := Rect2(at + Vector2(-r * .2, side * r * .62 - r * .1), Vector2(r * .65, r * .2))
+					pen_rect(pod, col, false, w)
+					pen_line(pod.position + Vector2(r * .22, 0), pod.position + Vector2(r * .22, r * .2), soft, 1.0, true)
+					pen_line(pod.position + Vector2(r * .44, 0), pod.position + Vector2(r * .44, r * .2), soft, 1.0, true)
+			if stars >= 3:
+				for y in [-r * .3, r * .3]:
+					pen_line(at + Vector2(r + 7.0, y), at + Vector2(r * 1.4 + 7.0, y), amber, 2.0, true)
+					for x in [r * .55, r * .78, r * 1.01]:
+						pen_line(at + Vector2(x, y - r * .1), at + Vector2(x, y + r * .1), amber, 1.4, true)
+				pen_circle(at, r * .14, amber)
+		"1:1":
+			# Low Earth station. 1: a second pair of solar wings further out. 2: a turning habitat
+			# ring. 3: two ships docking on their rounds, an amber keel truss.
+			for side in [-1.0, 1.0]:
+				var wing := Rect2(at + Vector2(side * r * 1.55 - (r * .55 if side < 0 else 0.0), -r * .2), Vector2(r * .55, r * .4))
+				pen_rect(wing, Color(col, col.a * .45), true)
+				pen_line(at + Vector2(side * r * .55, 0), at + Vector2(side * r * 1.55, 0), soft, 1.0, true)
+			if stars >= 2:
+				pen_transform(glyph_base * Transform2D(0.0, Vector2(1.0, .38), 0, at))
+				pen_arc(Vector2.ZERO, r * 1.05, 0, TAU, 36, col, w, true)
+				for j in range(4):
+					var s: Vector2 = Vector2.from_angle(t * .7 + j * PI * .5) * r * 1.05
+					pen_line(Vector2.ZERO, s, soft, 1.0, true)
+				pen_transform(glyph_base)
+			if stars >= 3:
+				pen_line(at + Vector2(0, -r * 1.2), at + Vector2(0, r * 1.2), amber, 1.6, true)
+				for j in range(2):
+					var a: float = t * .5 + j * PI
+					var ship: Vector2 = at + Vector2.from_angle(a) * r * 1.7
+					var dir: Vector2 = Vector2.from_angle(a + PI * .5)
+					poly([ship + dir * r * .22, ship - dir * r * .12 + dir.orthogonal() * r * .1, ship - dir * r * .12 - dir.orthogonal() * r * .1], amber, 1.3)
+				pen_circle(at, r * .18, amber)
+		"1:2":
+			# Geostationary sensor. 1: a second, smaller dish behind. 2: its signal going out in
+			# rings. 3: a relay of three small satellites tied to it in amber.
+			pen_arc(at + Vector2(-r * .4, 0), r * .38, PI - 1.0, PI + 1.0, 10, col, w, true)
+			if stars >= 2:
+				for j in range(3):
+					var f: float = fmod(t * .6 + j / 3.0, 1.0)
+					pen_arc(at + Vector2(r * .5, 0), r * (.7 + f * 1.4), -.6, .6, 10, Color(col, col.a * (1.0 - f)), 1.2, true)
+			if stars >= 3:
+				var nodes: Array = []
+				for j in range(3):
+					nodes.append(at + Vector2.from_angle(t * .2 + j * TAU / 3.0 + .5) * r * 1.75)
+				for j in range(3):
+					pen_line(nodes[j], nodes[(j + 1) % 3], glow, 1.0, true)
+					pen_rect(Rect2(nodes[j] - Vector2.ONE * r * .1, Vector2.ONE * r * .2), amber, true)
+				pen_circle(at, r * .2, amber)
+		"2:0":
+			# Mercury. 1: a sunshade parasol on struts. 2: cluster pods at the three corners, the
+			# rails run longer. 3: Caloris basin's rings in amber over a molten core.
+			pen_arc(at + Vector2(-r * .2, 0), r * 1.35, PI - .75, PI + .75, 12, col, w * 1.3, true)
+			for side in [-1.0, 1.0]:
+				pen_line(at + Vector2(-r * .5, side * r * .3), at + Vector2.from_angle(PI + side * .6) * r * 1.35 + Vector2(-r * .2, 0), soft, 1.0, true)
+			if stars >= 2:
+				for j in range(3):
+					var corner: Vector2 = at + Vector2.from_angle(j * TAU / 3.0) * r * 1.05
+					ring(corner, r * .16, col, w)
+				pen_line(at + Vector2(r, 0), at + Vector2(r * 1.6, 0), col, 1.6, true)
+			if stars >= 3:
+				for j in range(3):
+					pen_arc(at + Vector2(r * .15, -r * .1), r * (.25 + j * .14), 0, TAU, 20, Color(STAR_TINT, col.a * (.9 - j * .25)), 1.2, true)
+				pen_circle(at + Vector2(r * .15, -r * .1), r * .16, amber)
+		"2:1":
+			# Venus. 1: its cloud bands. 2: the polar vortex turning. 3: pressure waves rolling out
+			# in amber from a hot core.
+			for j in range(3):
+				var y: float = (j - 1) * r * .3
+				var band := PackedVector2Array()
+				for q in range(9):
+					var x: float = -r * .7 + q * r * .175
+					band.append(at + Vector2(x, y + sin(q * 1.3 + t * 1.5 + j) * r * .06))
+				pen_polyline(band, soft, 1.0, true)
+			if stars >= 2:
+				var swirl := PackedVector2Array()
+				for q in range(16):
+					swirl.append(at + Vector2.from_angle(-t * 1.6 + q * .5) * r * (.08 + q * .035))
+				pen_polyline(swirl, col, 1.4, true)
+			if stars >= 3:
+				for j in range(2):
+					var f: float = fmod(t * .5 + j * .5, 1.0)
+					pen_arc(at, r * (1.05 + f * .9), 0, TAU, 40, Color(STAR_TINT, col.a * (1.0 - f)), 1.6, true)
+				pen_circle(at, r * .2, amber)
+		"2:2":
+			# Mars. 1: Phobos and Deimos on their orbits. 2: a polar cap and Olympus Mons on the
+			# limb. 3: a planet-wide dust storm in amber, three launch rails for the meteors.
+			for j in range(2):
+				var orbit: float = r * (1.3 + j * .45)
+				pen_arc(at, orbit, 0, TAU, 32, Color(col, col.a * .2), 1.0, true)
+				var m: Vector2 = at + Vector2.from_angle(t * (1.4 - j * .9) + j * 2.0) * orbit
+				poly([m + Vector2(2.6, 0), m + Vector2(0, 1.8), m + Vector2(-2.2, .4), m + Vector2(-.6, -1.9)], col, 1.2)
+			if stars >= 2:
+				pen_arc(at, r * .62, -PI * .5 - .7, -PI * .5 + .7, 10, col, w * 2.0, true)
+				var limb: Vector2 = at + Vector2.from_angle(PI * .75) * r * .55
+				poly([limb + Vector2(-r * .35, r * .12), limb + Vector2(0, -r * .28), limb + Vector2(r * .35, r * .12)], col, w, false)
+			if stars >= 3:
+				for j in range(10):
+					var a: float = -t * .5 + j * TAU / 10.0
+					pen_arc(at, r * 1.08, a, a + .35, 5, amber, 1.8, true)
+				for j in range(3):
+					var y2: float = (j - 1) * r * .25
+					pen_line(at + Vector2(r * .9, y2), at + Vector2(r * 1.7, y2 * 1.6), glow, 1.2, true)
+				pen_circle(at, r * .18, amber)
+		"2:3":
+			# Vesta. 1: drone bays cut into the rock. 2: two mining drills and a tethered boulder.
+			# 3: its swarm, a cloud of amber drones circling.
+			for j in range(3):
+				var bay: Vector2 = at + Vector2.from_angle(1.2 + j * 1.9) * r * .45
+				pen_rect(Rect2(bay - Vector2.ONE * r * .1, Vector2.ONE * r * .2), col, false, 1.0)
+			if stars >= 2:
+				for side in [-1.0, 1.0]:
+					var d: Vector2 = Vector2.from_angle(PI * .5 * side + .3)
+					poly([at + d * r * .8 + d.orthogonal() * r * .12, at + d * r * 1.45, at + d * r * .8 - d.orthogonal() * r * .12], col, w)
+				var rock: Vector2 = at + Vector2.from_angle(t * .6) * r * 1.6
+				pen_line(at, rock, soft, 1.0, true)
+				ring(rock, r * .17, col, w)
+			if stars >= 3:
+				for j in range(12):
+					var orbit2: float = r * (1.2 + (j % 4) * .18)
+					pen_circle(at + Vector2.from_angle(t * (1.0 + (j % 3) * .3) + j * 2.4) * orbit2, 1.5, amber)
+				pen_circle(at, r * .18, amber)
+		"2:4":
+			# The Sun inside its Dyson lattice. 1: six pylons anchor the lattice to the star.
+			# 2: every other face of the lattice is plated and a heavy emitter goes in. 3: the
+			# sphere closes, every face plated, the seams burning white.
+			for j in range(6):
+				var d: Vector2 = Vector2.from_angle(j * TAU / 6.0)
+				var bolt: Vector2 = at + d * r
+				pen_rect(Rect2(bolt - Vector2.ONE * r * .07, Vector2.ONE * r * .14), col, true)
+				pen_line(bolt, bolt + d * r * .22, col, w * 1.6, true)
+			if stars >= 2:
+				for j in range(0, 6, 2):
+					var a0: float = j * TAU / 6.0
+					var a1: float = (j + 1) * TAU / 6.0
+					pen_polygon(PackedVector2Array([at, at + Vector2.from_angle(a0) * r, at + Vector2.from_angle(a1) * r]), Color(1, 1, 1, col.a * .22))
+				mech_barrel(at, r, 1.6, col, w)
+			if stars >= 3:
+				mech_shell(at, r * .92, 6, 0.0, col, w, false)
+		"3:2":
+			# Uranus. 1: its upright ring lit up. 2: five moons riding the upright orbit.
+			# 3: diamond rain falling through it, in amber.
+			pen_transform(glyph_base * Transform2D(1.45, Vector2(1.0, .28), 0, at))
+			pen_arc(Vector2.ZERO, r * 1.55, 0, TAU, 40, col, w * 1.3, true)
+			if stars >= 2:
+				for j in range(5):
+					pen_circle(Vector2.from_angle(t * (.5 + j * .08) + j * 1.25) * r * (1.75 + j * .1), 2.4 / .28 * .28, col)
+			pen_transform(glyph_base)
+			if stars >= 3:
+				for j in range(6):
+					var x: float = (j - 2.5) * r * .22
+					var y: float = fmod(t * .5 + j * .37, 1.0) * r * 1.2 - r * .6
+					poly([at + Vector2(x, y - 3.0), at + Vector2(x + 2.0, y), at + Vector2(x, y + 3.0), at + Vector2(x - 2.0, y)], amber, 1.0)
+				pen_circle(at, r * .18, amber)
+		"3:3":
+			# Neptune. 1: three clamps take hold of it. 2: an armour belt round the equator and a
+			# heavy barrel. 3: a plated shell, seams lit; the barrel splits into a trident at the muzzle.
+			mech_clamps(at, r * .75, 3, 0.0, col, w)
+			if stars >= 2:
+				mech_belt(at, r * .75, col, w)
+				mech_barrel(at, r * .75, 2.3, col, w)
+			if stars >= 3:
+				mech_shell(at, r * .75, 7, .2, col, w)
+				for side in [-1.0, 1.0]:
+					pen_line(at + Vector2(r * 1.55, 0), at + Vector2(r * 1.7, side * r * .32), col, w * 1.4, true)
+					pen_line(at + Vector2(r * 1.7, side * r * .32), at + Vector2(r * 2.0, side * r * .32), col, w * 1.4, true)
+				pen_circle(at, r * .16, amber)
+		"3:4":
+			# Pluto and Charon. 1: the tether between them, drawn taut. 2: the heart of Tombaugh
+			# Regio on Pluto's face. 3: the pair whirls as a bola in amber, four small moons outside.
+			var a0: float = t * .9 + 4.0
+			var big_at: Vector2 = at + Vector2.from_angle(a0) * -r * .55
+			var small_at: Vector2 = at + Vector2.from_angle(a0) * r * .9
+			pen_line(big_at, small_at, col, 1.6, true)
+			if stars >= 2:
+				var h: float = r * .22
+				var hc: Vector2 = big_at + Vector2(0, h * .1)
+				var heart := PackedVector2Array()
+				for q in range(25):
+					var s: float = q * TAU / 24.0
+					heart.append(hc + Vector2(16.0 * pow(sin(s), 3.0), -(13.0 * cos(s) - 5.0 * cos(2.0 * s) - 2.0 * cos(3.0 * s) - cos(4.0 * s))) * h / 16.0)
+				pen_polyline(heart, col, 1.2, true)
+			if stars >= 3:
+				pen_arc(at, r * 1.0, a0 - .9, a0, 12, amber, 2.0, true)
+				pen_arc(at, r * .6, a0 + PI - .9, a0 + PI, 12, glow, 1.6, true)
+				for j in range(4):
+					pen_circle(at + Vector2.from_angle(t * .3 + j * TAU / 4.0) * r * (1.6 + j * .12), 1.6, amber)
+				pen_circle(at, r * .16, amber)
+
+# Forms that grow parts of their own as they are starred (TODO 352, sample set); the rest still
+# wear the shared amber orbits.
+const STAR_FORMS: Array[String] = ["crescent", "octa", "ringed"]
+# Every other form's three stars, built from a small kit of parts (TODO 352). A part is
+# [kind, count, reach as a share of the radius]; the body's slot turns and varies them, so two
+# guns of one form still grow apart. The third star always lights the core amber besides.
+const STAR_KIT := {
+	"twin": [[["barrel", 2, .9]], [["plates", 2, 1.0], ["vents", 3, 0]], [["beam", 1, 1.6]]],
+	"pods": [[["moons", 3, .95]], [["fins", 3, 1.45]], [["crown", 6, 1.5]]],
+	"panels": [[["plates", 4, 1.35]], [["rotor", 4, 1.2]], [["halo", 8, 1.75]]],
+	"dish": [[["shell", 0, 1.15]], [["rays", 3, 1.9]], [["halo", 6, 1.6]]],
+	"tri": [[["shell", 3, .6]], [["fins", 3, 1.5]], [["crown", 6, 1.55]]],
+	"penta": [[["shell", 5, .62]], [["vents", 4, 0], ["fins", 5, 1.3]], [["halo", 10, 1.6]]],
+	"star4": [[["rays", 4, 1.7]], [["shell", 4, .55]], [["halo", 8, 1.5]]],
+	"star5": [[["rays", 5, 1.7]], [["shell", 5, .55]], [["halo", 10, 1.5]]],
+	"star6": [[["rays", 6, 1.75]], [["shell", 6, .55]], [["halo", 12, 1.55]]],
+	"star7": [[["rays", 7, 1.7]], [["shell", 7, .55]], [["halo", 14, 1.5]]],
+	"star8": [[["rays", 8, 1.7]], [["shell", 8, .55]], [["halo", 16, 1.5]]],
+	"potato": [[["moons", 2, 1.4]], [["plates", 3, .95]], [["barrel", 2, 1.0], ["halo", 6, 1.55]]],
+	"dyson": [[["shell", 6, 1.3]], [["rotor", 6, 1.45]], [["halo", 12, 1.7]]],
+	"tilted": [[["shell", 0, 1.3]], [["moons", 2, 1.55]], [["halo", 8, 1.75]]],
+	"trident": [[["fins", 2, 1.45]], [["rotor", 3, .65]], [["beam", 1, 1.7]]],
+	"binary": [[["moons", 1, 1.35]], [["shell", 0, 1.1]], [["halo", 8, 1.6]]],
+	"probe": [[["plates", 2, 1.3]], [["shell", 0, .55]], [["rays", 4, 1.9]]],
+	"sedna": [[["shell", 7, 1.1]], [["crown", 5, 1.5]], [["halo", 10, 1.65]]],
+	"comet": [[["rays", 3, 2.0]], [["shell", 0, 1.15]], [["halo", 8, 1.55]]],
+	"lens": [[["shell", 0, 1.2]], [["rays", 4, 1.65]], [["halo", 12, 1.5]]],
+	"ice": [[["moons", 3, 1.4]], [["crown", 6, 1.45]], [["halo", 9, 1.65]]],
+	"trinary": [[["moons", 1, 1.45]], [["shell", 3, 1.15]], [["halo", 9, 1.7]]],
+	"pulsar": [[["rays", 2, 2.1]], [["rotor", 4, 1.25]], [["halo", 8, 1.6]]],
+	"globular": [[["moons", 6, 1.3]], [["shell", 0, 1.15]], [["halo", 12, 1.6]]],
+	"spiral": [[["shell", 0, 1.2]], [["moons", 2, 1.55]], [["halo", 10, 1.7]]],
+	"hole": [[["shell", 0, 1.15]], [["rays", 2, 2.2]], [["halo", 12, 1.6]]],
+	"cluster": [[["moons", 5, 1.35]], [["shell", 0, 1.2]], [["halo", 10, 1.65]]],
+	"attractor": [[["rays", 6, 1.8]], [["rotor", 5, 1.25]], [["halo", 10, 1.6]]],
+	"node": [[["rays", 4, 1.8]], [["moons", 3, 1.4]], [["halo", 8, 1.65]]],
+	"wall": [[["plates", 4, 1.15]], [["rays", 2, 1.9]], [["halo", 8, 1.6]]],
+	"quasar": [[["rays", 2, 2.2]], [["shell", 0, 1.2]], [["halo", 10, 1.6]]],
+	"cmb": [[["shell", 0, 1.15]], [["vents", 5, 0], ["moons", 4, 1.35]], [["halo", 14, 1.6]]],
+	"void": [[["shell", 9, 1.15]], [["rays", 5, 1.55]], [["halo", 9, 1.7]]],
+	"calabi": [[["shell", 4, 1.1]], [["rotor", 3, 1.3]], [["crown", 7, 1.55], ["halo", 7, 1.75]]],
+}
+
+func draw_kit_part(part: Array, tier: int, at: Vector2, r: float, col: Color, w: float, k: int) -> void:
+	# Local frame, muzzle along +x. Tier 3 parts burn amber; lower tiers wear the body's ink.
+	var kind: String = str(part[0])
+	var n: int = int(part[1]) + (k % 2 if kind in ["moons", "fins", "crown", "rays", "plates"] and int(part[1]) > 1 else 0)
+	var reach: float = r * float(part[2])
+	var ink: Color = Color(STAR_TINT, col.a) if tier == 3 else col
+	var soft: Color = Color(ink, ink.a * .55)
+	var turn: float = .45 + k * .7
+	match kind:
+		"barrel":
+			for i in range(n):
+				var y: float = (1.0 if i % 2 == 0 else -1.0) * r * (.34 + (i / 2) * .12)
+				pen_line(at + Vector2(r * .15, y), at + Vector2(reach + 6.0, y), ink, 1.8, true)
+		"beam":
+			pen_line(at + Vector2(r * .2, 0), at + Vector2(reach + 8.0, 0), ink, 2.4, true)
+			for j in range(3):
+				var vx: float = r * .5 + j * r * .25
+				pen_line(at + Vector2(vx, -4.0), at + Vector2(vx + 3.0, -7.5), soft, 1.2, true)
+		"vents":
+			for j in range(n):
+				var vx2: float = r * .35 + j * r * .18
+				pen_line(at + Vector2(vx2, 3.5), at + Vector2(vx2 + 2.5, 7.0), soft, 1.1, true)
+		"plates":
+			for j in range(n):
+				var a: float = turn + PI * .5 + j * TAU / n
+				var c: Vector2 = at + Vector2.from_angle(a) * reach
+				var u: Vector2 = Vector2.from_angle(a + PI * .5) * r * .22
+				var v: Vector2 = Vector2.from_angle(a) * r * .1
+				pen_polyline(PackedVector2Array([c - u - v, c + u - v, c + u + v, c - u + v, c - u - v]), ink, w, true)
+				pen_line(at + Vector2.from_angle(a) * r, c - v, soft, 1.0, true)
+		"fins":
+			for j in range(n):
+				var d: Vector2 = Vector2.from_angle(turn + PI / n + j * TAU / n)
+				var side: Vector2 = d.orthogonal() * r * .12
+				pen_polygon(PackedVector2Array([at + d * r * 1.02 - side, at + d * reach, at + d * r * 1.02 + side]), soft)
+				pen_line(at + d * r * 1.02, at + d * reach, ink, w, true)
+		"crown":
+			for j in range(n):
+				var d2: Vector2 = Vector2.from_angle(turn + j * TAU / n)
+				pen_line(at + d2 * r * 1.08, at + d2 * reach, ink, w * 1.2, true)
+				pen_circle(at + d2 * reach, 1.6, ink)
+		"shell":
+			if n == 0:
+				pen_arc(at, reach, .55, TAU - .55, 30, soft, w * 1.3, true)
+			else:
+				var pts := PackedVector2Array()
+				for j in range(n + 1):
+					pts.append(at + Vector2.from_angle(turn + j * TAU / n) * reach)
+				pen_polyline(pts, soft, w * 1.2, true)
+		"rotor":
+			var spin_r: float = clock * (1.1 if k % 2 == 0 else -1.1)
+			pen_arc(at, reach, 0, TAU, 32, Color(ink, ink.a * .35), 1.0, true)
+			for j in range(n):
+				var a2: float = spin_r + j * TAU / n
+				pen_arc(at, reach, a2, a2 + .5, 6, ink, w * 1.5, true)
+				pen_line(at + Vector2.from_angle(a2 + .25) * r * .3, at + Vector2.from_angle(a2 + .25) * reach, soft, 1.0, true)
+		"moons":
+			for j in range(n):
+				var a3: float = clock * (.7 - j * .08) * (1.0 if k % 2 == 0 else -1.0) + turn + j * TAU / n
+				var orbit: float = reach * (1.0 + (j % 3) * .07)
+				pen_circle(at + Vector2.from_angle(a3) * orbit, 1.9 + (j % 2) * .6, ink)
+		"rays":
+			for j in range(n):
+				var a4: float = turn + j * TAU / n + clock * .08
+				pen_line(at + Vector2.from_angle(a4) * r * 1.05, at + Vector2.from_angle(a4) * reach, soft, 1.2, true)
+				pen_line(at + Vector2.from_angle(a4) * r * 1.05, at + Vector2.from_angle(a4) * (r + (reach - r) * .45), ink, 1.6, true)
+		"halo":
+			pen_arc(at, reach, 0, TAU, 48, Color(ink, ink.a * .4), 1.0, true)
+			for j in range(n):
+				var a5: float = -clock * .35 * (1.0 if k % 2 == 0 else -1.0) + j * TAU / n
+				pen_arc(at, reach, a5, a5 + TAU / n * .45, 6, ink, 1.8, true)
+
+func draw_star_parts(form: String, stars: int, at: Vector2, r: float, col: Color, w: float, k: int = 0) -> void:
+	if STAR_KIT.has(form):
+		var tiers: Array = STAR_KIT[form]
+		for t in range(mini(stars, 3)):
+			for part in tiers[t]:
+				draw_kit_part(part, t + 1, at, r, col, w, k)
+		if stars >= 3:
+			pen_circle(at, r * .2, Color(STAR_TINT, col.a))
+		return
+	# Local frame: the muzzle points along +x. Each star adds to the gun's own silhouette;
+	# the third also lights its core amber.
+	var amber := Color(STAR_TINT, col.a)
+	var soft := Color(STAR_TINT, col.a * .55)
+	match form:
+		"crescent":
+			# The Moon gun. 1: a second, shorter barrel under the first. 2: an inner shell and
+			# muzzle rings. 3: the shell nearly closes, a long rail with three vents, amber heart.
+			var down := Vector2(0, r * .32)
+			pen_line(at + down, at + down + Vector2(r * .85 + 5, 0), col, 2.0, true)
+			if stars >= 2:
+				pen_arc(at, r * .66, .9, TAU - .9, 20, soft, w * 1.4, true)
+				for j in range(2):
+					var x: float = r + 1.0 + j * 4.0
+					pen_line(at + Vector2(x, -3.5), at + Vector2(x, 3.5), col, 1.4, true)
+			if stars >= 3:
+				pen_arc(at, r * 1.18, .35, TAU - .35, 30, amber, w * 1.2, true)
+				pen_line(at + Vector2(r * .2, 0), at + Vector2(r + 17, 0), amber, 2.2, true)
+				for j in range(3):
+					var vx: float = r * .45 + j * r * .22
+					pen_line(at + Vector2(vx, -4.0), at + Vector2(vx + 3.0, -7.5), soft, 1.2, true)
+				pen_circle(at, r * .22, amber)
+		"octa":
+			# Jupiter's heavy gun. 1: outrigger struts on the bands. 2: the storm turns and four
+			# stabiliser fins. 3: the four great moons ride round it, amber core.
+			for y in [-.25, .25]:
+				pen_line(at + Vector2(-r * 1.15, y * r), at + Vector2(-r * .82, y * r), col, w, true)
+				pen_line(at + Vector2(r * .82, y * r), at + Vector2(r * 1.15, y * r), col, w, true)
+			if stars >= 2:
+				var storm: Vector2 = at + Vector2(-r * .3, r * .38)
+				pen_arc(storm, r * .2, clock * 2.0, clock * 2.0 + 4.6, 10, soft, 1.4, true)
+				for j in range(4):
+					var d := Vector2.from_angle(PI * .25 + j * PI * .5)
+					pen_line(at + d * r * 1.0, at + d * r * 1.32, col, w * 1.3, true)
+			if stars >= 3:
+				for j in range(4):
+					var a: float = clock * (.9 - j * .15) + j * 1.7
+					var orbit: float = r * (1.45 + j * .17)
+					pen_circle(at + Vector2.from_angle(a) * orbit, 2.2 + j * .3, amber)
+				pen_circle(at, r * .2, amber)
+		"ringed":
+			# Saturn's ring gun. 1: a second ring. 2: the rings break into bands with two shepherd
+			# moons. 3: a wide amber ring plane turning slowly, amber core.
+			var tilt := Transform2D(-.25, Vector2(1.0, .32), 0, at)
+			pen_transform(glyph_base * tilt)
+			pen_arc(Vector2.ZERO, r * 1.62, 0, TAU, 44, Color(col, col.a * .8), w, true)
+			if stars >= 2:
+				for j in range(6):
+					var a0: float = clock * .25 + j * TAU / 6.0
+					pen_arc(Vector2.ZERO, r * 1.9, a0, a0 + .7, 8, col, w * 1.3, true)
+				for j in range(2):
+					pen_circle(Vector2.from_angle(clock * .6 + j * PI) * r * 1.76, 2.0, col)
+			if stars >= 3:
+				pen_arc(Vector2.ZERO, r * 2.2, 0, TAU, 56, amber, w * 1.4, true)
+				for j in range(12):
+					var a1: float = -clock * .4 + j * TAU / 12.0
+					pen_arc(Vector2.ZERO, r * 2.35, a1, a1 + .18, 4, soft, 1.2, true)
+			pen_transform(glyph_base)
+			if stars >= 3:
+				pen_circle(at, r * .22, amber)
 
 func natural_glyph(form: String, at: Vector2, size: float, k: int, alpha: float = 1.0) -> void:
 	# Unconverted bodies look like themselves, in quiet grey; conversion turns them white.
@@ -2372,77 +3632,77 @@ func glyph(form: String, at: Vector2, r: float, col: Color, w: float, k: int, na
 			var points: int = int(form.substr(4))
 			for j in range(points):
 				var dir := Vector2.from_angle(j * TAU / points - PI * .5)
-				draw_line(at + dir * r * .25, at + dir * r * (1.25 if j % 2 == 0 else .8), col, w, true)
-			draw_circle(at, r * .3, col)
+				pen_line(at + dir * r * .25, at + dir * r * (1.25 if j % 2 == 0 else .8), col, w, true)
+			pen_circle(at, r * .3, col)
 		"octa":
 			ring(at, r, col, w)
 			for y in [-.35, 0.0, .35]:
 				var half: float = sqrt(1.0 - y * y) * r
-				draw_line(at + Vector2(-half, y * r), at + Vector2(half, y * r), dim, 1.0, true)
-			draw_circle(at + Vector2(r * .35, r * .3), r * .14, col)
+				pen_line(at + Vector2(-half, y * r), at + Vector2(half, y * r), dim, 1.0, true)
+			pen_circle(at + Vector2(r * .35, r * .3), r * .14, col)
 		"ringed":
 			ring(at, r * .7, col, w)
-			draw_set_transform_matrix(glyph_base * Transform2D(-.25, Vector2(1.0, .32), 0, at))
-			draw_arc(Vector2.ZERO, r * 1.35, 0, TAU, 40, col, w, true)
-			draw_set_transform_matrix(glyph_base)
+			pen_transform(glyph_base * Transform2D(-.25, Vector2(1.0, .32), 0, at))
+			pen_arc(Vector2.ZERO, r * 1.35, 0, TAU, 40, col, w, true)
+			pen_transform(glyph_base)
 		"potato":
 			var lump := PackedVector2Array()
 			for j in range(10):
 				var a: float = j * TAU / 10
 				lump.append(at + Vector2.from_angle(a) * r * (.8 + .25 * sin(a * 3 + k) + .1 * cos(a * 5)))
 			lump.append(lump[0])
-			draw_polyline(lump, col, w, true)
-			draw_circle(at + Vector2(-r * .2, r * .1), r * .18, dim)
+			pen_polyline(lump, col, w, true)
+			pen_circle(at + Vector2(-r * .2, r * .1), r * .18, dim)
 		"tilted":
 			# Uranus rolls on its side: the ring stands upright.
 			ring(at, r * .7, col, w)
-			draw_set_transform_matrix(glyph_base * Transform2D(1.45, Vector2(1.0, .28), 0, at))
-			draw_arc(Vector2.ZERO, r * 1.3, 0, TAU, 40, col, w * .9, true)
-			draw_set_transform_matrix(glyph_base)
+			pen_transform(glyph_base * Transform2D(1.45, Vector2(1.0, .28), 0, at))
+			pen_arc(Vector2.ZERO, r * 1.3, 0, TAU, 40, col, w * .9, true)
+			pen_transform(glyph_base)
 		"trident":
 			ring(at, r * .75, col, w)
-			draw_circle(at + Vector2(-r * .2, -r * .15), r * .16, dim)
+			pen_circle(at + Vector2(-r * .2, -r * .15), r * .16, dim)
 			var moon: Vector2 = at + Vector2.from_angle(-t * .8 + k) * r * 1.6
-			draw_arc(at, r * 1.6, 0, TAU, 32, Color(col, col.a * .25), 1.0, true)
-			draw_circle(moon, 2.0, col)
+			pen_arc(at, r * 1.6, 0, TAU, 32, Color(col, col.a * .25), 1.0, true)
+			pen_circle(moon, 2.0, col)
 		"binary":
 			var a: float = t * .9 + k
 			for side in [-1.0, 1.0]:
 				var q: Vector2 = at + Vector2.from_angle(a) * side * r * (.55 if side < 0 else .9)
-				draw_circle(q, r * (.5 if side < 0 else .32), col)
+				pen_circle(q, r * (.5 if side < 0 else .32), col)
 			ring(at, r * .9, Color(col, col.a * .3), 1.0)
 		"probe":
 			# Voyager: a dish, a magnetometer boom and the thread of its long path home.
-			draw_arc(at, r * .7, PI * .6, PI * 1.4, 12, col, w * 1.4, true)
-			draw_line(at, at + Vector2(r * 1.6, 0), col, w, true)
-			draw_line(at + Vector2(-r * .2, 0), at + Vector2(-r * .2, r * 1.1), dim, 1.0, true)
-			draw_circle(at + Vector2(r * .1, 0), 1.8, col)
+			pen_arc(at, r * .7, PI * .6, PI * 1.4, 12, col, w * 1.4, true)
+			pen_line(at, at + Vector2(r * 1.6, 0), col, w, true)
+			pen_line(at + Vector2(-r * .2, 0), at + Vector2(-r * .2, r * 1.1), dim, 1.0, true)
+			pen_circle(at + Vector2(r * .1, 0), 1.8, col)
 			if natural:
 				var home: Vector2 = Vector2(500, 325)
 				var j: float = 0.0
 				while j < 1.0:
-					draw_line(at.lerp(home, j), at.lerp(home, j + .03), Color(col, col.a * .25), 1.0, true)
+					pen_line(at.lerp(home, j), at.lerp(home, j + .03), Color(col, col.a * .25), 1.0, true)
 					j += .07
 		"sedna":
-			draw_circle(at, r * .5, col)
-			draw_set_transform_matrix(glyph_base * Transform2D(.6, Vector2(1.0, .35), 0, at + Vector2(-r * 3, r)))
-			draw_arc(Vector2.ZERO, r * 3.3, -.4, 1.6, 24, Color(col, col.a * .35), 1.0, true)
-			draw_set_transform_matrix(glyph_base)
+			pen_circle(at, r * .5, col)
+			pen_transform(glyph_base * Transform2D(.6, Vector2(1.0, .35), 0, at + Vector2(-r * 3, r)))
+			pen_arc(Vector2.ZERO, r * 3.3, -.4, 1.6, 24, Color(col, col.a * .35), 1.0, true)
+			pen_transform(glyph_base)
 		"comet":
 			# Nucleus, coma, and two tails pointing away from the Sun.
 			var away: Vector2 = (at - Vector2(500, 325)).normalized() if natural else Vector2.LEFT
-			draw_circle(at, r * .3, col)
+			pen_circle(at, r * .3, col)
 			ring(at, r * .65, dim, 1.0)
-			draw_line(at, at + away * r * 4.2, Color(col, col.a * .6), w, true)
+			pen_line(at, at + away * r * 4.2, Color(col, col.a * .6), w, true)
 			var bend: Vector2 = (away + away.orthogonal() * .35).normalized()
-			draw_line(at, at + bend * r * 3.0, Color(col, col.a * .35), w * 1.6, true)
+			pen_line(at, at + bend * r * 3.0, Color(col, col.a * .35), w * 1.6, true)
 		"lens":
 			# The Sun's gravitational focus: nested Einstein-ring arcs.
 			for j in range(3):
 				var rr: float = r * (.45 + j * .3)
-				draw_arc(at, rr, -1.0 + j * .2, 1.0 - j * .2, 16, col, w, true)
-				draw_arc(at, rr, PI - 1.0 + j * .2, PI + 1.0 - j * .2, 16, col, w, true)
-			draw_circle(at, 1.8, col)
+				pen_arc(at, rr, -1.0 + j * .2, 1.0 - j * .2, 16, col, w, true)
+				pen_arc(at, rr, PI - 1.0 + j * .2, PI + 1.0 - j * .2, 16, col, w, true)
+			pen_circle(at, 1.8, col)
 		"ice":
 			for j in range(7):
 				var q: Vector2 = at + Vector2.from_angle(j * 2.399 + k) * r * (.25 + (j % 3) * .3)
@@ -2450,62 +3710,62 @@ func glyph(form: String, at: Vector2, r: float, col: Color, w: float, k: int, na
 		"trinary":
 			# Alpha Centauri A and B in a tight orbit, Proxima far out.
 			var a: float = t * .6
-			draw_circle(at + Vector2.from_angle(a) * r * .45, r * .35, col)
-			draw_circle(at - Vector2.from_angle(a) * r * .55, r * .28, col)
-			draw_circle(at + Vector2(r * 1.5, -r * 1.1), 1.8, col)
-			draw_line(at, at + Vector2(r * 1.5, -r * 1.1), Color(col, col.a * .25), 1.0, true)
+			pen_circle(at + Vector2.from_angle(a) * r * .45, r * .35, col)
+			pen_circle(at - Vector2.from_angle(a) * r * .55, r * .28, col)
+			pen_circle(at + Vector2(r * 1.5, -r * 1.1), 1.8, col)
+			pen_line(at, at + Vector2(r * 1.5, -r * 1.1), Color(col, col.a * .25), 1.0, true)
 		"pulsar":
 			var a: float = t * 6.0 + k
-			draw_circle(at, r * .3, col)
+			pen_circle(at, r * .3, col)
 			for side in [-1.0, 1.0]:
 				var dir: Vector2 = Vector2.from_angle(a) * side
-				draw_colored_polygon(PackedVector2Array([at + dir * r * .3, at + dir * r * 1.7 + dir.orthogonal() * r * .35, at + dir * r * 1.7 - dir.orthogonal() * r * .35]), Color(col, col.a * .45))
+				pen_polygon(PackedVector2Array([at + dir * r * .3, at + dir * r * 1.7 + dir.orthogonal() * r * .35, at + dir * r * 1.7 - dir.orthogonal() * r * .35]), Color(col, col.a * .45))
 			ring(at, r * .65, dim, 1.0)
 		"globular":
 			for j in range(18):
 				var q: Vector2 = at + Vector2.from_angle(j * 2.399) * r * sqrt((j + .5) / 18.0)
-				draw_circle(q, 1.1, col)
+				pen_circle(q, 1.1, col)
 			ring(at, r, Color(col, col.a * .25), 1.0)
 		"cluster":
 			for j in range(7):
 				var q: Vector2 = at + Vector2.from_angle(j * 2.1 + k) * r * (.2 + (j % 3) * .32)
-				draw_set_transform_matrix(glyph_base * Transform2D(j * .7, Vector2(1.0, .5), 0, q))
-				draw_arc(Vector2.ZERO, 3.0 + (j % 2) * 2.0, 0, TAU, 12, col, 1.0, true)
-				draw_set_transform_matrix(glyph_base)
+				pen_transform(glyph_base * Transform2D(j * .7, Vector2(1.0, .5), 0, q))
+				pen_arc(Vector2.ZERO, 3.0 + (j % 2) * 2.0, 0, TAU, 12, col, 1.0, true)
+				pen_transform(glyph_base)
 		"attractor":
 			for j in range(6):
 				var dir := Vector2.from_angle(j * TAU / 6 + t * .1)
-				draw_line(at + dir * r * 1.4, at + dir * r * .45, Color(col, col.a * .6), w, true)
-				draw_line(at + dir * r * .45, at + dir * r * .45 + (dir.rotated(2.5)) * 4.0, col, w, true)
-			draw_circle(at, r * .25, col)
+				pen_line(at + dir * r * 1.4, at + dir * r * .45, Color(col, col.a * .6), w, true)
+				pen_line(at + dir * r * .45, at + dir * r * .45 + (dir.rotated(2.5)) * 4.0, col, w, true)
+			pen_circle(at, r * .25, col)
 		"wall":
 			for j in range(6):
 				var q: Vector2 = at + Vector2(-r * 1.2 + j * r * .48, sin(j * 1.3 + k) * r * .25)
-				draw_circle(q, 1.7, col)
+				pen_circle(q, 1.7, col)
 				if j > 0:
-					draw_line(q, at + Vector2(-r * 1.2 + (j - 1) * r * .48, sin((j - 1) * 1.3 + k) * r * .25), dim, 1.0, true)
+					pen_line(q, at + Vector2(-r * 1.2 + (j - 1) * r * .48, sin((j - 1) * 1.3 + k) * r * .25), dim, 1.0, true)
 		"quasar":
-			draw_circle(at, r * .3, col)
+			pen_circle(at, r * .3, col)
 			for side in [-1.0, 1.0]:
-				draw_line(at, at + Vector2(0, side * r * 1.8), col, w, true)
-				draw_arc(at + Vector2(0, side * r * 1.8), r * .3, 0, TAU, 12, dim, 1.0, true)
+				pen_line(at, at + Vector2(0, side * r * 1.8), col, w, true)
+				pen_arc(at + Vector2(0, side * r * 1.8), r * .3, 0, TAU, 12, dim, 1.0, true)
 		"cmb":
 			for j in range(16):
 				var a: float = j * TAU / 16
 				var rr: float = r * (.85 + .2 * sin(j * 2.7 + k))
-				draw_line(at + Vector2.from_angle(a) * rr, at + Vector2.from_angle(a + TAU / 16) * (r * (.85 + .2 * sin((j + 1) * 2.7 + k))), col, w, true)
+				pen_line(at + Vector2.from_angle(a) * rr, at + Vector2.from_angle(a + TAU / 16) * (r * (.85 + .2 * sin((j + 1) * 2.7 + k))), col, w, true)
 		"void":
 			for j in range(0, 16, 2):
-				draw_arc(at, r, j * TAU / 16, (j + 1) * TAU / 16, 4, col, w, true)
-			draw_circle(at, 1.2, dim)
+				pen_arc(at, r, j * TAU / 16, (j + 1) * TAU / 16, 4, col, w, true)
+			pen_circle(at, 1.2, dim)
 		"calabi":
 			# A curled-up dimension: every point hides a tiny circle; a bead runs round it.
 			var a: float = t * (1.2 + k * .25) + k
 			ring(at, r * .62, col, w)
 			ring(at, r * .2, Color(col, col.a * .5), 1.0)
 			var bead: Vector2 = at + Vector2.from_angle(a) * r * .62
-			draw_circle(bead, maxf(1.6, r * .14), col)
-			draw_line(bead, bead + Vector2.from_angle(a + PI * .5) * r * .35, Color(col, col.a * .5), 1.0, true)
+			pen_circle(bead, maxf(1.6, r * .14), col)
+			pen_line(bead, bead + Vector2.from_angle(a + PI * .5) * r * .35, Color(col, col.a * .5), 1.0, true)
 		_:
 			ring(at, r * .7, col, w)
 
@@ -2514,6 +3774,15 @@ func draw_body_assembly(at: Vector2, r: float, t: float, slot: int) -> void:
 	if reduced_effects:
 		ring(at, r + 5, Color(INK, fade * .5), 1.2)
 		return
+	# TODO 370: a survey sweep first, a dashed blueprint circle where the gun will stand.
+	if t < .5:
+		var scan: float = t / .5
+		var a0: float = slot * 1.1 + scan * TAU * 1.5
+		draw_arc(at, r + 14.0, a0, a0 + 1.2, 18, Color(INK, .7 * (1.0 - scan)), 1.6, true)
+		for j in range(24):
+			if j % 2 == 0:
+				var b0: float = j * TAU / 24.0 - scan * .6
+				draw_arc(at, r + 9.0, b0, b0 + TAU / 24.0, 3, Color(INK, .35 * smoothstep(0.0, .2, t) * fade), 1.0, true)
 	# Six staggered engineering brackets gather, latch, then release a clean ring.
 	for j in range(6):
 		var progress: float = clampf((t - j * .025) / .58, 0, 1)
@@ -2523,9 +3792,25 @@ func draw_body_assembly(at: Vector2, r: float, t: float, slot: int) -> void:
 		var tip: Vector2 = at + dir * distance
 		var side: Vector2 = dir.orthogonal() * 4
 		draw_polyline(PackedVector2Array([tip + dir * 7 - side, tip - side, tip + side, tip + side + dir * 7]), Color(INK, fade * smoothstep(0, .1, t)), 1.6, true)
+	# Welding at the latch: sparks off each bracket as it seats, then one flash.
+	if t > .42 and t < .7:
+		var weld: float = (t - .42) / .28
+		for j in range(6):
+			var dir2 := Vector2.from_angle(j * TAU / 6 + slot * .3)
+			var tip2: Vector2 = at + dir2 * (r + 5)
+			for s in range(3):
+				var sd: Vector2 = Vector2.from_angle(dir2.angle() + (s - 1) * .7 + sin(t * 40.0 + j + s) * .3)
+				draw_line(tip2 + sd * 2.0, tip2 + sd * (4.0 + 10.0 * weld), Color(1, 1, 1, (1.0 - weld) * .9), 1.2, true)
+			draw_circle(tip2, 2.2 * (1.0 - weld) + .6, Color(1, 1, 1, 1.0 - weld))
+	if t > .55 and t < .8:
+		var f2: float = 1.0 - (t - .55) / .25
+		draw_circle(at, r * (1.0 + .5 * (1.0 - f2)), Color(1, 1, 1, .3 * f2 * f2))
 	if t > .55:
 		var release: float = (t - .55) / .45
 		ring(at, r + 7 + (1 - pow(1 - release, 3)) * 35, Color(INK, (1 - release) * .65), 1.4)
+		var late: float = clampf((t - .63) / .37, 0.0, 1.0)
+		if late > 0.0:
+			ring(at, r + 7 + (1 - pow(1 - late, 3)) * 70, Color(ACCENT, (1 - late) * .45), 1.2)
 
 func draw_body_muzzle(at: Vector2, r: float, aim: Vector2, light: float, style: int) -> void:
 	var p: Vector2 = at + aim * (r + 7)
@@ -2599,7 +3884,10 @@ func weapon(index: int, point: Vector2, small: bool = false, visual_scale: float
 	var radius: float = (10 + index * 1.2) * s
 	# Earlier chapters' weapons keep the same turret glyph as the current one, only smaller.
 	shape(p, radius, 3 + index, aims[index], BG, INK, 1.6)
-	draw_line(p, p + direction * (radius + 7 * s), INK, 2.0 * s, true)
+	if overheat > .01:
+		# Overclocked: the barrel runs red-hot, a soft glow round it.
+		draw_line(p, p + direction * (radius + 7 * s), Color(HOT, .28 * overheat), 7.0 * s, true)
+	draw_line(p, p + direction * (radius + 7 * s), INK.lerp(HOT, .85 * overheat), 2.0 * s, true)
 	if not small:
 		var tier: int = mini(5, int(sim.levels.reload) / 10)
 		for j in range(tier):
@@ -2621,11 +3909,11 @@ func draw_weapon_inspector() -> void:
 		var panel_height: float=85 if index==0 and sim.stage==0 and sim.wave>=6 else 65
 		draw_rect(Rect2(panel, Vector2(230, panel_height)), Color("1a1a1a"))
 		draw_rect(Rect2(panel, Vector2(230, panel_height)), DARK, false, 1)
-		ink(TranslationServer.translate(sim.catalog.weapons[index].title) + TranslationServer.translate(" · 在役"), panel + Vector2(10, 19), INK, 13)
+		ink(TranslationServer.translate(sim.catalog.weapons[index].title) + TranslationServer.translate(" · 服役中"), panel + Vector2(10, 19), INK, 13)
 		ink(TranslationServer.translate("齐射 ") + sim.Catalog.number(sim.shot_damage(index)) + " / " + ("%.2f s" % sim.shot_interval(index)), panel + Vector2(10, 38), GREY, 11)
-		ink(TranslationServer.translate("每次覆盖 ") + sim.Catalog.number(sim.coverage(index)) + TranslationServer.translate(" 成员"), panel + Vector2(10, 55), DIM, 11)
+		ink(TranslationServer.translate("单次覆盖范围 ") + sim.Catalog.number(sim.coverage(index)) + TranslationServer.translate(" 成员"), panel + Vector2(10, 55), DIM, 11)
 		if panel_height>65:
-			var hint: String = "点击设置这座武器" if TranslationServer.get_locale().begins_with("zh") else "Click to configure this weapon"
+			var hint: String = "点击进入武器配置" if TranslationServer.get_locale().begins_with("zh") else "Click to configure this weapon"
 			ink(hint,panel+Vector2(10,75),ACCENT,11)
 		return
 
@@ -3093,9 +4381,315 @@ func arch_body(e: Dictionary, p: Vector2, size: float, heading: float, spin: flo
 				_:
 					shape_squash(p, size, 4 if int(e.seed) % 2 == 0 else 5, spin, fill, along, across, heading)
 
+# ---- Clarity: the tide (TODO 382) ----
+# Past CLARITY_AT threats, plain threats are not drawn one by one: those sharing a TIDE_CELL merge
+# into one clump (a body and up to six satellites, sized by how many it holds), grey and faint far
+# out, white as it nears the core, an amber edge once it is about to land. What matters (elites,
+# the peaks, the colossus, specials, the threat picked or hovered) stays drawn in full on top.
+var clarity: bool = true
+const CLARITY_AT := 40
+var tide_at: Dictionary = {}  # cell -> where its clump is drawn (smoothed)
+const TIDE_CELL := 34.0
+
+# The tide breaking (TODO 382): each kill bursts into shards; kills in the same frame go off one
+# after another (TIDE_CHAIN_STEP apart), a gold spark running from one to the next like popcorn.
+# A whole group wiped out (CLEAR_GAP apart) or a crowded wave swept clean: a breath of stopped time, a white
+# flash, a heavy blow (big_clear).
+const TIDE_CHAIN := 5       # bursts a frame
+const TIDE_CHAIN_STEP := .04
+const TIDE_CELL_GAP := .2  # a clump of the tide crumbles at most this often
+const CLEAR_GAP := 8.0  # real seconds: rare enough to stay a treat
+signal cleared(final: bool)
+var chain_n: int = 0
+var chain_last: Vector2 = Vector2.ZERO
+var burst_cells: Dictionary = {}
+var crowd_mode: String = ""
+var clear_cd: float = 0.0
+var clear_flash: float = 0.0
+var hitstop_request: float = 0.0
+var wave_crowded: bool = false
+
+# The bursts keep their own list (not the shared feedback budget, which a late field fills).
+const TBURST_CAP := 40
+var tbursts: Array[Dictionary] = []
+var burst_vignette: float = 0.0
+
+func tide_burst(point: Vector2, _index: int, members: int, whole: bool = false, ship: bool = false) -> void:
+	if chain_n >= TIDE_CHAIN and not whole:
+		return
+	if tbursts.size() >= TBURST_CAP:
+		var drop: int = 0
+		while drop < tbursts.size() and bool(tbursts[drop].whole):
+			drop += 1
+		if drop >= tbursts.size():
+			return
+		tbursts.remove_at(drop)
+	var size: float = (10.0 + minf(6.0, log(maxf(1.0, float(members))) * .6)) * (3.3 if whole else 1.0)
+	# A crowded sky of bursts sheds pieces: each new one carries fewer.
+	var pieces: int = 90 if whole else (36 if tbursts.size() < 16 else 16)
+	var fx: Dictionary = {"pos": point, "size": size, "age": 0.0 if whole else -TIDE_CHAIN_STEP * chain_n, "dur": 1.0 if whole else .45, "n": pieces, "whole": whole, "seed": int(point.x * 17 + point.y * 23), "ship": ship}
+	if chain_n > 0 and not whole:
+		fx["from"] = chain_last
+	tbursts.append(fx)
+	chain_last = point
+	chain_n += 1
+
+func tide_crumb(point: Vector2, ship: bool) -> void:
+	# A hit on the tide: a white flash and a few crumbs knocked off (the gold burst is for a clump
+	# wiped out). Shares the burst list and its cap.
+	if tbursts.size() >= TBURST_CAP:
+		return
+	tbursts.append({"pos": point, "size": 9.0, "age": 0.0, "dur": .32, "n": 5, "whole": false, "crumb": true, "seed": int(point.x * 31 + point.y * 7), "ship": ship})
+
+func age_tbursts(delta: float) -> void:
+	for i in range(tbursts.size() - 1, -1, -1):
+		tbursts[i].age = float(tbursts[i].age) + delta
+		if float(tbursts[i].age) >= float(tbursts[i].dur):
+			tbursts.remove_at(i)
+
+func draw_tbursts() -> void:
+	# Gold, the colour of the player's own fire. Eight white rays round a round core; a brief
+	# see-through white-gold disc (whole groups only); a thick gold ring with a slower, softer one
+	# behind it; and the clump itself crushed: many small squares and triangles (the tide's own
+	# shapes) thrown away from the core on short streaks, spinning down, over a settling grey dust.
+	var core_at: Vector2 = sim.defense_position()
+	for fx in tbursts:
+		var t: float = float(fx.age) / float(fx.dur)
+		if t < 0.0:
+			continue
+		var p: Vector2 = fx.pos
+		var r: float = float(fx.size)
+		var sd: int = int(fx.seed)
+		var whole: bool = bool(fx.whole)
+		var away: Vector2 = (p - core_at).normalized() if p.distance_to(core_at) > 1.0 else Vector2.UP
+		if bool(fx.get("crumb", false)):
+			# White flash, then crumbs falling away from the core side, grey as they go.
+			if t < .3:
+				bcircle(p, r * (.6 + .5 * t / .3), Color(1, 1, 1, .85 * (1.0 - t / .3)))
+			for j in range(int(fx.n)):
+				var h: int = (sd + j * 3571) % 887
+				var dir: Vector2 = (Vector2.from_angle(float(h) * .53) + away * .6).normalized()
+				var q: Vector2 = p + dir * r * (.4 + (1.4 + float(h % 7) * .15) * (1.0 - pow(1.0 - t, 2.5)))
+				shape(q, 1.4 + float(h % 3) * .5, 4 if not bool(fx.ship) else 3, float(h) + t * 7.0, Color(Color.WHITE.lerp(GREY, t), 1.0 - t))
+			continue
+		if fx.has("from") and t < .25:
+			var k: float = t / .25
+			var a0: Vector2 = fx.from
+			stroke(a0.lerp(p, minf(1.0, k * 1.4)), a0.lerp(p, minf(1.0, k * 1.4 + .3)), Color(ACCENT.lerp(Color.WHITE, .3), .95 * (1.0 - k)), 2.2)
+		# Rays and core.
+		if t < .1:
+			var k1: float = t / .1
+			var ray: float = r * (1.1 + 1.3 * k1)
+			for j in range(8):
+				var d: Vector2 = Vector2.from_angle(j * PI / 4.0 + sd * .2)
+				stroke(p + d * r * .3, p + d * ray, Color(1, 1, 1, 1.0 - k1 * .6), 2.0 if j % 2 == 0 else 1.2)
+			bcircle(p, r * .4, Color(1, 1, 1, 1.0 - k1 * .5))
+		# The disc: whole groups only, see-through, a hot centre, gone by a tenth.
+		if whole and t > .02 and t < .15:
+			var k2: float = (t - .02) / .13
+			var hold: float = 1.0 - maxf(0.0, k2 - .4) / .6
+			bcircle(p, r * (1.0 - .2 * k2), Color(ACCENT.lerp(Color.WHITE, .3), .6 * hold))
+			bcircle(p, r * .5, Color(Color.WHITE.lerp(ACCENT, k2 * .6), hold))
+		# A breath of dark under the burst: the spot stands out from the field round it.
+		if whole and t > .06 and t < .55:
+			var kd: float = (t - .06) / .49
+			bcircle(p, r * 3.4, Color(BG, .42 * sin(kd * PI)))
+		# Rings: a thick bright one, then a slower, wider, softer one.
+		if whole and t < .15:
+			burst_vignette = maxf(burst_vignette, 1.0 - t / .15)
+		if whole and t > .03 and t < .28:
+			# The signal nothing else on the field has: a bright white shock ring racing out.
+			var kw: float = (t - .03) / .25
+			var wr: float = r * (.8 + 2.6 * (1.0 - pow(1.0 - kw, 2.0)))
+			ring(p, wr, Color(1, 1, 1, .35 * (1.0 - kw)), 9.0 * (1.0 - kw) + 2.0)
+			ring(p, wr, Color(1, 1, 1, 1.0 - kw), 4.5 * (1.0 - kw) + 1.5)
+		if whole:
+			# A shock band with a bright leading edge (twice the body), the ground inside swept dark.
+			for layer in range(2):
+				var lag: float = .05 + layer * .1
+				var ring_t: float = clampf((t - lag) / (.55 + layer * .15), 0.0, 1.0)
+				if ring_t > 0.0 and ring_t < 1.0:
+					var er: float = 1.0 - pow(1.0 - ring_t, 2.4)
+					var rr: float = r * (.9 + (1.4 + layer * .5) * er)
+					var a_l: float = (1.0 - ring_t * .7) * (1.0 if layer == 0 else .4)
+					if layer == 0:
+						bcircle(p, rr - r * .1, Color(BG, .38 * (1.0 - ring_t)))
+					ring(p, rr - r * .16, Color(ACCENT, a_l * .45), (9.0 if layer == 0 else 6.0) * (1.0 - ring_t * .5))
+					ring(p, rr, Color(ACCENT.lerp(Color.WHITE, .45 * (1.0 - ring_t)), a_l), (4.0 if layer == 0 else 2.5) * (1.0 - ring_t * .4) + .8)
+		else:
+			# Not a full ring (the HUD has rings): four short arcs flung out and thinning.
+			var ring_t: float = clampf((t - .04) / .5, 0.0, 1.0)
+			if ring_t > 0.0 and ring_t < 1.0:
+				var rr: float = r * (.9 + 1.4 * (1.0 - pow(1.0 - ring_t, 2.6)))
+				for k in range(4):
+					var a0: float = k * PI * .5 + sd * .7
+					draw_arc(p, rr, a0, a0 + .85, 6, Color(ACCENT.lerp(Color.WHITE, .3 * (1.0 - ring_t)), 1.0 - ring_t), 4.0 * (1.0 - ring_t) + .8, true)
+		# Dust settling where the clump was.
+		if t > .15 and t < .75:
+			var td: float = (t - .15) / .6
+			for j in range(10 if whole else 4):
+				var h: int = (sd + j * 4241) % 991
+				var q: Vector2 = p + Vector2.from_angle(float(h) * .37) * r * (.2 + float(h % 50) / 50.0 * .9) * (1.0 + .4 * td)
+				bcircle(q, 1.1, Color(GREY, .5 * (1.0 - td)))
+		# The clump crushed, in three sizes: a few big pieces of its own shape on long streaks,
+		# a spray of chips, and a dust of sparks. Angles hashed, so they never line up in a spiral.
+		var n: int = int(fx.n)
+		var sides: int = 3 if bool(fx.get("ship", false)) else 4
+		for j in range(n):
+			if t < .05:
+				break  # the rays have the first frames to themselves
+			var h: int = (sd * 13 + j * 7919 + j * j * 31) % 1009
+			var tier: int = 0 if j < n / 10 else (1 if j < n * 4 / 10 else 2)
+			var a: float = float(h) * 2.39996
+			var dir: Vector2 = (Vector2.from_angle(a) + away * .2).normalized()
+			var speed: float = [1.25, .95, .7][tier] * (.7 + float(h % 41) / 41.0 * .6)
+			var life: float = [.65, .45, .35][tier] * (.8 + float(h % 17) / 17.0 * .4)
+			var tj: float = clampf((t - .05) / life, 0.0, 1.0)
+			if tj >= 1.0:
+				continue
+			var out: float = 1.0 - pow(1.0 - tj, 3.2)
+			var q: Vector2 = p + dir * r * (.25 + 2.6 * speed * out)
+			var fj: float = pow(1.0 - tj, 1.2)
+			var col: Color = Color.WHITE.lerp(ACCENT, minf(1.0, tj * 3.0))
+			match tier:
+				0:
+					stroke(q - dir * r * 1.2 * (1.0 - tj * .6), q, Color(ACCENT, .7 * fj), 2.0)
+					shape(q, r * .16 + 1.5, sides, a + (1.0 - pow(1.0 - tj, 2.0)) * 6.0, Color(col, fj))
+				1:
+					stroke(q - dir * r * .4 * (1.0 - tj), q, Color(ACCENT, .4 * fj), 1.0)
+					shape(q, r * .07 + 1.0, sides if j % 3 else 7 - sides, a + tj * 9.0, Color(col, fj))
+				_:
+					bcircle(q, 1.0, Color(col, .8 * fj))
+		# Afterglow.
+		if t > .3:
+			var ta: float = (t - .3) / .7
+			ring(p, r * (2.0 + .3 * ta), Color(ACCENT, .28 * (1.0 - ta)), 1.6)
+
+func big_clear(final: bool) -> void:
+	if reduced_effects:
+		cleared.emit(final)
+		return
+	clear_cd = CLEAR_GAP
+	hitstop_request = maxf(hitstop_request, .12 if final else .07)
+	clear_flash = maxf(clear_flash, .32 if final else .2)
+	trauma = maxf(trauma, .45 if final else .3)
+	punch = maxf(punch, .7 if final else .5)
+	add_wave(sim.defense_position(), 34.0 if final else 20.0, 1.4)
+	cleared.emit(final)
+
+# The tide line (TODO 382, B): how close this wave's plain threats came to the core, a dashed
+# ring; the last wave's as a fainter ring. A stronger defense holds the tide further out, and the
+# player sees it wave by wave, with no numbers. Space chapters only (the city's core is on the ground).
+var reach_now: float = INF
+var reach_prev: float = -1.0
+var reach_key: int = -1
+var reach_drawn: float = -1.0
+var reach_dt: float = 1.0 / 60.0
+
+func track_reach() -> void:
+	var key: int = sim.stage * 100 + sim.wave
+	if key != reach_key:
+		if reach_key >= 0 and reach_now < INF:
+			reach_prev = reach_now
+		if reach_key < 0 or sim.stage * 100 != reach_key / 100 * 100:
+			reach_prev = -1.0  # a new chapter starts its own record
+		reach_key = key
+		reach_now = INF
+		reach_drawn = -1.0
+	if sim.mode != "wave":
+		return
+	var center: Vector2 = sim.defense_position()
+	for e in sim.enemies:
+		if bool(e.dead) or bool(e.boss) or e.has("peak") or e.has("escort") or float(e.age) < .45:
+			continue
+		reach_now = minf(reach_now, Vector2(e.pos).distance_to(center))
+
+func draw_reach(delta: float) -> void:
+	if reach_now == INF:
+		return
+	var center: Vector2 = sim.defense_position()
+	var floor_r: float = core_outer + 6.0
+	var target: float = maxf(floor_r, reach_now)
+	reach_drawn = target if reach_drawn < 0.0 else lerpf(reach_drawn, target, 1.0 - exp(-delta * 6.0))
+	if reach_prev > 0.0 and absf(reach_prev - reach_drawn) > 6.0:
+		dashed_ring(center, maxf(floor_r, reach_prev), Color(DIM, .32), 1.0, 0.0)
+	var hot: float = smoothstep(floor_r + 80.0, floor_r, reach_drawn)  # the tide at the door: amber
+	dashed_ring(center, reach_drawn, Color(INK.lerp(ACCENT, hot), .3 + .4 * hot), 1.4, clock * .05)
+
+func dashed_ring(center: Vector2, radius: float, color: Color, width: float, turn: float) -> void:
+	var dashes: int = clampi(int(radius * TAU / 14.0), 24, 160)
+	for j in range(dashes):
+		var a0: float = turn + j * TAU / dashes
+		draw_arc(center, radius, a0, a0 + TAU / dashes * .5, 3, color, width, true)
+
+func tide_member(e: Dictionary) -> bool:
+	if bool(e.dead) or bool(e.boss) or bool(e.get("elite", false)) or e.has("peak") or e.has("special"):
+		return false
+	if e.has("escort") or e.has("siege_boss") or bool(e.get("fragment", false)):
+		return false
+	if int(e.id) == sim.priority_id or int(e.id) == intro_id:
+		return false
+	return float(e.age) > .45  # the warp-in plays in full first
+
+func tide_add(tide: Dictionary, e: Dictionary) -> void:
+	var ratio: float = clampf((float(e.age) + render_lead * sim.enemy_rate(e)) / float(e.lifetime), 0.0, 1.0)
+	var p: Vector2 = sim.enemy_point(e, ratio) if not sim.paused else Vector2(e.pos)
+	if hover.distance_to(p) < float(e.radius) + 13.0:
+		enemy(e)  # the one under the cursor shows itself
+		return
+	# A threat keeps its clump until it is well past it (no flicking between clumps at a border).
+	var cell: Vector2i = e.get("tc", Vector2i(-9999, -9999))
+	if p.distance_to((Vector2(cell) + Vector2(.5, .5)) * TIDE_CELL) > TIDE_CELL * 1.05:
+		cell = Vector2i(floori(p.x / TIDE_CELL), floori(p.y / TIDE_CELL))
+		e["tc"] = cell
+	var c: Array = tide.get(cell, [])
+	if c.is_empty():
+		c = [Vector2.ZERO, 0, 0.0, 0.0, str(e.kind).contains("ship"), int(e.seed)]
+		tide[cell] = c
+	c[0] = Vector2(c[0]) + p
+	c[1] = int(c[1]) + 1
+	c[2] = maxf(float(c[2]), ratio)
+	c[3] = maxf(float(c[3]), clampf(float(e.get("flash", 0.0)) / .12, 0.0, 1.0))
+
+func draw_tide(tide: Dictionary) -> void:
+	var follow: float = 1.0 - exp(-reach_dt * 9.0)
+	var kept: Dictionary = {}
+	for cell in tide:
+		var c: Array = tide[cell]
+		var n: int = int(c[1])
+		var p: Vector2 = Vector2(c[0]) / n
+		# A clump glides to where its threats are: members coming and going never make it jump.
+		if tide_at.has(cell):
+			p = Vector2(tide_at[cell]).lerp(p, follow)
+		kept[cell] = p
+		var near: float = float(c[2])
+		var flash: float = float(c[3])
+		var ship: bool = bool(c[4])
+		var seed_v: int = int(c[5])
+		# Far: a dim grey mark; the last stretch to the core: full white.
+		var k: float = smoothstep(.45, .9, near)
+		var col: Color = DIM.lerp(INK, k)
+		col.a = lerpf(.5, 1.0, k)
+		var body: float = minf(13.0, 4.2 + 2.0 * sqrt(float(n)))
+		var spin: float = clock * .5 + seed_v
+		shape(p, body, 3 if ship else 4, spin, col)
+		var sats: int = mini(n - 1, 6)
+		for j in range(sats):
+			var a: float = j * TAU / maxf(1.0, float(sats)) + clock * .7 + seed_v
+			var q: Vector2 = p + Vector2.from_angle(a) * (body + 3.0 + 1.5 * sin(clock * 2.0 + j))
+			shape(q, 1.9 + .25 * sqrt(float(n)), 3 if ship else 4, a, Color(col, col.a * .8))
+		if flash > .05:
+			ring(p, body + 2.5, Color(1, 1, 1, .8 * flash), 1.4)  # hit: a white rim, the clump holds still
+		if near > .82:
+			var hot: float = smoothstep(.82, .97, near)
+			var a0: float = clock * 2.4 + seed_v
+			arc_segments(p, body + 7.0, a0, a0 + 2.2, Color(ACCENT, .9 * hot))
+			arc_segments(p, body + 7.0, a0 + PI, a0 + PI + 2.2, Color(ACCENT, .9 * hot))
+	tide_at = kept
+
 func enemy(e: Dictionary) -> void:
 	var lead_ratio: float = clampf((float(e.age) + render_lead * sim.enemy_rate(e)) / float(e.lifetime), 0.0, 1.0)
-	var p: Vector2 = sim.enemy_point(e, lead_ratio) if not sim.paused else Vector2(e.pos)
+	var p: Vector2 = sim.enemy_point(e, lead_ratio) if not sim.paused and sim.mode != "failed" else Vector2(e.pos)
 	var radius: float = float(e.radius)
 	var boss: bool = bool(e.boss)
 	var focused: bool = int(e.id) == sim.priority_id or hover.distance_to(p) < radius + 13
@@ -3130,6 +4724,12 @@ func enemy(e: Dictionary) -> void:
 	elif boss:
 		boss_shape(p, radius * (1 + flash * .04), str(e.kind), flash, true)
 		if sim.CityBoss.available(e): draw_city_rift(e, p)
+	elif e.has("vanguard"):
+		# The vanguard (TODO 379): the chapter's colossus, smaller, its life on a ring round it.
+		boss_shape(p, radius * (1 + flash * .04), str(e.vanguard), flash)
+		var life: float = clampf(float(e.hp) / maxf(1.0, float(e.get("van_max", e.hp))), 0.0, 1.0)
+		draw_arc(p, radius * 1.45 + 8.0, 0.0, TAU, 64, Color(DIM, .5), 2.0, true)
+		draw_arc(p, radius * 1.45 + 8.0, -PI * .5, -PI * .5 + TAU * life, 64, Color(ACCENT, .95), 3.0, true)
 	elif bool(e.get("fragment", false)):
 		# A small body thrown off by the droplet: a tumbling shard with a hot edge.
 		var spin_f: float = clock * (2.0 + float(int(e.seed) % 5)) + int(e.seed)
@@ -3266,7 +4866,7 @@ func inspector() -> void:
 	draw_rect(Rect2(p, Vector2(250, 190)), DARK, false, 1)
 	var kind: String = selected.kind
 	var boss: bool = selected.boss
-	var title: String = TranslationServer.translate(sim.stage_data().boss_title).split(" · ")[0] if boss else TranslationServer.translate("精英 · ") + TranslationServer.translate(str(selected.get("title", "重甲"))) if selected.elite else TranslationServer.translate(str(selected.title)) if selected.has("title") else TranslationServer.translate("外星舰群") if kind == "ship" else TranslationServer.translate("自然威胁群") if int(selected.members) > 1 else TranslationServer.translate("来袭天体")
+	var title: String = TranslationServer.translate(sim.stage_data().boss_title).split(" · ")[0] if boss else TranslationServer.translate("精英单位 · ") + TranslationServer.translate(str(selected.get("title", "重型装甲"))) if selected.elite else TranslationServer.translate(str(selected.title)) if selected.has("title") else TranslationServer.translate("外星舰队集群") if kind == "ship" else TranslationServer.translate("自然威胁集群") if int(selected.members) > 1 else TranslationServer.translate("来袭天体")
 	ink(title, p + Vector2(14, 26), INK, 15)
 	var icon: Vector2 = p + Vector2(55, 92)
 	if boss:
@@ -3279,13 +4879,13 @@ func inspector() -> void:
 		if not painted:
 			shape(icon, 30, 3 if kind.contains("ship") else 6, clock * .5, INK if kind.contains("ship") else GREY)
 	ink(TranslationServer.translate("成员 ") + sim.Catalog.number(selected.members), p + Vector2(110, 62), GREY, 12)
-	ink(TranslationServer.translate("总生命"), p + Vector2(110, 84), DIM, 11)
+	ink(TranslationServer.translate("总生命值"), p + Vector2(110, 84), DIM, 11)
 	var hp: float = float(selected.hp) + (int(selected.members) - 1) * float(selected.unit_hp)
 	ink(sim.Catalog.number(hp), p + Vector2(110, 106), INK, 14)
 	var remaining: float = maxf(0, float(selected.lifetime) - float(selected.age))
-	ink(TranslationServer.translate("撞击 %.1f 秒") % remaining, p + Vector2(14, 146), ACCENT if remaining < 10 else GREY, 12)
+	ink(TranslationServer.translate("距离撞击：%.1f 秒") % remaining, p + Vector2(14, 146), ACCENT if remaining < 10 else GREY, 12)
 	ink(TranslationServer.translate("在途伤害 ") + sim.Catalog.number(selected.reserved), p + Vector2(14, 165), DIM, 11)
-	ink(TranslationServer.translate("点击指定全体系优先目标") if sim.automation else TranslationServer.translate("点击 / 按住目标发射"), p + Vector2(14, 182), DIM, 11)
+	ink(TranslationServer.translate("点击目标 · 设为全体系优先攻击目标") if sim.automation else TranslationServer.translate("点击或长按目标 · 持续发射"), p + Vector2(14, 182), DIM, 11)
 
 # Per-section draw cost (microseconds, accumulated) for performance tests.
 var profile: Dictionary = {}
@@ -3293,9 +4893,196 @@ var profile: Dictionary = {}
 func profile_add(key: String, since: int) -> void:
 	profile[key] = int(profile.get(key, 0)) + Time.get_ticks_usec() - since
 
+# The breach rewind (TODO 379), drawn over the field: the world dims, tape bands crawl upward,
+# every threat streaks back along its path, a clock face round the core runs its hands backward,
+# and at REWIND_SNAP_AT the new crack snaps into the core with a flash.
+const REWIND_SNAP_AT := .86
+
+# The nuke (TODO 379): the doors take NUKE_DOORS of the flight, the siren runs while the launcher is
+# armed and the warhead is up (nuke_alert, set by main), with the field's edges pulsing red.
+const NUKE_DOORS := .26
+var nuke_lifted: bool = false
+var nuke_alert_on: bool = false
+var nuke_alert: float = 0.0
+
+func draw_silo(c: Vector2, u: float) -> void:
+	var opened: float = 1.0 - pow(1.0 - clampf(u / NUKE_DOORS, 0.0, 1.0), 3.0)
+	var gone: float = clampf((u - 1.05) / .3, 0.0, 1.0)
+	var r: float = 30.0
+	draw_circle(c, r * (.4 + .6 * opened), Color(0, 0, 0, .95 * (1.0 - gone)))
+	draw_arc(c, r + 3.0, 0, TAU, 48, Color(GREY, .8 * (1.0 - gone)), 1.6, true)
+	for side in [-1.0, 1.0]:
+		var at_side: Vector2 = c + Vector2(side * r * 1.08 * opened, 0)
+		var plate := PackedVector2Array()
+		for j in range(13):
+			var a: float = -PI * .5 + j * PI / 12.0
+			plate.append(at_side + Vector2(cos(a) * side, sin(a)) * r)
+		draw_colored_polygon(plate, Color(.1, .1, .1, .97 * (1.0 - gone)))
+		plate.append(plate[0])
+		draw_polyline(plate, Color(GREY, .9 * (1.0 - gone)), 1.4, true)
+		for s in range(4):
+			var y: float = (s - 1.5) * 12.0
+			draw_line(at_side + Vector2(side * 3.0, y - 4.0), at_side + Vector2(side * 11.0, y + 4.0), Color(ACCENT, .85 * (1.0 - gone)), 2.4, true)
+	# Smoke boils out of the shaft as the doors part and the warhead lights.
+	for j in range(14):
+		var born: float = .1 + j * .035
+		var age: float = u - born
+		if age <= 0.0 or age > 1.4:
+			continue
+		var q: float = age / 1.4
+		var a: float = j * 2.399 + .4
+		var p: Vector2 = c + Vector2.from_angle(a) * (16.0 + 70.0 * (1.0 - pow(1.0 - q, 2.0))) + Vector2(0, -20.0 * q)
+		draw_circle(p, 8.0 + 26.0 * q, Color(GREY, .3 * (1.0 - q) * (1.0 - q)))
+
+func view_rect() -> Rect2:
+	# The screen, in the field's own coordinates (the camera moves and scales the field).
+	var inv: Transform2D = get_global_transform_with_canvas().affine_inverse()
+	var screen: Vector2 = get_viewport_rect().size
+	var a: Vector2 = inv * Vector2.ZERO
+	var b: Vector2 = inv * screen
+	return Rect2(a, b - a).abs()
+
+func draw_alert() -> void:
+	# Red pulse from the field's edges while the siren is up (eases in and out).
+	var warned: bool = sim.peak_state == 1 or (sim.mode == "boss" and sim.mode_time < 3.0)
+	var target: float = 1.0 if (nuke_alert_on or warned) and not reduced_effects else 0.0
+	nuke_alert = move_toward(nuke_alert, target, get_process_delta_time() * (2.5 if target > 0.0 else 1.2))
+	if nuke_alert <= 0.0:
+		return
+	var area: Rect2 = view_rect()
+	var pulse: float = .55 + .45 * sin(clock * TAU / 1.4)
+	var strong: Color = Color(.9, .08, .05, .34 * nuke_alert * pulse)
+	var none: Color = Color(.9, .08, .05, 0.0)
+	var depth: float = area.size.y * .22
+	var o: Rect2 = area
+	var i: Rect2 = area.grow(-depth)
+	for quad in [[o.position, Vector2(o.end.x, o.position.y), Vector2(i.end.x, i.position.y), i.position], [Vector2(o.end.x, o.position.y), o.end, i.end, Vector2(i.end.x, i.position.y)], [o.end, Vector2(o.position.x, o.end.y), Vector2(i.position.x, i.end.y), i.end], [Vector2(o.position.x, o.end.y), o.position, i.position, Vector2(i.position.x, i.end.y)]]:
+		draw_polygon(PackedVector2Array(quad), PackedColorArray([strong, strong, none, none]))
+
+func draw_peak_warning() -> void:
+	# A peak on its way (TODO 379): its name and the seconds left at the top of the screen, and
+	# chevrons at the edge it will come from, pointing in.
+	if sim.peak_state != 1:
+		return
+	var left: float = sim.peak_left()
+	var view: Rect2 = view_rect()
+	var s: float = view.size.y / 900.0
+	var beat: float = .5 + .5 * sin(clock * TAU * 1.5)
+	var kind: String = sim.peak_kind()
+	var name: String = TranslationServer.translate("精英集群来袭") if kind == "pack" else TranslationServer.translate("先锋舰来袭")
+	var size: int = int(30.0 * s)
+	var text: String = "%s  %d" % [name, ceili(left)]
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var at: Vector2 = Vector2(view.get_center().x - w * .5, view.position.y + view.size.y * .2)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(6.0 * s), Color(0, 0, 0, .8))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(ACCENT.lerp(Color(1, .35, .25), beat * .6), 1.0))
+	var c: Vector2 = sim.defense_position()
+	var from: Vector2 = sim.peak_from
+	var inward: Vector2 = (c - from).normalized()
+	var edge: Vector2 = from.clamp(view.position + Vector2.ONE * 60.0 * s, view.end - Vector2.ONE * 60.0 * s)
+	for j in range(3):
+		var run: float = fposmod(clock * 1.6 + j / 3.0, 1.0)
+		var p: Vector2 = edge + inward * (20.0 + 90.0 * run) * s
+		var side: Vector2 = inward.orthogonal() * 16.0 * s
+		draw_polyline(PackedVector2Array([p - inward * 12.0 * s + side, p, p - inward * 12.0 * s - side]), Color(1, .3, .22, (1.0 - run) * .95), 3.0 * s, true)
+
+func draw_rewind() -> void:
+	if sim.mode != "failed" or sim.rewind_t < 0.0:
+		return
+	var t: float = sim.rewind_t
+	var span: float = sim.REWIND_TIME
+	var k: float = sim.rewind_k()
+	var on: float = smoothstep(0.0, .14, t) * (1.0 - smoothstep(span * .8, span + .35, t))
+	var c: Vector2 = sim.defense_position()
+	var area: Rect2 = sim.spawn_rect.grow(260)
+	if t < .16:
+		draw_rect(area, Color(1, 1, 1, .22 * (1.0 - t / .16)))
+	if on > 0.0:
+		draw_rect(area, Color(0, 0, 0, .3 * on))
+		for i in range(8):
+			var y: float = area.end.y - fposmod(t * 760.0 + i * area.size.y / 8.0, area.size.y)
+			var h: float = 2.0 + 9.0 * float(i % 3)
+			draw_rect(Rect2(area.position.x, y, area.size.x, h), Color(1, 1, 1, .035 * on))
+			draw_rect(Rect2(area.position.x, y + h + 3.0, area.size.x, 1.0), Color(ACCENT, .09 * on))
+		# Threats streak back toward the spots they are leaving (their past is now ahead of them).
+		# Streak length follows the rewind's speed: none at the start and none as it lands.
+		var u: float = clampf(t / span, 0.0, 1.0)
+		var speed: float = 4.0 * u * (1.0 - u)
+		for e in sim.enemies:
+			if bool(e.dead) or not e.has("rw_age") or speed < .05:
+				continue
+			var from_age: float = minf(float(e.rw_age), float(e.age) + float(e.rw_age) * .12 * speed)
+			var behind: Vector2 = sim.enemy_point(e, clampf(from_age / maxf(.001, float(e.lifetime)), 0.0, 1.0))
+			# Short and local: no lines across the screen.
+			behind = Vector2(e.pos) + (behind - Vector2(e.pos)).limit_length(float(e.radius) * .8 + 22.0)
+			draw_line(Vector2(e.pos), behind, Color(1, 1, 1, .3 * on), 1.4 if bool(e.boss) else 1.0, true)
+		# A clock face round the core, its hands running back faster and faster.
+		var r: float = core_outer + 36.0
+		draw_arc(c, r, 0.0, TAU, 96, Color(ACCENT, .5 * on), 1.4, true)
+		for j in range(60):
+			var a: float = j * TAU / 60.0
+			var long: bool = j % 5 == 0
+			draw_line(c + Vector2.from_angle(a) * (r - (9.0 if long else 4.0)), c + Vector2.from_angle(a) * r, Color(GREY if long else DIM, .8 * on), 1.4 if long else 1.0, true)
+		var turns: float = -k * 5.0
+		var minute: float = -PI * .5 + turns * TAU
+		var hour: float = -PI * .5 + turns * TAU / 12.0
+		draw_arc(c, r + 6.0, minute, minute + 1.4, 24, Color(ACCENT, .4 * on), 3.0, true)
+		draw_line(c, c + Vector2.from_angle(minute) * (r - 12.0), Color(ACCENT, .95 * on), 2.0, true)
+		draw_line(c, c + Vector2.from_angle(hour) * (r * .55), Color(INK, .85 * on), 3.0, true)
+		draw_circle(c, 3.0, Color(INK, on))
+		# Chevrons on the rim point the way time is going.
+		for j in range(3):
+			var a: float = minute + .5 + j * TAU / 3.0
+			var p: Vector2 = c + Vector2.from_angle(a) * (r + 14.0)
+			var back: Vector2 = Vector2.from_angle(a - PI * .5)
+			var side: Vector2 = Vector2.from_angle(a)
+			draw_polyline(PackedVector2Array([p - back * 5.0 + side * 5.0, p + back * 2.0, p - back * 5.0 - side * 5.0]), Color(ACCENT, .7 * on), 1.6, true)
+	# The snap: the crack goes in with a flash and a ring.
+	var s: float = t - span * REWIND_SNAP_AT
+	if s > 0.0 and s < .6:
+		var q: float = s / .6
+		draw_circle(c, core_outer * (1.0 + q), Color(1, 1, 1, .45 * (1.0 - q) * (1.0 - q)))
+		draw_arc(c, core_outer + 20.0 + 160.0 * (1.0 - pow(1.0 - q, 3.0)), 0.0, TAU, 72, Color(INK, .8 * (1.0 - q)), 2.0 * (1.0 - q) + .5, true)
+
+func core_cracks(center: Vector2, inner: float, outer: float) -> void:
+	# One crack per rewind this chapter (at most six), each a jagged line from the heart out
+	# through the shells; the newest glows amber for a moment after it snaps in.
+	var count: int = mini(6, sim.chapter_cracks())
+	if count <= 0:
+		return
+	var fresh: float = -1.0
+	if sim.mode == "failed" and sim.rewind_t >= 0.0:
+		var s: float = sim.rewind_t - sim.REWIND_TIME * REWIND_SNAP_AT
+		if s < 0.0:
+			count -= 1  # the newest crack has not gone in yet
+		else:
+			fresh = clampf(1.0 - s / 1.2, 0.0, 1.0)
+	for i in range(count):
+		# A fault right through the white heart (it has to read against the glow), running on out
+		# through the shells, with a short branch.
+		var a: float = i * 2.39996 + .7
+		var pts := PackedVector2Array()
+		var steps: int = 7
+		for j in range(steps + 1):
+			var u: float = float(j) / steps
+			var d: float = lerpf(-inner * 1.05, outer + 6.0, u)
+			var wob: float = sin(i * 12.9898 + j * 78.233) * 43758.5453
+			wob = (wob - floorf(wob) - .5) * (.5 if absf(d) > inner else .25)
+			var side: Vector2 = Vector2.from_angle(a).orthogonal()
+			pts.append(center + Vector2.from_angle(a) * d + side * wob * minf(absf(d), inner) * .9)
+		var fork: int = 4
+		var branch := PackedVector2Array([pts[fork], pts[fork] + Vector2.from_angle(a + (.7 if i % 2 == 0 else -.7)) * (outer - inner) * .45])
+		var newest: bool = i == count - 1 and fresh > 0.0
+		var edge: Color = Color(ACCENT, .95 * fresh) if newest else Color(INK, .7)
+		draw_polyline(pts, Color(0, 0, 0, .95), 4.6 * line_thin, true)
+		draw_polyline(branch, Color(0, 0, 0, .9), 3.0 * line_thin, true)
+		draw_polyline(pts, edge, 1.4 * line_thin, true)
+		draw_polyline(branch, edge, .9 * line_thin, true)
+
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
 	_draw_field()
+	tend_body_items()
 	profile_add("field_total", started)
 
 func _draw_field() -> void:
@@ -3316,6 +5103,17 @@ func _draw_field() -> void:
 		var previous_center: Vector2 = Vector2(500, 570) if idx == 0 else Vector2(500, 325)
 		var anchors: Array[Vector2] = [Vector2(547, 356), Vector2(500, 325) + Vector2.from_angle(EARTH_ANGLE) * EARTH_ORBIT, Vector2(500, 325), Vector2(500, 325), Vector2(500, 325), atlas.SUN_IN_GALAXY, Vector2(500, 325), Vector2(500, 325), Vector2(500, 325)]
 		var spot: Vector2 = anchors[idx]  # where the old scale sits in the new one
+		if not sim.siege and not reduced_effects:
+			# TODO 435: the skies cross-fade through the move — the old one leaves as the camera
+			# pulls back, the next chapter's first sky arrives before it settles (no pop at the end).
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+			var out_a: float = 1.0 - smoothstep(0.0, .3, t)
+			var in_a: float = smoothstep(.62, 1.0, t)
+			if out_a > 0.0:
+				ZoneBackdrop.draw(self, idx, 11, clock, out_a)
+			if in_a > 0.0 and idx + 1 < 10:
+				ZoneBackdrop.draw(self, idx + 1, 1, clock, in_a)
+		bd_after_transition = true
 		var scale_value: float = pow(1.0 / SCALE_STEP, e)
 		var future_scale: float = scale_value * SCALE_STEP
 		var focus: Vector2 = previous_center.lerp(spot, e)  # where that spot is on screen
@@ -3337,6 +5135,16 @@ func _draw_field() -> void:
 		draw_transition_bodies(outgoing, e)
 	else:
 		var prof: int = Time.get_ticks_usec()
+		if not bare and not "scene" in skip and not sim.siege:
+			# Every zone its own sky behind the chapter's scene (TODO 424).
+			var key: String = "%d_%d" % [idx, 11 if sim.mode == "boss" else int(sim.wave)]
+			if key != bd_key:
+				bd_key = key
+				bd_fade = 1.0 if (bd_after_transition or reduced_effects) else 0.0
+			bd_after_transition = false
+			bd_fade = minf(1.0, bd_fade + maxf(0.0, clock - bd_clock) * 2.0)   # half a second in
+			bd_clock = clock
+			ZoneBackdrop.draw(self, idx, 11 if sim.mode == "boss" else int(sim.wave), 0.0 if reduced_effects else clock, bd_fade * bd_fade * (3.0 - 2.0 * bd_fade))
 		if not bare and not "scene" in skip:
 			stage_scene(idx)
 		profile_add("scene", prof)
@@ -3351,10 +5159,35 @@ func _draw_field() -> void:
 		profile_add("bodies", prof)
 		prof = Time.get_ticks_usec()
 		begin_batch()
-		# Every threat keeps its own drawing; the frame governor only trims build effects.
+		# Every threat keeps its own drawing, except on a slow, crowded field: there threats stacked on
+		# the same spot are drawn two to a spot (bosses, elites and the one picked always are).
+		var stacked: Dictionary = {}
+		var thin_stack: bool = crowd_slow and sim.enemies.size() > stack_at
+		# Clarity (TODO 382): on a crowded field the plain threats merge into a grey tide that
+		# brightens as it nears the core; elites, peaks, bosses and specials keep their own art.
+		if clarity and idx > 0 and sim.mode in ["wave", "intermission"]:
+			track_reach()
+			draw_reach(reach_dt)
+		var tide: Dictionary = {}
+		var tidal: bool = clarity and sim.enemies.size() > CLARITY_AT and sim.mode != "failed" and not "enemies" in skip
+		if tidal and sim.mode == "wave":
+			wave_crowded = true
 		for e in sim.enemies:
-			if not bool(e.dead) and not "enemies" in skip:
+			if tidal and tide_member(e):
+				tide_add(tide, e)
+				continue
+			if not bool(e.dead) and not "enemies" in skip and not e.has("siege_boss"):
+				if thin_stack and not bool(e.boss) and not bool(e.get("elite", false)) and int(e.id) != sim.priority_id:
+					var cell := Vector2i(floori(float(e.pos.x) / STACK_CELL), floori(float(e.pos.y) / STACK_CELL))
+					var n: int = int(stacked.get(cell, 0))
+					stacked[cell] = n + 1
+					if n >= STACK_KEEP:
+						continue
 				enemy(e)
+		if tidal:
+			draw_tide(tide)
+		elif not tide_at.is_empty():
+			tide_at.clear()
 		flush_batch()
 		profile_add("enemies", prof)
 		prof = Time.get_ticks_usec()
@@ -3393,7 +5226,7 @@ func _draw_field() -> void:
 		for fx in sim.effects:
 			var t: float = float(fx.age) / float(fx.duration)
 			if fx.kind == "reward":
-				if rewards_left > 0:
+				if rewards_left > 0 and not "money" in skip:
 					ink("+$" + sim.Catalog.number(fx.amount), Vector2(fx.pos) + Vector2(8, -16 - t * 22), Color(GREY, 1 - t), 11)
 					rewards_left -= 1
 			else:
@@ -3403,8 +5236,29 @@ func _draw_field() -> void:
 		profile_add("effects", prof)
 	var prof2: int = Time.get_ticks_usec()
 	begin_batch()
-	draw_feedback()
+	if not "feedback" in skip:
+		draw_feedback()
+		burst_vignette = 0.0
+		draw_tbursts()
+		if burst_vignette > .01:
+			var vr: Rect2 = view_rect()
+			var edge: float = vr.size.y * .22
+			var dark := Color(BG, .45 * burst_vignette)
+			var clear := Color(BG, 0.0)
+			for side in range(4):
+				var pts := PackedVector2Array()
+				var cols := PackedColorArray()
+				match side:
+					0: pts = PackedVector2Array([vr.position, Vector2(vr.end.x, vr.position.y), Vector2(vr.end.x, vr.position.y + edge), Vector2(vr.position.x, vr.position.y + edge)])
+					1: pts = PackedVector2Array([Vector2(vr.position.x, vr.end.y), vr.end, Vector2(vr.end.x, vr.end.y - edge), Vector2(vr.position.x, vr.end.y - edge)])
+					2: pts = PackedVector2Array([vr.position, Vector2(vr.position.x + edge, vr.position.y), Vector2(vr.position.x + edge, vr.end.y), Vector2(vr.position.x, vr.end.y)])
+					3: pts = PackedVector2Array([Vector2(vr.end.x, vr.position.y), Vector2(vr.end.x - edge, vr.position.y), Vector2(vr.end.x - edge, vr.end.y), vr.end])
+				cols = PackedColorArray([dark, dark, clear, clear]) if side < 2 else PackedColorArray([dark, clear, clear, dark])
+				draw_polygon(pts, cols)
 	flush_batch()
+	draw_rewind()
+	draw_alert()
+	draw_peak_warning()
 	profile_add("feedback", prof2)
 	prof2 = Time.get_ticks_usec()
 	if sim.mode != "transition":
@@ -3455,6 +5309,8 @@ func _draw_field() -> void:
 		draw_staging()
 	if ult_flash > 0.001:
 		draw_rect(Rect2(-400, -400, 1800, 1450), Color(1, 1, 1, minf(1.0, ult_flash)))
+	if clear_flash > 0.001:
+		draw_rect(Rect2(-400, -400, 1800, 1450), Color(1, 1, 1, clear_flash * clear_flash * 2.0))
 	inspector()
 	draw_weapon_inspector()
 	draw_reticle()
@@ -3562,7 +5418,7 @@ func draw_kinetics() -> void:
 			else:
 				draw_arc(pip, 2.6, 0, TAU, 10, Color(ACCENT, .6), 1.0, true)
 		if laps >= 0.5:
-			ink(TranslationServer.translate("点击释放"), at2 + Vector2(14, -10), Color(ACCENT, .85), 11)
+			ink(TranslationServer.translate("点击释放技能"), at2 + Vector2(14, -10), Color(ACCENT, .85), 11)
 
 func draw_sling_mass(at: Vector2, dir: Vector2, laps: float, wake: PackedVector2Array, thrown: bool) -> void:
 	# The slingshot's mass: a spinning, glowing core wrapped in captured debris, a tapered
@@ -4054,6 +5910,13 @@ func draw_strikes_batched() -> void:
 				var k: float = clampf(age / float(w.dur), 0, 1)
 				var open: float = minf(1.0, age / .25) * (1.0 - pow(k, 6))
 				var r: float = float(w.radius) * open
+				if int(w.get("stage", -1)) == 3 and int(w.get("slot", -1)) == 0:
+					draw_jupiter_well(at, r, open, k, bool(w.get("spot", false)))
+					continue
+				var well_key: String = "%d:%d" % [int(w.get("stage", -1)), int(w.get("slot", -1))]
+				if WELL_STYLES.has(well_key):
+					draw_well_style(str(WELL_STYLES[well_key]), at, r, open, k)
+					continue
 				# Space dented, seen from above: rings slide inward and bunch toward the
 				# centre, light falls in along spirals, a small horizon glints at the heart.
 				# No dark fill - the threats being pulled in stay readable.
@@ -4077,17 +5940,29 @@ func draw_strikes_batched() -> void:
 					var ang: float = j * 2.399 + clock
 					draw_circle(at + Vector2.from_angle(ang + phase * 2.0) * r * (1.0 - phase), 1.6, Color(1, 1, 1, open * phase))
 			"quake":
+				var quake_key: String = "%d:%d" % [int(w.get("stage", -1)), int(w.get("slot", -1))]
 				for shock in range(4):
 					var since: float = age - shock * .3
 					if since < 0 or since > .45:
 						continue
 					var q: float = since / .45
-					var r: float = (90.0 + 40.0 * shock) * (.35 + .65 * (1.0 - pow(1.0 - q, 3)))
-					var pts := PackedVector2Array()
-					for j in range(33):
-						var ang: float = j * TAU / 32
-						pts.append(at + Vector2.from_angle(ang) * (r + sin(j * 7.0 + shock * 3.0) * 6.0 * (1.0 - q)))
-					draw_polyline(pts, Color(INK, (1.0 - q) * .9), 2.2 * (1.0 - q) + .6, true)
+					var r: float = (float(w.get("radius", 90.0)) + 40.0 * shock) * (.35 + .65 * (1.0 - pow(1.0 - q, 3)))  # a supernova draws its own size
+					if since < .05:
+						trauma = minf(1.0, trauma + .06)
+					if QUAKE_STYLES.has(quake_key):
+						# Each quake gun shakes the ground its own way (TODO 365).
+						draw_quake_style(str(QUAKE_STYLES[quake_key]), at, r, q, shock, int(w.get("slot", 0)) * 7 + shock)
+						continue
+					if shock == 0:
+						# One ring per cast: the first shock (TODO 363). The ones after it land as a
+						# soft flash on the ground, so a quake reads as one blow, not a stack of rings.
+						var pts := PackedVector2Array()
+						for j in range(33):
+							var ang: float = j * TAU / 32
+							pts.append(at + Vector2.from_angle(ang) * (r + sin(j * 7.0) * 4.0 * (1.0 - q)))
+						draw_polyline(pts, Color(INK, (1.0 - q) * .8), 2.0 * (1.0 - q) + .6, true)
+					else:
+						draw_circle(at, r, Color(INK, (1.0 - q) * .07))
 					if since < .05:
 						trauma = minf(1.0, trauma + .06)
 			"meteor":
@@ -4129,7 +6004,7 @@ func draw_swarm_batched() -> void:
 
 func on_ultimate_fired(kind: String, point: Vector2) -> void:
 	ultimate_art.fired(kind, sim.enemies, sim.defense_position())
-	var subtitles: Dictionary = {"nuke": TranslationServer.translate("半径 300 · 一切蒸发"), "photoid": TranslationServer.translate("一颗以光速飞行的粒子"), "droplet": TranslationServer.translate("一瞬间，贯穿一切"), "foil": TranslationServer.translate("空间维度 2 → 1"), "fourier": "f(θ) = Σ c · e^(inθ)", "prime": "2 · 3 · 5 · 7 · 11 · 13 · 17 · 19 · 23 · 29", "mandelbrot": "z → z² + c", "lightspeed": "c = 299,792 km/s → 16.7 km/s", "pi": "π = 3.14159265… → 3", "strings": "11D → 4D"}
+	var subtitles: Dictionary = {"nuke": TranslationServer.translate("半径 300 · 一切蒸发"), "photoid": TranslationServer.translate("光速粒子打击"), "droplet": TranslationServer.translate("瞬时贯穿 · 无可阻挡"), "foil": TranslationServer.translate("维度压缩 · 2D → 1D"), "fourier": "f(θ) = Σ c · e^(inθ)", "prime": "2 · 3 · 5 · 7 · 11 · 13 · 17 · 19 · 23 · 29", "mandelbrot": "z → z² + c", "lightspeed": "c = 299,792 km/s → 16.7 km/s", "pi": "π = 3.14159265… → 3", "strings": "11D → 4D"}
 	# The HUD overlay carries the title card; the field keeps a quiet subtitle.
 	banner = {}
 	punch = maxf(punch, .5)
@@ -4280,11 +6155,11 @@ func draw_ultimate() -> void:
 		if sim.grace > 0 and sim.mode == "wave":
 			var g: float = clampf(sim.grace / sim.STAGE_GRACE, 0, 1)
 			draw_arc(core_at, 96, -PI / 2, -PI / 2 + TAU * g, 64, Color(INK, .6), 2.0, true)
-			centered(TranslationServer.translate("新防线部署中  %.1f s") % sim.grace, core_at + Vector2(0, 122), 13, Color(GREY, .9))
+			centered(TranslationServer.translate("新防线部署中 · 剩余 %.1f s") % sim.grace, core_at + Vector2(0, 122), 13, Color(GREY, .9))
 		if sim.spawn_hold > 0 and sim.mode in ["wave", "boss"]:
 			var k: float = clampf(sim.spawn_hold / 5.0, 0, 1)
 			draw_arc(core_at, 96, -PI / 2, -PI / 2 + TAU * k, 64, Color(INK, .7), 2.0, true)
-			centered(TranslationServer.translate("敌踪消失  %.1f s") % sim.spawn_hold, core_at + Vector2(0, 122), 13, Color(GREY, .9))
+			centered(TranslationServer.translate("敌方信号消失 · %.1f s") % sim.spawn_hold, core_at + Vector2(0, 122), 13, Color(GREY, .9))
 		return
 	var kind: String = sim.ult.kind
 	var u: float = float(sim.ult.age)
@@ -4295,22 +6170,40 @@ func draw_ultimate() -> void:
 			if u < hit_t:
 				# Launch flare, then a warhead climbing an arc with a thick smoke trail
 				# while lock rings tighten round the target and the countdown runs.
-				var k: float = clampf((u - .1) / (hit_t - .1), 0, 1)
+				# TODO 379: the silo opens over the core first (NUKE_DOORS), smoke boils out of the
+				# shaft, then the warhead leaves on a column of fire.
+				var k: float = clampf((u - NUKE_DOORS) / (hit_t - NUKE_DOORS), 0, 1)
 				var e: float = k * k * (3.0 - 2.0 * k)
 				var ctrl: Vector2 = core_at.lerp(at, .5) + Vector2(0, -300)
 				var head: Vector2 = core_at.lerp(ctrl, e).lerp(ctrl.lerp(at, e), e)
-				if u < .4:
-					var f: float = 1.0 - u / .4
-					draw_circle(core_at, 26.0 * f + 6.0, Color(1, 1, 1, .5 * f))
-				for j in range(26):
-					var g: float = maxf(0, e - j * .018)
+				draw_silo(core_at, u)
+				if u > NUKE_DOORS and not nuke_lifted:
+					nuke_lifted = true
+					trauma = maxf(trauma, .45)
+					punch = maxf(punch, .5)
+				if u > NUKE_DOORS and u < NUKE_DOORS + .4:
+					var f: float = 1.0 - (u - NUKE_DOORS) / .4
+					draw_circle(core_at, 40.0 * f + 8.0, Color(1, 1, 1, .6 * f))
+				for j in range(34):
+					var g: float = maxf(0, e - j * .016)
+					if g <= 0.0:
+						break
 					var q: Vector2 = core_at.lerp(ctrl, g).lerp(ctrl.lerp(at, g), g)
-					var spread: float = j * .9
+					var spread: float = j * 1.1
 					q += Vector2(sin(j * 1.7 + clock * 3.0), cos(j * 1.3)) * spread
-					draw_circle(q, 2.0 + j * .35, Color(GREY, .32 * (1.0 - j / 26.0)))
-				var dir: Vector2 = (ctrl.lerp(at, e) - core_at.lerp(ctrl, e)).normalized()
-				draw_colored_polygon(PackedVector2Array([head + dir * 9.0, head - dir * 5.0 + dir.orthogonal() * 4.0, head - dir * 5.0 - dir.orthogonal() * 4.0]), Color.WHITE)
-				draw_circle(head - dir * 6.0, 3.0 + sin(clock * 40.0) * 1.2, Color(ACCENT, .9))
+					draw_circle(q, 3.0 + j * .55, Color(GREY, .38 * (1.0 - j / 34.0)))
+				var dir: Vector2 = (ctrl.lerp(at, e) - core_at.lerp(ctrl, e)).normalized() if k > 0.0 else Vector2.UP
+				if k > 0.0:
+					var side: Vector2 = dir.orthogonal()
+					# Exhaust: a long amber flame with a white heart, flickering.
+					var flame: float = 22.0 + 8.0 * sin(clock * 47.0)
+					draw_colored_polygon(PackedVector2Array([head - dir * 10.0 + side * 5.0, head - dir * (10.0 + flame), head - dir * 10.0 - side * 5.0]), Color(ACCENT, .85))
+					draw_colored_polygon(PackedVector2Array([head - dir * 10.0 + side * 2.6, head - dir * (10.0 + flame * .55), head - dir * 10.0 - side * 2.6]), Color(1, 1, 1, .95))
+					# The warhead: nose, body, fins.
+					draw_colored_polygon(PackedVector2Array([head + dir * 16.0, head + dir * 8.0 + side * 4.5, head - dir * 9.0 + side * 4.5, head - dir * 9.0 - side * 4.5, head + dir * 8.0 - side * 4.5]), Color.WHITE)
+					draw_colored_polygon(PackedVector2Array([head - dir * 3.0 + side * 4.5, head - dir * 11.0 + side * 9.0, head - dir * 10.0 + side * 4.5]), Color(GREY, 1.0))
+					draw_colored_polygon(PackedVector2Array([head - dir * 3.0 - side * 4.5, head - dir * 11.0 - side * 9.0, head - dir * 10.0 - side * 4.5]), Color(GREY, 1.0))
+					draw_line(head + dir * 6.0 + side * 4.5, head + dir * 6.0 - side * 4.5, Color(ACCENT, .9), 1.6, true)
 				for j in range(3):
 					var r: float = lerpf(170.0 - j * 34, 16.0, ease_out(k, 2))
 					draw_arc(at, r, clock * (2 + j), clock * (2 + j) + TAU * .7, 48, Color(ACCENT, .35 + k * .55), 1.6, true)
@@ -4324,6 +6217,22 @@ func draw_ultimate() -> void:
 				var flash: float = pow(maxf(0, 1.0 - n / .45), 2)
 				var fb: float = 300.0 * ease_out(n / .5)
 				var fade: float = clampf(1.0 - (n - .3) / 1.9, 0, 1)
+				nuke_lifted = false
+				# The blast front runs on past the kill radius across the whole field.
+				var reach: float = sim.spawn_rect.grow(300).size.length()
+				var front: float = clampf(n / 1.1, 0.0, 1.0)
+				var front_r: float = 300.0 + (reach - 300.0) * (1.0 - pow(1.0 - front, 2.0))
+				if front < 1.0:
+					draw_arc(at, front_r, 0, TAU, 160, Color(1, 1, 1, .1 * (1.0 - front)), 46.0 * (1.0 - front) + 4.0, true)
+					draw_arc(at, front_r, 0, TAU, 160, Color(1, 1, 1, .75 * (1.0 - front)), 3.5 * (1.0 - front) + 1.0, true)
+					draw_arc(at, front_r * .93, 0, TAU, 160, Color(ACCENT, .35 * (1.0 - front)), 2.0, true)
+				# Scorched ground where everything vaporised, its rim still glowing.
+				var scorch: float = clampf(1.0 - (n - .4) / 1.9, 0.0, 1.0) * smoothstep(0.0, .25, n)
+				draw_circle(at, 300.0, Color(0, 0, 0, .3 * scorch))
+				draw_arc(at, 300.0, 0, TAU, 128, Color(ACCENT, .55 * scorch), 2.5, true)
+				draw_arc(at, 292.0, 0, TAU, 128, Color(HOT, .25 * scorch), 6.0, true)
+				# The fireball, filled: amber shell, white heart.
+				draw_circle(at, fb * .8, Color(1.0, .78, .4, .38 * fade * (1.0 - n * .3)))
 				draw_circle(at, fb, Color(INK, .22 * fade))
 				draw_circle(at, fb * .55, Color(1, 1, 1, .35 * fade))
 				draw_arc(at, fb, 0, TAU, 128, Color(1, 1, 1, fade), 3.0, true)
@@ -4384,7 +6293,7 @@ func draw_ultimate() -> void:
 					draw_arc(head, 6.0 + rr * 40.0, 0, TAU, 32, Color(1, 1, 1, (1.0 - rr) * .5 * (1.0 - p)), 1.0, true)
 				# 4) Telemetry riding next to it.
 				var c_speed: float = lerpf(.31, .999, pow(p, .8))
-				ink_outlined(TranslationServer.translate("光粒  PHOTOID"), head + Vector2(18, -22), Color(1, 1, 1, appear), 13)
+				ink_outlined(TranslationServer.translate("光粒 · PHOTOID"), head + Vector2(18, -22), Color(1, 1, 1, appear), 13)
 				ink_outlined("v = %.3f c" % c_speed, head + Vector2(18, -6), Color(ACCENT, appear), 12)
 			else:
 				var n: float = u - hit_t
@@ -4631,7 +6540,7 @@ func on_boss_skill(event: String, kind: String, point: Vector2) -> void:
 	var big: bool = sim.BossMoves.is_big(kind)
 	match event:
 		"windup":
-			skill_pop = {"text": name, "sub": TranslationServer.translate("点击发光处集火打断") if big else "BOSS SKILL", "age": 0.0, "col": WARN if big else ACCENT, "above": big}
+			skill_pop = {"text": name, "sub": TranslationServer.translate("点击高亮弱点 · 集火打断技能") if big else "BOSS SKILL", "age": 0.0, "col": WARN if big else ACCENT, "above": big}
 			trauma = maxf(trauma, .35 if big else .2)
 		"fire":
 			trauma = maxf(trauma, .75 if big else .55)
@@ -4640,7 +6549,7 @@ func on_boss_skill(event: String, kind: String, point: Vector2) -> void:
 			if kind == "siege_beam":
 				add_feedback("flash", sim.defense_position(), 0, 260.0, .5)
 		"broken":
-			skill_pop = {"text": "打断！", "sub": (TranslationServer.translate("破绽 · 伤害 ×2 · 倒计时暂停") if big else name + "  ·  INTERRUPTED"), "age": 0.0, "col": INK, "above": big}
+			skill_pop = {"text": "成功打断！", "sub": (TranslationServer.translate("弱点暴露 · 受到伤害 ×2 · 撞击倒计时暂停") if big else name + "  ·  INTERRUPTED"), "age": 0.0, "col": INK, "above": big}
 			add_feedback("burst", point, 0, 260.0 if big else 220.0, .7)
 			add_wave(point, 30.0, 1.0)
 			punch = maxf(punch, .8 if big else .6)
@@ -4690,7 +6599,7 @@ func draw_satellite(e: Dictionary, p: Vector2, flash: float) -> void:
 	var share: float = clampf(float(e.hp) / maxf(1.0, float(e.unit_hp)), 0.0, 1.0)
 	draw_arc(p, r + 8, -PI / 2, -PI / 2 + TAU * share, 48, Color(INK, .85), 2.0, true)
 	if hover.distance_to(p) < r + 14 or int(e.id) == sim.priority_id:
-		ink_outlined(TranslationServer.translate("俘获卫星 · 已集火" if int(e.id) == sim.priority_id else "俘获卫星 · 点击集火"), p + Vector2(r + 14, -r - 6), INK, 14)
+		ink_outlined(TranslationServer.translate("俘获卫星 · 集火中" if int(e.id) == sim.priority_id else "俘获卫星 · 点击指定集火"), p + Vector2(r + 14, -r - 6), INK, 14)
 
 func draw_crust(e: Dictionary, p: Vector2, flash: float) -> void:
 	# A torn crust chunk: a jagged plate with a molten underside and a short ember trail.
@@ -4741,7 +6650,7 @@ func draw_tidal_bulge(boss: Dictionary, k: float) -> void:
 	var near: bool = hover.distance_to(q) <= rr + 10
 	if near or selected or k < .6:
 		var label_at: Vector2 = q + face * (rr + 26) + side * 46
-		ink_outlined(TranslationServer.translate("潮汐隆起 · 已集火" if selected else "潮汐隆起 · 点击集火"), label_at, ACCENT if not selected else INK, 15)
+		ink_outlined(TranslationServer.translate("潮汐隆起 · 集火锁定中" if selected else "潮汐隆起 · 点击指定集火"), label_at, ACCENT if not selected else INK, 15)
 		var w: float = 96.0 * sim.BossMoves.break_progress(sim)
 		draw_line(label_at + Vector2(0, 8), label_at + Vector2(96, 8), DARK, 3.0, true)
 		draw_line(label_at + Vector2(0, 8), label_at + Vector2(w, 8), INK, 3.0, true)
@@ -4770,7 +6679,7 @@ func draw_boss_opening(p: Vector2, r: float) -> void:
 		var a: float = j * TAU / 12 + clock * .5
 		draw_arc(p, r * 1.32, a, a + TAU / 12 * .55, 8, Color(INK, .5 + .5 * left), 3.0, true)
 	draw_arc(p, r * 1.45, -PI / 2, -PI / 2 + TAU * left, 64, Color(INK, .9), 2.0, true)
-	centered(TranslationServer.translate("破绽") + "  ×2", p + Vector2(0, -r * 1.45 - 18), 16, Color(INK, .95), true)
+	centered(TranslationServer.translate("弱点暴露") + "  ×2", p + Vector2(0, -r * 1.45 - 18), 16, Color(INK, .95), true)
 
 func draw_phase_dim() -> void:
 	if phase_dark <= 0.0 or reduced_effects:
@@ -4821,8 +6730,8 @@ func draw_city_rift(boss: Dictionary, rendered: Vector2) -> void:
 			title+="  %d%%" % int(ceil(float(boss.rift_hp)/float(boss.rift_max)*100))
 		ink_outlined(title,label_at,col,16)
 		if not broken:
-			var prompt: String=sim.CityBoss.words("点击裂隙集火", "Click fissure to focus")
-			if exposed: prompt=sim.CityBoss.words("按住跟瞄 · 打断喷发", "Hold aim here to interrupt")
+			var prompt: String=sim.CityBoss.words("点击裂隙 · 指定集火", "Click fissure to focus")
+			if exposed: prompt=sim.CityBoss.words("按住持续追踪目标 · 打断能量喷发", "Hold aim here to interrupt")
 			elif active and not bool(boss.get("rift_aim_used",false)): prompt=sim.CityBoss.words("裂隙即将暴露", "Fissure about to open")
 			elif bool(boss.get("rift_aim_used",false)): prompt=sim.CityBoss.words("已压制一次 · 火力破坏可削弱", "Interrupt spent · destroy to weaken")
 			ink_outlined(prompt,label_at+Vector2(0,20),INK,14)
@@ -4902,7 +6811,7 @@ func draw_boss_skill() -> void:
 					var w: float = 26.0 * (1.0 - k)
 					draw_line(p, core, Color(WARN, .35 * (1.0 - k)), w * 2.0, true)
 					draw_line(p, core, Color(1, 1, 1, 1.0 - k), w * .5 + 1.0, true)
-					centered("撞击倒计时 -2.5s", core + Vector2(0, -110), 14, Color(WARN, 1.0 - k), true)
+					centered("撞击倒计时缩短 2.5 秒", core + Vector2(0, -110), 14, Color(WARN, 1.0 - k), true)
 			"corona":
 				if windup:
 					draw_circle(p, r * (1.2 + .5 * k), Color(ACCENT, .1 + .15 * k))
@@ -4938,7 +6847,7 @@ func draw_boss_skill() -> void:
 						draw_polyline(loop, Color(ACCENT if j == 3 else INK, (.18 + .1 * j) * (k if windup else .7 + .3 * sin(t * 8.0))), 1.2, true)
 				draw_arc(p, reach, 0, TAU, 96, Color(ACCENT, .55 if not windup else .3 * k), 1.6, true)
 				if not windup:
-					centered(TranslationServer.translate("磁场偏转 · 弹体偏折"), p + Vector2(0, -r - 34), 12, Color(ACCENT, .95), true)
+					centered(TranslationServer.translate("磁场干扰 · 弹道偏折"), p + Vector2(0, -r - 34), 12, Color(ACCENT, .95), true)
 			"devour":
 				for j in range(40):
 					var ph: float = fposmod(t * .9 + j * .025, 1.0)

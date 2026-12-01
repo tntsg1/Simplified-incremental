@@ -3,7 +3,7 @@
 [resource]
 script=ExtResource("1")
 title="巨行星引力炮"
-role="引力弹弓 / 重型轨道弹"
+role="引力弹射 / 重型轨道炮击"
 interval=3.0
 damage_multiplier=2.6
 coverage=7

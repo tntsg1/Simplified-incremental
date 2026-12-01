@@ -7,6 +7,26 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 	ctx.stage = 0
 	ctx.wave = 1
 	ctx.money = 0.0
+	ctx.research = 0.0
+	ctx.nodes = {}
+	ctx.energy_split = [1.0, 0.0, 0.0]
+	ctx.protocol = ""
+	ctx.specs = []
+	ctx.modules_off = []
+	ctx.body_roles = {}
+	ctx.split_seen = false
+	ctx.zone_max = {}
+	ctx.frontier = -1
+	ctx.auto_push = true  # TODO 429: on by default; chapter 1 pushes regardless until the first breach
+	ctx.farm_open = false
+	ctx.mastery = 0
+	ctx.mastery_zone = ""
+	ctx.quick_break = false
+	ctx.spec_state = {}
+	ctx.spec_spent = 0.0
+	ctx.node_base = 0.0
+	ctx.proto.extra_fx = []
+	ctx.proto.cache.clear()
 	ctx.reward_batches.clear()
 	ctx.boss_reward_queued = false
 	ctx.health = 100.0
@@ -14,12 +34,15 @@ static func start_new(ctx: RefCounted, seed_value: int = 4262026) -> void:
 		ctx.levels[key] = 0
 	ctx.owned.assign([])
 	ctx.bodies.assign([])
+	ctx.body_stars.clear()
+	ctx.salvo_clock = 0.0
 	ctx.weapon_damage.assign([])
 	for i in range(ctx.STAGE_COUNT):
 		ctx.owned.append(i == 0)
 		ctx.bodies.append(0)
 		ctx.weapon_damage.append(0.0)
 	ctx.automation = false
+	ctx.siege = false
 	ctx.paused = false
 	ctx.manual_held = false
 	ctx.elapsed = 0.0
@@ -67,14 +90,21 @@ static func chapter_head_start(ctx: RefCounted) -> void:
 
 static func advance_phase(ctx: RefCounted) -> bool:
 	if ctx.mode=="intermission":
-		if ctx.mode_time>=3.0:
-			if ctx.wave<10:
-				ctx.wave+=1
+		if ctx.mode_time>=(3.0 if ctx.siege else ctx.break_time()):
+			# Zones (TODO 417): with auto push off the wave just held runs again (farming); on, the
+			# next one comes — after wave 10, the colossus.
+			var push: bool = ctx.push_on() or ctx.siege or int(ctx.challenge) >= 0
+			if ctx.wave<10 or not push:
+				if push:
+					ctx.wave+=1
 				ctx.start_wave()
 				ctx.wave_interest()
 				ctx.wave_began()
 			else:
 				ctx.start_boss()
+		return true
+	if ctx.mode=="gate":
+		# The core is levelling up (core_forge.gd); the jump starts when it is done.
 		return true
 	if ctx.mode=="transition":
 		if ctx.mode_time>=ctx.transition_length:
@@ -93,18 +123,34 @@ static func advance_phase(ctx: RefCounted) -> bool:
 
 
 static func start_wave(ctx: RefCounted) -> void:
+	if int(ctx.wave) <= 1:
+		Civ.anchor_chapter(ctx)
 	ctx.clear_battle()
+	ctx.rewind_t = -1.0
+	ctx.called_early = false
+	ctx.peak_state = 0
+	ctx.van_id = -1
+	ctx.van = {}
 	ctx.city_mode = ctx.city_mode_next
 	ctx.mode = "wave"
 	ctx.mode_time = 0.0
 	ctx.wave_elapsed = 0.0
 	ctx.leaks.clear()
-	ctx.health = 100.0
+	if not ctx.siege:
+		ctx.health = 100.0
 	ctx.wave_total = ctx.wave_size()
 	ctx.spawn_left = ctx.wave_total
 	ctx.flood_paid = 0.0
 	ctx.wave_killed = 0
+	ctx.wave_damage.clear()
+	ctx.wave_kinds.clear()
+	ctx.wave_series.clear()
 	ctx.spawn_clock = 0.25
+	# Space waves open with 1, 2, 3, 4 ... groups instead of a flood (TODO 372); the city trickles
+	# in one at a time already, Core Siege keeps its own flow.
+	ctx.ramp_on = ctx.stage > 0 and not ctx.siege
+	ctx.ramp_batch = 1
+	ctx.ramp_clock = 0.25
 	for i in range(ctx.STAGE_COUNT):
 		ctx.cooldowns[i] = 0.0
 	ctx.checkpoint.emit()
@@ -113,10 +159,16 @@ static func start_wave(ctx: RefCounted) -> void:
 static func next_wave(ctx: RefCounted) -> void:
 	ctx.city_mode = ctx.city_mode_next
 	# Seamless: the field is not cleared, the defense heals, spawning continues.
+	ctx.wave_closed.emit(ctx.close_wave_report())
 	ctx.wave += 1
+	ctx.called_early = false
+	ctx.peak_state = 0
 	if ctx.stage == 0 and ctx.wave == 6:
-		ctx.notice.emit(TranslationServer.translate("导弹射击模式已开放：重点拦截打强敌，分路拦截应付多路来袭"))
-	ctx.health = 100.0
+		ctx.notice.emit(TranslationServer.translate("导弹射击模式已解锁 · 重点拦截：集中火力打击高威胁目标 · 分路拦截：同时应对多路敌群"))
+	if not ctx.siege:
+		# Core Siege keeps its wounds from wave to wave: only its repair card mends the core.
+		ctx.health = 100.0
+	ctx.siege_wave_health = ctx.health
 	ctx.wave_elapsed = 0.0
 	ctx.leaks.clear()
 	ctx.wave_total = ctx.wave_size()
@@ -164,7 +216,7 @@ static func start_boss(ctx: RefCounted) -> void:
 	ctx.enemies.append(e)
 	ctx.enemies_by_id[int(e.id)] = e
 	ctx.BossMoves.spawn_sats(ctx, e)
-	ctx.notice.emit(TranslationServer.translate("巨型威胁接近 · ") + TranslationServer.translate(ctx.stage_data().boss_title))
+	ctx.notice.emit(TranslationServer.translate("巨型威胁正在接近 · ") + TranslationServer.translate(ctx.stage_data().boss_title))
 	ctx.checkpoint.emit()
 
 
@@ -173,13 +225,14 @@ static func finish_boss(ctx: RefCounted) -> void:
 		ctx.money += float(ctx.stage_data().boss_reward) * ctx.reward_scale()
 	ctx.boss_reward_queued = false
 	ctx.stage_bosses += 1
+	Civ.chapter_cleared(ctx)
 	# "Perfect breaks x/y" heads the chapter's closing notice; all of at least two is a perfect fight.
 	# The colossus is down: its satellites break apart with it.
 	for s in ctx.BossMoves.sats(ctx):
 		ctx.add_effect(s.pos, "boss_burst", float(s.radius) * 2.0, 0)
 	var tally: String = ""
 	if int(ctx.boss_bigs) > 0:
-		tally = TranslationServer.translate("完美打断 %d/%d") % [ctx.boss_breaks, ctx.boss_bigs] + "  ·  "
+		tally = TranslationServer.translate("完美打断：%d/%d") % [ctx.boss_breaks, ctx.boss_bigs] + "  ·  "
 		if int(ctx.boss_bigs) >= 2 and int(ctx.boss_breaks) >= int(ctx.boss_bigs):
 			ctx.boss_skill.emit("perfect", "", ctx.defense_position())
 	if int(ctx.challenge) < 0:
@@ -191,16 +244,20 @@ static func finish_boss(ctx: RefCounted) -> void:
 	if int(ctx.challenge) >= 0:
 		# A replayed chapter ends here: no jump to the next scale, the campaign is untouched.
 		ctx.mode = "cleared"
-		ctx.notice.emit(tally + TranslationServer.translate("挑战完成 · 余辉已入账"))
+		ctx.notice.emit(tally + TranslationServer.translate("挑战完成 · 余晖奖励已结算"))
 		return
-	if ctx.stage == ctx.LAST_STAGE:
+	if ctx.stage == ctx.final_stage():
 		ctx.mode = "victory"
 		ctx.afterglow_gained.emit(ctx.proto.afterglow_for_victory(), "victory")
-		ctx.notice.emit(tally + TranslationServer.translate("灾变核心已消散 · 天穹防线完成"))
+		if ctx.playtest():
+			ctx.notice.emit(tally + (TranslationServer.translate("试玩版到此结束 · 完整版共 10 章") if TranslationServer.get_locale().begins_with("zh") and not TranslationServer.get_locale().begins_with("zh_TW") else "End of the Playtest · the full game has 10 chapters"))
+		else:
+			ctx.notice.emit(tally + TranslationServer.translate("灾变核心已彻底瓦解 · 天穹防御任务完成"))
 	else:
 		ctx.transition_from = ctx.stage
-		ctx.mode = "transition"
-		ctx.notice.emit(tally + TranslationServer.translate("尺度跃迁 · 下一道防线：") + TranslationServer.translate(ctx.catalog.stages[ctx.stage + 1].title))
+		ctx.gate_wait = bool(ctx.gate_on)
+		ctx.mode = "gate" if ctx.gate_wait else "transition"
+		ctx.notice.emit(tally + TranslationServer.translate("尺度跃迁 · 下一防御阶段：") + TranslationServer.translate(ctx.catalog.stages[ctx.stage + 1].title))
 	ctx.checkpoint.emit()
 
 
@@ -209,6 +266,7 @@ static func fail_stage(ctx: RefCounted) -> void:
 	ctx.mode = "failed"
 	ctx.manual_held = false
 	ctx.attempts += 1
+	ctx.start_rewind()
 	ctx.notice.emit(TranslationServer.translate("防线突破 · 资金、升级和武器全部保留"))
 	ctx.checkpoint.emit()
 

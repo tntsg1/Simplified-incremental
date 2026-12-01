@@ -339,7 +339,7 @@ func draw(field: Node2D, stage: int) -> void:
 		var note: String = str(field.sim.BODIES[stage][k].get("note", ""))
 		if focus > .1:
 			field.ink(str(field.sim.BODIES[stage][k].name), at + Vector2(r + 8, -7), Color(AMBER, focus), 13)
-			field.ink(TranslationServer.translate("防御节点已上线") if live else TranslationServer.translate("点击改造  $") + field.sim.Catalog.number(field.sim.body_cost()), at + Vector2(r + 8, 12), Color(WHITE, focus * .7), 11)
+			field.ink(TranslationServer.translate("防御节点已上线") if live else TranslationServer.translate("武装改造 · 消耗 $") + field.sim.Catalog.number(field.sim.body_cost()), at + Vector2(r + 8, 12), Color(WHITE, focus * .7), 11)
 		elif note != "":
 			field.ink(note, at + Vector2(r + 6, 4), Color(WHITE, .32), 10)
 
@@ -465,9 +465,10 @@ func universe(field: Node2D, time: float) -> void:
 # ---------- the brane: bubble universes in the bulk (pure 2D) ----------
 const OUR_RADIUS: float = 262.0
 # Neighbouring universes: centre, radius, wobble mode, drift speed.
+# Kept small and far (TODO 428): each wave's own sky brings its near neighbour.
 const BUBBLES: Array = [
-	[Vector2(-110, 70), 150.0, 5, .9], [Vector2(1085, 120), 112.0, 4, -.7], [Vector2(935, 590), 70.0, 3, -.8],
-	[Vector2(70, 590), 44.0, 6, 1.1], [Vector2(1170, 420), 30.0, 5, -.5],
+	[Vector2(-20, 40), 46.0, 5, .9], [Vector2(1040, 120), 30.0, 4, -.7], [Vector2(965, 610), 22.0, 3, -.8],
+	[Vector2(40, 612), 18.0, 6, 1.1], [Vector2(1075, 430), 12.0, 5, -.5],
 ]
 
 func membrane(center: Vector2, radius: float, time: float, mode: int, amp: float, samples: int = 96) -> PackedVector2Array:
@@ -490,7 +491,7 @@ func brane(field: Node2D, time: float) -> void:
 		# Distant universes: a quiet disc and a clean rim that only breathes.
 		var breathe: float = r * (1.0 + .012 * sin(time * .6 + i))
 		field.shape(c, breathe, 48, 0.0, Color(WHITE, .025))
-		field.arc_segments(c, breathe, 0, TAU, Color(WHITE, .18))
+		field.draw_arc(c, breathe, 0, TAU, 48, Color(WHITE, .18), 1.0, true)  # smooth, not faceted (TODO 428)
 		for k in range(int(r / 18.0)):
 			var q: Vector2 = c + Vector2.from_angle(k * 2.399 + i) * r * sqrt((k + .5) / (r / 18.0)) * .8
 			field.shape(q, .9, 4, .785, Color(WHITE, .18))
@@ -505,12 +506,20 @@ func brane(field: Node2D, time: float) -> void:
 	for i in range(nodes.size()):
 		field.shape(CENTER + (nodes[i] - CENTER) * inner, 1.3 + (i % 3) * .4, 4, .785, Color(WHITE, .3))
 	var skin_ours: PackedVector2Array = membrane(CENTER, OUR_RADIUS, time, 5, 0.0 if field.reduced_effects else 2.5, 160)
+	# The membrane has a thickness: a faint inner skin and a soft sheen just inside the rim.
+	field.draw_arc(CENTER, OUR_RADIUS - 6.0, 0, TAU, 160, Color(WHITE, .1), 1.0, true)
+	field.draw_arc(CENTER, OUR_RADIUS - 14.0, 0, TAU, 160, Color(WHITE, .04), 6.0, true)
 	for k in range(skin_ours.size() - 1):
-		field.stroke(skin_ours[k], skin_ours[k + 1], Color(WHITE, .62))
+		field.stroke(skin_ours[k], skin_ours[k + 1], Color(WHITE, .55))
+	# Lit from the upper left, as every body in the game, and soap-film colours drifting on it.
+	field.draw_arc(CENTER, OUR_RADIUS, -2.35 - .5, -2.35 + .5, 48, Color(1, 1, 1, .35), 1.8, true)
+	var film: Array = [Color(.55, .9, .95), Color(1, .62, .78), Color(1, .86, .5)]
+	for k in range(3):
+		var a0: float = time * .03 + k * 2.1
+		field.draw_arc(CENTER, OUR_RADIUS + 2.0, a0, a0 + .45, 30, Color(film[k], .14), 2.0, true)
 	# The standing wave's nodes stay put: amber beads mark them on the membrane.
 	for k in range(10):
 		var a: float = k * PI / 5.0
-		field.shape(CENTER + Vector2.from_angle(a) * OUR_RADIUS, 2.0, 4, .785, Color(AMBER, .75))
-	field.ink(TranslationServer.translate("我们的宇宙 / OUR UNIVERSE"), CENTER + Vector2(150, 238), Color(WHITE, .55), 11)
-	field.ink(TranslationServer.translate("邻近宇宙泡"), Vector2(-60, 170), Color(WHITE, .32), 11)
+		field.shape(CENTER + Vector2.from_angle(a) * OUR_RADIUS, 1.6, 4, .785, Color(AMBER, .6))
+	field.ink(TranslationServer.translate("本宇宙 / OUR UNIVERSE"), CENTER + Vector2(150, 238), Color(WHITE, .55), 11)
 	field.ink(TranslationServer.translate("高维体 / THE BULK"), Vector2(170, 590), Color(WHITE, .65), 12)

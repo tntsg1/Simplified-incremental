@@ -42,5 +42,26 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	check(game.menu == "result" and game.modal != null, "the clear screen opens")
+	# "Back to chapters" from the clear screen: the results must not reopen behind the chapter
+	# select, and its Back lands on the title (a player saw both go wrong).
+	game.open_chapter_select()
+	for i in range(20):
+		await process_frame
+	var select: Node = null
+	for child in game.get_children():
+		if child.get_script() == preload("res://scripts/chapter_select.gd") and not child.is_queued_for_deletion():
+			select = child
+	check(select != null, "the chapter select opens from the clear screen")
+	check(game.menu == "title" and game.modal == null, "the clear screen stays shut behind the chapter select (menu=%s modal=%s)" % [game.menu, game.modal])
+	check(sim.challenge == -1, "leaving the clear screen ends the replay")
+	if select != null:
+		select.close()
+		for i in range(60):
+			await process_frame
+	check(is_instance_valid(game.title_screen) and game.title_screen.visible and game.modal == null and game.menu == "title", "Back from it lands on the title with no results over it")
+	game.open_chapter_select()
+	for i in range(10):
+		await process_frame
+	check(game.modal == null, "opening the chapter select again from the title shows no stale results")
 	print("CHALLENGE checks=", checks, " failures=", failures)
 	quit()

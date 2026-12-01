@@ -6,4 +6,4 @@ key="reload"
 title="装填效率"
 base_cost=30
 unlock_stage=0
-description="每级射速 +10%。每十级发射器翻倍，增加齐射规模。"
+description="装填效率 · 每级射速 +10%。每提升 10 级，发射器数量翻倍，大幅提高单轮齐射规模。"

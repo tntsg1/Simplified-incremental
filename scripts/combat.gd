@@ -1,5 +1,6 @@
 extends RefCounted
 const BodyFireModes = preload("res://scripts/body_fire_modes.gd")
+const BattleSnapshot = preload("res://scripts/battle_snapshot.gd")
 const Protocol = preload("res://scripts/protocol.gd")
 const BodyArsenal = preload("res://scripts/body_arsenal.gd")
 const LateGame = preload("res://scripts/late_game.gd")
@@ -28,12 +29,14 @@ signal members_removed(point: Vector2, weapon: int, members: int, kind: String)
 signal pierced(origin: Vector2, destination: Vector2, weapon: int)
 
 signal notice(message: String)
+signal wave_closed(report: Dictionary)  # a wave ended: what killed what, for the wave report card (TODO 348)
 signal checkpoint
 signal stage_entered
 signal fired(index: int, origin: Vector2, destination: Vector2, critical: bool)
 signal turret_fired(slot: int, origin: Vector2, destination: Vector2, critical: bool)
 signal body_fired(body_stage: int, slot: int, origin: Vector2, destination: Vector2, critical: bool)
 signal body_converted(body_stage: int, slot: int)
+signal body_starred(body_stage: int, slot: int, stars: int)
 signal shell_burst(point: Vector2, radius: float, body_stage: int, critical: bool)
 # Instant body attacks (beam / rail / chain / ring): the visual gets every point it touched.
 signal body_strike(kind: String, body_stage: int, slot: int, origin: Vector2, destination: Vector2, points: PackedVector2Array, critical: bool)
@@ -82,6 +85,12 @@ const BODY_SHARE: float = 0.12
 # orbits. Late chapters keep enough circumference for the full inherited fleet.
 const BODY_ORBIT_RADII: Array[float] = [0.0, 280.0, 245.0, 176.0, 215.0, 240.0, 208.0, 290.0, 290.0, 290.0]
 const BODY_PRICE_GROWTH: float = 2.2
+# Stars (TODO 348): a converted body can be raised three times; each star multiplies its own damage.
+const STAR_MAX: int = 3
+const STAR_GAIN: float = 1.5
+const STAR_RATE: float = 1.4  # the second star: 40% faster
+const STAR_PRICE: Array[float] = [3.0, 9.0, 27.0]  # in units of this chapter's first conversion
+const SALVO_EVERY: float = 8.0  # the circuit's top body chip: every body fires together this often
 # Celestial cannons lob slow heavy shells that burst over a whole area —
 # their job is suppression: every threat in the blast takes the hit.
 const BODY_SPEED: float = 520.0
@@ -95,7 +104,7 @@ const SWARM_SPEED: float = 620.0
 const SWARM_COUNT: int = 5
 # Doomsday weapons, one per scale. Charged by time and by kills, fired by hand.
 const ULT_KINDS: Array[String] = ["nuke", "photoid", "droplet", "foil", "fourier", "prime", "mandelbrot", "lightspeed", "pi", "strings"]
-const ULT_NAMES: Array[String] = ["核弹", "光粒打击", "水滴", "一向箔", "傅里叶分解", "质数打击", "曼德博分形", "降低光速", "改写 π", "维度震荡"]
+const ULT_NAMES: Array[String] = ["核弹打击", "光粒打击", "水滴", "一向弦", "傅里叶分解", "质数打击", "曼德博分形", "降低光速", "改写 π", "维度震荡"]
 const ULT_TIME: float = 55.0
 const ULT_PER_KILL: float = 0.0016
 const ULT_KILL_RATE_CAP: float = 0.03
@@ -109,6 +118,24 @@ signal late_event(kind: String, point: Vector2)
 var overload_charge: float = 0.0
 var overload_t: float = 0.0
 var overload_cd: float = 0.0
+var lever_wait: float = 0.0
+var lever_busy: bool = false
+var machine_cd: Dictionary = {}  # type -> seconds of cooldown left (machines.gd)
+var machine_charge: Dictionary = {}  # type -> 0..1
+var machine_used: Dictionary = {}  # type -> times worked
+var machine_up: Array[String] = []  # out on the field, oldest first
+var fly_t: float = 0.0
+var quake_t: float = 0.0
+var quake_full: float = 1.0
+var machines_all: bool = false  # developer mode: a bought machine works in any chapter
+var neutrino_up: bool = false  # the core has caught one: the code is up (core_lever.gd)
+var neutrino_clock: float = 12.0
+var knock_cd: float = 0.0
+var execute_on: bool = false  # main.gd: the last blow is the player's in real play
+var execute_t: float = 0.0
+var execute_fire: bool = false
+var gate_on: bool = false  # main.gd: the jump waits for the throttle in real play
+var gate_wait: bool = false
 var late_kills: int = 0
 var fire_clock: float = 0.0  # turret and body beats; runs double during an overload
 var special_clock: float = 6.0
@@ -152,15 +179,15 @@ const MOTHER_LAUNCHES: int = 4
 # Per chapter: archetype -> [name, material]. Materials pick the sound and the kind.
 const ROSTER: Array = [
 	{"swarm": ["陨石碎屑", "rock"], "armored": ["铁陨石", "rock"]},
-	{"swarm": ["太空垃圾", "metal"], "dart": ["侦察无人机", "metal"], "armored": ["废弃卫星", "metal"]},
-	{"swarm": ["小行星碎块", "rock"], "dart": ["外星截击机", "metal"], "armored": ["金属小行星", "rock"], "splitter": ["碎石堆小行星", "rock"]},
-	{"swarm": ["环带冰砾", "rock"], "dart": ["截击机编队", "metal"], "armored": ["外星装甲舰", "metal"], "splitter": ["双核彗星", "rock"], "shielded": ["等离子护盾舰", "metal"]},
-	{"swarm": ["冰彗核群", "rock"], "dart": ["长尾彗星", "rock"], "armored": ["巨型冰核", "rock"], "splitter": ["冰晶团", "rock"], "shielded": ["冰壳舰", "metal"], "mother": ["彗星母巢", "rock"]},
-	{"swarm": ["等离子团", "energy"], "dart": ["耀斑弹", "energy"], "armored": ["褐矮星", "energy"], "splitter": ["双星", "energy"], "shielded": ["日冕护罩舰", "metal"], "mother": ["星际方舟", "metal"]},
-	{"swarm": ["星团流", "energy"], "dart": ["脉冲星碎片", "energy"], "armored": ["中子星", "energy"], "splitter": ["球状星团", "energy"], "shielded": ["磁层舰", "metal"], "mother": ["星系母舰", "metal"]},
-	{"swarm": ["矮星系", "energy"], "dart": ["相对论喷流团", "energy"], "armored": ["椭圆星系", "energy"], "splitter": ["并合星系", "energy"], "shielded": ["暗物质晕", "exotic"], "mother": ["星系团核心", "energy"]},
-	{"swarm": ["类星体光点", "exotic"], "dart": ["伽马暴", "exotic"], "armored": ["宇宙长城段", "exotic"], "splitter": ["宇宙网节点", "exotic"], "shielded": ["暗能量泡", "exotic"], "mother": ["原初黑洞", "exotic"]},
-	{"swarm": ["量子泡沫", "exotic"], "dart": ["快子", "exotic"], "armored": ["宇宙弦结", "exotic"], "splitter": ["婴儿宇宙", "exotic"], "shielded": ["膜泡", "exotic"], "mother": ["另一宇宙的裂口", "exotic"]},
+	{"swarm": ["太空垃圾", "metal"], "dart": ["侦察无人机", "metal"], "armored": ["失联卫星", "metal"]},
+	{"swarm": ["小行星碎片", "rock"], "dart": ["外星高速截击机", "metal"], "armored": ["金属小行星", "rock"], "splitter": ["碎石堆小行星", "rock"]},
+	{"swarm": ["环带冰晶碎片", "rock"], "dart": ["高速截击机编队", "metal"], "armored": ["外星重装战舰", "metal"], "splitter": ["双核彗星", "rock"], "shielded": ["等离子护盾舰", "metal"]},
+	{"swarm": ["彗核集群", "rock"], "dart": ["长尾彗星", "rock"], "armored": ["巨型彗核", "rock"], "splitter": ["冰晶团", "rock"], "shielded": ["冰壳战舰", "metal"], "mother": ["彗星母巢", "rock"]},
+	{"swarm": ["等离子团", "energy"], "dart": ["耀斑弹", "energy"], "armored": ["褐矮星", "energy"], "splitter": ["双星", "energy"], "shielded": ["日冕护盾舰", "metal"], "mother": ["星际方舟", "metal"]},
+	{"swarm": ["星团流", "energy"], "dart": ["脉冲星碎片", "energy"], "armored": ["中子星", "energy"], "splitter": ["球状星团", "energy"], "shielded": ["磁层防御舰", "metal"], "mother": ["星系级母舰", "metal"]},
+	{"swarm": ["矮星系", "energy"], "dart": ["相对论喷流", "energy"], "armored": ["椭圆星系", "energy"], "splitter": ["星系并合体", "energy"], "shielded": ["暗物质晕", "exotic"], "mother": ["星系团核心", "energy"]},
+	{"swarm": ["类星体光点", "exotic"], "dart": ["伽马射线暴", "exotic"], "armored": ["宇宙长城段", "exotic"], "splitter": ["宇宙网节点", "exotic"], "shielded": ["暗能量泡", "exotic"], "mother": ["原初黑洞", "exotic"]},
+	{"swarm": ["量子泡沫", "exotic"], "dart": ["快子", "exotic"], "armored": ["宇宙弦结", "exotic"], "splitter": ["婴儿宇宙", "exotic"], "shielded": ["膜泡", "exotic"], "mother": ["异宇宙裂隙", "exotic"]},
 ]
 # The archetype each chapter introduces (shown once with a HUD tag).
 const NEW_ARCH: Array[String] = ["armored", "dart", "splitter", "shielded", "mother", "", "", "", "", ""]
@@ -181,17 +208,29 @@ const ULT_LOOT_FLIGHT: float = 1.8
 # Campaign length: every per-stage table below has one entry per chapter.
 const STAGE_COUNT: int = 10
 const LAST_STAGE: int = STAGE_COUNT - 1
+# The Steam Playtest (export feature "playtest", or --playtest by hand) is a cut-down build: the
+# campaign ends after chapter 3, Core Siege has one enemy core (wave 10's), the duel is in (TODO 397),
+# and its saves live apart from the full game's (user://steam_playtest).
+const PLAYTEST_LAST: int = 2
+static var playtest_forced: bool = false  # tests turn the Playtest on without the export feature
+
+static func playtest() -> bool:
+	return playtest_forced or OS.has_feature("playtest") or "--playtest" in OS.get_cmdline_user_args()
+
+func final_stage() -> int:
+	# The chapter whose boss ends the campaign.
+	return PLAYTEST_LAST if playtest() else LAST_STAGE
 const BODIES: Array = [
-	[{"name": "西区摩天楼", "attack": "swarm", "form": "twin", "style": 0, "weapon": "楼顶炮台", "at": Vector2(150, 470), "size": 12.0}, {"name": "中央塔", "attack": "salvo", "form": "pods", "style": 0, "weapon": "塔顶导弹阵", "at": Vector2(330, 455), "size": 12.0}, {"name": "东区摩天楼", "attack": "quake", "form": "twin", "style": 1, "weapon": "楼顶炮台", "at": Vector2(860, 470), "size": 12.0}],
-	[{"name": "月球", "attack": "tide", "form": "crescent", "style": 1, "weapon": "月轨主炮", "orbit": 247.0, "angle": -0.13, "speed": 0.05, "size": 13.0}, {"name": "近地空间站", "attack": "kessler", "form": "panels", "style": 1, "weapon": "轨道炮站", "orbit": 190.0, "angle": 2.1, "speed": 0.11, "size": 8.0}, {"name": "同步卫星", "attack": "induction", "form": "dish", "style": 3, "weapon": "感应卫星", "orbit": 190.0, "angle": 4.3, "speed": 0.11, "size": 8.0}],
-	[{"name": "水星", "attack": "cluster", "form": "tri", "style": 0, "weapon": "水星炮", "orbit": 70.0, "angle": 0.2, "speed": 0.03, "size": 6.0}, {"name": "金星", "attack": "wave", "form": "penta", "style": 2, "weapon": "金星炮", "orbit": 118.0, "angle": 1.92, "speed": 0.018, "size": 8.0}, {"name": "火星", "attack": "meteor", "form": "star4", "style": 4, "weapon": "火星炮", "orbit": 215.0, "angle": 3.64, "speed": 0.012, "size": 8.0}, {"name": "灶神星", "attack": "swarm", "form": "potato", "style": 1, "weapon": "小行星带阵列", "orbit": 272.0, "angle": 5.0, "speed": 0.008, "size": 7.0}, {"name": "太阳", "attack": "flare", "form": "dyson", "style": 3, "weapon": "戴森球", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 42.0, "disc": false}],
-	[{"name": "木星", "attack": "gravity", "form": "octa", "style": 1, "weapon": "木星巨炮", "orbit": 92.0, "angle": 5.36, "speed": 0.02, "size": 13.0}, {"name": "土星", "attack": "ring", "form": "ringed", "style": 2, "weapon": "土星环炮", "orbit": 148.0, "angle": 0.8, "speed": 0.014, "size": 11.0}, {"name": "天王星", "attack": "crystal", "form": "tilted", "style": 5, "weapon": "天王星炮", "orbit": 205.0, "angle": 2.6, "speed": 0.009, "size": 9.0}, {"name": "海王星", "attack": "vortex", "form": "trident", "style": 3, "weapon": "海王星炮", "orbit": 255.0, "angle": 4.1, "speed": 0.007, "size": 9.0}, {"name": "冥王星", "attack": "bola", "form": "binary", "style": 0, "weapon": "冥卫双星炮", "orbit": 296.0, "angle": 1.5, "speed": 0.005, "size": 6.0}],
-	[{"name": "旅行者一号", "note": "165 AU", "attack": "record", "form": "probe", "style": 2, "weapon": "旅行者信标", "orbit": 150.0, "angle": -0.55, "speed": 0.004, "size": 7.0}, {"name": "塞德娜", "note": "937 AU", "attack": "quake", "form": "sedna", "style": 4, "weapon": "塞德娜冰炮", "orbit": 232.0, "angle": 3.9, "speed": 0.006, "size": 7.0}, {"name": "海尔-波普彗星", "note": "370 AU", "attack": "meteor", "form": "comet", "style": 1, "weapon": "彗尾炮", "orbit": 284.0, "angle": 0.6, "speed": 0.01, "size": 8.0}, {"name": "太阳引力透镜", "note": "550 AU", "attack": "magnify", "form": "lens", "style": 3, "weapon": "引力透镜炮", "orbit": 182.0, "angle": 2.45, "speed": 0.003, "size": 9.0}, {"name": "奥尔特彗核群", "note": "~50,000 AU", "attack": "cluster", "form": "ice", "style": 5, "weapon": "彗核阵列", "orbit": 258.0, "angle": 5.3, "speed": 0.004, "size": 8.0}],
-	[{"name": "半人马座 α", "note": "4.37 ly", "attack": "trisolar", "form": "trinary", "style": 3, "weapon": "三体星炮", "orbit": 112.0, "angle": -0.7, "speed": 0.004, "size": 9.0}, {"name": "天狼星", "note": "8.6 ly", "attack": "hound", "form": "star5", "style": 3, "weapon": "天狼星炮", "orbit": 168.0, "angle": 2.2, "speed": 0.003, "size": 8.0}, {"name": "巴纳德星", "note": "5.96 ly", "attack": "swarm", "form": "star4", "style": 0, "weapon": "巴纳德星炮", "orbit": 138.0, "angle": 1.0, "speed": 0.0035, "size": 6.0}, {"name": "织女星", "note": "25 ly", "attack": "loom", "form": "star7", "style": 2, "weapon": "织女星炮", "orbit": 250.0, "angle": 4.2, "speed": 0.002, "size": 7.0}, {"name": "大角星", "note": "36.7 ly", "attack": "quake", "form": "star8", "style": 5, "weapon": "大角星炮", "orbit": 288.0, "angle": 3.1, "speed": 0.0018, "size": 8.0}],
+	[{"name": "西区摩天楼", "attack": "swarm", "form": "twin", "style": 0, "weapon": "楼顶防御炮台", "at": Vector2(150, 470), "size": 12.0}, {"name": "中央塔", "attack": "salvo", "form": "pods", "style": 0, "weapon": "塔顶导弹阵列", "at": Vector2(330, 455), "size": 12.0}, {"name": "东区高楼群", "attack": "quake", "form": "twin", "style": 1, "weapon": "楼顶防御炮台", "at": Vector2(860, 470), "size": 12.0}],
+	[{"name": "月球", "attack": "tide", "form": "crescent", "style": 1, "weapon": "月轨主炮", "orbit": 247.0, "angle": -0.13, "speed": 0.05, "size": 13.0}, {"name": "近地空间站", "attack": "kessler", "form": "panels", "style": 1, "weapon": "轨道炮站", "orbit": 190.0, "angle": 2.1, "speed": 0.11, "size": 8.0}, {"name": "同步轨道卫星", "attack": "induction", "form": "dish", "style": 3, "weapon": "感应卫星", "orbit": 190.0, "angle": 4.3, "speed": 0.11, "size": 8.0}],
+	[{"name": "水星", "attack": "cluster", "form": "tri", "style": 0, "weapon": "水星轨道炮", "orbit": 70.0, "angle": 0.2, "speed": 0.03, "size": 6.0}, {"name": "金星", "attack": "wave", "form": "penta", "style": 2, "weapon": "金星炮", "orbit": 118.0, "angle": 1.92, "speed": 0.018, "size": 8.0}, {"name": "火星", "attack": "meteor", "form": "star4", "style": 4, "weapon": "火星轨道炮", "orbit": 215.0, "angle": 3.64, "speed": 0.012, "size": 8.0}, {"name": "灶神星", "attack": "swarm", "form": "potato", "style": 1, "weapon": "小行星带防御阵列", "orbit": 272.0, "angle": 5.0, "speed": 0.008, "size": 7.0}, {"name": "太阳", "attack": "flare", "form": "dyson", "style": 3, "weapon": "戴森球", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 42.0, "disc": false}],
+	[{"name": "木星", "attack": "gravity", "form": "octa", "style": 1, "weapon": "木星重炮", "orbit": 92.0, "angle": 5.36, "speed": 0.02, "size": 13.0}, {"name": "土星", "attack": "ring", "form": "ringed", "style": 2, "weapon": "土星环轨道炮", "orbit": 148.0, "angle": 0.8, "speed": 0.014, "size": 11.0}, {"name": "天王星", "attack": "crystal", "form": "tilted", "style": 5, "weapon": "天王星炮", "orbit": 205.0, "angle": 2.6, "speed": 0.009, "size": 9.0}, {"name": "海王星", "attack": "vortex", "form": "trident", "style": 3, "weapon": "海王星轨道炮", "orbit": 255.0, "angle": 4.1, "speed": 0.007, "size": 9.0}, {"name": "冥王星", "attack": "bola", "form": "binary", "style": 0, "weapon": "冥王星—冥卫一双星炮", "orbit": 296.0, "angle": 1.5, "speed": 0.005, "size": 6.0}],
+	[{"name": "旅行者 1 号", "note": "165 AU", "attack": "record", "form": "probe", "style": 2, "weapon": "旅行者信标", "orbit": 150.0, "angle": -0.55, "speed": 0.004, "size": 7.0}, {"name": "塞德娜", "note": "937 AU", "attack": "quake", "form": "sedna", "style": 4, "weapon": "塞德娜冰核炮", "orbit": 232.0, "angle": 3.9, "speed": 0.006, "size": 7.0}, {"name": "海尔－波普彗星", "note": "370 AU", "attack": "meteor", "form": "comet", "style": 1, "weapon": "彗尾炮", "orbit": 284.0, "angle": 0.6, "speed": 0.01, "size": 8.0}, {"name": "太阳引力透镜", "note": "550 AU", "attack": "magnify", "form": "lens", "style": 3, "weapon": "引力透镜炮", "orbit": 182.0, "angle": 2.45, "speed": 0.003, "size": 9.0}, {"name": "奥尔特彗核群", "note": "~50,000 AU", "attack": "cluster", "form": "ice", "style": 5, "weapon": "彗核炮阵列", "orbit": 258.0, "angle": 5.3, "speed": 0.004, "size": 8.0}],
+	[{"name": "半人马座 α", "note": "4.37 ly", "attack": "trisolar", "form": "trinary", "style": 3, "weapon": "三体星炮", "orbit": 112.0, "angle": -0.7, "speed": 0.004, "size": 9.0}, {"name": "天狼星", "note": "8.6 ly", "attack": "hound", "form": "star5", "style": 3, "weapon": "天狼星炮", "orbit": 168.0, "angle": 2.2, "speed": 0.003, "size": 8.0}, {"name": "巴纳德星", "note": "5.96 ly", "attack": "swarm", "form": "star4", "style": 0, "weapon": "巴纳德星轨道炮", "orbit": 138.0, "angle": 1.0, "speed": 0.0035, "size": 6.0}, {"name": "织女星", "note": "25 ly", "attack": "loom", "form": "star7", "style": 2, "weapon": "织女星炮", "orbit": 250.0, "angle": 4.2, "speed": 0.002, "size": 7.0}, {"name": "大角星", "note": "36.7 ly", "attack": "quake", "form": "star8", "style": 5, "weapon": "大角星炮", "orbit": 288.0, "angle": 3.1, "speed": 0.0018, "size": 8.0}],
 	[{"name": "参宿四", "note": "548 ly", "attack": "quake", "form": "star6", "style": 4, "weapon": "红巨星炮", "orbit": 230.0, "angle": 1.7, "speed": 0.015, "size": 9.0}, {"name": "蟹状星云脉冲星", "note": "6,500 ly", "attack": "pulsetrain", "form": "pulsar", "style": 2, "weapon": "蟹云脉冲炮", "orbit": 172.0, "angle": 3.6, "speed": 0.017, "size": 7.0}, {"name": "半人马座 ω", "note": "17,000 ly", "attack": "cluster", "form": "globular", "style": 1, "weapon": "球状星团炮", "orbit": 262.0, "angle": 5.4, "speed": 0.011, "size": 9.0}, {"name": "大麦哲伦云", "note": "160,000 ly", "attack": "meteor", "form": "spiral", "style": 3, "weapon": "麦哲伦阵列", "orbit": 305.0, "angle": 0.35, "speed": 0.006, "size": 14.0, "disc": false}, {"name": "小麦哲伦云", "note": "200,000 ly", "attack": "swarm", "form": "spiral", "style": 0, "weapon": "麦哲伦副阵", "orbit": 296.0, "angle": 0.95, "speed": 0.006, "size": 11.0, "disc": false}, {"name": "银心黑洞", "note": "26,000 ly", "attack": "gravity", "form": "hole", "style": 5, "weapon": "黑洞引擎", "orbit": 0.0, "angle": 0.0, "speed": 0.0, "size": 14.0}],
-	[{"name": "仙女座星系", "note": "2.5 Mly", "attack": "swarm", "form": "spiral", "style": 4, "weapon": "仙女座阵列", "at": Vector2(590, 410), "size": 16.0, "disc": false}, {"name": "三角座星系", "note": "2.7 Mly", "attack": "wave", "form": "spiral", "style": 2, "weapon": "三角座阵列", "at": Vector2(408, 420), "size": 13.0, "disc": false}, {"name": "室女座星系团", "note": "54 Mly", "attack": "infall", "form": "cluster", "style": 2, "weapon": "室女座引擎", "at": Vector2(305, 210), "size": 16.0, "disc": false}, {"name": "后发座星系团", "note": "320 Mly", "attack": "darkmine", "form": "cluster", "style": 5, "weapon": "后发座引擎", "at": Vector2(735, 170), "size": 16.0, "disc": false}, {"name": "巨引源", "note": "250 Mly", "attack": "gravity", "form": "attractor", "style": 4, "weapon": "巨引源引擎", "at": Vector2(205, 470), "size": 14.0, "disc": false}, {"name": "拉尼亚凯亚", "note": "520 Mly", "attack": "quake", "form": "node", "style": 5, "weapon": "超星系团引擎", "at": Vector2(800, 455), "size": 12.0, "disc": false}],
-	[{"name": "斯隆长城", "note": "1.4 Gly", "attack": "wall", "form": "wall", "style": 5, "weapon": "长城引擎", "node": 5, "size": 8.0, "disc": false}, {"name": "武仙-北冕座长城", "note": "10 Gly", "attack": "wave", "form": "wall", "style": 3, "weapon": "武仙长城引擎", "node": 9, "size": 8.0, "disc": false}, {"name": "最远类星体", "note": "13 Gly", "attack": "quasar", "form": "quasar", "style": 2, "weapon": "类星体喷流", "node": 14, "size": 8.0, "disc": false}, {"name": "宇宙微波背景", "note": "46.5 Gly", "attack": "ring", "form": "cmb", "style": 4, "weapon": "背景辐射炮", "node": 20, "size": 9.0, "disc": false}, {"name": "CMB 冷斑", "note": "3 Gly", "attack": "gravity", "form": "void", "style": 5, "weapon": "冷斑引擎", "node": 26, "size": 9.0, "disc": false}, {"name": "牧夫座空洞", "note": "700 Mly", "attack": "meteor", "form": "void", "style": 1, "weapon": "空洞引擎", "node": 31, "size": 9.0, "disc": false}],
-	[{"name": "第五维", "attack": "chrono", "form": "calabi", "style": 5, "weapon": "第五维共振器", "orbit": 236.0, "angle": 0.52, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第六维", "attack": "ghost", "form": "calabi", "style": 2, "weapon": "第六维共振器", "orbit": 236.0, "angle": 1.57, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第七维", "attack": "goo", "form": "calabi", "style": 3, "weapon": "第七维共振器", "orbit": 236.0, "angle": 2.62, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第八维", "attack": "wave", "form": "calabi", "style": 4, "weapon": "第八维共振器", "orbit": 236.0, "angle": 3.67, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第九维", "attack": "gravity", "form": "calabi", "style": 1, "weapon": "第九维共振器", "orbit": 236.0, "angle": 4.71, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第十维", "attack": "ring", "form": "calabi", "style": 0, "weapon": "第十维共振器", "orbit": 236.0, "angle": 5.76, "speed": 0.01, "size": 10.0, "disc": false}],
+	[{"name": "仙女座星系", "note": "2.5 Mly", "attack": "swarm", "form": "spiral", "style": 4, "weapon": "仙女座阵列", "at": Vector2(590, 410), "size": 16.0, "disc": false}, {"name": "三角座星系", "note": "2.7 Mly", "attack": "wave", "form": "spiral", "style": 2, "weapon": "三角座防御阵列", "at": Vector2(408, 420), "size": 13.0, "disc": false}, {"name": "室女座星系团", "note": "54 Mly", "attack": "infall", "form": "cluster", "style": 2, "weapon": "室女座引擎", "at": Vector2(305, 210), "size": 16.0, "disc": false}, {"name": "后发座星系团", "note": "320 Mly", "attack": "darkmine", "form": "cluster", "style": 5, "weapon": "后发座引擎", "at": Vector2(735, 170), "size": 16.0, "disc": false}, {"name": "巨引源", "note": "250 Mly", "attack": "gravity", "form": "attractor", "style": 4, "weapon": "巨引源引擎", "at": Vector2(205, 470), "size": 14.0, "disc": false}, {"name": "拉尼亚凯亚超星系团", "note": "520 Mly", "attack": "quake", "form": "node", "style": 5, "weapon": "超星系团引擎", "at": Vector2(800, 455), "size": 12.0, "disc": false}],
+	[{"name": "斯隆长城", "note": "1.4 Gly", "attack": "wall", "form": "wall", "style": 5, "weapon": "长城引擎", "node": 5, "size": 8.0, "disc": false}, {"name": "武仙－北冕座长城", "note": "10 Gly", "attack": "wave", "form": "wall", "style": 3, "weapon": "武仙长城引擎", "node": 9, "size": 8.0, "disc": false}, {"name": "极远类星体", "note": "13 Gly", "attack": "quasar", "form": "quasar", "style": 2, "weapon": "类星体喷流", "node": 14, "size": 8.0, "disc": false}, {"name": "宇宙微波背景", "note": "46.5 Gly", "attack": "ring", "form": "cmb", "style": 4, "weapon": "背景辐射炮", "node": 20, "size": 9.0, "disc": false}, {"name": "宇宙微波背景冷斑", "note": "3 Gly", "attack": "gravity", "form": "void", "style": 5, "weapon": "冷斑引擎", "node": 26, "size": 9.0, "disc": false}, {"name": "牧夫座空洞", "note": "700 Mly", "attack": "meteor", "form": "void", "style": 1, "weapon": "虚空引擎", "node": 31, "size": 9.0, "disc": false}],
+	[{"name": "第五维", "attack": "chrono", "form": "calabi", "style": 5, "weapon": "第五维共振器", "orbit": 236.0, "angle": 0.52, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第六维", "attack": "ghost", "form": "calabi", "style": 2, "weapon": "第六维共振器", "orbit": 236.0, "angle": 1.57, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第七维度", "attack": "goo", "form": "calabi", "style": 3, "weapon": "七维共振器", "orbit": 236.0, "angle": 2.62, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第八维", "attack": "wave", "form": "calabi", "style": 4, "weapon": "第八维共振器", "orbit": 236.0, "angle": 3.67, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第九维", "attack": "gravity", "form": "calabi", "style": 1, "weapon": "第九维共振器", "orbit": 236.0, "angle": 4.71, "speed": 0.01, "size": 10.0, "disc": false}, {"name": "第十维", "attack": "ring", "form": "calabi", "style": 0, "weapon": "第十维共振器", "orbit": 236.0, "angle": 5.76, "speed": 0.01, "size": 10.0, "disc": false}],
 ]
 const WAVE_GROUPS: Array[int] = [32, 48, 64, 80, 104, 128, 160, 192, 224, 256]
 # Waves hold three times the threats at a third of the bounty each: a flood on
@@ -209,6 +248,8 @@ var wave: int = 1
 var money: float = 0.0
 var health: float = 100.0
 var landing_source: String = "main"
+var burst_style: String = ""  # which look the next shell_burst takes (TODO 364); "" is the plain blast ring
+var credit: String = ""  # "body" / "turret" while their hits land, so the breakdown names them apart from the guns
 # Material of the threat behind the latest hit/destroyed signal (rock, metal, energy, exotic).
 var event_mat: String = "rock"
 # Archetypes already introduced to the player (saved), and work queued during the enemy pass.
@@ -265,7 +306,7 @@ signal boss_launched(point: Vector2, count: int)
 # by dealing enough damage during the wind-up. Below half HP the boss enrages.
 signal boss_skill(event: String, kind: String, point: Vector2)
 const BOSS_SKILLS: Array[String] = ["meteor_rain", "tidal_shield", "summon", "siege_beam", "meteor_rain", "corona", "magnetic_field", "summon", "devour", "siege_beam"]
-const SKILL_NAMES: Dictionary = {"tidal_tear": "潮汐撕裂", "tidal_tear3": "潮汐撕裂", "meteor_rain": "陨石雨", "tidal_shield": "潮汐护盾", "siege_beam": "攻城主炮", "corona": "日冕抛射", "summon": "召唤舰队", "devour": "吞噬", "magnetic_field": "磁场偏转"}
+const SKILL_NAMES: Dictionary = {"tidal_tear": "潮汐撕裂", "tidal_tear3": "潮汐撕裂", "meteor_rain": "陨石雨", "tidal_shield": "潮汐护盾", "siege_beam": "攻城主炮", "corona": "日冕物质抛射", "summon": "舰队增援", "devour": "吞噬", "magnetic_field": "磁场偏转"}
 const SKILL_WINDUP: Dictionary = {"tidal_tear": 2.2, "tidal_tear3": 2.4, "meteor_rain": 1.6, "tidal_shield": 1.2, "siege_beam": 2.4, "corona": 1.8, "summon": 1.8, "devour": 2.6, "magnetic_field": 1.4}
 const SKILL_ACTIVE: Dictionary = {"tidal_tear": .8, "tidal_tear3": 1.4, "meteor_rain": 1.2, "tidal_shield": 3.0, "siege_beam": 1.0, "corona": 1.4, "summon": 1.0, "devour": 1.2, "magnetic_field": 3.6}
 # Magnetar: while its field is up, rounds flying at it are bent away and miss.
@@ -285,6 +326,14 @@ var boss_bigs: int = 0
 var boss_moves_used: int = 0
 var boss_phase: int = 1
 const TOPUP_GAP: float = 0.14
+# Wave opening (TODO 372): a space wave no longer floods in at once. Threats come in batches of
+# 1, 2, 3, 4 ... groups, RAMP_GAP apart, until the field holds its usual number; then the
+# schedule and the top-up take over as before. Ramp groups come out of the wave's own budget.
+const RAMP_GAP: float = 0.8
+const RAMP_MAX: int = 9
+var ramp_on: bool = false
+var ramp_batch: int = 1
+var ramp_clock: float = 0.0
 const FLOOD_GAP: float = 0.05
 # Developer switches: no cooldown (always charged, re-fire mid-strike) and a
 # forced weapon so any scale's doomsday weapon can be tested anywhere.
@@ -295,6 +344,267 @@ var wave_total: int = 0
 var wave_killed: int = 0
 var kills: int = 0
 var attempts: int = 0
+# Breach rewind (TODO 379): when the line breaks, the core winds time back to the start of the
+# wave. Threat positions are a function of age, so every threat flies back along its own path to
+# where it came in while the defense refills; then the field is empty and the result card comes
+# up. Each rewind leaves a crack in the core for the rest of the chapter (drawn only).
+const REWIND_TIME := 1.8
+# Auto operation (TODO 379): 0 everything by hand; 1 the field's machines (lever, cord, hammer,
+# knife, the neutrino code) go off by themselves when their window runs out, at AUTO_POWER; 2 the
+# ultimate too, AUTO_ULT_WAIT s after it is ready. By hand is always the full effect. Set by main
+# from the player's settings; machine_power is the share the machine now going off works at.
+const AUTO_POWER := .6
+# Calling the wave early (TODO 379): in a space wave the player can bring the rest of the wave's
+# threats in now (CALL_RATE times as fast). The flood's income for the wave, which waiting would
+# have earned, is paid at once, no more and no less; the time saved earns nothing extra.
+const CALL_RATE := 8.0
+# Difficulty peaks (TODO 379): the chapter's curve is a saw with three teeth. Wave 4 brings an elite
+# pack from one edge, wave 7 a vanguard (the chapter's colossus, smaller, launching escorts), wave
+# 10 the colossus itself. Each is warned PEAK_WARN s ahead. The pack and the vanguard are sized
+# to the defense as it stands (seconds of the larger of its nominal fire and the damage it has
+# really dealt this wave), cannot be slowed, and lose at most a share of their life a second
+# (PACK_CAP, VAN_CAP): a defense of any strength cannot simply erase them. What reaches the core
+# takes the line in proportion to the life it still has (PACK_HIT, VAN_HIT at full life), so a
+# strong defense loses a third to a half of its line and rarely falls.
+const PEAK_WAVES := {4: "pack", 7: "vanguard"}
+const PEAK_AT := .3  # share of the wave's schedule
+const PEAK_WARN := 3.0
+const PACK_COUNT := 8
+const PACK_SECONDS := 6.0
+const PACK_LIFE := 12.0
+const PACK_CAP := .06
+const PACK_HIT := 15.0
+const VAN_SECONDS := 4.0
+const VAN_LIFE := 20.0
+const VAN_CAP := .045  # TODO 396: with the ultimate fired it can just be brought down; without, it barely reaches the core
+const VAN_HIT := 70.0
+const VAN_GAP := 3.2  # its one move: a ring of escorts, this often
+const VAN_ESCORTS := 3
+const VAN_BOUNTY := .25  # of the wave's income, for bringing it down
+const ULT_PEAK_SHARE := .35  # of a peak threat's life, per doomsday strike
+const PEAK_HIT_SHARE := .2  # of its life, from the knife or the core's burst
+static var PEAK_SCALE: float = 1.0  # (tests: one knob on both peaks' strength)
+# 6.3 (user 11-29, A): peaks follow a FIXED design curve — never the player's live DPS. Each chapter's
+# factor is a typical sharp player's nominal DPS over the wave's plain-threat reference (100 x
+# hp_scale), measured by tests/difficulty_probe.gd before the big upgrades were strengthened
+# (chapters 4 and 7's vanguard filled in log-space between neighbours). Index = stage (1 = chapter 2).
+const PEAK_K := {
+	"pack": [0, 814.8, 3.108e+06, 9.654e+06, 6.372e+07, 5.079e+08, 8.1e+08, 5.79e+09, 5.343e+12, 4.605e+13],
+	"van": [0, 2978, 3.339e+04, 1.716e+06, 1.562e+06, 1.624e+07, 2.323e+07, 1.208e+09, 2.464e+11, 1.632e+12],
+}
+const PACK_T := 8.0   # the whole pack: seconds of that typical DPS, all on it
+const VAN_T := 16.0   # the vanguard: seconds of it (life 20 s: the ultimate makes it comfortable)
+var peak_state: int = 0  # 0 not yet, 1 warned, 2 came
+var peak_from: Vector2 = Vector2.ZERO
+var van: Dictionary = {}
+var van_id: int = -1
+var van_leaked: bool = false
+signal peak_warned(kind: String, from: Vector2)
+signal peak_came(kind: String, from: Vector2)
+signal vanguard_down(at: Vector2, bounty: float)
+# Scale-jump refactor (TODO 399): research, the civilization network's nodes, the energy split (civ.gd).
+var research: float = 0.0
+var nodes: Dictionary = {}  # "stage" -> level
+var energy_split: Array = [1.0, 0.0, 0.0]  # firepower / research / autonomy
+var protocol: String = ""  # the main protocol: volley / arc / blast (civ.gd)
+var body_roles: Dictionary = {}  # "stage:slot" -> clear / pierce / support (step 6)
+var modules_off: Array = []  # autonomy modules the player switched off (TODO 399 step 5)
+var spec_spent: float = 0.0      # research paid into this protocol's specialisations (refunded on a change)
+var node_base: float = 0.0       # 6.3: the node price anchor, set as each chapter begins
+var spec_state: Dictionary = {}   # 6.2 running counters: streak target/count, arc hits
+var auto_body_rate: float = 1.0  # V3.0.1: spare autonomy energy speeds the bodies (Civ.tick sets it)
+var split_seen: bool = false
+# Zones (TODO 417): every wave of a chapter is a place to hold; zone_max[stage] = the highest wave
+# held there (11 once its colossus is down). auto_push off = the wave just held runs again.
+var zone_max: Dictionary = {}
+var frontier: int = -1   # the furthest chapter reached, while the core is back in an earlier one
+signal stage_changed()   # the core jumped to another chapter (not a scale jump forward)
+signal zone_opened(stage_index: int, wave_index: int)  # a new zone just opened (11 = the colossus)
+var auto_push: bool = true  # TODO 429: the player's switch (on by default from chapter 2); chapter 1 always pushes until the first breach
+var farm_open: bool = false  # TODO 429: the first breach opened going back to farm (and the switch in chapter 1)
+var mastery_zone: String = ""  # TODO 429: the zone whose fast clears are stacking
+var mastery: int = 0           # its stacks: +5% bounty each, at most 10
+var quick_break: bool = false  # the wave just held fell inside FAST_CLEAR: no report, a short breath
+var manual_picks: int = 0      # tutorial: the player has picked a target by hand  # the chapter-4 "split is open" hint has been answered
+var specs: Array = []      # its specialisations owned
+signal protocol_changed(p: String)
+signal research_gained(amount: float)
+signal node_added(stage_index: int)
+
+func peak_kind() -> String:
+	if stage <= 0 or siege or mode != "wave":
+		return ""
+	return str(PEAK_WAVES.get(wave, ""))
+
+func peak_left() -> float:
+	return maxf(0.0, wave_seconds() * PEAK_AT - wave_elapsed) if peak_state == 1 else -1.0
+
+func peak_hp(kind: String) -> float:
+	# The fixed curve (6.3): the wave's plain-threat reference times the chapter's factor and time.
+	var k: Array = PEAK_K[kind]
+	var factor: float = float(k[clampi(stage, 0, k.size() - 1)])
+	return maxf(1.0, 100.0 * hp_scale() * factor * (PACK_T if kind == "pack" else VAN_T) * PEAK_SCALE)
+
+func update_peak(delta: float) -> void:
+	var kind: String = peak_kind()
+	if kind != "" and peak_state < 2:
+		var due: float = wave_seconds() * PEAK_AT
+		if peak_state == 0 and (wave_elapsed >= due - PEAK_WARN or called_early):
+			peak_state = 1
+			var away: Vector2 = defense_position() + Vector2.from_angle(rng.randf() * TAU) * 4000.0
+			peak_from = (away - defense_position()).limit_length(4000.0) + defense_position()
+			peak_from = edge_toward(peak_from)
+			peak_warned.emit(kind, peak_from)
+		if peak_state == 1 and (wave_elapsed >= due or called_early):
+			peak_state = 2
+			spawn_peak(kind)
+			peak_came.emit(kind, peak_from)
+	update_vanguard(delta)
+
+func edge_toward(far: Vector2) -> Vector2:
+	# Where a line from the core toward a far point leaves the spawn rectangle.
+	var c: Vector2 = defense_position()
+	var d: Vector2 = (far - c).normalized()
+	var t: float = 1e9
+	var r: Rect2 = spawn_rect
+	if absf(d.x) > .0001:
+		t = minf(t, ((r.end.x if d.x > 0 else r.position.x) - c.x) / d.x)
+	if absf(d.y) > .0001:
+		t = minf(t, ((r.end.y if d.y > 0 else r.position.y) - c.y) / d.y)
+	return c + d * maxf(0.0, t)
+
+func spawn_peak(kind: String) -> void:
+	var core: Vector2 = defense_position()
+	var inward: Vector2 = (core - peak_from).normalized()
+	if kind == "pack":
+		var each: float = peak_hp("pack") / PACK_COUNT
+		for i in range(PACK_COUNT):
+			var origin: Vector2 = peak_from + inward.orthogonal() * (i - (PACK_COUNT - 1) * .5) * 46.0 - inward * rng.randf_range(0.0, 70.0)
+			add_peak_enemy(origin.clamp(spawn_rect.position, spawn_rect.end), each, PACK_LIFE * rng.randf_range(.92, 1.08), 21.0, {"hit_full": PACK_HIT})
+	else:
+		var hp: float = peak_hp("van")
+		var radius: float = (68.0 + stage * 4.0) * .55
+		van = add_peak_enemy(peak_from, hp, VAN_LIFE, radius, {"vanguard": str(stage_data().boss_kind), "van_max": hp, "van_t": 2.0, "hit_full": VAN_HIT})
+		van_id = int(van.id)
+		van_leaked = false
+
+func add_peak_enemy(origin: Vector2, hp: float, life: float, radius: float, extra: Dictionary) -> Dictionary:
+	var e: Dictionary = enemy_pool.pop_back() if not enemy_pool.is_empty() else {}
+	e.clear()
+	serial += 1
+	var roster: Dictionary = ROSTER[clampi(stage, 0, LAST_STAGE)]
+	var entry: Array = roster.get("armored", roster.swarm)
+	var alien: bool = str(entry[1]) == "metal"
+	var end: Vector2 = defense_position() + (origin - defense_position()).normalized() * 68.0
+	e.merge({"id": serial, "pos": origin, "start": origin, "end": end, "age": 0.0, "lifetime": life / proto.mult("speed"), "members": 1, "initial_members": 1, "unit_hp": hp, "hp": hp, "kind": "elite_ship" if alien else "heavy", "elite": true, "seed": rng.randi_range(1, 99999), "reserved": 0.0, "radius": radius, "boss": false, "dead": false})
+	e.merge({"arch": "armored", "mat": str(entry[1]), "title": TranslationServer.translate("先锋舰") if extra.has("vanguard") else str(entry[0]), "base_hp": hp, "art": "%d_armored" % clampi(stage, 0, LAST_STAGE), "peak": true})
+	e.merge(extra)
+	enemies.append(e)
+	enemies_by_id[int(e.id)] = e
+	return e
+
+func update_vanguard(delta: float) -> void:
+	if van_id < 0:
+		return
+	var gone: bool = van.is_empty() or int(van.get("id", -1)) != van_id or bool(van.get("dead", true))
+	if gone:
+		if not van_leaked:
+			var bounty: float = maxi(1, wave_total) * member_reward() * VAN_BOUNTY
+			money += bounty
+			Civ.earn(self, Civ.R_VANGUARD)
+			vanguard_down.emit(Vector2(van.get("pos", defense_position())) if int(van.get("id", -1)) == van_id else defense_position(), bounty)
+		van_id = -1
+		van = {}
+		return
+	# Its one move: every VAN_GAP s a ring of escorts leaves it for the core.
+	van.van_t = float(van.van_t) - delta
+	if float(van.van_t) <= 0.0 and float(van.age) / float(van.lifetime) < .85:
+		van.van_t = VAN_GAP
+		var at: Vector2 = Vector2(van.pos)
+		for j in range(VAN_ESCORTS):
+			spawn_enemy(group_size())
+			var e: Dictionary = enemies.back()
+			var out: Vector2 = Vector2.from_angle(j * TAU / VAN_ESCORTS + float(van.age)) * float(van.radius) * 1.2
+			e.start = at + out
+			e.pos = e.start
+			e.end = defense_position() + (Vector2(e.start) - defense_position()).normalized() * 68.0
+			e.age = 0.0
+			e.lifetime = float(e.lifetime) * .7
+		minion_launched.emit(at)
+var called_early: bool = false
+signal wave_called(amount: float)
+
+func can_call_wave() -> bool:
+	return mode == "wave" and stage > 0 and not siege and spawn_left > 0 and not called_early and not paused
+
+func call_wave() -> bool:
+	if not can_call_wave():
+		return false
+	called_early = true
+	ramp_on = false
+	spawn_clock = minf(spawn_clock, .1)
+	var owed: float = maxf(0.0, wave_total * member_reward() - flood_paid)
+	money += owed
+	flood_paid += owed
+	wave_called.emit(owed)
+	return true
+const AUTO_ULT_WAIT := 6.0
+var auto_ops: int = 1
+var machine_power: float = 1.0
+var rewind_t: float = -1.0
+var rewind_health: float = 0.0
+var rewind_boss: Dictionary = {}
+var wave_rewinds: int = 0
+
+func rewinding() -> bool:
+	return mode == "failed" and rewind_t >= 0.0 and rewind_t < REWIND_TIME
+
+func rewind_k() -> float:
+	var u: float = clampf(rewind_t / REWIND_TIME, 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
+func fail_health() -> float:
+	# The defense as it broke (the rewind refills the bar on screen).
+	return rewind_health if mode == "failed" and rewind_t >= 0.0 else health
+
+func fail_boss() -> Dictionary:
+	return rewind_boss if mode == "failed" and rewind_t >= 0.0 else boss_actor()
+
+func chapter_cracks() -> int:
+	return maxi(0, attempts - int(chapter_mark.get("attempts", attempts)))
+
+func start_rewind() -> void:
+	rewind_t = 0.0
+	rewind_health = health
+	rewind_boss = boss_actor().duplicate()
+	wave_rewinds += 1
+	for e in enemies:
+		e.rw_age = float(e.age)
+	# Everything in flight is gone at once: only the threats run back.
+	for p in shots:
+		shot_pool.append(p)
+	shots.clear()
+	for list in [slugs, wells, arsenal, sweeps, lenses, echoes, pending_strikes, frost_fields, storm_calls, pending_splits, pending_minions]:
+		list.clear()
+	ult = {}
+
+func rewind_step(delta: float) -> void:
+	if rewind_t >= REWIND_TIME:
+		return
+	rewind_t += delta
+	var k: float = rewind_k()
+	health = lerpf(rewind_health, 100.0, k)
+	for e in enemies:
+		if not e.has("rw_age"):
+			continue
+		e.age = float(e.rw_age) * (1.0 - k)
+		e.pos = enemy_point(e, clampf(float(e.age) / maxf(.001, float(e.lifetime)), 0.0, 1.0))
+	if rewind_t >= REWIND_TIME:
+		enemies_by_id.clear()
+		for e in enemies:
+			enemy_pool.append(e)
+		enemies.clear()
+		grid_ready = false
 var stage_bosses: int = 0
 var serial: int = 0
 var boss_remaining: float = 0.0
@@ -401,6 +711,16 @@ func coverage(index: int) -> int:
 	var v = calc_get(3000 + index)
 	return v if v != null else calc_put(3000 + index, Growth.coverage(self, index))
 
+var crit_turn: int = 0
+
+func roll_crit() -> bool:
+	# Double Tap (TODO 388, Twin Mount + Deadly Crits): every second round is a critical hit.
+	if proto.fx("twincrit") > 0.0:
+		crit_turn += 1
+		if crit_turn % 2 == 0:
+			return true
+	return rng.randf() < crit_chance()
+
 func crit_chance() -> float:
 	var v = calc_get(4000)
 	return v if v != null else calc_put(4000, Growth.crit_chance(self))
@@ -428,6 +748,9 @@ func buy_weapon() -> bool:
 	return Growth.buy_weapon(self)
 
 func clear_battle() -> void:
+	pending_strikes.clear()
+	lanes_cache.clear()
+	lanes_ready = false
 	body_modes.pending.clear()
 	frost_fields.clear()
 	storm_calls.clear()
@@ -462,6 +785,11 @@ func clear_battle() -> void:
 	boss_open = 0.0
 	special_clock = 6.0
 	overload_t = 0.0
+	lever_wait = 0.0
+	lever_busy = false
+	knock_cd = 0.0
+	LateGame.Machines.reset(self)
+	execute_t = 0.0
 	manual_held = false
 
 func start_wave() -> void:
@@ -512,7 +840,7 @@ func min_alive() -> int:
 	# The manual city opening stays a gentle trickle; space scales flood the field.
 	if stage == 0:
 		return 0 if wave <= 5 else 3
-	return 16 + wave * 2
+	return 16 + wave * 2 + siege_extra
 
 func ramped_min_alive() -> int:
 	# The first wave of a scale builds up over a few seconds after the zoom-out.
@@ -520,6 +848,31 @@ func ramped_min_alive() -> int:
 	if wave == 1:
 		k = minf(k, clampf(wave_elapsed / 6.0, 0.0, 1.0))
 	return int(min_alive() * k)
+
+func ramp_step(delta: float) -> void:
+	# One batch of the opening ramp: `ramp_batch` groups at once, each the wave's usual size.
+	ramp_clock -= delta
+	if ramp_clock > 0.0:
+		return
+	for j in range(ramp_batch):
+		if spawn_left > 0:
+			var members: int = mini(spawn_left, group_size())
+			if (serial + 1) % elite_period() == 0:
+				members = 1
+			spawn_enemy(members)
+			spawn_left -= members
+		else:
+			spawn_enemy(1 if (serial + 1) % elite_period() == 0 else group_size())
+			enemies.back()["flood"] = true
+	ramp_batch += 1
+	ramp_clock = RAMP_GAP
+	if living_count() >= min_alive() or ramp_batch > RAMP_MAX:
+		end_ramp()
+
+func end_ramp() -> void:
+	ramp_on = false
+	spawn_clock = spawn_interval(group_size())
+	topup_clock = TOPUP_GAP
 
 func living_count() -> int:
 	var n: int = 0
@@ -536,14 +889,51 @@ var reward_cache: float = -1.0  # member_reward() for this step; dropped at the 
 func member_reward() -> float:
 	if reward_cache >= 0.0 and not reward_cache_stale():
 		return reward_cache
-	reward_cache = 10.0 * float(stage_data().reward_multiplier) / wave_density() / (WAVE_SCALE if stage > 0 else 1) * reward_scale()
+	reward_cache = 10.0 * float(stage_data().reward_multiplier) / wave_density() / (WAVE_SCALE if stage > 0 else 1) * reward_scale() * mastery_mult()
 	reward_cache_key = reward_key()
 	return reward_cache
 
 var reward_cache_key: String = ""
 
 func reward_key() -> String:
-	return "%d|%d|%s|%s" % [stage, wave, proto.mult("cash"), proto.mult("hp")]
+	return "%d|%d|%s|%s|%d" % [stage, wave, proto.mult("cash"), proto.mult("hp"), mastery_stacks()]
+
+# --- TODO 429: pushing on, and farming what was held -------------------------------------------
+const FAST_CLEAR := 40.0     # a wave held inside this: no report, straight on
+const MASTERY_STEP := .05
+const MASTERY_MAX := 10
+
+func push_on() -> bool:
+	# Chapter 1 runs on by itself until the first breach opens the choice; after that, the switch.
+	return auto_push or (home() == 0 and not farm_open)
+
+func zone_key() -> String:
+	return "%d_%d" % [stage, wave]
+
+func mastery_stacks() -> int:
+	return mastery if mastery_zone == zone_key() and mode != "boss" else 0
+
+func mastery_mult() -> float:
+	return 1.0 + MASTERY_STEP * mastery_stacks()
+
+func note_clear(seconds: float) -> void:
+	# Each clear inside FAST_CLEAR in the same zone adds a stack; another zone starts again.
+	quick_break = seconds < FAST_CLEAR
+	var key: String = zone_key()
+	if key != mastery_zone:
+		mastery_zone = key
+		mastery = 0
+	if quick_break:
+		mastery = mini(MASTERY_MAX, mastery + 1)
+	reward_cache = -1.0
+
+func drop_mastery() -> void:
+	mastery = 0
+	mastery_zone = ""
+	reward_cache = -1.0
+
+func break_time() -> float:
+	return 1.0 if quick_break else BREAK_TIME
 
 func reward_cache_stale() -> bool:
 	# Within a step only kills ask; outside one (shop, UI) check the inputs.
@@ -652,6 +1042,9 @@ func spawn_enemy(members: int) -> void:
 	e.clear()
 	serial += 1
 	var elite: bool = stage >= 1 and serial % elite_period() == 0
+	if elite and siege and enemies.filter(func(o): return bool(o.elite) and not bool(o.dead)).size() >= SIEGE_ELITES + siege_heat:
+		# Core Siege: no more than a few hard ones up at once, or a slower hand is simply buried.
+		elite = false
 	if elite:
 		members=1
 	var arch: String = "armored" if elite else pick_arch()
@@ -676,6 +1069,9 @@ func spawn_enemy(members: int) -> void:
 	if elite:
 		lifetime *= 0.74
 	lifetime /= proto.mult("speed")
+	if siege:
+		# Core Siege: a hand held at full overload meets a faster field.
+		lifetime *= 1.0 - .12 * siege_heat
 	var norm: Array = arch_norm(stage)
 	if not elite:
 		lifetime *= float(ARCH_LIFE[arch]) * float(norm[1])
@@ -798,7 +1194,21 @@ func set_city_mode(value: int) -> void:
 	if mode not in ["wave", "boss"]:
 		city_mode = city_mode_next
 
+func enemy_at(point: Vector2) -> int:
+	# The live enemy a press at point would lock (select_target's reach), without selecting it.
+	var nearest: float = INF
+	var result: int = -1
+	for e in enemies:
+		if bool(e.dead):
+			continue
+		var distance: float = point.distance_to(e.pos)
+		if distance < nearest and distance < maxf(60.0, float(e.radius) + 12.0):
+			nearest = distance
+			result = int(e.id)
+	return result
+
 func select_target(point: Vector2) -> int:
+	manual_picks += 1
 	var city: Dictionary = boss_actor()
 	if BossMoves.select_part(self, point):
 		if not automation: manual_queued = true
@@ -976,9 +1386,15 @@ func fire_boss_skill(kind: String, boss: Dictionary) -> void:
 		"devour":
 			boss.hp = minf(boss_max_hp(), float(boss.hp) + boss_max_hp() * .05)
 
+func siege_floor() -> float:
+	# Core Siege: what breaks through takes at most SIEGE_WAVE_LOSS of the core in one wave (an enemy core's blows are apart).
+	return maxf(0.0, siege_wave_health - SIEGE_WAVE_LOSS)
+
 func breach_damage(e: Dictionary) -> float:
+	if e.has("peak"):
+		return float(e.hit_full) * clampf(float(e.hp) / maxf(1.0, float(e.base_hp)), 0.0, 1.0) * proto.mult("breach")
 	var fraction: float = float(e.members) / maxi(1, int(e.initial_members))
-	return maxf(1.0, (25.0 if int(e.initial_members) > 1 or bool(e.elite) else 10.0) * fraction) * proto.mult("breach") * float(e.get("breach_x", 1.0))
+	return maxf(1.0, (25.0 if int(e.initial_members) > 1 or bool(e.elite) else 10.0) * fraction) * proto.mult("breach") * float(e.get("breach_x", 1.0)) * (SIEGE_BREACH * (.6 if wave <= 3 else 1.0) * SIEGE_MERCY[clampi(siege_tier, 0, 3)] if siege else 1.0)
 
 func update_escorts(delta: float) -> void:
 	if boss_actor().is_empty():
@@ -1011,7 +1427,7 @@ func update_escorts(delta: float) -> void:
 					fail_stage()
 					return
 				continue
-			health = maxf(0.0, health - breach_damage(e))
+			health = maxf(siege_floor() if siege else 0.0, health - breach_damage(e))
 			boss_penalty += ESCORT_PENALTY
 			add_effect(e.pos, "breach", 25.0)
 			if health <= 0.0:
@@ -1030,10 +1446,14 @@ func target_for_weapon() -> Dictionary:
 			return boss
 	var best: Dictionary = {}
 	var remaining: float = INF
+	# Threat sort (autonomy module): elites, packs and vanguards count as if three times as close.
+	var sort: bool = Civ.module_on(self, "threat")
 	for e in enemies:
 		if bool(e.dead) or pending_hp(e) <= 0.0001:
 			continue
 		var t: float = float(e.lifetime) - float(e.age)
+		if sort and (bool(e.get("elite", false)) or e.has("peak") or e.has("vanguard")):
+			t *= .33
 		if t < remaining:
 			remaining = t
 			best = e
@@ -1072,7 +1492,56 @@ func make_shot(target: Dictionary, from: Vector2, duration: float, amount: float
 	p.merge({"target": int(target.id), "from": from, "pos": from, "end": aim_point(target), "age": 0.0, "duration": maxf(0.035, duration), "damage": amount, "effective": effective, "coverage": cap, "weapon": index, "crit": critical, "beam": false})
 	p.merge(extra)
 	target.reserved = float(target.reserved) + effective
+	if fold_shot(p):
+		return
 	shots.append(p)
+
+# --- crowd thinning (TODO 328) ---
+# A crowded sky on a machine already falling behind (the field sets thin_ok when frames run under
+# 55 fps): past THIN_AT[0] rounds in flight every third light round, past THIN_AT[1] every second,
+# is folded into one of the same kind already flying at the same threat. Fewer rounds are simulated
+# and drawn; the folded one's damage rides on the other, so the damage dealt is the same.
+const THIN_AT: Array[int] = [150, 220]
+const THIN_KINDS: Array[String] = ["turret", "swarm", "overdrive", "shard"]  # the light, many rounds
+var thin_ok: bool = false
+var thin_n: int = 0
+var thinned: int = 0  # rounds folded so far (tests read it)
+
+func shot_kind(p: Dictionary) -> String:
+	if p.has("turret"):
+		return "turret"
+	if p.has("body"):
+		return str(p.get("attack", ""))
+	return str(p.get("mode", "missile"))
+
+func fold_shot(p: Dictionary) -> bool:
+	if not thin_ok or shots.size() < THIN_AT[0]:
+		return false
+	var kind: String = shot_kind(p)
+	if not kind in THIN_KINDS:
+		return false
+	thin_n += 1
+	if thin_n % (2 if shots.size() >= THIN_AT[1] else 3) != 0:
+		return false
+	var tid: int = int(p.target)
+	var aim: Dictionary = find_enemy(tid)
+	# Only onto a threat with health to spare for both: one that the first would finish would waste
+	# the second's damage, which as its own round would have swerved onto the next threat.
+	if aim.is_empty() or (not bool(aim.boss) and pending_hp(aim) < 0.0):
+		return false
+	for i in range(shots.size() - 1, maxi(-1, shots.size() - 80), -1):
+		var q: Dictionary = shots[i]
+		if int(q.target) != tid or int(q.weapon) != int(p.weapon) or float(q.age) < 0.0 or float(q.age) > float(q.duration) * .6 or shot_kind(q) != kind:
+			continue
+		q.damage = float(q.damage) + float(p.damage)
+		q.effective = float(q.effective) + float(p.effective)
+		q.crit = bool(q.crit) or bool(p.crit)
+		q.coverage = int(q.coverage) + int(p.coverage)  # it can break as many as the two would have
+		thinned += 1
+		p.clear()
+		shot_pool.append(p)
+		return true
+	return false
 
 func line_hits(a: Vector2, b: Vector2, width: float, skip: Dictionary, limit: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -1118,6 +1587,18 @@ func sim_mark(key: String, since: int) -> int:
 	return now
 
 var challenge: int = -1  # chapter being replayed as a stand-alone challenge, -1 in the campaign
+var siege: bool = false  # Core Siege (core_siege.gd): no guns, no cards
+const SIEGE_ELITES := 3  # Core Siege: hard ones up at once, at most (an enemy core counts)
+const SIEGE_BREACH := .4  # Core Siege: a threat reaching the core does this much of what it would
+var siege_hard: float = .3  # what a Core Siege blast takes off an elite, by the overload tier
+var siege_hold: bool = false  # Core Siege: the wave waits while an enemy core is up, and at the last wave
+const SIEGE_MERCY := [.5, .75, 1.0, 1.0]  # Core Siege: a struggling hand (low overload) takes less from what gets through
+var siege_tier: int = 0
+const SIEGE_WAVE_LOSS := 30.0
+var siege_wave_health: float = 100.0  # the core's health as this wave began
+var siege_heat: int = 0  # Core Siege: the overload tier; the field grows fiercer with it
+var siege_fallen: bool = false  # Core Siege: the core is down; core_siege.gd offers the revive
+var siege_extra: int = 0  # Core Siege's practice room: this many more kept alive on the field
 var overdrive_enabled: bool = true  # perf captures switch it off for A/B frame timings
 
 func overdrive_rounds(index: int) -> int:
@@ -1126,11 +1607,11 @@ func overdrive_rounds(index: int) -> int:
 	var packets: float = salvo_packets(index)
 	if packets <= 1.05:
 		return 0
-	var n: int = clampi(int(ceil(log(packets) / log(2.0) * 1.5)), 1, OVERDRIVE_MAX)
+	var n: int = clampi(int(ceil(log(packets) / log(2.0) * 1.5)), 1, int(OVERDRIVE_MAX * (1.0 + proto.fx("odcap"))))
 	return n if index == stage else mini(n, OVERDRIVE_INHERITED)
 
 func overdrive_share(rounds: int) -> float:
-	return 0.0 if rounds <= 0 else minf(0.6, 0.2 + 0.035 * rounds)
+	return 0.0 if rounds <= 0 else minf(0.6 * (1.0 + .5 * proto.fx("odcap")), 0.2 + 0.035 * rounds)
 
 func fire_overdrive(index: int, target: Dictionary, rounds: int, share: float) -> void:
 	var lanes: Array[Dictionary] = turret_lanes()
@@ -1143,7 +1624,7 @@ func fire_overdrive(index: int, target: Dictionary, rounds: int, share: float) -
 	for j in range(rounds):
 		var aim: Dictionary = lanes[(start + j * 3) % lanes.size()]
 		var amount: float = each
-		var critical: bool = rng.randf() < crit_chance()
+		var critical: bool = roll_crit()
 		if critical:
 			amount *= crit_multiplier()
 		var from: Vector2 = origin + Vector2.from_angle(j * TAU / rounds + elapsed * 3.0) * 10.0
@@ -1153,7 +1634,7 @@ func fire_city_missile(index: int, target: Dictionary, share: float) -> void:
 	var p: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 	p.clear()
 	var amount: float = shot_damage(index) * share * volley_keep
-	var critical: bool = rng.randf() < crit_chance()
+	var critical: bool = roll_crit()
 	if critical:
 		amount *= crit_multiplier()
 	var cap: int = maxi(1, int(ceil(coverage(index) * share)))
@@ -1173,7 +1654,7 @@ func fire_city_missile(index: int, target: Dictionary, share: float) -> void:
 
 func fire_special(mode: String, index: int, target: Dictionary) -> void:
 	var amount: float = shot_damage(index) * volley_keep
-	var critical: bool = rng.randf() < crit_chance()
+	var critical: bool = roll_crit()
 	if critical:
 		amount *= crit_multiplier()
 	var cap: int = coverage(index)
@@ -1514,11 +1995,11 @@ func fold_space(index: int, target: Dictionary, origin: Vector2, amount: float, 
 
 # --- Build skills: one hand-cast ability per opened build (key cards), each on its own cooldown ---
 const SKILLS: Dictionary = {
-	"burn": {"n": ["烈焰引爆", "Inferno"], "d": ["全场燃烧中的敌人，剩余灼烧一次爆发 1.5 倍并炸开", "Every burning threat erupts: 1.5× its remaining burn at once, and bursts"], "cd": 20.0, "aim": false},
-	"frost": {"n": ["冰封领域", "Frost Field"], "d": ["点击战场放置 6 秒冰封区：大幅减速并持续叠冰", "Click the field: a 6 s frost zone that slows hard and keeps chilling"], "cd": 24.0, "aim": true},
-	"shock": {"n": ["召雷", "Call Lightning"], "d": ["点击战场：2 秒内在那里落下 10 道雷", "Click the field: 10 bolts strike there over 2 s"], "cd": 22.0, "aim": true},
-	"blast": {"n": ["引信全开", "Hair Trigger"], "d": ["接下来 4 秒，每个被击毁的敌人都会爆炸", "For 4 s, every threat destroyed explodes"], "cd": 25.0, "aim": false},
-	"cull": {"n": ["死亡标记", "Death Mark"], "d": ["点击一个敌人：8 秒内斩杀线 30%、受伤 +50%", "Click a threat: for 8 s its cull line is 30% and it takes 50% more"], "cd": 18.0, "aim": true},
+	"burn": {"n": ["烈焰爆破", "Inferno"], "d": ["引爆全场燃烧目标，立即结算剩余灼烧伤害的 150%，并对周围敌人造成爆炸伤害。", "Every burning threat erupts: 1.5× its remaining burn at once, and bursts"], "cd": 20.0, "aim": false},
+	"frost": {"n": ["极寒领域", "Frost Field"], "d": ["指定区域部署冰封力场 · 持续 6 秒，大幅降低范围内敌人的移动速度，并持续叠加冰霜层数", "Click the field: a 6 s frost zone that slows hard and keeps chilling"], "cd": 24.0, "aim": true},
+	"shock": {"n": ["雷霆召唤", "Call Lightning"], "d": ["指定打击区域 · 2 秒内连续降下 10 道落雷", "Click the field: 10 bolts strike there over 2 s"], "cd": 22.0, "aim": true},
+	"blast": {"n": ["全引信激活", "Hair Trigger"], "d": ["连锁爆破 · 接下来 4 秒内，所有被击毁的敌人均会触发爆炸", "For 4 s, every threat destroyed explodes"], "cd": 25.0, "aim": false},
+	"cull": {"n": ["致命标记", "Death Mark"], "d": ["指定目标 · 施加 8 秒死亡标记，处决阈值提升至 30%，受到的伤害 +50%", "Click a threat: for 8 s its cull line is 30% and it takes 50% more"], "cd": 18.0, "aim": true},
 }
 const FROST_FIELD_TIME := 6.0
 const FROST_FIELD_RADIUS := 130.0
@@ -1564,8 +2045,8 @@ func cast_skill(tag: String, point: Vector2 = Vector2.INF) -> bool:
 				status_tick = true
 				apply_damage(e, maxf(stored, dps * 0.15), 1 << 20, clampi(stage, 0, STAGE_COUNT - 1))
 				status_tick = false
-				if pending_strikes.size() < 40 and not bool(e.dead):
-					pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6, "weapon": clampi(stage, 0, STAGE_COUNT - 1)})
+				if not bool(e.dead):
+					queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6, "weapon": clampi(stage, 0, STAGE_COUNT - 1)})
 			damage_tag = ""
 			if lit == 0:
 				return false
@@ -1643,11 +2124,53 @@ const WEAPON_TAGS: Array[String] = ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w
 
 func damage_source(weapon_index: int) -> String:
 	# Build and skill damage carries its own name; everything else belongs to the weapon that fired.
-	return damage_tag if damage_tag != "" else WEAPON_TAGS[clampi(weapon_index, 0, STAGE_COUNT - 1)]
+	if damage_tag != "":
+		return damage_tag
+	return credit if credit != "" else WEAPON_TAGS[clampi(weapon_index, 0, STAGE_COUNT - 1)]
 
-func note_damage(tag: String, amount: float) -> void:
+func note_damage(tag: String, amount: float, critical: bool = false) -> void:
 	if amount > 0.0:
 		breakdown[tag] = float(breakdown.get(tag, 0.0)) + amount
+		wave_damage[tag] = float(wave_damage.get(tag, 0.0)) + amount
+		var kind: String = damage_kind(tag, critical)
+		wave_kinds[kind] = float(wave_kinds.get(kind, 0.0)) + amount
+		var at: int = series_at()
+		wave_series[at + 1] += amount
+		wave_series[at + 2 + SERIES_CAT.get(tag, 0)] += amount
+
+# The wave report's chart (TODO 371): one row a second of the wave, flat, SERIES_STRIDE wide:
+# kills, damage, then damage by SERIES_KINDS (physical, the four elements, reactions, skills).
+const SERIES_KINDS: Array[String] = ["physical", "burn", "frost", "shock", "blast", "reaction", "skill"]
+const SERIES_CAT := {"burn": 1, "frost": 2, "shock": 3, "blast": 4, "reaction": 5, "skill": 6}
+const SERIES_STRIDE := 9
+const SERIES_SECONDS := 600
+var wave_series := PackedFloat64Array()
+
+func series_at() -> int:
+	var at: int = mini(int(wave_elapsed), SERIES_SECONDS) * SERIES_STRIDE
+	if wave_series.size() < at + SERIES_STRIDE:
+		wave_series.resize(at + SERIES_STRIDE)
+	return at
+
+var wave_damage: Dictionary = {}  # source tag -> damage this wave
+var wave_kinds: Dictionary = {}   # direct / crit / element / reaction / skill -> damage this wave
+
+static func damage_kind(tag: String, critical: bool) -> String:
+	# Kinds cut across the sources: a celestial or turret hit is still a direct or a critical one.
+	if tag in ["reaction", "skill"]:
+		return tag
+	if tag in ["burn", "frost", "shock", "blast"]:
+		return "element"
+	return "crit" if critical else "direct"
+
+func close_wave_report() -> Dictionary:
+	# The wave just ended, packed for the report card; the counts start again for the next one.
+	var report: Dictionary = {"stage": stage, "wave": wave, "time": wave_elapsed, "kills": wave_killed, "damage": wave_damage.duplicate(), "kinds": wave_kinds.duplicate(), "series": wave_series.duplicate(), "rewinds": wave_rewinds}
+	wave_rewinds = 0
+	wave_damage.clear()
+	wave_kinds.clear()
+	wave_series.clear()
+	return report
 
 func breakdown_top(count: int = 4) -> Array:
 	# [[tag, share], ...] largest first.
@@ -1776,7 +2299,7 @@ func turret_shot_damage() -> float:
 	return v if v != null else calc_put(5000, turret_shot_damage_now())
 
 func turret_shot_damage_now() -> float:
-	return (0.05 + proto.fx("turret")) * int(levels.get("turrets", 0)) * arsenal_rate(shot_damage) * TURRET_PERIOD / maxi(1, turret_count())
+	return (0.05 + proto.fx("turret") + Growth.fold_sum(self, "turret")) * int(levels.get("turrets", 0)) * arsenal_rate(shot_damage) * TURRET_PERIOD / maxi(1, turret_count())
 
 func turret_coverage() -> int:
 	var v = calc_get(5001)
@@ -1838,7 +2361,7 @@ func convert_body(slot: int) -> bool:
 	money -= price
 	bodies[stage] |= 1 << slot
 	body_converted.emit(stage, slot)
-	notice.emit(TranslationServer.translate(str(BODIES[stage][slot].name)) + TranslationServer.translate("改造完成 · ") + TranslationServer.translate(str(BODIES[stage][slot].weapon)) + TranslationServer.translate("上线"))
+	notice.emit(TranslationServer.translate(str(BODIES[stage][slot].name)) + TranslationServer.translate("天体改造完成 · ") + TranslationServer.translate(str(BODIES[stage][slot].weapon)) + TranslationServer.translate("系统上线"))
 	checkpoint.emit()
 	return true
 
@@ -1868,6 +2391,27 @@ const SUN_CENTRED: Array[int] = [3, 4, 5]
 func body_on_sun(body_stage: int, slot: int, view_stage: int) -> bool:
 	return body_stage != view_stage and view_stage in SUN_CENTRED and str(BODIES[body_stage][slot].get("form", "")) == "dyson"
 
+# Each inherited gun's place in the orbit, per viewed chapter, rebuilt only when the converted set
+# changes (TODO 369: ranking afresh on every query was 50 x 50 steps a frame, in draw and in fire).
+var rank_cache: Dictionary = {}
+
+func body_rank(view_stage: int) -> Dictionary:
+	var sig: int = bodies.hash()
+	var cached: Dictionary = rank_cache.get(view_stage, {})
+	if not cached.is_empty() and int(cached.sig) == sig:
+		return cached
+	var index: Dictionary = {}
+	var count: int = 0
+	for s in range(view_stage):
+		for k in range(BODIES[s].size()):
+			if not body_converted_at(s, k) or body_on_sun(s, k, view_stage):
+				continue
+			index[s * 16 + k] = count
+			count += 1
+	cached = {"sig": sig, "index": index, "count": count}
+	rank_cache[view_stage] = cached
+	return cached
+
 func body_position_at(body_stage: int, slot: int, view_stage: int) -> Vector2:
 	if body_stage == view_stage:
 		return scene_body_position(body_stage, slot)
@@ -1875,15 +2419,9 @@ func body_position_at(body_stage: int, slot: int, view_stage: int) -> Vector2:
 		return defense_position_at(view_stage)
 	# Rank only the guns actually inherited. A fixed angular increment wrapped
 	# every nine slots and put later guns beside earlier ones, leaving large gaps.
-	var index: int = -1
-	var count: int = 0
-	for s in range(view_stage):
-		for k in range(BODIES[s].size()):
-			if not body_converted_at(s, k) or body_on_sun(s, k, view_stage):
-				continue
-			if s == body_stage and k == slot:
-				index = count
-			count += 1
+	var rank: Dictionary = body_rank(view_stage)
+	var index: int = int(rank.index.get(body_stage * 16 + slot, -1))
+	var count: int = int(rank.count)
 	# Also allow a read-only position query before a body has been converted.
 	if index < 0:
 		index = count
@@ -1893,13 +2431,251 @@ func body_position_at(body_stage: int, slot: int, view_stage: int) -> Vector2:
 	var a: float = fposmod(index * step + rotation, TAU)
 	return defense_position_at(view_stage) + Vector2.from_angle(a) * body_orbit_radius(view_stage)
 
+var body_stars: Dictionary = {}  # "stage:slot" -> stars 0..3
+var firing_star: int = 0  # the star of the body whose attack is being cast right now
+var echoing: bool = false  # this cast is a third star's second cast
+var star_echoes: Array = []  # third-star second casts waiting: {t, s, k}
+const STAR_ECHO_DELAY := .35
+const STAR_ECHO_SHARE := .6  # the second cast hits for this share
+var salvo_clock: float = 0.0
+
+func star_of(body_stage: int, slot: int) -> int:
+	return int(body_stars.get("%d:%d" % [body_stage, slot], 0))
+
+func star_scale(body_stage: int, slot: int) -> float:
+	# TODO 358: star 1 and star 3 each multiply the damage; star 2 is cadence instead.
+	var n: int = star_of(body_stage, slot)
+	return (STAR_GAIN if n >= 1 else 1.0) * (STAR_GAIN if n >= 3 else 1.0) * Civ.role_damage(self, body_stage, slot)
+
+# Attacks whose third star is not a second cast but a change of their own (done where they fire).
+const STAR_ECHO_SKIP: Array[String] = ["swarm", "meteor", "quake", "chrono", "shell"]
+
+func split_missile(p: Dictionary, host: Dictionary) -> void:
+	var best: Dictionary = {}
+	var near: float = 160.0
+	for x in enemies:
+		if bool(x.dead) or x == host:
+			continue
+		var d: float = Vector2(x.pos).distance_to(host.pos)
+		if d < near:
+			near = d
+			best = x
+	if best.is_empty():
+		return
+	var m: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
+	m.clear()
+	m.merge(p, true)
+	var each: float = float(p.damage) * .5
+	m.merge({"target": int(best.id), "from": Vector2(host.pos), "pos": Vector2(host.pos), "end": Vector2(best.pos), "age": 0.0, "duration": maxf(0.05, near / SWARM_SPEED), "damage": each, "effective": each, "split": false}, true)
+	shots.append(m)
+
+func run_echoes(step: float) -> void:
+	for i in range(star_echoes.size() - 1, -1, -1):
+		var e: Dictionary = star_echoes[i]
+		e.t = float(e.t) - step
+		if float(e.t) > 0.0:
+			continue
+		star_echoes.remove_at(i)
+		if not body_converted_at(int(e.s), int(e.k)) or enemies.is_empty():
+			continue
+		# The next threat over: the one nearest the body that is not already spoken for.
+		var from: Vector2 = body_position(int(e.s), int(e.k))
+		var best: Dictionary = {}
+		var near: float = INF
+		for x in enemies:
+			if bool(x.dead):
+				continue
+			var d: float = Vector2(x.pos).distance_squared_to(from) * (1.6 if int(x.id) == priority_id else 1.0)
+			if d < near:
+				near = d
+				best = x
+		if best.is_empty():
+			continue
+		echoing = true
+		fire_body_once(int(e.s), int(e.k), best)
+		echoing = false
+
+# Third-star awakenings (TODO 358): one of a body's own, named on its card. Chapter by chapter.
+const AWAKENINGS := {
+	"0:0": ["锁定接力", "Relay Lock", "导弹锁定的目标被击毁后，仍在飞行的导弹会立即转向距离最近的其他敌人。", "When a missile's target is destroyed, missiles still in flight turn at once to the nearest other threat."],
+	"0:1": ["城市警报", "City Alarm", "每轮齐射结束后的 3 秒内，所有城市炮台的射击速度提高 25%。", "For 3 s after each salvo, every city gun fires 25% faster."],
+	"0:2": ["地基共振", "Bedrock Resonance", "被震波命中的敌人会停止行动 0.4 秒。", "Threats hit by the shock waves stop moving for 0.4 s."],
+	"1:0": ["大潮", "Spring Tide", "敌人被拖回后再次开始移动时，速度会降低 30%，持续 3 秒。", "Once dragged back, threats move 30% slower for 3 s when they set off again."],
+	"1:1": ["凯斯勒连锁", "Kessler Cascade", "碎片环每消灭一个敌人，持续时间就会延长 0.5 秒，最多延长至原来的 2 倍。", "Each threat the debris ring destroys keeps it up 0.5 s longer, up to twice its time."],
+	"1:2": ["感应网络", "Induction Net", "被磁脉冲锁定的敌人会额外受到 25% 的武器伤害。", "Threats locked by the magnetic pulse take 25% more weapon damage."],
+	"2:0": ["近日高温", "Perihelion Heat", "子弹命中后会在落点形成一片高温区域，经过这里的敌人会受到燃烧伤害。", "Each bomblet leaves a patch of searing heat where it lands; threats crossing it burn."],
+	"2:1": ["酸云", "Acid Clouds", "波前经过时会削弱敌人 30% 的装甲防御，并优先破坏敌人的护盾。", "The wavefront eats 30% of a threat's armour and goes for its shield first."],
+	"2:2": ["火卫坠落", "Phobos Falls", "每发动 5 次陨石雨，就会额外召来一颗巨大的火卫一撞击战场。", "Every fifth meteor shower, the huge moon Phobos is brought down on the field as well."],
+	"2:3": ["小行星采矿", "Asteroid Mining", "被该天体击杀的敌人会额外掉落 20% 的资金。", "Threats this body destroys drop 20% more funds."],
+	"2:4": ["日冕抛射", "Coronal Mass Ejection", "每隔 20 秒会出现一次覆盖全屏的耀斑，对所有敌人造成伤害。", "Every 20 s a flare sweeps the whole screen, damaging every threat."],
+	"3:0": ["大红斑", "Great Red Spot", "敌人在引力井中心停留的时间越长，每秒受到的伤害就越高。伤害每秒翻倍，直到达到上限。", "The longer a threat stays at the heart of the well, the more it takes each second: double every second, up to a limit."],
+	"3:1": ["卡西尼缝", "Cassini Division", "冲击环会留出一道缺口，进入缺口的敌人如果生命值低于 15%，就会被直接消灭。", "The shock ring keeps a gap; a threat in the gap under 15% health is destroyed outright."],
+	"3:2": ["钻石雨", "Diamond Rain", "晶体破碎时会向周围飞出钻石碎片，被碎片击中的敌人也会逐渐长出晶体。", "When a crystal shatters, diamond shards fly out, and the threats they hit start growing crystals too."],
+	"3:3": ["逆行海卫", "Retrograde Triton", "风暴结束时，海卫一会沿着风暴范围旋转一圈，撞击范围内的所有敌人。", "As the storm dies, Triton sweeps once round it and strikes every threat inside."],
+	"3:4": ["潮汐锁定", "Tidal Lock", "被流星锤缠绕过的敌人会永久降低 20% 的移动速度。", "Threats the bola has wrapped move 20% slower for good."],
+	"4:0": ["金唱片", "Golden Record", "航迹经过的敌人会被标记，这些敌人死亡时会发生爆炸并伤害周围的其他敌人。", "Threats the path passes are marked; when a marked threat dies it explodes and hurts the threats around it."],
+	"4:1": ["深寒", "Deep Cold", "震波命中敌人后，会将其冻结 1 秒。", "The shock waves freeze the threats they hit for 1 s."],
+	"4:2": ["彗尾", "Comet Tail", "陨石落地后会形成一条持续造成伤害的彗尾，经过彗尾的敌人会受到伤害。", "Each meteor leaves a burning tail where it lands; threats crossing it take damage."],
+	"4:3": ["爱因斯坦环", "Einstein Ring", "透镜范围内的敌人被击杀后，放大效果会自动转移到距离最近的其他敌人身上。", "When a threat dies inside the lens, the lens moves on to the nearest other threat."],
+	"4:4": ["彗核召唤", "Comet Call", "每次攻击都有 25% 的概率额外召来一颗彗核，从屏幕外撞入战场。", "Each attack has a 25% chance to call one more comet nucleus crashing in from off-screen."],
+	"5:0": ["乱纪元", "Chaotic Era", "位于三角形范围内的敌人会暂时失去方向判断，移动方向被打乱 1 秒。", "Threats inside the triangle lose their bearings: their course is thrown off for 1 s."],
+	"5:1": ["猎犬嗅迹", "Scent of the Hound", "白矮星会优先撞击精英敌人，对精英造成的伤害提高 50%。", "The white dwarf goes for elites first and deals 50% more to them."],
+	"5:2": ["自行", "Proper Motion", "导弹的飞行距离越远，命中时造成的伤害就越高，最多提高 60%。", "The further a missile flies, the harder it hits: up to 60% more."],
+	"5:3": ["鹊桥", "Magpie Bridge", "能量网收紧时会把范围内的敌人集中到一起，让范围攻击更容易同时命中多个目标。", "As the net closes it gathers the threats inside into one spot, so area attacks catch more of them at once."],
+	"5:4": ["晕环", "Halo", "震波范围内的友方炮台会获得 20% 的射速加成，持续 4 秒。", "Friendly guns inside the shock waves fire 20% faster for 4 s."],
+	"6:0": ["超新星", "Supernova", "每发动 10 次震波，第 10 次就会变成超新星爆发，攻击范围扩大至原来的 3 倍。", "Every tenth quake goes supernova: three times the reach."],
+	"6:1": ["精准计时", "Pulsar Timing", "连续发射的 8 颗子弹全部命中敌人后，下一轮连射造成的伤害翻倍。", "When every pulse of a train hits, the next train deals double damage."],
+	"6:2": ["星团连线", "Cluster Lines", "子弹落点之间会形成连接线，接触这些线路的敌人会受到伤害。", "Lines join where the bomblets land; threats touching the lines take damage."],
+	"6:3": ["潮汐尾", "Tidal Tail", "陨石雨会产生引力效果，将攻击范围内的敌人逐渐拉向中心。", "The meteor shower pulls the threats in its area slowly toward its centre."],
+	"6:4": ["星流", "Star Stream", "导弹命中后会在落点留下一股星流，经过星流的敌人会降低 20% 的移动速度。", "Each missile leaves a star stream where it hits; threats crossing it move 20% slower."],
+	"6:5": ["事件视界", "Event Horizon", "位于引力井正中心的普通敌人会被立即消灭。", "Ordinary threats at the very heart of the well are destroyed at once."],
+	"7:0": ["星系碰撞", "Galaxy Collision", "攻击带有护盾的敌人时，造成的伤害翻倍。", "Double damage against shielded threats."],
+	"7:1": ["三角测量", "Triangulation", "每次释放波前时，都会同时向三个不同方向发动攻击。", "Each wavefront goes out in three directions at once."],
+	"7:2": ["并合", "Merger", "合并闪光结束后，会在原来的位置形成一个小型引力井，持续 2 秒。", "After the merger flash, a small gravity well stays on the spot for 2 s."],
+	"7:3": ["暗物质晕", "Dark Matter Halo", "爆炸范围内的敌人会进入易伤状态，在接下来的 5 秒内额外受到 40% 的伤害。", "Threats in the blast are left exposed: they take 40% more damage for 5 s."],
+	"7:4": ["大吸引", "Great Pull", "每次生成引力井时，都会将屏幕内的所有敌人向引力井中心拉动一小段距离。", "Each new well pulls every threat on screen a little toward its centre."],
+	"7:5": ["宇宙流", "Cosmic Flow", "震波会将命中的敌人朝远离核心的方向击退一段距离。", "The shock waves knock the threats they hit back, away from the core."],
+	"8:0": ["长城加固", "Wall Reinforced", "被墙体阻挡的敌人会额外受到 30% 的伤害，墙体的持续时间也会延长至原来的 1.5 倍。", "Threats held by the wall take 30% more damage, and the wall stands half as long again."],
+	"8:1": ["伽马暴", "Gamma-Ray Burst", "波前命中精英敌人时，会额外造成相当于目标当前生命值 10% 的伤害。", "When the wavefront hits an elite it also deals 10% of the elite's current health."],
+	"8:2": ["相对论喷流", "Relativistic Jets", "喷流可以贯穿所有目标，不再受到贯穿数量限制。", "The jets go through every target, with no limit."],
+	"8:3": ["各向同性", "Isotropy", "释放冲击环时，屏幕的四个角落也会各自发生一次爆炸。", "Each shock ring also sets off a blast in each corner of the screen."],
+	"8:4": ["超空洞", "Supervoid", "位于引力井范围内的敌人会失去护盾效果，并且无法恢复生命值。", "Threats inside the well lose their shields and cannot heal."],
+	"8:5": ["虚无", "Nothingness", "被陨石击杀的敌人不会再触发分裂或召唤效果。", "Threats the meteors destroy do not split or summon."],
+	"9:0": ["时间回溯", "Time Rewind", "解除锚点的冻结效果时，会按照敌人在冻结期间累计受到伤害的 2 倍进行结算。", "When the anchor lets go, the threats pay twice what they took while frozen."],
+	"9:1": ["镜像", "Mirror", "被劫持的敌人会额外复制出一个分身，两个目标会一起发动冲撞攻击。", "A hijacked threat gets a mirror twin, and the two ram together."],
+	"9:2": ["自我复制", "Self-Replication", "纳米虫每次跳跃后，造成的伤害都会提高 10%，可以无限叠加。", "Each jump the nanites make adds 10% to their damage, with no limit."],
+	"9:3": ["弦振", "String Vibration", "波前到达边缘后会沿原路反弹，最多可以往返 2 次。", "The wavefront bounces back from the edge along its path, up to twice."],
+	"9:4": ["卷曲维度", "Curled Dimension", "引力井会将范围内的普通敌人直接传送回它们的出生位置。", "The well sends the ordinary threats inside straight back to where they appeared."],
+	"9:5": ["膜碰撞", "Brane Collision", "冲击环与其他天体的攻击发生交叉时，会在交叉位置额外引发一次爆炸。", "Where the shock ring crosses another body's attack, a further blast goes off."],
+}
+const WALL_AMP := 1.3
+const DARK_AMP := 1.4
+var nova_count: int = 0
+var pulse_bonus: bool = false  # the Crab's Pulsar Timing: the next train hits twice as hard
+var golden_marks: Dictionary = {}  # Voyager's Golden Record: enemy id -> blast damage when it dies
+var halo_until: Dictionary = {}  # Arcturus's Halo: "stage:slot" -> elapsed time the boost lasts to
+const ACID_AMP := 1.0 / 0.7  # Venus's acid: 30% of the armour gone
+const PHOBOS_EVERY := 5
+const CORONA_EVERY := 20.0
+var phobos_count: int = 0
+var corona_t: float = 0.0
+var mining_boost: float = 1.0  # Vesta's mining: set while its missiles land
+const INDUCT_AMP := 1.25
+var city_alarm_t: float = 0.0  # Central tower's awakening: city guns run faster while it lasts
+
+func golden_bursts() -> void:
+	var blasts: Array = []
+	for id in golden_marks.keys():
+		var e: Dictionary = find_enemy(int(id))
+		if e.is_empty() or bool(e.dead):
+			var at: Variant = e.get("pos") if not e.is_empty() else null
+			if at == null:
+				var gone: Dictionary = enemies_by_id.get(int(id), {})
+				at = gone.get("pos")
+			if at != null:
+				blasts.append([Vector2(at), float(golden_marks[id])])
+			golden_marks.erase(id)
+	credit = "body"
+	for b in blasts:
+		for x in enemies:
+			if not bool(x.dead) and Vector2(x.pos).distance_to(b[0]) <= 80.0:
+				apply_damage(x, float(b[1]), body_coverage(), 4)
+		burst_style = "golden"
+		shell_burst.emit(b[0], 80.0, 4, false)
+		burst_style = ""
+	credit = ""
+
+func gather(e: Dictionary, to: Vector2, share: float) -> void:
+	# Vega's Magpie Bridge: shift the whole flight line so the threat stands nearer the spot.
+	if bool(e.boss) or bool(e.dead):
+		return
+	var d: Vector2 = (to - Vector2(e.pos)) * share
+	e.start = Vector2(e.start) + d
+	e.end = Vector2(e.end) + d
+	e.pos = Vector2(e.pos) + d
+
+func halo_rate(body_stage: int, slot: int) -> float:
+	return 1.2 if float(halo_until.get("%d:%d" % [body_stage, slot], -1.0)) > elapsed else 1.0
+
+func blast_at(at: Vector2, radius: float, amount: float, cap: int, weapon_index: int) -> void:
+	credit = "body"
+	for e in enemies:
+		if not bool(e.dead) and Vector2(e.pos).distance_to(at) <= radius:
+			apply_damage(e, amount, cap, weapon_index)
+	credit = ""
+	shell_burst.emit(at, radius, weapon_index, false)
+
+func coronal_flare() -> void:
+	# The whole screen: one strike on every threat, from the Sun.
+	var amount: float = body_shot_damage() * star_scale(2, 4) * 3.0
+	var cap: int = body_coverage() * star_cover(2, 4)
+	credit = "body"
+	for e in enemies.duplicate():
+		if not bool(e.dead):
+			apply_damage(e, amount, cap, 2)
+	credit = ""
+	burst_style = "corona"
+	shell_burst.emit(body_position(2, 4), 1400.0, 2, true)
+	burst_style = ""
+
+func cassini(origin: Vector2, radius: float, weapon_index: int) -> void:
+	# Saturn's Cassini Division: a gap turns round the ring; a weak threat caught in it is cut down.
+	var gap: float = elapsed * .8
+	for e in enemies:
+		if bool(e.dead) or bool(e.boss) or int(e.members) > 1:
+			continue
+		var rel: Vector2 = Vector2(e.pos) - origin
+		if rel.length() > radius or absf(angle_difference(gap, rel.angle())) > .3:
+			continue
+		if float(e.hp) < float(e.unit_hp) * .15:
+			credit = "body"
+			apply_damage(e, float(e.hp) * 2.0 + 1.0, 1, weapon_index)
+			credit = ""
+
+func corrode(e: Dictionary) -> void:
+	# Venus's Acid Clouds: the shield goes first (half of it at a touch), then the armour softens.
+	if float(e.get("shield", 0.0)) > 0.0:
+		e.shield = float(e.shield) * .5
+	e.acid_t = 4.0
+
+func awake(body_stage: int, slot: int) -> bool:
+	return star_of(body_stage, slot) >= 3 and AWAKENINGS.has("%d:%d" % [body_stage, slot])
+
+func star_rate(body_stage: int, slot: int) -> float:
+	return (STAR_RATE if star_of(body_stage, slot) >= 2 else 1.0) * Civ.role_rate(self, body_stage, slot) * auto_body_rate
+
+func star_cover(body_stage: int, slot: int) -> int:
+	return (2 if star_of(body_stage, slot) >= 3 else 1) * Civ.role_cover(self, body_stage, slot)
+
+func star_cost(body_stage: int, slot: int) -> float:
+	var n: int = star_of(body_stage, slot)
+	if n >= STAR_MAX:
+		return INF
+	var base: float = 80.0 if stage == 0 else float(stage_data().weapon_price) * 2.0
+	return base * STAR_PRICE[n] * proto.mult("bodycost")
+
+func raise_star(body_stage: int, slot: int) -> bool:
+	if not body_converted_at(body_stage, slot) or star_of(body_stage, slot) >= STAR_MAX or mode in ["title", "transition", "victory"]:
+		return false
+	var price: float = star_cost(body_stage, slot)
+	if money + 0.00001 < price:
+		return false
+	money -= price
+	body_stars["%d:%d" % [body_stage, slot]] = star_of(body_stage, slot) + 1
+	body_starred.emit(body_stage, slot, star_of(body_stage, slot))
+	checkpoint.emit()
+	return true
+
+func body_period() -> float:
+	return BODY_PERIOD / proto.mult("bodyrate")
+
 func body_shot_damage() -> float:
 	var v = calc_get(5002)
 	return v if v != null else calc_put(5002, BODY_SHARE * proto.mult("body") * arsenal_rate(shot_damage) * BODY_PERIOD)
 
 func body_coverage() -> int:
 	var v = calc_get(5003)
-	return v if v != null else calc_put(5003, maxi(1, int(BODY_SHARE * arsenal_rate(coverage) * BODY_PERIOD)))
+	return v if v != null else calc_put(5003, maxi(1, int(BODY_SHARE * arsenal_rate(coverage) * BODY_PERIOD * proto.mult("bodycov"))))
 
 func body_attack(body_stage: int, slot: int) -> String:
 	return str(BODIES[body_stage][slot].get("attack", "shell"))
@@ -1909,7 +2685,7 @@ func body_attack(body_stage: int, slot: int) -> String:
 func body_weapon_stats(body_stage: int, slot: int) -> Dictionary:
 	var attack: String = body_attack(body_stage, slot)
 	var every: int = int(ATTACK_EVERY.get(attack, 1))
-	var stats: Dictionary = {"attack": attack, "damage": body_shot_damage() * every, "interval": BODY_PERIOD * every, "coverage": body_coverage()}
+	var stats: Dictionary = {"attack": attack, "damage": body_shot_damage() * every * star_scale(body_stage, slot), "interval": body_period() * every / star_rate(body_stage, slot), "coverage": body_coverage() * star_cover(body_stage, slot), "stars": star_of(body_stage, slot)}
 	if stage==0 and body_stage==0:
 		stats.merge({"shots":body_modes.count(body_stage,slot),"volley_damage":body_shot_damage()*every*body_modes.count(body_stage,slot)*body_modes.shot_share(body_stage,slot)})
 	return stats
@@ -1923,22 +2699,39 @@ func fire_body(body_stage: int, slot: int, target: Dictionary, lanes: Array[Dict
 
 func fire_body_once(body_stage: int, slot: int, target: Dictionary, lanes: Array[Dictionary] = [], beat: int = 0) -> void:
 	var attack: String = body_attack(body_stage, slot)
+	firing_star = star_of(body_stage, slot)
+	if attack == "wave" and body_stage == 9 and slot == 3 and awake(9, 3) and not echoing:
+		# String Vibration: the wavefront comes back along its path, twice.
+		star_echoes.append({"t": .45, "s": body_stage, "k": slot})
+		star_echoes.append({"t": .9, "s": body_stage, "k": slot})
+	if firing_star >= 3 and not echoing and not attack in STAR_ECHO_SKIP:
+		# Third star: the attack comes again a moment later, on the next threat over.
+		star_echoes.append({"t": STAR_ECHO_DELAY, "s": body_stage, "k": slot})
 	if attack not in ["shell", "cluster"]:
+		credit = "body"
 		fire_body_special(attack, body_stage, slot, target, lanes, beat)
+		credit = ""
 		return
 	var p: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 	p.clear()
-	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1)) * body_modes.shot_share(body_stage, slot)
-	var critical: bool = rng.randf() < crit_chance()
+	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1)) * body_modes.shot_share(body_stage, slot) * star_scale(body_stage, slot) * (STAR_ECHO_SHARE if echoing else 1.0)
+	var critical: bool = roll_crit()
 	if critical:
 		amount *= crit_multiplier()
-	var cap: int = body_coverage()
+	var cap: int = body_coverage() * star_cover(body_stage, slot)
 	var effective: float = amount if bool(target.boss) else minf(amount, cap * float(target.unit_hp))
 	var origin: Vector2 = body_position(body_stage, slot)
 	var destination: Vector2 = target.pos
 	p.merge({"target": int(target.id), "from": origin, "pos": origin, "end": destination, "age": 0.0, "duration": maxf(0.035, origin.distance_to(destination) / BODY_SPEED), "damage": amount, "effective": effective, "coverage": cap, "weapon": body_stage, "crit": critical, "beam": false, "body": slot, "body_stage": body_stage, "attack": attack})
 	target.reserved = float(target.reserved) + effective
 	shots.append(p)
+	if body_stage == 4 and slot == 4 and awake(4, 4) and not echoing and rng.randf() < .25:
+		var q: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
+		q.clear()
+		q.merge(p, true)
+		var edge: Vector2 = destination + Vector2.from_angle(rng.randf() * TAU) * 1100.0
+		q.merge({"from": edge, "pos": edge, "duration": maxf(0.035, edge.distance_to(destination) / (BODY_SPEED * 1.4)), "called": true}, true)
+		shots.append(q)
 	body_fired.emit(body_stage, slot, origin, destination, critical)
 
 # A round may change target at most this many times; after that it flies on
@@ -1969,7 +2762,7 @@ func make_stray(p: Dictionary, turn: float = 0.0) -> void:
 	p.duration = 1500.0 / speed
 
 func retarget_shot(p: Dictionary) -> Dictionary:
-	if int(p.get("turns", 0)) >= MAX_RETARGETS:
+	if int(p.get("turns", 0)) >= MAX_RETARGETS and not bool(p.get("relay", false)):
 		return {}
 	var here: Vector2 = p.pos
 	var best: Dictionary = {}
@@ -2010,11 +2803,11 @@ func burst_at(here: Vector2, radius: float, share: float, p: Dictionary, skip: D
 	return dealt
 
 func fire_body_special(attack: String, body_stage: int, slot: int, target: Dictionary, lanes: Array[Dictionary], beat: int) -> void:
-	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1)) * body_modes.shot_share(body_stage, slot)
-	var critical: bool = rng.randf() < crit_chance()
+	var amount: float = body_shot_damage() * int(ATTACK_EVERY.get(attack, 1)) * body_modes.shot_share(body_stage, slot) * star_scale(body_stage, slot) * (STAR_ECHO_SHARE if echoing else 1.0)
+	var critical: bool = roll_crit()
 	if critical:
 		amount *= crit_multiplier()
-	var cap: int = body_coverage()
+	var cap: int = body_coverage() * star_cover(body_stage, slot)
 	var weapon_index: int = body_stage
 	var origin: Vector2 = body_position(body_stage, slot)
 	var destination: Vector2 = aim_point(target)
@@ -2027,15 +2820,16 @@ func fire_body_special(attack: String, body_stage: int, slot: int, target: Dicti
 	match attack:
 		"swarm":
 			# A rack of micro-missiles, each on its own threat.
-			for j in range(SWARM_COUNT):
+			for j in range(SWARM_COUNT + (SWARM_COUNT / 2 if firing_star >= 2 else 0)):
 				var aim: Dictionary = target if j == 0 or lanes.is_empty() else lanes[(beat * 5 + j * 3) % lanes.size()]
 				var m: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 				m.clear()
 				var each: float = amount * 0.3
 				var eff: float = each if bool(aim.boss) else minf(each, cap * float(aim.unit_hp))
-				m.merge({"target": int(aim.id), "from": origin, "pos": origin, "end": aim.pos, "age": 0.0, "duration": maxf(0.05, origin.distance_to(aim.pos) / SWARM_SPEED), "damage": each, "effective": eff, "coverage": cap, "weapon": weapon_index, "crit": critical, "beam": false, "body": slot, "body_stage": body_stage, "attack": "swarm", "swarm": j})
+				m.merge({"target": int(aim.id), "from": origin, "pos": origin, "end": aim.pos, "age": 0.0, "duration": maxf(0.05, origin.distance_to(aim.pos) / SWARM_SPEED), "damage": each, "effective": eff, "coverage": cap, "weapon": weapon_index, "crit": critical, "beam": false, "body": slot, "body_stage": body_stage, "attack": "swarm", "swarm": j, "split": firing_star >= 3 and not echoing, "relay": awake(body_stage, slot) and body_stage == 0 and slot == 0, "proper": awake(body_stage, slot) and body_stage == 5 and slot == 2, "stream": awake(body_stage, slot) and body_stage == 6 and slot == 4, "collide": awake(body_stage, slot) and body_stage == 7 and slot == 0})
 				aim.reserved = float(aim.reserved) + eff
-				shots.append(m)
+				if not fold_shot(m):
+					shots.append(m)
 			return
 		"beam", "rail":
 			# Beam: a lance to the target that scorches anything along it.
@@ -2079,32 +2873,78 @@ func fire_body_special(attack: String, body_stage: int, slot: int, target: Dicti
 			body_strike.emit(attack, body_stage, slot, origin, destination, points, critical)
 		"gravity":
 			# A gravity well opens on the target and grinds everything nearby.
-			wells.append({"kind": "gravity", "pos": destination, "age": 0.0, "dur": 1.6, "radius": 115.0, "tick": 0.0, "step": 0.2, "damage": amount / 8.0, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot})
+			var well_r: float = 115.0 * (1.35 if firing_star >= 2 else 1.0)
+			wells.append({"kind": "gravity", "pos": destination, "age": 0.0, "dur": 1.6, "radius": well_r, "tick": 0.0, "step": 0.2, "damage": amount / 8.0, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "spot": body_stage == 3 and slot == 0 and awake(3, 0), "horizon": body_stage == 6 and slot == 5 and awake(6, 5), "supervoid": body_stage == 8 and slot == 4 and awake(8, 4), "curl": body_stage == 9 and slot == 4 and awake(9, 4)})
+			if body_stage == 7 and slot == 4 and awake(7, 4):
+				for e in enemies:
+					gather(e, destination, .12)
 			body_strike.emit(attack, body_stage, slot, origin, destination, points, critical)
 		"quake":
 			# Three seismic shocks on the same spot, each ring wider than the last.
-			wells.append({"kind": "quake", "pos": destination, "age": 0.0, "dur": 0.9, "radius": 90.0, "tick": 0.0, "step": 0.3, "damage": amount * 0.45, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot})
+			var quake_r: float = 90.0
+			if body_stage == 6 and slot == 0 and awake(6, 0) and not echoing:
+				nova_count += 1
+				if nova_count % 10 == 0:
+					quake_r = 270.0
+			wells.append({"kind": "quake", "pos": destination, "age": 0.0, "dur": 1.2 if firing_star >= 2 else 0.9, "radius": quake_r, "flow": body_stage == 7 and slot == 5 and awake(7, 5), "tick": 0.0, "step": 0.3, "damage": amount * 0.45, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "pin": .4 if awake(body_stage, slot) and body_stage == 0 and slot == 2 else 0.0, "freeze": body_stage == 4 and slot == 1 and awake(4, 1)})
+			if body_stage == 5 and slot == 4 and awake(5, 4):
+				# Arcturus's Halo: friendly guns inside the shocks' reach fire faster for 4 s.
+				var reach: float = 90.0 + 40.0 * (4 if firing_star >= 2 else 3)
+				for hs in range(stage + 1):
+					for hk in range(BODIES[hs].size()):
+						if body_converted_at(hs, hk) and body_position(hs, hk).distance_to(destination) <= reach + 60.0:
+							halo_until["%d:%d" % [hs, hk]] = elapsed + 4.0
+			if firing_star >= 3:
+				for j in range(3):
+					var crack: Vector2 = Vector2.from_angle(float(beat) + j * TAU / 3.0) * 130.0
+					wells.append({"kind": "burn", "pos": destination, "to": destination + crack, "age": 0.0, "dur": 2.0, "radius": 10.0, "tick": 0.0, "step": 0.25, "damage": amount * 0.06, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "fissure": true})
 			body_strike.emit(attack, body_stage, slot, origin, destination, points, critical)
 		"meteor":
 			# A meteor shower called down around the target: six delayed impacts.
 			var spin: float = float(beat % 7)
-			for j in range(6):
+			var rocks: int = 9 if firing_star >= 2 else 6
+			for j in range(rocks):
 				var spot: Vector2 = destination + (Vector2.ZERO if j == 0 else Vector2.from_angle(spin + j * 1.3) * (40.0 + j * 14.0))
-				wells.append({"kind": "meteor", "pos": spot, "age": -(0.06 + j * 0.08), "dur": 0.42, "radius": 48.0, "tick": 0.42, "step": 1.0, "damage": amount * 0.4, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot})
+				wells.append({"kind": "meteor", "pos": spot, "age": -(0.06 + j * 0.08), "dur": 0.42, "radius": 48.0, "tick": 0.42, "step": 1.0, "damage": amount * 0.4, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "void": body_stage == 8 and slot == 5 and awake(8, 5)})
+				if body_stage == 4 and slot == 2 and awake(4, 2):
+					var tail: Vector2 = (spot - origin).normalized() * 110.0
+					wells.append({"kind": "burn", "pos": spot, "to": spot + tail, "age": -(0.48 + j * 0.08), "dur": 2.4, "radius": 14.0, "tick": 0.0, "step": 0.3, "damage": amount * 0.07, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "tail": true})
 				points.append(spot)
+			if body_stage == 6 and slot == 3 and awake(6, 3):
+				wells.append({"kind": "gravity", "pos": destination, "age": 0.0, "dur": 1.4, "radius": 130.0, "tick": 0.0, "step": 0.2, "damage": 0.0, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "pull": .05, "quiet": true})
+			if body_stage == 2 and slot == 2 and awake(2, 2) and not echoing:
+				phobos_count += 1
+				if phobos_count % PHOBOS_EVERY == 0:
+					wells.append({"kind": "meteor", "pos": destination, "age": -(0.5 + rocks * 0.08), "dur": 0.8, "radius": 170.0, "tick": 0.8, "step": 1.0, "damage": amount * 2.5, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "great": true, "phobos": true})
+			if firing_star >= 3 and not echoing:
+				wells.append({"kind": "meteor", "pos": destination, "age": -(0.1 + rocks * 0.08), "dur": 0.6, "radius": 110.0, "tick": 0.6, "step": 1.0, "damage": amount * 1.2, "coverage": cap, "weapon": weapon_index, "stage": body_stage, "slot": slot, "great": true, "void": body_stage == 8 and slot == 5 and awake(8, 5)})
+				points.append(destination)
 			body_strike.emit(attack, body_stage, slot, origin, destination, points, critical)
 		"wave":
 			# A wavefront rolls out in a cone toward the target.
-			var axis: float = (destination - origin).angle()
+			var aim_axis: float = (destination - origin).angle()
 			var count: int = 0
 			dealt += apply_damage(target, amount, cap, weapon_index, critical)
+			var axes: Array = [aim_axis]
+			if body_stage == 7 and slot == 1 and awake(7, 1):
+				axes = [aim_axis, aim_axis + TAU / 3.0, aim_axis - TAU / 3.0]
+				for extra in [1, 2]:
+					body_strike.emit(attack, body_stage, slot, origin, origin + Vector2.from_angle(float(axes[extra])) * origin.distance_to(destination), PackedVector2Array(), false)
 			for e in enemies:
-				if count >= 40:
+				if count >= 40 * axes.size():
 					break
 				if e == target or bool(e.dead):
 					continue
 				var rel: Vector2 = Vector2(e.pos) - origin
-				if rel.length() <= 560.0 and absf(angle_difference(axis, rel.angle())) <= 0.38:
+				var axis: float = aim_axis
+				for ax in axes:
+					if absf(angle_difference(float(ax), rel.angle())) < absf(angle_difference(axis, rel.angle())):
+						axis = float(ax)
+				if rel.length() <= 560.0 and absf(angle_difference(axis, rel.angle())) <= (0.55 if firing_star >= 2 else 0.38):
+					if body_stage == 2 and slot == 1 and awake(2, 1):
+						corrode(e)
+					if body_stage == 8 and slot == 1 and awake(8, 1) and bool(e.elite):
+						dealt += apply_damage(e, (float(e.hp) + (int(e.members) - 1) * float(e.unit_hp)) * .1, cap, weapon_index)
 					dealt += apply_damage(e, amount * 0.55, cap, weapon_index)
 					points.append(e.pos)
 					count += 1
@@ -2132,8 +2972,22 @@ func fire_body_special(attack: String, body_stage: int, slot: int, target: Dicti
 			body_strike.emit(attack, body_stage, slot, origin, destination, points, critical)
 		"ring":
 			# A shock ring bursts out of the body itself.
-			var radius: float = 240.0
+			var radius: float = 300.0 if firing_star >= 2 else 240.0
 			var count: int = 0
+			if body_stage == 3 and slot == 1 and awake(3, 1):
+				cassini(origin, radius, weapon_index)
+			if body_stage == 8 and slot == 3 and awake(8, 3):
+				var corners: Array = [spawn_rect.position, Vector2(spawn_rect.end.x, spawn_rect.position.y), Vector2(spawn_rect.position.x, spawn_rect.end.y), spawn_rect.end]
+				for c in corners:
+					blast_at(Vector2(c) + (Vector2(spawn_rect.get_center()) - Vector2(c)).normalized() * 90.0, 140.0, amount * .6, cap, weapon_index)
+			if body_stage == 9 and slot == 5 and awake(9, 5):
+				for w2 in wells.duplicate():
+					if int(w2.get("stage", -1)) != 9 or int(w2.get("slot", -1)) != 5:
+						if Vector2(w2.pos).distance_to(origin) <= radius:
+							blast_at(Vector2(w2.pos), 70.0, amount * .5, cap, weapon_index)
+				for a2 in arsenal.duplicate():
+					if a2.has("pos") and Vector2(a2.pos).distance_to(origin) <= radius:
+						blast_at(Vector2(a2.pos), 70.0, amount * .5, cap, weapon_index)
 			dealt += apply_damage(target, amount, cap, weapon_index, critical)
 			for e in enemies:
 				if count >= 40:
@@ -2167,7 +3021,42 @@ func update_wells(delta: float) -> void:
 						continue
 				elif Vector2(e.pos).distance_to(w.pos) > radius:
 					continue
-				source_damage.body += apply_damage(e, float(w.damage), int(w.coverage), int(w.weapon))
+				if bool(w.get("horizon", false)) and not bool(e.boss) and not bool(e.elite) and Vector2(e.pos).distance_to(w.pos) <= radius * .25:
+					# Sagittarius A*'s Event Horizon: an ordinary threat at the heart is gone.
+					credit = "body"
+					apply_damage(e, float(e.hp) + float(e.members) * float(e.unit_hp) + 1.0, int(e.members), int(w.weapon))
+					credit = ""
+					count += 1
+					continue
+				if bool(w.get("supervoid", false)):
+					e.shield = 0.0
+					e.noheal = true
+				if bool(w.get("curl", false)) and not bool(e.boss) and not bool(e.elite) and not bool(e.get("curled", false)):
+					# The Curled Dimension: an ordinary threat is sent back to where it came in.
+					e.curled = true
+					e.age = 0.0
+					e.pos = Vector2(e.start)
+					count += 1
+					continue
+				if bool(w.get("void", false)):
+					e.nosplit = true
+				if float(w.get("pull", 0.0)) > 0.0:
+					gather(e, w.pos, float(w.pull))
+				if float(w.get("slow", 0.0)) > 0.0:
+					BodyArsenal.hold(e, float(w.slow), .6)
+				if bool(w.get("flow", false)):
+					push_back(e, float(e.lifetime) * .04)
+				var bite: float = float(w.damage)
+				if bool(w.get("spot", false)) and Vector2(e.pos).distance_to(w.pos) <= radius * .35:
+					# The Great Red Spot: at the heart, the damage doubles every second it holds (to x8).
+					bite *= pow(2.0, minf(float(w.age), 3.0))
+				credit = "body"
+				source_damage.body += apply_damage(e, bite, int(w.coverage), int(w.weapon))
+				credit = ""
+				if float(w.get("pin", 0.0)) > 0.0:
+					BodyArsenal.hold(e, 0.0, float(w.pin))
+				if bool(w.get("freeze", false)) and not bool(e.boss):
+					e.frozen_t = maxf(float(e.get("frozen_t", 0.0)), 1.0)
 				count += 1
 		if float(w.age) >= float(w.dur):
 			wells.remove_at(i)
@@ -2280,8 +3169,18 @@ func foil_half(age: float) -> float:
 func ult_strike(e: Dictionary, weapon_index: int) -> float:
 	if bool(e.dead):
 		return 0.0
+	var power: float = float(ult.get("power", 1.0))
 	if bool(e.boss):
-		return ult_boss_hit(e, 1.0, weapon_index)
+		return ult_boss_hit(e, power, weapon_index)
+	if e.has("peak"):
+		# A peak's threats (TODO 379) are not deleted by a doomsday strike: it takes a share, past the
+		# per-second allowance (TODO 396: the allowance used to swallow all but ~2% of it).
+		var share: float = float(e.base_hp) * ULT_PEAK_SHARE * power
+		return apply_damage(e, share, 1, weapon_index, false, true)
+	if power < 1.0:
+		# Fired on its own: the strike takes this share of everything it touches.
+		var whole: float = float(e.hp) + (int(e.members) - 1) * float(e.unit_hp)
+		return apply_damage(e, whole * power, maxi(1, int(ceil(int(e.members) * power))), weapon_index, false, true)
 	return apply_damage(e, float(e.hp) + (int(e.members) - 1) * float(e.unit_hp) + 1.0, int(e.members), weapon_index, false, true)
 
 func ult_boss_hit(e: Dictionary, part: float, weapon_index: int) -> float:
@@ -2614,7 +3513,7 @@ func fire_turret(slot: int, target: Dictionary) -> void:
 	var p: Dictionary = shot_pool.pop_back() if not shot_pool.is_empty() else {}
 	p.clear()
 	var amount: float = turret_shot_damage()
-	var critical: bool = rng.randf() < crit_chance()
+	var critical: bool = roll_crit()
 	if critical:
 		amount *= crit_multiplier()
 	var cap: int = turret_coverage()
@@ -2624,6 +3523,8 @@ func fire_turret(slot: int, target: Dictionary) -> void:
 	var speed: float = PROJECTILE_SPEED
 	p.merge({"target": int(target.id), "from": origin, "pos": origin, "end": destination, "age": 0.0, "duration": maxf(0.035, origin.distance_to(destination) / speed), "damage": amount, "effective": effective, "coverage": cap, "weapon": 0, "crit": critical, "beam": false, "turret": slot})
 	target.reserved = float(target.reserved) + effective
+	if fold_shot(p):
+		return
 	shots.append(p)
 	turret_fired.emit(slot, origin, destination, critical)
 
@@ -2639,6 +3540,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if bool(e.dead):
 		return 0.0
 	var fixed: bool = fixed_boss_hit and bool(e.boss)
+	# V3.0.1: no per-second allowance on peak threats any more — they take hits like any other.
 	if not fixed:
 		amount *= status_amp(e)
 		if e.has("fatigue"):
@@ -2647,6 +3549,15 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			amount *= 1.5
 		if e.has("amp_t"):
 			amount *= BodyArsenal.AMP
+		if e.has("ind_t"):
+			amount *= INDUCT_AMP
+		if e.has("acid_t"):
+			amount *= ACID_AMP
+		if e.has("dm_t"):
+			amount *= DARK_AMP
+		if e.has("wall_t"):
+			amount *= WALL_AMP
+		amount *= spec_hit_amp(e, weapon_index, amount)
 	if bool(e.boss):
 		if target_part:
 			amount = CityBoss.damage(self, e, amount)
@@ -2654,16 +3565,23 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			amount *= .3
 		if not fixed:
 			amount *= proto.mult("bossdmg")
+			if critical and proto.fx("bosscrit") > 0.0:
+				amount *= 1.0 + proto.fx("bosscrit")  # Weak Point (6.2): crits on colossi
 			if (proto.fx("execute") > 0.0 or e.has("mark_t")) and float(e.hp) < boss_max_hp() * 0.2:
 				amount *= 1.0 + maxf(proto.fx("execute"), 1.0 if e.has("mark_t") else 0.0)
 		amount = BossMoves.on_boss_damage(self, amount)
 		var used: float = minf(float(e.hp), amount)
 		e.hp = maxf(0.0, float(e.hp) - amount)
+		if float(e.hp) <= 0.0 and execute_on and not execute_fire:
+			# Held at a sliver until the player lands the last blow (LateGame.execute).
+			e.hp = boss_max_hp() * 1e-6
+			if execute_t <= 0.0:
+				execute_t = LateGame.EXECUTE_WAIT
 		e["flash"]=.09
 		var impact: Vector2 = CityBoss.point(e) if target_part and CityBoss.available(e) else (BossMoves.part_point(self, e) if BossMoves.part_focused(self) else Vector2(e.pos))
 		hit.emit(impact,weapon_index,used,critical,true,str(e.kind))
 		weapon_damage[weapon_index] += used
-		note_damage(damage_source(weapon_index), used)
+		note_damage(damage_source(weapon_index), used, critical)
 		# A fixed share (an ultimate's, a weak point's) is the whole of that blow: it never seeds
 		# burns or reactions, which scale with the hit and would take the rest of the colossus.
 		if float(e.hp) > 0.0 and not fixed:
@@ -2682,8 +3600,8 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	event_mat = str(mat) if mat != null else ("metal" if str(e.kind).contains("ship") else "rock")
 	if not bastions.is_empty():
 		amount *= LateGame.shield_factor(self, e)
-	if critical and proto.fx("chain") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and rng.randf() < proto.fx("chain"):
-		pending_strikes.append({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * 0.5, "weapon": weapon_index})
+	if critical and proto.fx("chain") > 0.0 and weapon_index >= 0 and weapon_index < STAGE_COUNT and rng.randf() < proto.fx("chain"):
+		queue_strike({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * 0.5, "weapon": weapon_index})
 	var shield: float = float(e.get("shield", 0.0))
 	if shield > 0.0:
 		var absorbed: float = minf(shield, amount)
@@ -2707,7 +3625,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	if budget < float(e.hp):
 		e.hp = float(e.hp) - budget
 		weapon_damage[weapon_index] += budget
-		note_damage(damage_source(weapon_index), budget)
+		note_damage(damage_source(weapon_index), budget, critical)
 		after_hit(e, budget, critical, weapon_index)
 		return budget
 	budget -= float(e.hp)
@@ -2723,7 +3641,7 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 		e.hp = 0.0
 		e.dead = true
 		ult_deaths += 1
-	var reward: float = removed * member_reward() * (2.0 * (1.0 + proto.fx("elite")) if bool(e.elite) else 1.0) * (FRAGMENT_REWARD if bool(e.get("fragment", false)) else 1.0) * (CHILD_REWARD if bool(e.get("child", false)) else 1.0)
+	var reward: float = removed * member_reward() * mining_boost * (2.0 * (1.0 + proto.fx("elite")) if bool(e.elite) else 1.0) * (FRAGMENT_REWARD if bool(e.get("fragment", false)) else 1.0) * (CHILD_REWARD if bool(e.get("child", false)) else 1.0) * (1.0 + proto.fx("cashkill"))
 	if bool(e.get("flood", false)):
 		# Flood groups pay until they have matched the wave's own budget once.
 		reward = minf(reward, maxf(0.0, wave_total * member_reward() - flood_paid))
@@ -2737,14 +3655,23 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 	late_kills += removed
 	if removed>1 and not bool(e.dead):members_removed.emit(e.pos,weapon_index,removed,str(e.kind))
 	wave_killed += removed
+	wave_series[series_at()] += removed
 	weapon_damage[weapon_index] += minf(initial_budget, consumed)
-	note_damage(damage_source(weapon_index), minf(initial_budget, consumed))
-	if bool(e.dead) and (proto.fx("burst") > 0.0 or hair_trigger > 0.0) and weapon_index >= 0 and weapon_index < STAGE_COUNT and pending_strikes.size() < 40 and (hair_trigger > 0.0 or rng.randf() < proto.fx("burst")):
-		pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index})
+	note_damage(damage_source(weapon_index), minf(initial_budget, consumed), critical)
+	var chained: bool = bool(e.dead) and burst_depth >= 0 and burst_depth < int(proto.fx("burstchain")) and weapon_index >= 0 and weapon_index < STAGE_COUNT
+	if chained:
+		# Chain Reaction (6.2): a threat a blast destroys blows up in turn, at most 3 deep.
+		queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index, "depth": burst_depth + 1})
+	elif bool(e.dead) and (proto.fx("burst") > 0.0 or hair_trigger > 0.0) and weapon_index >= 0 and weapon_index < STAGE_COUNT and (hair_trigger > 0.0 or rng.randf() < proto.fx("burst")):
+		queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.6 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index, "depth": maxi(0, burst_depth + 1)})
+	if bool(e.dead) and proto.fx("shockarc") > 0.0 and (e.has("volt_t") or e.has("shock_t")) and weapon_index >= 0 and weapon_index < STAGE_COUNT:
+		# Afterdischarge (6.2): a charged threat throws one more arc as it goes.
+		queue_strike({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * proto.fx("shockarc"), "weapon": weapon_index})
 	if bool(e.dead):
-		if str(e.get("arch", "")) == "splitter" and not defer_reward and not bool(e.get("child", false)):
+		if str(e.get("arch", "")) == "splitter" and not defer_reward and not bool(e.get("child", false)) and not bool(e.get("nosplit", false)):
 			# Copy what the pieces need: the dead entity is recycled before they spawn.
 			pending_splits.append({"parent": child_seed(e), "pos": e.pos, "members": int(e.initial_members), "heading": (Vector2(e.end) - Vector2(e.start)).angle()})
+		Civ.on_kill(self, e)
 		deferred_kill = defer_reward
 		destroyed.emit(e.pos,weapon_index,int(e.initial_members),false,str(e.kind))
 		deferred_kill = false
@@ -2769,6 +3696,8 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		return
 	if not external_reward_clock:
 		update_rewards(delta)
+	if mode == "failed" and rewind_t >= 0.0:
+		rewind_step(delta)
 	if mode in ["failed", "victory"]:
 		return
 	elapsed += delta
@@ -2815,11 +3744,17 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		update_escorts(delta)
 		if mode != "boss":
 			return
-	if mode == "wave" and stage > 0 and spawn_left > 0 and spawn_hold <= 0.0 and grace <= 0.0:
+	Civ.tick(self, delta)
+	if mode == "wave" and stage > 0 and not siege:
+		update_peak(delta)
+	if mode == "wave" and ramp_on and stage > 0 and spawn_hold <= 0.0 and grace <= 0.0:
+		ramp_step(delta)
+	elif mode == "wave" and stage > 0 and spawn_left > 0 and spawn_hold <= 0.0 and grace <= 0.0:
 		# Space chapters: the wave keeps its schedule however fast the defense is.
 		# When the field thins, extra flood groups arrive on top of the budget, so a
-		# stronger defense harvests more instead of skipping ahead.
-		spawn_clock -= delta
+		# stronger defense harvests more instead of skipping ahead. Core Siege's held
+		# overload runs the schedule faster: a sure hand gets through, and meets more.
+		spawn_clock -= delta * (1.0 + .4 * siege_heat if siege else (CALL_RATE if called_early else 1.0))
 		topup_clock -= delta
 		var burst: int = 0
 		while spawn_left > 0 and burst < 6 and spawn_clock <= 0.0:
@@ -2836,7 +3771,7 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		# Replacement is capped (FLOOD_GAP) so an overwhelming defense does not churn
 		# hundreds of spawns a second; the field then thins, which reads as power.
 		var ramping: bool = (wave == 1 and wave_elapsed < 8.0) or refill < 8.0
-		if topup_clock <= 0.0 and living_count() < ramped_min_alive():
+		if topup_clock <= 0.0 and living_count() < ramped_min_alive() and not called_early:
 			topup_clock = TOPUP_GAP if ramping else FLOOD_GAP
 			spawn_enemy(1 if (serial + 1) % elite_period() == 0 else group_size())
 			enemies.back()["flood"] = true
@@ -2883,6 +3818,22 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 			if float(e.ar_t) <= 0.0:
 				e.erase("ar_t")
 				e.erase("ar_rate")
+		if e.has("ind_t"):
+			e.ind_t = float(e.ind_t) - delta
+			if float(e.ind_t) <= 0.0:
+				e.erase("ind_t")
+		if e.has("acid_t"):
+			e.acid_t = float(e.acid_t) - delta
+			if float(e.acid_t) <= 0.0:
+				e.erase("acid_t")
+		if e.has("dm_t"):
+			e.dm_t = float(e.dm_t) - delta
+			if float(e.dm_t) <= 0.0:
+				e.erase("dm_t")
+		if e.has("wall_t"):
+			e.wall_t = float(e.wall_t) - delta
+			if float(e.wall_t) <= 0.0:
+				e.erase("wall_t")
 		if e.has("amp_t"):
 			e.amp_t = float(e.amp_t) - delta
 			if float(e.amp_t) <= 0.0:
@@ -2892,6 +3843,9 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		e.age = maxf(0.0, float(e.age) + delta * pace)
 		var ratio: float = clampf(float(e.age) / float(e.lifetime), 0.0, 1.0)
 		e.pos = enemy_point(e, ratio)
+		if e.has("tug"):
+			# Core Siege's well drags a threat off its line for a while.
+			e.pos = Vector2(e.pos) + Vector2(e.tug)
 		if str(e.get("arch", "")) == "mother" and int(e.get("launched", 0)) < MOTHER_LAUNCHES and ratio < .85:
 			e.launch_t = float(e.launch_t) - delta * enemy_time_rate()
 			if float(e.launch_t) <= 0.0:
@@ -2934,9 +3888,11 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 	if turret_total > 0:
 		var lanes: Array[Dictionary] = []
 		var lanes_built: bool = false
+		# The Central tower's City Alarm speeds the city's turrets as well as its bodies.
+		var turret_period: float = TURRET_PERIOD / (1.25 if stage == 0 and city_alarm_t > 0.0 else 1.0)
 		for k in range(turret_total):
-			var phase: float = TURRET_PERIOD * k / turret_total
-			if floor((fire_clock + phase) / TURRET_PERIOD) > floor((fire_clock - fire_step + phase) / TURRET_PERIOD):
+			var phase: float = turret_period * k / turret_total
+			if floor((fire_clock + phase) / turret_period) > floor((fire_clock - fire_step + phase) / turret_period):
 				var target: Dictionary = {}
 				if not lanes_built:
 					lanes = turret_lanes()
@@ -2955,15 +3911,24 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		var body_lanes: Array[Dictionary] = []
 		var body_lanes_built: bool = false
 		var beat: int = 0
+		var period: float = body_period()
+		# The salvo chip: now and then every body fires at once, on top of its own beat.
+		var salvo: bool = false
+		if proto.fx("body_salvo") > 0.0:
+			salvo_clock += fire_step
+			if salvo_clock >= SALVO_EVERY:
+				salvo_clock -= SALVO_EVERY
+				salvo = true
 		for s in range(stage + 1):
 			for k in range(BODIES[s].size()):
 				if not body_converted_at(s, k):
 					continue
-				var phase: float = BODY_PERIOD * beat / body_total
+				var own: float = period / star_rate(s, k) / (1.25 if s == 0 and city_alarm_t > 0.0 else 1.0) / halo_rate(s, k)
+				var phase: float = own * beat / body_total
 				beat += 1
-				var tick_now: float = floor((fire_clock + phase) / BODY_PERIOD)
+				var tick_now: float = floor((fire_clock + phase) / own)
 				var every: int = int(ATTACK_EVERY.get(body_attack(s, k), 1))
-				if tick_now > floor((fire_clock - fire_step + phase) / BODY_PERIOD) and int(tick_now) % every == 0:
+				if salvo or (tick_now > floor((fire_clock - fire_step + phase) / own) and int(tick_now) % every == 0):
 					if not body_lanes_built:
 						body_lanes = turret_lanes()
 						body_lanes_built = true
@@ -2972,6 +3937,13 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 						fire_body(s, k, focus, body_lanes, beat)
 					elif not body_lanes.is_empty():
 						fire_body(s, k, body_lanes[(beat * 3) % body_lanes.size()], body_lanes, beat)
+	run_echoes(fire_step)
+	if awake(2, 4) and stage >= 2:
+		corona_t += fire_step
+		if corona_t >= CORONA_EVERY:
+			corona_t = 0.0
+			coronal_flare()
+	city_alarm_t = maxf(0.0, city_alarm_t - fire_step)
 	pt = sim_mark("bodies", pt)
 	update_sweeps(delta)
 	pt = sim_mark("sp_sweeps", pt)
@@ -3065,9 +4037,20 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 				target.reserved = maxf(0.0, float(target.reserved) - float(p.effective))
 				# Who landed this hit, for listeners of `hit` (turret rounds carry weapon 0).
 				landing_source = "turret" if p.has("turret") else ("body" if p.has("body") else "main")
+				credit = "turret" if p.has("turret") else ("body" if p.has("body") else "")
+				mining_boost = 1.2 if p.has("body") and int(p.get("body_stage", -1)) == 2 and int(p.body) == 3 and awake(2, 3) else 1.0
+				if bool(p.get("collide", false)) and float(target.get("shield", 0.0)) > 0.0:
+					p.damage = float(p.damage) * 2.0
+				if bool(p.get("stream", false)):
+					wells.append({"kind": "burn", "pos": Vector2(target.pos), "to": Vector2(target.pos) + Vector2(1, 0), "age": 0.0, "dur": 2.5, "radius": 34.0, "tick": 0.0, "step": 0.3, "damage": 0.0, "coverage": 1, "weapon": 6, "stage": 6, "slot": 4, "slow": .8})
+				if bool(p.get("proper", false)):
+					# Proper Motion: 60% more at 900 px of flight or beyond.
+					p.damage = float(p.damage) * (1.0 + minf(.6, Vector2(p.from).distance_to(target.pos) / 900.0 * .6))
 				var spent: float = apply_damage(target, float(p.damage), int(p.coverage), int(p.weapon),bool(p.crit),false,bool(p.get("city_rift",false)))
 				landing_source = "main"
 				source_damage["turret" if p.has("turret") else ("body" if p.has("body") else "main")] += spent
+				if bool(p.get("split", false)):
+					split_missile(p, target)
 				if p.has("mode"):
 					source_damage.main += land_special(p, target, visuals)
 				if p.has("body"):
@@ -3080,6 +4063,14 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 						for j in range(4):
 							var at: Vector2 = Vector2(target.pos) + Vector2.from_angle(spin + j * TAU / 4) * 48.0
 							source_damage.body += burst_at(at, 62.0, float(p.damage) * 0.45, p, target, visuals)
+							if int(p.get("body_stage", -1)) == 6 and int(p.body) == 2 and awake(6, 2):
+								var next_at: Vector2 = Vector2(target.pos) + Vector2.from_angle(spin + (j + 1) * TAU / 4) * 48.0
+								wells.append({"kind": "burn", "pos": at, "to": next_at, "age": 0.0, "dur": 1.6, "radius": 8.0, "tick": 0.0, "step": 0.3, "damage": float(p.damage) * 0.06, "coverage": int(p.coverage), "weapon": 6, "stage": 6, "slot": 2, "line": true})
+							# Mercury's Perihelion Heat: every bomblet leaves a hot patch behind.
+							if int(p.get("body_stage", -1)) == 2 and int(p.body) == 0 and awake(2, 0):
+								wells.append({"kind": "burn", "pos": at, "to": at + Vector2(1, 0), "age": 0.0, "dur": 2.5, "radius": 40.0, "tick": 0.0, "step": 0.3, "damage": float(p.damage) * 0.08, "coverage": int(p.coverage), "weapon": 2, "stage": 2, "slot": 0, "heat": true})
+				credit = ""
+				mining_boost = 1.0
 				if stage >= 3 and int(levels.pierce) > 0 and float(p.damage) > spent:
 					var spare: float = float(p.damage) - spent
 					var radius: float = 55.0 + int(levels.area) * 2.0
@@ -3122,7 +4113,7 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 					if visuals:
 						add_effect(e.pos, "impact", 8.0)
 					continue
-				health = maxf(0.0, health - breach_damage(e))
+				health = maxf(siege_floor() if siege else 0.0, health - breach_damage(e))
 				note_leak(e)
 				e.dead = true
 				if visuals:
@@ -3131,6 +4122,8 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 					fail_stage()
 					return
 	pt = sim_mark("shots", pt)
+	if not golden_marks.is_empty():
+		golden_bursts()
 	for i in range(enemies.size() - 1, -1, -1):
 		if bool(enemies[i].dead):
 			enemies_by_id.erase(int(enemies[i].id))
@@ -3138,11 +4131,23 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 			enemies.remove_at(i)
 	grid_ready = false
 	lanes_ready = false
-	if mode == "wave" and spawn_left == 0 and wave < 10:
-		# No pause between waves: the next one keeps the flood going.
+	if siege and mode == "wave" and spawn_left == 0 and wave < 10 and not siege_hold:
+		# Core Siege keeps its flood: its own pick of three is the breath between waves.
 		pay_speed_clear()
 		Campaign.next_wave(self)
-	elif mode == "wave" and spawn_left == 0 and enemies.is_empty():
+	elif mode == "wave" and spawn_left == 0 and enemies.is_empty() and not siege_hold and (peak_kind() == "" or peak_state >= 2):
+		# A wave is done when its last threat falls: then a quiet spell (BREAK_TIME) to
+		# upgrade and breathe before the next one (TODO 353).
+		if wave < 10 and not siege:
+			pay_speed_clear()
+		Civ.earn(self, Civ.R_WAVE)
+		note_clear(wave_elapsed)
+		if not siege and challenge < 0:
+			var first: bool = wave > int(zone_max.get(str(stage), 0))
+			zone_max[str(stage)] = maxi(int(zone_max.get(str(stage), 0)), wave)
+			if first and not push_on():
+				zone_opened.emit(stage, wave + 1)
+		wave_closed.emit(close_wave_report())
 		mode = "intermission"
 		body_modes.pending.clear()
 		mode_time = 0.0
@@ -3154,21 +4159,85 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		wells.clear()
 		arsenal.clear()
 		sweeps.clear()
-		health = 100.0
+		if not siege:
+			# Core Siege keeps its wounds: only its repair card mends the core.
+			health = 100.0
 		manual_held = false
-		notice.emit(TranslationServer.translate("第 %d 波完成 · 防线已恢复") % wave)
+		notice.emit(TranslationServer.translate("第 %d 波已完成 · 防线恢复完毕") % wave)
 		checkpoint.emit()
 
 func finish_boss() -> void:
+	if not siege and challenge < 0 and stage < home():
+		# An earlier chapter's colossus again (the core jumped back): its bounty, then the zone
+		# runs on — no node, no research, no jump forward.
+		money += float(stage_data().boss_reward) * reward_scale()
+		clear_battle()
+		health = 100.0
+		mode = "intermission"
+		mode_time = 0.0
+		notice.emit(TranslationServer.translate("巨型威胁已击毁 · 赏金已到账"))
+		checkpoint.emit()
+		return
+	if not siege and challenge < 0:
+		zone_max[str(stage)] = 11
 	Campaign.finish_boss(self)
 
+func home() -> int:
+	# The furthest chapter reached (stage can be an earlier one the core jumped back to).
+	return maxi(frontier, stage)
+
+func zone_open(s: int, w: int) -> bool:
+	# A wave is open once the one before it was held; the colossus (w = 11) once wave 10 was.
+	# Chapters before the furthest reached are open whole (they were cleared to get there).
+	if s > home() or s < 0 or siege or challenge >= 0:
+		return false
+	if s < home():
+		return w <= 11
+	return w <= int(zone_max.get(str(s), 0)) + 1
+
+func travel_zone(s: int, w: int) -> bool:
+	# Anywhere open: within the chapter, or across scales to another chapter (TODO 419, step 4).
+	if s == stage:
+		return travel_wave(w)
+	if not zone_open(s, w) or not mode in ["wave", "intermission", "failed"]:
+		return false
+	frontier = home()
+	clear_battle()
+	stage = s
+	reward_cache = -1.0
+	calc.clear()
+	stage_changed.emit()
+	return travel_wave(w)
+
+func travel_wave(w: int) -> bool:
+	# Within the chapter: go to wave w (11 = the colossus). The field clears and it begins.
+	if not zone_open(stage, w) or not mode in ["wave", "intermission", "failed"]:
+		return false
+	if "%d_%d" % [stage, mini(w, 10)] != mastery_zone:
+		drop_mastery()  # another zone: the streak starts again
+	quick_break = false
+	paused = false
+	if w >= 11:
+		wave = 10
+		start_boss()
+	else:
+		wave = w
+		start_wave()
+	return true
+
 func fail_stage() -> void:
+	if siege:
+		# Core Siege ends its own way: a revive, then its own result.
+		health = 0.0
+		siege_fallen = true
+		paused = true
+		return
 	# Last Light card: once per chapter the breach is stopped and the defense recovers.
 	if proto.fx("phoenix") > 0.0 and not proto.phoenix_used and mode in ["wave", "boss"]:
 		proto.phoenix_used = true
 		health = 50.0
 		add_effect(defense_position(), "boss_burst", 120.0, stage)
-		notice.emit(TranslationServer.translate("最后的光 · 防线恢复到 50%"))
+		notice.emit(TranslationServer.translate("最后的光 · 防线耐久恢复至 50%"))
 		checkpoint.emit()
 		return
 	Campaign.fail_stage(self)
@@ -3290,6 +4359,10 @@ func enemy_rate(e: Dictionary, time_rate: float = -1.0) -> float:
 	# Control only slows: frozen, held, chilled, lensed and frost-fielded threats all
 	# keep advancing at PACE_FLOOR or faster. Ultimates' time stops are separate.
 	var pace: float = 1.0
+	if quake_t > 0.0 and not bool(e.boss):
+		return 0.0  # pinned by the hammer's shock (machines.gd): the one thing that stops a threat dead
+	if e.has("peak"):
+		return enemy_time_rate() if time_rate < 0.0 else time_rate  # a peak's threats cannot be slowed
 	if not bool(e.boss):
 		if float(e.get("frozen_t", 0.0)) > 0.0:
 			pace = 0.0
@@ -3299,6 +4372,8 @@ func enemy_rate(e: Dictionary, time_rate: float = -1.0) -> float:
 				pace *= 1.0 - minf(0.7, chill * (CHILL_SLOW + proto.fx("chillpow")))
 		if e.has("ar_t"):
 			pace *= float(e.ar_rate)
+		if e.has("bola_lock"):
+			pace *= .8
 	if not lenses.is_empty():
 		pace *= lens_slow(e)
 	if not frost_fields.is_empty():
@@ -3361,7 +4436,7 @@ func apply_status(e: Dictionary, dealt: float, critical: bool, weapon_index: int
 				status_tick = true
 				apply_damage(e, dealt * 4.0 * (1.0 + float(fx.get("vsfrozen", 0.0))), 1 << 20, weapon_index)
 				status_tick = false
-	if float(fx.get("zap", 0.0)) > 0.0 and pending_strikes.size() < 40 and rng.randf() < float(fx.get("zap", 0.0)) + crit_arc_bonus():
+	if float(fx.get("zap", 0.0)) > 0.0 and rng.randf() < float(fx.get("zap", 0.0)) + crit_arc_bonus():
 		queue_arc(e, dealt * ZAP_SHARE, weapon_index, 2 + int(float(fx.get("hops", 0.0))) + target_hops())
 
 func freeze(e: Dictionary, seconds: float) -> void:
@@ -3370,10 +4445,76 @@ func freeze(e: Dictionary, seconds: float) -> void:
 	status_fx.emit("freeze", Vector2(e.pos), Vector2(e.pos))
 
 func queue_arc(e: Dictionary, amount: float, weapon_index: int, hops: int) -> void:
-	pending_strikes.append({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * (1.0 + proto.fx("arcdmg")), "weapon": weapon_index, "hops": hops})
+	queue_strike({"kind": "arc", "from": e.pos, "id": int(e.id), "amount": amount * (1.0 + proto.fx("arcdmg")), "weapon": weapon_index, "hops": hops})
 
 const STATUS_TIMERS: Array[String] = ["shock_t", "volt_t", "brittle_t", "react_cd", "crack_cd"]
-const STRIKE_TAGS := {"arc": "shock", "spread": "burn", "shatter": "frost"}
+const STRIKE_TAGS := {"arc": "shock", "spread": "burn", "shatter": "frost", "pierce": "pierce"}
+const ARCSTORM_GAP := 3.0
+const STRIKE_QUEUE := 40
+func queue_strike(strike: Dictionary) -> void:
+	# 6.4.4 (V3.0.1): a full queue never drops damage. Past STRIKE_QUEUE the blow folds into the
+	# newest queued strike of its kind (or the newest at all): fewer effects, the same damage.
+	if pending_strikes.size() < STRIKE_QUEUE:
+		pending_strikes.append(strike)
+		return
+	for i in range(pending_strikes.size() - 1, -1, -1):
+		if str(pending_strikes[i].kind) == str(strike.kind):
+			pending_strikes[i].amount = float(pending_strikes[i].amount) + float(strike.amount)
+			return
+	pending_strikes[-1].amount = float(pending_strikes[-1].amount) + float(strike.amount)
+var burst_depth: int = -1  # the chain depth of the blast being resolved (-1: not a blast)
+
+func spec_hit_amp(e: Dictionary, weapon_index: int, amount: float) -> float:
+	# Specialisations on a hit (6.2): Armour Bane, Lock-on, and on direct gun hits Rapid Chain and
+	# Penetrator. Direct = no strike tag, not a body's or turret's own credit.
+	var k: float = 1.0
+	if bool(e.get("elite", false)) and proto.fx("elitedmg") > 0.0:
+		k *= 1.0 + proto.fx("elitedmg")
+	if int(e.id) == priority_id and proto.fx("focusdmg") > 0.0:
+		k *= 1.0 + proto.fx("focusdmg")
+	if damage_tag != "" or credit != "" or weapon_index < 0 or weapon_index >= STAGE_COUNT:
+		return k
+	var sk: float = proto.fx("streak")
+	if sk > 0.0:
+		var n: int = int(spec_state.get("st_n", 0)) + 1 if int(spec_state.get("st_id", -1)) == int(e.id) else 0
+		spec_state["st_id"] = int(e.id)
+		spec_state["st_n"] = n
+		k *= 1.0 + minf(.4, sk * n)
+	if proto.fx("pierceplus") > 0.0:
+		queue_strike({"kind": "pierce", "from": e.pos, "id": int(e.id), "amount": amount * .6, "weapon": weapon_index})
+	return k
+
+func spec_arc_hit(target: Dictionary, amount: float, weapon_index: int) -> void:
+	# Arc Burst: a small blast where the arc lands (three neighbours at most, one effect).
+	# Thunderhead: every N arc hits call a heavy storm.
+	var ab: float = proto.fx("arcburst")
+	if ab > 0.0:
+		var n: int = 0
+		damage_tag = "shock"
+		# 6.4.1: like every other chained blow it seeds no statuses — before, its hits rolled the
+		# arc chance again and arcs fed bursts that fed arcs (the arc build's runaway late on).
+		status_tick = true
+		for j in near_indices(target.pos, 70.0):
+			var other: Dictionary = enemies[j]
+			if n >= 3:
+				break
+			if bool(other.dead) or bool(other.boss) or int(other.id) == int(target.id) or Vector2(other.pos).distance_squared_to(target.pos) > 70.0 * 70.0:
+				continue
+			apply_damage(other, amount * ab, 1 << 20, weapon_index)
+			n += 1
+		damage_tag = ""
+		status_tick = false
+		if n > 0:
+			shell_burst.emit(target.pos, 42.0, -1, false)
+	var every: float = proto.fx("arcstorm")
+	if every > 0.0:
+		spec_state["arc_n"] = int(spec_state.get("arc_n", 0)) + 1
+		if int(spec_state.arc_n) >= int(every) and elapsed >= float(spec_state.get("arc_ready", 0.0)):
+			# 6.4.1: arcs land dozens of times a second late on, so the heavy storm keeps a 3 s
+			# cooldown (it used to fall several times a second, all of it on a lone vanguard).
+			spec_state["arc_n"] = 0
+			spec_state["arc_ready"] = elapsed + ARCSTORM_GAP
+			storm_strike(6, STORM_SHARE)
 
 func tick_status(e: Dictionary, delta: float) -> void:
 	if e.has("burn_t"):
@@ -3383,7 +4524,7 @@ func tick_status(e: Dictionary, delta: float) -> void:
 			e.burn_tick = float(e.burn_tick) + BURN_TICK
 			status_tick = true
 			damage_tag = "burn"
-			apply_damage(e, float(e.burn_dps) * BURN_TICK, 1 << 20, int(e.burn_w))
+			apply_damage(e, float(e.burn_dps) * BURN_TICK * (1.0 + proto.fx("burnamp")), 1 << 20, int(e.burn_w))
 			damage_tag = ""
 			status_tick = false
 		if float(e.get("burn_t", 0.0)) <= 0.0:
@@ -3416,11 +4557,11 @@ func on_status_kill(e: Dictionary, weapon_index: int) -> void:
 	if e.has("burn_t"):
 		var spread: int = int(proto.fx("spread"))
 		if spread > 0:
-			pending_strikes.append({"kind": "spread", "from": e.pos, "id": int(e.id), "amount": float(e.burn_dps) * BURN_TIME * 0.5, "weapon": weapon_index, "hops": spread})
+			queue_strike({"kind": "spread", "from": e.pos, "id": int(e.id), "amount": float(e.burn_dps) * BURN_TIME * 0.5, "weapon": weapon_index, "hops": spread})
 		if proto.fx("burnblast") > 0.0:
-			pending_strikes.append({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.8 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index})
+			queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 0.8 * (1.0 + proto.fx("burstdmg")), "weapon": weapon_index})
 	if float(e.get("frozen_t", 0.0)) > 0.0 and proto.fx("shatter") > 0.0:
-		pending_strikes.append({"kind": "shatter", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 1.2 * (1.0 + proto.fx("vsfrozen")), "weapon": weapon_index})
+		queue_strike({"kind": "shatter", "from": e.pos, "id": int(e.id), "amount": float(e.unit_hp) * 1.2 * (1.0 + proto.fx("vsfrozen")), "weapon": weapon_index})
 
 # Builds lean on the shop: crit feeds arcs and the cull line, area feeds blasts, targets feed hops and freezes.
 func crit_arc_bonus() -> float:
@@ -3451,7 +4592,12 @@ func update_storm(delta: float) -> void:
 	if storm_clock > 0.0:
 		return
 	storm_clock = STORM_GAP
-	var damage: float = nominal_dps() * STORM_SHARE
+	storm_strike(bolts, STORM_SHARE)
+
+func storm_strike(bolts: int, share: float) -> void:
+	if enemies.is_empty():
+		return
+	var damage: float = nominal_dps() * share
 	var boss_target: Dictionary = boss_actor() if mode == "boss" else {}
 	for i in range(bolts):
 		var target: Dictionary = boss_target if not boss_target.is_empty() and i % 2 == 0 else enemies[rng.randi() % enemies.size()]
@@ -3459,7 +4605,9 @@ func update_storm(delta: float) -> void:
 			continue
 		status_fx.emit("bolt", Vector2(target.pos) + Vector2(0, -320), Vector2(target.pos))
 		damage_tag = "shock"
+		status_tick = true  # 6.4.1: a bolt seeds no new arcs (no storm-arc loop)
 		apply_damage(target, damage, 1 << 20, clampi(stage, 0, STAGE_COUNT - 1))
+		status_tick = false
 		damage_tag = ""
 
 func after_hit(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -> void:
@@ -3469,7 +4617,7 @@ func after_hit(e: Dictionary, dealt: float, critical: bool, weapon_index: int) -
 	if not status_tick:
 		apply_status(e, dealt, critical, weapon_index)
 	var marked: bool = e.has("mark_t")
-	if culling or bool(e.boss) or bool(e.dead) or (proto.fx("cull") <= 0.0 and not marked):
+	if culling or bool(e.boss) or e.has("peak") or bool(e.dead) or (proto.fx("cull") <= 0.0 and not marked):
 		return
 	if float(e.hp) < float(e.unit_hp) * maxf(cull_threshold(critical), 0.3 if marked else 0.0):
 		culling = true
@@ -3507,15 +4655,19 @@ func resolve_strikes() -> void:
 			"shatter":
 				reach = 110.0
 				hits = 5
+			"pierce":
+				reach = 170.0
+				hits = 1
 		var reach_sq: float = reach * reach
-		var boss_ok: bool = kind == "arc" or (kind == "burst" and burst_boss)
+		var boss_ok: bool = kind == "arc" or kind == "pierce" or (kind == "burst" and burst_boss)
 		var skip_id: int = int(strike.id)
+		var prev_id: int = int(strike.get("prev", -1))  # 6.4.1: an arc never bounces straight back
 		var victims: Array[Dictionary] = []
 		var nearest: Dictionary = {}
 		var nearest_d: float = INF
 		for j in near_indices(origin, reach):
 			var e: Dictionary = enemies[j]
-			if bool(e.dead) or int(e.id) == skip_id or (bool(e.boss) and not boss_ok):
+			if bool(e.dead) or int(e.id) == skip_id or int(e.id) == prev_id or (bool(e.boss) and not boss_ok):
 				continue
 			var d: float = Vector2(e.pos).distance_squared_to(origin)
 			if d > reach_sq:
@@ -3537,6 +4689,8 @@ func resolve_strikes() -> void:
 			var amount: float = float(strike.amount)
 			reaction_last = ""
 			if kind == "arc":
+				if proto.fx("arccrit") > 0.0 and rng.randf() < crit_chance():
+					amount *= crit_multiplier()  # Storm Crits (TODO 388): arcs crit too
 				status_fx.emit("zap", origin, target.pos)
 				if proto.fx("shocked") > 0.0:
 					target.shock_t = SHOCK_TIME
@@ -3566,11 +4720,18 @@ func resolve_strikes() -> void:
 					target.erase("volt_t")
 			elif kind == "spread":
 				status_fx.emit("spread", origin, target.pos)
+			if kind == "burst" and (target.has("peak") or target.has("escort")) and proto.fx("packburst") > 0.0:
+				# Sweep (6.2): packs and escorts take double blast damage.
+				amount *= 1.0 + proto.fx("packburst")
 			status_tick = kind != "spread"
 			damage_tag = STRIKE_TAGS.get(kind, "blast") if reaction_last == "" else "reaction"
+			burst_depth = int(strike.get("depth", 0)) if kind == "burst" else -1
 			apply_damage(target, amount, 1 << 20, int(strike.weapon))
+			burst_depth = -1
 			damage_tag = ""
 			status_tick = false
+			if kind == "arc":
+				spec_arc_hit(target, amount, int(strike.weapon))
 			if kind == "burst" and not bool(target.dead) and proto.fx("burn") > 0.0 and amount > 0.0 and reaction_last == "flashfire":
 				ignite_from(target, float(strike.amount) * 0.4, int(strike.weapon))
 			if kind == "spread" and not bool(target.dead) and proto.fx("burn") > 0.0:
@@ -3581,8 +4742,8 @@ func resolve_strikes() -> void:
 				target.burn_w = int(strike.weapon)
 				if not target.has("burn_tick"):
 					target.burn_tick = BURN_TICK
-			if kind == "arc" and int(strike.get("hops", 1)) > 1 and not bool(target.dead) and pending_strikes.size() < 40:
-				pending_strikes.append({"kind": "arc", "from": target.pos, "id": int(target.id), "amount": float(strike.amount) * 0.85, "weapon": int(strike.weapon), "hops": int(strike.hops) - 1})
+			if kind == "arc" and int(strike.get("hops", 1)) > 1 and not bool(target.dead):
+				queue_strike({"kind": "arc", "from": target.pos, "id": int(target.id), "amount": float(strike.amount) * 0.85, "weapon": int(strike.weapon), "hops": int(strike.hops) - 1, "prev": skip_id})
 		if kind == "burst":
 			shell_burst.emit(origin, 70.0 * (1.0 + proto.fx("burstrad")), -1, false)
 		elif kind == "shatter":
@@ -3600,7 +4761,7 @@ func take_card(id: String) -> bool:
 func draft(reason: String, quality: String = "normal") -> void:
 	# Offers a protocol draft; the UI pauses the battle until a card is taken.
 	# Each chapter drafts once per reason, so retrying a wave never deals extra cards.
-	if not roguelite:
+	if not roguelite or siege:
 		return
 	var key: String = "open" if reason == "open" else "%d:%s" % [stage, reason]
 	if key in proto.drafted:
@@ -3616,8 +4777,20 @@ const RUSH_ALIVE := 3  # space waves rush in when this few threats are left on t
 const RUSH_RATE := 4.0
 const SPEED_CLEAR_SHARE := 0.3  # of the wave's income, scaled by the share of time saved
 
+const BREAK_TIME := 10.0  # seconds of quiet between waves, and before the colossus
+
+func skip_break() -> void:
+	# The player is ready: the next wave comes now.
+	if mode == "intermission":
+		mode_time = maxf(mode_time, break_time())
+
+func break_left() -> float:
+	return maxf(0.0, break_time() - mode_time) if mode == "intermission" else 0.0
+
 func pay_speed_clear() -> void:
 	# Finishing a wave early pays for the time saved, so a strong build moves faster and earns more.
+	if called_early:
+		return  # (a called wave was paid its income when it was called)
 	var planned: float = wave_seconds()
 	var saved: float = clampf(1.0 - wave_elapsed / maxf(1.0, planned), 0.0, 0.75)
 	if saved < 0.15:
@@ -3630,6 +4803,8 @@ const BOSS_CHILL_SLOW := 0.08  # per ice mark on a colossal threat
 var leaks: Dictionary = {}  # what broke through this wave, by kind, weighted by defense damage
 
 func note_leak(e: Dictionary) -> void:
+	if e.has("vanguard"):
+		van_leaked = true
 	var kind: String = "elite" if bool(e.elite) else str(e.get("special", e.get("arch", "swarm")))
 	leaks[kind] = float(leaks.get(kind, 0.0)) + breach_damage(e)
 
@@ -3644,13 +4819,17 @@ func leak_report() -> Dictionary:
 	return {"kind": worst, "share": float(leaks.get(worst, 0.0)) / maxf(0.001, total)}
 
 func elite_period() -> int:
+	if siege:
+		# Core Siege wants hard ones, more as it goes: what only the single-target attacks can finish.
+		return maxi(4, (9 if wave <= 3 else (7 if wave <= 6 else 6)) - siege_heat)
 	var period: int = int(proto.fx("elite_every"))
 	return period if period >= 2 else 9
 
 func wave_began() -> void:
 	# Each new wave: pay out the route just finished, then open a fork or roll an event.
 	proto.clear_wave()
-	if not roguelite:
+	if not roguelite or siege:
+		# Core Siege has its own pick between waves: no forks, no wave events.
 		return
 	var finished: int = wave - 1
 	if proto.route != "" and proto.route_wave == finished:
@@ -3695,13 +4874,15 @@ func wave_interest() -> void:
 	money += minf(money * rate, income * 2.0)
 
 func retry() -> void:
+	drop_mastery()  # a breach ends the streak
+	quick_break = false
 	Campaign.retry(self)
 
 func progress() -> float:
 	return Campaign.progress(self)
 
 func encode_entity(e: Dictionary) -> Dictionary:
-	var out: Dictionary = e.duplicate()
+	var out: Dictionary = e.duplicate(true)
 	for key in ["pos", "start", "end", "from"]:
 		if out.has(key) and out[key] is Vector2:
 			var p: Vector2 = out[key]
@@ -3735,6 +4916,11 @@ static func vector_text(text: String) -> Variant:
 	return Vector2(parts[0].strip_edges().to_float(), parts[1].strip_edges().to_float())
 
 func snapshot() -> Dictionary:
+	var out: Dictionary = base_snapshot()
+	out["battle_runtime"] = BattleSnapshot.capture(self)
+	return out
+
+func base_snapshot() -> Dictionary:
 	var actors: Array = []
 	var projectiles: Array = []
 	var loot: Array = []
@@ -3747,7 +4933,7 @@ func snapshot() -> Dictionary:
 		actors.append(encode_entity(e))
 	for p in shots:
 		projectiles.append(encode_entity(p))
-	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "boss_moves": {"open": boss_open, "breaks": boss_breaks, "bigs": boss_bigs, "used": boss_moves_used, "phase": boss_phase}, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "late": {"charge": overload_charge, "t": overload_t, "cd": overload_cd, "fire_clock": fire_clock, "special_clock": special_clock, "weak": weak.duplicate(true), "weak_clock": weak_clock, "stun": boss_stun}, "enemies": actors, "shots": projectiles}
+	return {"protocol": proto.snapshot(), "body_fire_modes": body_modes.snapshot(), "city_mode": city_mode, "city_mode_next": city_mode_next, "boss_skill_state": skill.duplicate(true), "boss_skill_clock": skill_clock, "boss_enraged": enraged, "boss_moves": {"open": boss_open, "breaks": boss_breaks, "bigs": boss_bigs, "used": boss_moves_used, "phase": boss_phase}, "escort_clock": escort_clock, "reward_batches": loot, "boss_reward_queued": boss_reward_queued, "game": "skyguard", "version": SAVE_VERSION, "stage": stage, "wave": wave, "mode": "transition" if mode == "gate" else mode, "money": money, "health": health, "levels": levels.duplicate(), "owned": owned.duplicate(), "automation": automation, "elapsed": elapsed, "wave_elapsed": wave_elapsed, "mode_time": mode_time, "spawn_clock": spawn_clock, "bodies": bodies.duplicate(), "body_stars": body_stars.duplicate(), "ult_charge": ult_charge, "spawn_left": spawn_left, "wave_total": wave_total, "wave_killed": wave_killed, "kills": kills, "attempts": attempts, "stage_bosses": stage_bosses, "boss_spawned": boss_spawned, "serial": serial, "boss_remaining": boss_remaining, "boss_penalty": boss_penalty, "transition_from": transition_from, "priority_id": priority_id, "cooldowns": cooldowns.duplicate(), "weapon_damage": weapon_damage.duplicate(), "rng_state": str(rng.state), "flood_paid": flood_paid, "introduced": introduced.duplicate(), "chapter_log": chapter_log.duplicate(true), "chapter_mark": chapter_mark.duplicate(true), "late": {"charge": overload_charge, "t": overload_t, "cd": overload_cd, "fire_clock": fire_clock, "special_clock": special_clock, "weak": weak.duplicate(true), "weak_clock": weak_clock, "stun": boss_stun, "machines": LateGame.Machines.snapshot(self)}, "enemies": actors, "shots": projectiles, "civ": Civ.save(self)}
 
 # Version 2: ten chapters. Version 1 saves (six chapters) are migrated on load.
 const SAVE_VERSION: int = 2
@@ -3826,6 +5012,8 @@ static func migrate_v1(old: Dictionary) -> Dictionary:
 	return data
 
 func restore(data: Dictionary) -> bool:
+	if data.has("battle_runtime") and not BattleSnapshot.accepts(data.battle_runtime):
+		return false
 	if str(data.get("game", "")) != "skyguard" or int(data.get("version", 0)) not in [1, SAVE_VERSION]:
 		return false
 	if int(data.get("version", 0)) == 1:
@@ -3902,15 +5090,17 @@ func restore(data: Dictionary) -> bool:
 	reward_batches.clear()
 	for batch in saved_loot:
 		var restored_batch: Dictionary = batch.duplicate(true)
-		restored_batch.released = false
+		restored_batch.released = bool(batch.get("released",false))
 		for i in range(restored_batch.drops.size()):
 			restored_batch.drops[i] = decode_entity(restored_batch.drops[i])
+			restored_batch.drops[i]["members"]=int(restored_batch.drops[i].members)
 		reward_batches.append(restored_batch)
 	boss_reward_queued = bool(data.get("boss_reward_queued", false))
 	stage = int(data.stage)
 	wave = int(data.wave)
 	mode = str(data.mode)
 	money = saved_money
+	Civ.load_from(self, data)
 	health = clampf(float(data.health), 0.0, 100.0)
 	for key in levels:
 		levels[key] = int(data.levels.get(key, 0))
@@ -3928,6 +5118,11 @@ func restore(data: Dictionary) -> bool:
 	var saved_bodies: Variant = data.get("bodies", [])
 	for s in range(STAGE_COUNT):
 		bodies[s] = int(saved_bodies[s]) if saved_bodies is Array and saved_bodies.size() == STAGE_COUNT else 0
+	body_stars.clear()
+	var saved_stars: Variant = data.get("body_stars", {})
+	if saved_stars is Dictionary:
+		for key in saved_stars:
+			body_stars[str(key)] = clampi(int(saved_stars[key]), 0, STAR_MAX)
 	ult_charge = clampf(float(data.get("ult_charge", 0.0)), 0.0, 1.0)
 	wave_total = int(data.wave_total)
 	wave_killed = int(data.wave_killed)
@@ -3953,18 +5148,20 @@ func restore(data: Dictionary) -> bool:
 	boss_moves_used = maxi(0, int(moves.get("used", 0)))
 	boss_phase = clampi(int(moves.get("phase", 1)), 1, 3)
 	transition_from = int(data.transition_from)
+	gate_wait = false
 	priority_id = int(data.priority_id)
 	chapter_log = (data.get("chapter_log", []) as Array).duplicate(true) if data.get("chapter_log", []) is Array else []
 	chapter_mark = (data.get("chapter_mark", {}) as Dictionary).duplicate(true) if data.get("chapter_mark", {}) is Dictionary else {}
 	var late: Dictionary = data.get("late", {}) if data.get("late", {}) is Dictionary else {}
 	overload_charge = clampf(float(late.get("charge", 0.0)), 0.0, 1.0)
-	overload_t = clampf(float(late.get("t", 0.0)), 0.0, LateGame.OVERLOAD_TIME)
+	overload_t = clampf(float(late.get("t", 0.0)), 0.0, LateGame.OVERLOAD_TIME + 2.0)
 	overload_cd = clampf(float(late.get("cd", 0.0)), 0.0, LateGame.OVERLOAD_COOLDOWN)
+	LateGame.Machines.restore(self, late.get("machines", {}))
 	fire_clock = float(late.get("fire_clock", elapsed))
 	special_clock = float(late.get("special_clock", 6.0))
 	weak = (late.get("weak", {}) as Dictionary).duplicate(true) if late.get("weak", {}) is Dictionary and (late.get("weak", {}) as Dictionary).get("angles", []).size() == 3 else {}
 	weak_clock = float(late.get("weak_clock", 6.0))
-	boss_stun = clampf(float(late.get("stun", 0.0)), 0.0, LateGame.WEAK_STUN)
+	boss_stun = clampf(float(late.get("stun", 0.0)), 0.0, LateGame.Machines.STUN_MAX + 1.0)
 	jammed = {}
 	late_kills = 0
 	rng.state = int(str(data.rng_state))
@@ -3976,6 +5173,8 @@ func restore(data: Dictionary) -> bool:
 	for p in data.get("shots", []):
 		shots.append(decode_entity(p))
 	body_modes.restore(saved_modes)
+	if data.has("battle_runtime"):
+		BattleSnapshot.apply(self,data.battle_runtime)
 	paused = false
 	manual_held = false
 	if bool(data.get("migrated", false)):

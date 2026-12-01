@@ -15,6 +15,11 @@ var best_doom_cleared: int = -1
 var victories: int = 0
 var runs: int = 0
 var reached: int = 0  # furthest chapter any campaign has entered (chapter select unlocks)
+var siege_wave: int = 0  # Core Siege: the furthest wave reached, 11 for a clear
+var siege_time: float = 0.0  # Core Siege: the fastest clear in seconds, 0 for none
+var siege_tips: Array = []  # Core Siege: the hints already shown once
+var siege_told: bool = false  # Core Siege: its opening has been announced
+var siege_seen: bool = false  # Core Siege: entered at least once (its "new" mark goes)
 var path: String = ""
 
 func path_for(save_path: String) -> String:
@@ -43,6 +48,13 @@ func apply(data: Dictionary) -> void:
 	victories = maxi(0, int(data.get("victories", 0)))
 	runs = maxi(0, int(data.get("runs", 0)))
 	reached = clampi(int(data.get("reached", 0)), 0, 9)
+	siege_wave = clampi(int(data.get("siege_wave", 0)), 0, 11)
+	siege_time = maxf(0.0, float(data.get("siege_time", 0.0)))
+	siege_told = bool(data.get("siege_told", false))
+	siege_seen = bool(data.get("siege_seen", siege_wave > 0))
+	siege_tips.clear()
+	for tip in data.get("siege_tips", []):
+		siege_tips.append(str(tip))
 	novas.clear()
 	var saved_novas: Variant = data.get("novas", {})
 	if saved_novas is Dictionary:
@@ -51,7 +63,7 @@ func apply(data: Dictionary) -> void:
 				novas[str(id)] = maxi(0, int(saved_novas[id]))
 
 func payload() -> Dictionary:
-	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs, "reached": reached, "novas": novas.duplicate()}
+	return {"game": "skyguard-meta", "version": 1, "afterglow": afterglow, "earned_total": earned_total, "nodes": nodes.duplicate(), "doom_unlocked": doom_unlocked, "best_doom_cleared": best_doom_cleared, "victories": victories, "runs": runs, "reached": reached, "siege_wave": siege_wave, "siege_time": siege_time, "siege_tips": siege_tips.duplicate(), "siege_told": siege_told, "siege_seen": siege_seen, "novas": novas.duplicate()}
 
 func save(enabled: bool) -> bool:
 	if not enabled or path == "" or preload("res://scripts/save_store.gd").protected(path):

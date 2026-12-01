@@ -14,7 +14,7 @@ extends Control
 const TILE := Vector2(58.0, 58.0)
 const ULT_W := 184.0
 const GAP := 10.0
-const MAG := 0.5          # extra size right under the cursor
+const MAG := 0.14         # extra size right under the cursor
 const MAG_REACH := 78.0   # px: how far the swell spreads to neighbours
 const NEAR_BAND := 120.0  # px above the row where the swell fades in
 const OPEN_BAND := 230.0  # px from the bottom edge where the dock is expanded
@@ -99,6 +99,7 @@ func adopt(b: Button) -> void:
 	if b.has_meta("fx"):
 		var fx: Node = b.get_meta("fx")
 		b.remove_meta("fx")
+		b.set_meta("frame", true)  # the arrow still frames it
 		if fx.buffer != null:
 			fx.buffer.queue_free()
 		fx.queue_free()
@@ -134,6 +135,16 @@ func collect() -> Array[Dictionary]:
 			out.append({"id": tag, "b": b, "kind": "skill", "key": str(i + 1), "w": TILE.x})
 	if is_instance_valid(game.overload_button) and game.overload_button.visible:
 		out.append({"id": "overload", "b": game.overload_button, "kind": "overload", "key": "E", "w": TILE.x})
+	var Machines = sim.LateGame.Machines
+	for type in Machines.TYPES:
+		var b: Button = game.rig_buttons[type]
+		b.visible = game.menu == "" and sim.mode in ["wave", "boss"] and (Machines.open(sim, type) or type in sim.machine_up)
+		if b.visible:
+			out.append({"id": "rig_" + type, "b": b, "kind": "rig", "type": type, "key": "", "w": TILE.x})
+	if is_instance_valid(game.call_button):
+		game.call_button.visible = game.menu == "" and sim.can_call_wave()
+		if game.call_button.visible:
+			out.append({"id": "call", "b": game.call_button, "kind": "call", "key": game.words("空格", "SPC"), "w": TILE.x})
 	if is_instance_valid(game.ult_button) and game.ult_button.visible:
 		out.append({"id": "ult", "b": game.ult_button, "kind": "ult", "key": "Q", "w": ULT_W})
 	return out
@@ -151,7 +162,7 @@ func _process(delta: float) -> void:
 	tiles = collect()
 	var m: Vector2 = pointer()
 	# Expanded while the cursor is near the bottom, a skill is being aimed, or something just fired.
-	var want: float = 1.0 if m.y > size.y - OPEN_BAND or game.skill_aim != "" else 0.0
+	var want: float = 1.0 if m.y > size.y - OPEN_BAND or game.skill_aim != "" or game.rigs.armed() else 0.0
 	for id in pulse:
 		if float(pulse[id]) > .4:
 			want = 1.0
@@ -247,6 +258,11 @@ func spark_target() -> String:
 		return "ult"
 	if not tile_of("overload").is_empty() and float(sim.overload_t) <= 0.0 and float(sim.overload_cd) <= 0.0 and float(sim.overload_charge) < 1.0:
 		return "overload"
+	for t in tiles:
+		if str(t.kind) == "rig":
+			var st: Dictionary = state(t)
+			if not bool(st.ready) and not bool(st.active) and float(st.cool) <= 0.0:
+				return str(t.id)
 	return ""
 
 func update_sparks(delta: float) -> void:
@@ -363,43 +379,85 @@ func state(t: Dictionary) -> Dictionary:
 			var full: float = float(sim.SKILLS[tag].cd)
 			var aiming: bool = game.skill_aim == tag
 			if aiming:
-				return {"ready": true, "active": true, "k": 1.0, "line": game.words("点击战场释放 · 右键取消", "Click the field · right-click cancels"), "cool": 0.0}
+				return {"ready": true, "active": true, "k": 1.0, "line": game.words("点击战场指定释放位置 · 右键取消", "Click the field · right-click cancels"), "cool": 0.0}
 			if cd > 0.0:
-				return {"ready": false, "active": false, "k": 1.0 - cd / full, "line": game.words("冷却 %ds", "Cooling %ds") % ceili(cd), "cool": cd}
+				return {"ready": false, "active": false, "k": 1.0 - cd / full, "line": game.words("冷却剩余 %d 秒", "Cooling %ds") % ceili(cd), "cool": cd}
 			return {"ready": true, "active": false, "k": 1.0, "line": game.words("就绪 · 按 %s", "Ready · press %s") % str(t.key), "cool": 0.0}
 		"overload":
 			var LateGame = sim.LateGame
 			if float(sim.overload_t) > 0.0:
-				return {"ready": false, "active": true, "k": float(sim.overload_t) / LateGame.OVERLOAD_TIME, "line": game.words("过载中 %.1fs", "Overloading %.1fs") % float(sim.overload_t), "cool": 0.0}
+				return {"ready": false, "active": true, "k": float(sim.overload_t) / LateGame.overload_time(sim), "line": game.words("核心过载 · 剩余 %.1f s", "Overloading %.1fs") % float(sim.overload_t), "cool": 0.0}
 			if float(sim.overload_cd) > 0.0:
-				return {"ready": false, "active": false, "k": 1.0 - float(sim.overload_cd) / LateGame.OVERLOAD_COOLDOWN, "line": game.words("冷却 %ds", "Cooling %ds") % ceili(float(sim.overload_cd)), "cool": float(sim.overload_cd)}
+				return {"ready": false, "active": false, "k": 1.0 - float(sim.overload_cd) / (LateGame.Machines.MISS_WAIT if float(sim.overload_charge) >= 1.0 else LateGame.overload_cooldown(sim)), "line": game.words("冷却剩余 %d 秒", "Cooling %ds") % ceili(float(sim.overload_cd)), "cool": float(sim.overload_cd)}
 			if LateGame.overload_ready(sim):
-				return {"ready": true, "active": false, "k": 1.0, "line": game.words("就绪 · 按 E", "Ready · press E"), "cool": 0.0}
-			return {"ready": false, "active": false, "k": float(sim.overload_charge), "line": game.words("充能 %d%% · 战斗与击毁充能", "Charging %d%% · fighting and kills charge it") % int(float(sim.overload_charge) * 100.0), "cool": 0.0}
+				return {"ready": true, "active": false, "k": 1.0, "line": game.words("就绪 · 拖动拉杆或按 E", "Ready · drag the lever or press E"), "cool": 0.0}
+			return {"ready": false, "active": false, "k": float(sim.overload_charge), "line": game.words("充能 %d%% · 交战与击毁目标可获得充能", "Charging %d%% · fighting and kills charge it") % int(float(sim.overload_charge) * 100.0), "cool": 0.0}
+		"rig":
+			return rig_state(str(t.type))
+		"call":
+			return {"ready": true, "active": false, "k": 1.0, "line": game.words("按空格，本波剩余敌人立即来袭 · 本波收入照付", "Space: the rest of the wave comes in now · its income is paid"), "cool": 0.0}
 		_:
+			if game.rigs.armed():
+				return {"ready": true, "active": true, "k": 1.0, "line": game.rigs.arm_line(), "cool": 0.0}
 			if not sim.ult.is_empty() and not sim.ult_unlimited:
-				return {"ready": false, "active": true, "k": 1.0, "line": game.words("打击中", "Striking"), "cool": 0.0}
+				return {"ready": false, "active": true, "k": 1.0, "line": game.words("打击执行中", "Striking"), "cool": 0.0}
 			if sim.ultimate_ready():
-				return {"ready": true, "active": false, "k": 1.0, "line": game.words("就绪 · 按 Q", "Ready · press Q"), "cool": 0.0}
-			return {"ready": false, "active": false, "k": float(sim.ult_charge), "line": game.words("充能 %d%% · 战斗时间与击毁共同充能", "Charging %d%% · battle time and kills charge it") % int(float(sim.ult_charge) * 100.0), "cool": 0.0}
+				return {"ready": true, "active": false, "k": 1.0, "line": game.words("就绪 · 按 Q 启动", "Ready · Q to launch"), "cool": 0.0}
+			return {"ready": false, "active": false, "k": float(sim.ult_charge), "line": game.words("充能 %d%% · 随战斗时间及击毁目标持续充能", "Charging %d%% · battle time and kills charge it") % int(float(sim.ult_charge) * 100.0), "cool": 0.0}
+
+func rig_state(type: String) -> Dictionary:
+	var sim = game.sim
+	var Machines = sim.LateGame.Machines
+	if type == "cord" and float(sim.fly_t) > 0.0:
+		return {"ready": false, "active": true, "k": float(sim.fly_t) / Machines.FLY_TIME, "line": game.words("高速运转 · 剩余 %.1f s · 射速 +%d%%", "Spinning %.1fs · fire rate +%d%%") % [float(sim.fly_t), roundi((Machines.fire_rate(sim) - 1.0) * 100.0)], "cool": 0.0}
+	if type == "hammer" and float(sim.quake_t) > 0.0:
+		return {"ready": false, "active": true, "k": float(sim.quake_t) / float(sim.quake_full), "line": game.words("定身中 %.1fs", "Pinned %.1fs") % float(sim.quake_t), "cool": 0.0}
+	if type in sim.machine_up:
+		var u: Dictionary = game.rigs.entry_of(type)
+		var left: float = float(u.get("left", 0.0))
+		return {"ready": true, "active": false, "k": 1.0, "line": game.words("已弹出 · 在战场上操作 · 还剩 %.1fs", "Up · work it on the field · %.1fs left") % left, "cool": 0.0}
+	var cd: float = float(sim.machine_cd.get(type, 0.0))
+	if cd > 0.0:
+		return {"ready": false, "active": false, "k": 1.0 - cd / (Machines.MISS_WAIT if float(sim.machine_charge.get(type, 0.0)) >= 1.0 else Machines.every(sim, type) * .5), "line": game.words("冷却剩余 %d 秒", "Cooling %ds") % ceili(cd), "cool": cd}
+	var charge: float = float(sim.machine_charge.get(type, 0.0))
+	return {"ready": false, "active": false, "k": charge, "line": game.words("充能 %d%% · 交战与击毁目标可获得充能", "Charging %d%% · fighting and kills charge it") % int(charge * 100.0), "cool": 0.0}
 
 func title_of(t: Dictionary) -> String:
 	match str(t.kind):
+		"rig":
+			match str(t.type):
+				"cord": return game.words("手动飞轮", "Pull-Start Flywheel")
+				"hammer": return game.words("重锤", "Wedge Hammer")
+			return game.words("铡刀", "Guillotine")
 		"skill":
 			return game.protocol_ui.t(game.sim.SKILLS[t.id].n)
 		"overload":
 			return game.words("核心过载", "Core Overload")
+		"call":
+			return game.words("提前叫波", "Call the Wave")
 		_:
 			return game.sim.ultimate_name()
 
 func text_of(t: Dictionary) -> String:
+	var Machines = game.sim.LateGame.Machines
 	match str(t.kind):
+		"rig":
+			var type: String = t.type
+			var every: int = roundi(Machines.every(game.sim, type))
+			match type:
+				"cord":
+					return game.words("拉动绳索，将飞轮加速至目标转速。激活后持续 %d 秒，所有武器射速提升 %d%%。约每 %d 秒可发动一次。", "Pull it up to speed: it holds for %d s and every gun fires %d%% faster. About every %d s.") % [roundi(Machines.FLY_TIME), roundi((Machines.FLY_RATE + Machines.power(game.sim, type)) * 100.0), every]
+				"hammer":
+					return game.words("重锤将楔子完全打入，释放全场冲击波，击退敌人并使其定身 %.1f–%.1f 秒。重锤举升越高，定身时间越长。Boss 被定身期间，其倒计时暂停。约每 %d 秒发动一次。", "Drive the wedge home: the last blow knocks everything back and pins it for %.1f to %.1f s, longer from higher; a pinned colossus's countdown waits. About every %d s.") % [Machines.STUN_MIN, Machines.STUN_MAX + Machines.power(game.sim, type), every]
+			return game.words("铡刀落下，沿落刀方向展开大裂隙。裂隙可直接消灭接触的普通敌人（看着眼熟？），使 Boss 损失 %d%% 生命值。约每 %d 秒触发一次。", "Press the blade through the cable: it cracks the field open. All the crack touches is removed; a colossus loses %d%% of its life. About every %d s.") % [roundi(Machines.SLASH_BOSS * 100.0), every]
 		"skill":
 			return game.protocol_ui.t(game.sim.SKILLS[t.id].d)
 		"overload":
-			return game.words("5 秒内全部武器射速翻倍，并击穿护盾母舰的护盾。用完冷却 30 秒。", "Every gun fires twice as fast for 5 s, and bastion shields burst. Then 30 s to cool.")
+			return game.words("%d 秒内所有武器射速提升 100%%，并附带击穿护盾效果。冷却时间 %d 秒。", "Every gun fires twice as fast for %d s, and bastion shields burst. Then %d s to cool.") % [roundi(game.sim.LateGame.overload_time(game.sim)), roundi(game.sim.LateGame.overload_cooldown(game.sim))]
+		"call":
+			return game.words("觉得这一波太轻松？本波还没出现的敌人立即全部来袭，这一波本来能赚到的收入立刻到账，打完就进入休息。", "Too easy? Everything still to come this wave comes in at once; the income the wave would have paid is paid now, and the break follows when it is cleared.")
 		_:
-			return game.words("本章的毁灭性打击。对巨型威胁只造成固定份额，连续命中逐次减弱。", "This chapter's doomsday strike. Against a colossus it takes a fixed share, less with each further hit.")
+			return game.words("本章终极打击 · 对巨型威胁造成固定比例伤害，连续命中时伤害逐次衰减", "This chapter's doomsday strike. Against a colossus it takes a fixed share, less with each further hit.")
 
 # --- painting ---
 
@@ -422,13 +480,54 @@ func _draw() -> void:
 		draw_tile(t, font)
 	draw_sheen()
 	draw_sparks()
+	var flown: bool = game.rigs.arm_out() > 0.0
 	if card_a > .02:
 		for t in tiles:
-			if str(t.id) == card_id:
+			if str(t.id) == card_id and not (flown and str(t.kind) == "ult"):
 				draw_card(t, font)
+	if flown:
+		draw_launcher(font)
+
+func draw_slot(r: Rect2, font: Font) -> void:
+	# Where the ultimate's keycap stood while it is away. A click here sends it back.
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(.035, .035, .035, .7)
+	box.border_color = Color("3c3c3c")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(int(9.0 * r.size.y / TILE.y))
+	draw_style_box(box, r)
+	draw_string(font, Vector2(r.position.x, r.get_center().y + 5.0), game.words("Q 取消", "Q cancels"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, DIM)
+
+func draw_launcher(font: Font) -> void:
+	# The ultimate's keycap, off the dock: at 0 it is the keycap to the pixel, at 1 the panel.
+	var home: Dictionary = tile_of("ult")
+	if not home.has("rect"):
+		return
+	var out: float = game.rigs.arm_out()
+	var from: Rect2 = home.rect
+	var r: Rect2 = game.rigs.arm_rect(from)
+	var s: float = lerpf(from.size.y / TILE.y, 1.0, out)
+	var beat: float = .5 + .5 * sin(clock * 4.0)
+	var box := StyleBoxFlat.new()
+	box.set_corner_radius_all(int(9.0 * s + 5.0 * out))
+	box.bg_color = Color("2a2110").lerp(Color(.035, .04, .055, .96), out)
+	box.border_color = ACCENT.lerp(Color.WHITE, .25 * beat)
+	box.set_border_width_all(2)
+	box.shadow_color = Color(ACCENT, .18 + .2 * beat)
+	box.shadow_size = int(8.0 * s)
+	draw_style_box(box, r)
+	var c := Vector2(r.position.x + 30.0 * s, r.position.y + TILE.y * .5 * s)
+	var room: float = r.size.x - 64.0 * s
+	glyph("ult", c, 13.0 * s, ACCENT.lerp(Color.WHITE, .35))
+	draw_string(font, Vector2(r.position.x + 52.0 * s, c.y - 2.0 * s), title_of(home), HORIZONTAL_ALIGNMENT_LEFT, room, int(15.0 * s), Color(INK, .95))
+	var sub: String = game.words("就绪", "READY") if out < .85 else game.rigs.arm_line()
+	draw_string(font, Vector2(r.position.x + 52.0 * s, c.y + 15.0 * s), sub, HORIZONTAL_ALIGNMENT_LEFT, room, int(12.0 * s), ACCENT)
 
 func draw_tile(t: Dictionary, font: Font) -> void:
 	var r: Rect2 = t.rect
+	if str(t.kind) == "ult" and game.rigs.arm_out() > 0.0:
+		draw_slot(r, font)
+		return
 	var s: float = r.size.y / TILE.y
 	var st: Dictionary = state(t)
 	var hovered: bool = str(t.id) == hover_id
@@ -488,17 +587,19 @@ func draw_tile(t: Dictionary, font: Font) -> void:
 		while px > 9 and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
 			px -= 1
 		draw_string(font, Vector2(r.position.x + 52.0 * s, r.get_center().y - 2.0 * s), name, HORIZONTAL_ALIGNMENT_LEFT, room, px, Color(INK, .95))
-		var sub: String = game.words("就绪", "READY") if bool(st.ready) else (game.words("打击中", "STRIKING") if bool(st.active) else "%d%%" % int(k * 100.0))
+		var sub: String = game.words("就绪", "READY") if bool(st.ready) else (game.words("打击执行中", "STRIKING") if bool(st.active) else "%d%%" % int(k * 100.0))
 		draw_string(font, Vector2(r.position.x + 52.0 * s, r.get_center().y + 15.0 * s), sub, HORIZONTAL_ALIGNMENT_LEFT, room, int(12.0 * s), ACCENT if amber else DIM)
 	else:
-		glyph(str(t.id) if str(t.kind) == "skill" else "overload", r.get_center() - Vector2(0, 3.0 * s), 14.0 * s, icon_col)
+		glyph(str(t.id) if str(t.kind) in ["skill", "rig", "call"] else "overload", r.get_center() - Vector2(0, 3.0 * s), 14.0 * s, icon_col)
 		if float(st.cool) > 0.0:
 			var num: String = "%d" % ceili(float(st.cool))
 			var fs: int = int(16.0 * s)
 			var nw: float = font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string(font, r.get_center() + Vector2(-nw * .5, fs * .35), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
-	# Hotkey chip, bottom right.
+	# Hotkey chip, bottom right; the machines have none, they are worked by hand.
 	var key: String = str(t.key)
+	if key == "":
+		return
 	var ks: int = int(11.0 * s)
 	var kw: float = maxf(15.0 * s, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, ks).x + 8.0 * s)
 	var chip := Rect2(r.end - Vector2(kw + 4.0 * s, 18.0 * s), Vector2(kw, 14.0 * s))
@@ -554,7 +655,7 @@ func draw_card(t: Dictionary, font: Font) -> void:
 	var tip := Vector2(clampf(r.get_center().x, x + 16.0, x + w - 16.0), y + h)
 	draw_colored_polygon(PackedVector2Array([tip + Vector2(-7, 0), tip + Vector2(7, 0), tip + Vector2(0, 7)]), Color(.07, .07, .07, .96 * a))
 	draw_string(font, Vector2(x + 14.0, y + 24.0), title, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 16, Color(INK, a))
-	var key: String = "[%s]" % str(t.key)
+	var key: String = "[%s]" % str(t.key) if str(t.key) != "" else ""
 	var kw: float = font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	draw_string(font, Vector2(x + w - 14.0 - kw, y + 24.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(ACCENT, a))
 	draw_multiline_string(font, Vector2(x + 14.0, y + 48.0), body, HORIZONTAL_ALIGNMENT_LEFT, w - 28.0, 13, -1, Color(Color("b8b8b8"), a))
@@ -588,6 +689,27 @@ func glyph(kind: String, c: Vector2, r: float, col: Color) -> void:
 				var d: Vector2 = Vector2.from_angle(j * PI * .5)
 				draw_line(c + d * r * .35, c + d * r, col, w, true)
 			draw_circle(c, r * .14, col)
+		"rig_cord":
+			# The flywheel and its rope.
+			draw_arc(c + Vector2(-r * .15, -r * .15), r * .68, 0, TAU, 24, col, w * 1.3, true)
+			draw_circle(c + Vector2(-r * .15, -r * .15), r * .16, col)
+			draw_line(c + Vector2(r * .53, -r * .15), c + Vector2(r * .53, r * .95), col, w, true)
+			draw_circle(c + Vector2(r * .53, r * .95), r * .14, col)
+		"rig_hammer":
+			# A heavy head on its shaft.
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * .85, -r * .85), c + Vector2(r * .85, -r * .85), c + Vector2(r * .85, -r * .15), c + Vector2(-r * .85, -r * .15)]), col)
+			draw_line(c + Vector2(0, -r * .15), c + Vector2(0, r), col, w * 2.0, true)
+		"rig_knife":
+			# The blade on its hinge, coming down.
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * .8, -r * .75), c + Vector2(-r * .35, -r), c + Vector2(r * .95, r * .3), c + Vector2(r * .3, r * .75)]), col)
+			draw_circle(c + Vector2(-r * .62, -r * .62), r * .13, Color(.1, .1, .1, col.a))
+			draw_line(c + Vector2(-r, r * .85), c + Vector2(r, r * .85), col, w, true)
+		"call":
+			# Fast-forward: two solid chevrons pointing on, with a bar.
+			for j in range(2):
+				var x0: float = -r * .85 + j * r * .78
+				draw_colored_polygon(PackedVector2Array([c + Vector2(x0, -r * .7), c + Vector2(x0 + r * .78, 0), c + Vector2(x0, r * .7)]), col)
+			draw_line(c + Vector2(r * .82, -r * .7), c + Vector2(r * .82, r * .7), col, w * 1.4, true)
 		"overload":
 			# A core with two chevrons climbing out of it.
 			draw_arc(c + Vector2(0, r * .35), r * .42, 0, TAU, 20, col, w, true)

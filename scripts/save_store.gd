@@ -7,6 +7,12 @@ var path: String = PATH
 var enabled: bool = true
 
 var task_id: int = -1
+var pending_payload: Dictionary = {}
+var pending_path: String = ""
+var last_write_ok: bool = true
+var last_error: String = ""
+signal save_failed(file_path: String, reason: String)
+var active_path: String = ""
 
 # Scripted test runs (godot --script / -s) must never write the player's real files,
 # whatever a test sets enabled or path to: the real save, preferences and star chart.
@@ -24,43 +30,78 @@ func save_game(sim: RefCounted, settings: Dictionary) -> bool:
 	if not enabled or sim.mode == "title" or int(sim.challenge) >= 0:
 		return false
 	finish_pending()
-	return write(build(sim, settings))
+	var ok: bool=write(build(sim, settings))
+	if not ok: save_failed.emit(path,last_error)
+	return ok
 
-# Autosave: the snapshot is taken here (cheap); JSON encoding and disk writes
-# run on a worker thread so a crowded battlefield never hitches the frame.
+# Snapshot on the main thread; encode JSON and write files on a worker.
+# Requests arriving during a write replace the queued snapshot with the latest one.
 func save_game_async(sim: RefCounted, settings: Dictionary) -> void:
 	# A chapter replay is a separate challenge: it never touches the campaign save.
 	if not enabled or sim.mode == "title" or int(sim.challenge) >= 0:
 		return
 	if OS.has_feature("web"):
-		write(build(sim, settings))
+		if not write(build(sim, settings)): save_failed.emit(path,last_error)
 		return
-	if task_id >= 0 and not WorkerThreadPool.is_task_completed(task_id):
-		return
-	finish_pending()
-	task_id = WorkerThreadPool.add_task(write.bind(build(sim, settings)))
+	pending_payload = build(sim, settings)
+	pending_path = path
+	poll()
 
-func finish_pending() -> void:
+func poll() -> void:
 	if task_id >= 0:
+		if not WorkerThreadPool.is_task_completed(task_id): return
 		WorkerThreadPool.wait_for_task_completion(task_id)
 		task_id = -1
+		if not last_write_ok: save_failed.emit(active_path,last_error)
+	if not pending_payload.is_empty():
+		var payload: Dictionary=pending_payload
+		active_path=pending_path
+		pending_payload={}
+		task_id=WorkerThreadPool.add_task(write.bind(payload,active_path))
+
+func finish_pending() -> void:
+	while task_id >= 0 or not pending_payload.is_empty():
+		if task_id >= 0:
+			WorkerThreadPool.wait_for_task_completion(task_id)
+			task_id=-1
+			if not last_write_ok: save_failed.emit(active_path,last_error)
+		poll()
 
 func build(sim: RefCounted, settings: Dictionary) -> Dictionary:
 	var payload: Dictionary = sim.snapshot()
-	payload["settings"] = settings.duplicate()
+	payload["settings"] = settings.duplicate(true)
 	return payload
 
-func write(payload: Dictionary) -> bool:
-	if protected(path):
+func write(payload: Dictionary, target: String = "") -> bool:
+	var destination: String=path if target=="" else target
+	last_write_ok=false
+	last_error=""
+	if protected(destination):
+		last_error="Protected test path"
 		return false
-	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	var file := FileAccess.open(destination + ".tmp", FileAccess.WRITE)
 	if file == null:
+		last_error="Cannot open save: %s" % error_string(FileAccess.get_open_error())
 		return false
-	file.store_string(JSON.stringify(payload))
+	file.store_string(JSON.stringify(payload,"",true,true))
+	file.flush()
+	var stored: Error=file.get_error()
 	file.close()
-	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, path + ".bak")
-	return DirAccess.rename_absolute(path + ".tmp", path) == OK
+	if stored!=OK:
+		last_error="Cannot write save: %s" % error_string(stored)
+		return false
+	if FileAccess.file_exists(destination):
+		# A corrupt primary must not replace the last readable backup.
+		var previous:=JSON.new()
+		if previous.parse(FileAccess.get_file_as_string(destination))==OK and previous.data is Dictionary and previous.data.get("game","")=="skyguard":
+			var backup_error: Error=DirAccess.copy_absolute(destination,destination+".bak")
+			if backup_error!=OK:
+				last_error="Cannot back up save: %s" % error_string(backup_error)
+				return false
+	var renamed: Error=DirAccess.rename_absolute(destination+".tmp",destination)
+	last_write_ok=renamed==OK
+	if not last_write_ok: last_error="Cannot replace save: %s" % error_string(renamed)
+	return last_write_ok
 
 func read_game() -> Dictionary:
 	finish_pending()

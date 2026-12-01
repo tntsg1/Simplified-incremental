@@ -7,3 +7,4 @@ tools/audio_work/
 tools/analysis_deps/
 *.tmp
 tools/music_in/
+.playwright-cli/
