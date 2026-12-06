@@ -10,7 +10,7 @@ const Protocol = preload("res://scripts/protocol.gd")
 # Rows top to bottom: trunk upgrade key and its chips as [card id, trunk level needed].
 const ROWS: Array = [
 	{"trunk": "damage", "chips": [["hi_ex", 4], ["armor_piercer", 15], ["cull_line", 22], ["execution", 30], ["headhunter", 40], ["glass_cannon", 50]]},
-	{"trunk": "reload", "chips": [["twin_mount", 2], ["reinforced", 20], ["shield_array", 30], ["overclock", 40]]},
+	{"trunk": "reload", "chips": [["twin_mount", 0], ["reinforced", 20], ["shield_array", 30], ["overclock", 40]]},
 	{"trunk": "crit", "chips": [["deadly_crit", 2], ["arc_chain", 6], ["static_field", 40]]},
 	{"trunk": "area", "chips": [["detonation", 2]]},
 	{"trunk": "pierce", "chips": [["ignite", 3], ["fuel", 10], ["napalm", 16], ["searing", 22], ["wildfire", 30]]},

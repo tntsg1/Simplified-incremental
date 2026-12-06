@@ -854,7 +854,7 @@ func draw_archive(age: float, u_scale: float) -> void:
 	layout_buttons(box, u_scale, rise)
 
 func open_archive() -> void:
-	for pair in [[game.words("返回主菜单", "Main menu"), "menu"], [game.words("进入星图", "Star chart"), "chart"], [game.words("重温结局", "Replay ending"), "replay"]]:
+	for pair in [[game.words("开启下一轮", "Start next run"), "next"], [game.words("进入星图", "Star chart"), "chart"], [game.words("返回主菜单", "Main menu"), "menu"], [game.words("重温结局", "Replay ending"), "replay"]]:
 		var action: String = pair[1]
 		var b: Button = game.button(str(pair[0]), func(): game.ending_action(action), action == "menu")
 		b.focus_mode = Control.FOCUS_NONE
@@ -862,8 +862,8 @@ func open_archive() -> void:
 		buttons.append(b)
 
 func layout_buttons(box: Rect2, u_scale: float, rise: float) -> void:
-	var w: float = 220.0 * u_scale
 	var gap: float = 16.0 * u_scale
+	var w: float = minf(220.0 * u_scale, (box.size.x - 48.0 * u_scale - gap * (buttons.size() - 1)) / maxf(1, buttons.size()))
 	var total: float = w * buttons.size() + gap * (buttons.size() - 1)
 	for i in range(buttons.size()):
 		var b: Button = buttons[i]

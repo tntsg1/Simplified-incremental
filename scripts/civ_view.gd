@@ -251,7 +251,7 @@ func _draw() -> void:
 		draw_polyline(pts, Color(ACCENT, .10 * show), 14.0, true)
 		draw_polyline(pts, Color(ACCENT, .22 * show), 5.0, true)
 		draw_polyline(pts, Color(1, .9, .62, .8 * show), 1.6, true)
-		var rate: float = Civ.node_yield(s, Civ.node_level(sim, s))
+		var rate: float = Civ.effective_node_yield(sim, s)
 		var motes: int = 3 + mini(int(rate), 6)
 		for j in range(motes):
 			var q: float = fmod(clock * .55 + j / float(motes) + s * .13, 1.0) * flow
@@ -394,7 +394,7 @@ func draw_node(s: int, p: Vector2, a: float, font: Font) -> void:
 	var tw: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	draw_string_outline(font, p + Vector2(-tw * .5, r + 32), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, Color(.01, .008, .005, .9 * a))
 	draw_string(font, p + Vector2(-tw * .5, r + 32), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(INK, a))
-	var y: String = "Lv.%d · +%s/s" % [lv, Catalog.number(Civ.node_yield(s, lv))]
+	var y: String = "Lv.%d · +%s/s" % [lv, Catalog.number(Civ.effective_node_yield(sim, s))]
 	var yw: float = font.get_string_size(y, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	draw_string_outline(font, p + Vector2(-yw * .5, r + 55), y, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 8, Color(.01, .008, .005, .9 * a))
 	draw_string(font, p + Vector2(-yw * .5, r + 55), y, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(ACCENT, a))
@@ -484,7 +484,11 @@ func draw_card(font: Font, a: float) -> void:
 	var lv: int = Civ.node_level(sim, picked)
 	var top: float = y - 40.0
 	draw_string(font, Vector2(70, top), node_name(picked), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(INK, a))
-	draw_string(font, Vector2(70, top + 32), game.words("等级 %d  ·  能源 +%s / 秒", "Level %d  ·  energy +%s / s") % [lv, Catalog.number(Civ.node_yield(picked, lv))], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK, .7 * a))
+	var support: float = Civ.node_support(sim, picked)
+	var production: String = game.words("等级 %d  ·  能源 +%s / 秒", "Level %d  ·  energy +%s / s") % [lv, Catalog.number(Civ.effective_node_yield(sim, picked))]
+	if support > 1.0:
+		production += game.words("  ·  下一文明支援 +%d%%", "  ·  next civilization support +%d%%") % roundi((support - 1.0) * 100.0)
+	draw_string(font, Vector2(70, top + 32), production, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK, .7 * a))
 	# Only the next breakthrough (design v2 rule 5): the level, what it brings, how far.
 	var nm: int = Civ.next_milestone(lv)
 	var ab: Dictionary = Civ.ABILITIES.get(picked, {})
@@ -511,7 +515,7 @@ func draw_card(font: Font, a: float) -> void:
 		draw_string(font, Vector2(70, ly + (50 if nm > 0 else 0)), game.words("专属能力 · ", "Ability · ") + game.words(str(ab.n[0]), str(ab.n[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(ACCENT, a))
 	var cost: float = Civ.node_cost(sim, picked)
 	var can: bool = sim.money + 0.00001 >= cost
-	var gain: String = game.words("扩建  →  +%s / 秒", "Expand  →  +%s / s") % Catalog.number(Civ.node_yield(picked, lv + 1))
+	var gain: String = game.words("扩建  →  +%s / 秒", "Expand  →  +%s / s") % Catalog.number(Civ.node_yield(picked, lv + 1) * support)
 	var gw: float = font.get_string_size(gain, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	var right: float = w - 70.0
 	expand_rect = Rect2(Vector2(right - gw - 20.0, y - 34.0), Vector2(gw + 20.0, 76.0))

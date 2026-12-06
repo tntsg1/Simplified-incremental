@@ -26,6 +26,14 @@ func run() -> void:
 	game.wave_reports = false
 	root.add_child(game)
 	for i in 3: await process_frame
+	game.start_game(0)
+	var city = game.sim
+	var first: Dictionary = game.civ_hud.pick_goal()
+	check(str(first.get("name", "")).contains("双联装"), "the first city goal points to Twin Mount")
+	city.proto.held.append("twin_mount")
+	city.levels.damage = 2
+	var next: Dictionary = game.civ_hud.pick_goal()
+	check(str(next.get("requirement", "")).contains("Lv.4") and str(next.get("name", "")).contains("高爆弹头"), "the next city goal explains the High-Explosive trunk requirement")
 	game.start_challenge(7)
 	var sim = game.sim
 	await wait(1.5)

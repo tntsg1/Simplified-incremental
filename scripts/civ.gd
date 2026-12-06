@@ -8,7 +8,8 @@ class_name Civ
 #   autonomy). Before chapter 4 it all goes to firepower.
 # Everything lives on the sim (Combat): research, nodes {"stage": level}, energy_split [f, r, a].
 
-const R_WAVE := .75       # each wave held (chapter 1 has no elites or peaks: this is its source)
+const R_WAVE := .75       # research per held wave after the city
+const R_CITY_WAVE := 1.25 # the city has no elites or peak threats to fund its two big upgrades
 const R_ELITE := .03       # 6.3: elites come by the hundred a chapter; .25 made research a flood
 const R_PACK := .5        # each threat of the wave-4 pack
 const R_VANGUARD := 4.0
@@ -35,10 +36,21 @@ static func node_yield(s: int, level: int) -> float:
 			boost *= 2.0
 	return float(s + 1) * pow(NODE_GROW, level - 1) * boost
 
+static func node_support(ctx, s: int) -> float:
+	# The next cleared civilization supports the previous one. This is derived from existing
+	# node levels, so old saves gain the connection without changing or resetting their progress.
+	var next_level: int = node_level(ctx, s + 1)
+	if node_level(ctx, s) <= 0 or next_level <= 0:
+		return 1.0
+	return 1.0 + .1 * log(1.0 + float(next_level)) / log(2.0)
+
+static func effective_node_yield(ctx, s: int) -> float:
+	return node_yield(s, node_level(ctx, s)) * node_support(ctx, s)
+
 static func energy(ctx) -> float:
 	var e: float = 0.0
 	for key in ctx.nodes:
-		e += node_yield(int(key), int(ctx.nodes[key]))
+		e += effective_node_yield(ctx, int(key))
 	return e
 
 static func split(ctx) -> Array:

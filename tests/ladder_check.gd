@@ -49,18 +49,18 @@ func run() -> void:
 	check(near(c.Growth.fold_sum(c, "turret"), 0.01), "reload 25: Volley Order's turret bonus")
 	c.levels.area = 3
 	check(near(c.Growth.fold_mult(c, "cover"), 1.25), "area 3: Wide Fuse x1.25")
-	# A big upgrade: gated by its trunk level, priced on its own units, changes the guns.
+	# City breakthroughs use research; the first is available before a reload purchase.
 	c.levels.damage = 2
 	check("level" in Data.blockers(c, "hi_ex"), "High-Explosive Warhead waits for damage level 4")
 	c.levels.damage = 4
-	c.levels.reload = 2
-	check(Data.blockers(c, "hi_ex").is_empty() and Data.blockers(c, "twin_mount").is_empty(), "the big upgrades open at damage 4 / reload 2")
-	var units: float = float(Protocol.CARDS.twin_mount.units)
-	var trunk_price: float = c.upgrade_cost(Data.upgrade_index(c, "reload")) * c.proto.mult("chipcost")
-	check(near(Data.price(c, "twin_mount"), trunk_price * units), "Twin Mount costs its own units of the reload trunk price")
+	c.levels.reload = 0
+	check(Data.blockers(c, "hi_ex").is_empty() and Data.blockers(c, "twin_mount").is_empty(), "Twin Mount needs no reload level; High-Explosive opens at damage 4")
+	check(near(Data.price(c, "twin_mount"), 4.0), "Twin Mount costs four research")
 	var before_dmg: float = c.shot_damage(0)
 	c.money = 1e30
+	c.research = 9.0
 	check(Data.buy(c, "twin_mount") and "twin_mount" in c.proto.held, "Twin Mount can be bought")
+	check(near(c.research, 5.0), "Twin Mount spends research")
 	c.calc.clear()
 	check(c.proto.fx("twin") > 0.0, "Twin Mount raises the twin flag (two rounds per launcher)")
 	check(c.shot_damage(0) > before_dmg * 1.2, "Twin Mount adds about 25% damage")

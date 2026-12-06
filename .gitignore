@@ -1,5 +1,6 @@
 .godot/
 build/
+build_expedition/
 proofs/
 tools/__pycache__/
 tools/audio_source/

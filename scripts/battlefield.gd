@@ -728,6 +728,7 @@ var pops_this_frame: int = 0
 var batch_text: Array = []  # [text, pos, color, size] queued while batching
 # Measurement only (tests): sections of the field draw to leave out, from SG_SKIP.
 var skip: PackedStringArray = OS.get_environment("SG_SKIP").split(",", false)
+var body_scale_mult: float = 1.0  # the expedition shows its few rooftop guns larger (classic: 1)
 var kills_this_frame: int = 0
 var shards_this_frame: int = 0
 var status_live: Dictionary = {}  # live status strike effects per kind ("react" for all reactions)
@@ -737,6 +738,8 @@ var boss_hit_crit: bool = false
 var boss_hit_clock: float = 0.0
 
 func add_number(pos: Vector2, value: float, critical: bool, boss: bool, size: int) -> void:
+	if "numbers" in skip:
+		return  # the expedition shows its own (run_fx.gd)
 	# Skip a number that would land on top of a fresh one: overlapping digits read as noise.
 	if not boss:
 		# Clarity (TODO 382): on a crowded field only a few numbers at a time, well apart.
@@ -1094,7 +1097,7 @@ func animate(delta: float, real_delta: float = -1.0) -> void:
 			count_kills(sim.kills - kills_seen)
 			kills_seen = sim.kills
 	# Waves roll into each other now, so a short banner marks each new wave.
-	if sim != null and sim.mode == "wave":
+	if sim != null and sim.mode == "wave" and not "banner" in skip:  # (the expedition has its own line)
 		var key: String = "%d-%d" % [sim.stage, sim.wave]
 		if key != banner_wave:
 			banner_wave = key
@@ -2457,7 +2460,8 @@ func stage_scene_body(index: int, preview_reveal: float = -1.0) -> void:
 			# city_sky) stand on this ground line now.
 			draw_line(Vector2(-150, 600), Vector2(1150, 600), DIM, 1.5)
 			# Left of centre: the notice line above the dock sits over the middle of the ground.
-			ink(TranslationServer.translate("01 / 防御指挥中心"), Vector2(-120, 624), DIM, 12)
+			if not "ground_label" in skip:  # (the expedition's module cards stand here)
+				ink(TranslationServer.translate("01 / 防御指挥中心"), Vector2(-120, 624), DIM, 12)
 		1:
 			ring(c, 190, DARK)
 			ring(c, 247, DARK)
@@ -2780,13 +2784,14 @@ func draw_bodies() -> void:
 			if s == stage_now:
 				# The body itself: rooftops are blocks, the rest their own natural shape.
 				if s == 0:
-					draw_rect(Rect2(at - Vector2(size, size * .5), Vector2(size * 2, size)), Color("2a2a2a"))
+					if converted or not "body_sockets" in skip:  # (no empty rooftop blocks in the expedition)
+						draw_rect(Rect2(at - Vector2(size, size * .5), Vector2(size * 2, size)), Color("2a2a2a"))
 				elif body_has_disc(s, k):
 					draw_circle(at, size, Color("2c2c2c").lerp(GREY, .25 if converted else 0.0))
 				if not converted and s >= 2 and s != 7:
 					natural_glyph(str(sim.BODIES[s][k].get("form", "node")), at, size, k)
 			if converted:
-				var scale: float = body_visual_scale(s, k)
+				var scale: float = body_visual_scale(s, k) * body_scale_mult
 				var radius: float = (size + 7.0) * 1.5
 				var aim := Vector2.from_angle(float(body_aim.get(key, -PI * .5)))
 				# Fast mechanical recoil, then a small damped return; no simulation movement.
@@ -2816,7 +2821,7 @@ func draw_bodies() -> void:
 					ink(TranslationServer.translate(str(sim.BODIES[s][k].weapon)), at + Vector2(-24, -radius * scale - 12), INK, 11)
 				if s == stage_now and s not in atlas.MAPPED and hover.distance_to(at) < size + 16:
 					ink(TranslationServer.translate(str(sim.BODIES[s][k].weapon)), at + Vector2(-24, -size - 22), INK, 12)
-			elif s == stage_now:
+			elif s == stage_now and not "body_sockets" in skip:  # (the expedition has no sockets to buy)
 				var hovered: bool = k == body_hover
 				var dash_r: float = size + 9 + sin(clock * 3 + k) * 1.5
 				for j in range(0, 16, 2):

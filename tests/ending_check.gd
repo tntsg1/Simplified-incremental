@@ -115,7 +115,7 @@ func run() -> void:
 	check(float(game.cinema.t) >= scene.ARCHIVE_AT, "skip jumps to the Honor Archive")
 	await play_from(float(game.cinema.t), 2.5)
 	await shot("10_archive")
-	check(scene.buttons.size() == 3, "the archive offers its three choices")
+	check(scene.buttons.size() == 4 and scene.buttons[0].text == game.words("开启下一轮", "Start next run"), "the archive offers the next run alongside its other choices")
 	game._process(.016)
 	check(game.cinema.ending_active() and game.menu == "", "the archive holds until the player chooses")
 	game.ending_action("replay")

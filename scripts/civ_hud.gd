@@ -141,6 +141,19 @@ func pick_goal() -> Dictionary:
 			best_t = t
 			best = g
 			best["short"] = short
+	# The city has no other permanent goal before its first big upgrades. If the next one is
+	# blocked only by a trunk level, show that requirement instead of leaving the HUD blank.
+	if best.is_empty() and int(sim.stage) == 0:
+		for id in ["twin_mount", "hi_ex"]:
+			if Data.owned(sim, id) or Data.blockers(sim, id) != ["level"]:
+				continue
+			var row: int = Data.row_of(id)
+			var key: String = str(Data.ROWS[row].trunk)
+			var index: int = Data.upgrade_index(sim, key)
+			if index < 0:
+				continue
+			var card: Dictionary = Protocol.CARDS[id]
+			return {"kind": "big", "research": true, "short": 1.0, "requirement": game.words("%s 升至 Lv.%d", "%s to Lv.%d") % [TranslationServer.translate(sim.catalog.upgrades[index].title), Data.need_level(id)], "name": game.words("解锁 · ", "Unlock · ") + game.words(str(card.n[0]), str(card.n[1]))}
 	return best
 
 func _gui_input(event: InputEvent) -> void:
@@ -169,7 +182,9 @@ func draw_goal(font: Font, at: Vector2) -> void:
 	var sim = game.sim
 	var short: float = float(goal.get("short", 0.0))
 	var lead: String
-	if short <= 0.0:
+	if goal.has("requirement"):
+		lead = str(goal.requirement)
+	elif short <= 0.0:
 		lead = game.words("可以买了", "Ready")
 	elif bool(goal.research):
 		lead = game.words("再 %s 科研", "%s research to go") % Catalog.number(short)

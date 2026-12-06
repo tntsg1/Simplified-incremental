@@ -229,6 +229,10 @@ func lane(key: String, pan: float) -> String:
 	# field's bus is muffled: they take the clear lead so their bright click is heard.
 	if key.begins_with("ult_") or key.begins_with("ui_") or key.begins_with("upgrade") or key=="purchase":
 		return "Skyguard Lead"
+	# Money counted outside a fight (the expedition's pay-out, the stop) must ring bright, not through
+	# the field's closed-down bus.
+	if muffled and key.begins_with("coin"):
+		return "Skyguard Lead"
 	# An ultimate's own beats land while the field is hushed for it, and the hush must not take them.
 	if key.begins_with("prime_") or key.begins_with("drop_") or key=="fourier_note" or key=="foil_flatten" or key=="launch_go":
 		return "Skyguard Lead"

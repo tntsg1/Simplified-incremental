@@ -73,6 +73,8 @@ func run() -> void:
 	check(c.mode=="intermission" and c.wave==1 and c.health==100,"a cleared wave heals into the break between waves")
 	for i in range(int(c.BREAK_TIME*60.0)+2):
 		c.advance(1.0/60)
+		if c.mode == "wave" and c.wave == 2:
+			break
 	check(c.mode=="wave" and c.wave==2,"the break runs out into the next wave")
 	c.wave_elapsed=200
 	c.start_boss()

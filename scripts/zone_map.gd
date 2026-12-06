@@ -106,6 +106,19 @@ func line_mesh(pts: PackedVector3Array, cols: PackedColorArray, col: Color, pare
 	parent.add_child(mi)
 	return mi
 
+func tri_mesh(pts: PackedVector3Array, cols: PackedColorArray, col: Color, parent: Node3D) -> MeshInstance3D:
+	var am := ArrayMesh.new()
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pts
+	arr[Mesh.ARRAY_COLOR] = cols
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = m(col)
+	parent.add_child(mi)
+	return mi
+
 func glow(parent: Node3D, pos: Vector3, col: Color, size: float) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * size
@@ -226,19 +239,51 @@ func build_layer(s: int) -> Dictionary:
 				pts.append(Vector3(i, 0, -10)); pts.append(Vector3(i, 0, 10))
 				pts.append(Vector3(-10, 0, i)); pts.append(Vector3(10, 0, i))
 				for k in range(4):
-					cs.append(Color(1, 1, 1, .08))
-			for k in range(260):
-				var p := Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
-				var hgt: float = maxf(.1, 2.8 - p.length() * .3) * rng.randf_range(.3, 1.0)
-				pts.append(p); pts.append(p + Vector3(0, hgt, 0))
-				cs.append(Color(1, 1, 1, .55)); cs.append(Color(1, 1, 1, .05))
+					cs.append(Color(1, 1, 1, .06))
 			line_mesh(pts, cs, Color(gold, 1.0), root)
+			# The city at night from above (TODO 445; the old rising tower strokes read as rain):
+			# lit blocks between the streets, denser and brighter toward the centre, each split
+			# into a few lots, with a scatter of single lights out in the suburbs.
+			var tris := PackedVector3Array()
+			var tc := PackedColorArray()
+			var edge := PackedVector3Array()
+			var ec := PackedColorArray()
+			var lights: Array = []
+			for gx in range(-10, 10):
+				for gz in range(-10, 10):
+					var c := Vector3(gx + .5, 0, gz + .5)
+					var den: float = exp(-c.length_squared() / 34.0) + .16 * exp(-(c - Vector3(-5, 0, 3.2)).length_squared() / 5.0) + .16 * exp(-(c - Vector3(5.5, 0, -4)).length_squared() / 5.0)
+					if rng.randf() > .14 + den * 1.0:
+						continue
+					var lots: int = 1 + int(den * 3.0 + rng.randf())
+					for l in range(lots):
+						var lx: float = rng.randf_range(.14, .5)
+						var lz: float = rng.randf_range(.14, .5)
+						var w0: float = rng.randf_range(.18, .86 - lx)
+						var z0: float = rng.randf_range(.18, .86 - lz)
+						var o := Vector3(gx + w0, 0, gz + z0)
+						var q: Array = [o, o + Vector3(lx, 0, 0), o + Vector3(lx, 0, lz), o + Vector3(0, 0, lz)]
+						var lit: float = clampf(.025 + den * .1 + rng.randf_range(-.015, .02), .015, .12)
+						var warm := Color(1, .68 + .14 * rng.randf(), .38 + .22 * den, lit)
+						for idx in [0, 1, 2, 0, 2, 3]:
+							tris.append(q[idx]); tc.append(warm)
+						if den > .45:
+							for e in 4:
+								edge.append(q[e]); edge.append(q[(e + 1) % 4])
+								ec.append(Color(1, .86, .62, .22 * den)); ec.append(Color(1, .86, .62, .22 * den))
+				if gx % 2 == 0:
+					for k in range(6):
+						var lp := Vector3(rng.randf_range(-9.6, 9.6), 0, rng.randf_range(-9.6, 9.6))
+						lights.append([lp, rng.randf_range(.25, .7), .9])
+			tri_mesh(tris, tc, Color(1, 1, 1, 1), root)
+			line_mesh(edge, ec, Color(1, 1, 1, 1), root)
+			points(root, lights, Color(1, .86, .6), .05)
 			var river := PackedVector3Array()
 			var rc := PackedColorArray()
 			for k in range(40):
 				var t0: float = -10.0 + k * .5
 				river.append(Vector3(t0, 0, sin(t0 * .35) * 2.5 + 2.0)); river.append(Vector3(t0 + .5, 0, sin((t0 + .5) * .35) * 2.5 + 2.0))
-				rc.append(Color(.7, .85, 1, .35)); rc.append(Color(.7, .85, 1, .35))
+				rc.append(Color(.7, .85, 1, .2)); rc.append(Color(.7, .85, 1, .2))
 			line_mesh(river, rc, Color(1, 1, 1, 1), root)
 			for d in [Vector3(0, 0, 0), Vector3(-5, 0, 3.2), Vector3(-1, 0, -6), Vector3(5.5, 0, -4), Vector3(-6, 0, -3), Vector3(7, 0, 5), Vector3(4, 0, 2.5), Vector3(8, 0, -1), Vector3(-8, 0, 6), Vector3(1, 0, 8)]:
 				anchors.append(d + Vector3(0, .3, 0))
@@ -501,12 +546,13 @@ func build() -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
 	overlay.draw.connect(draw_overlay)
-	push_switch = Button.new()
-	push_switch.focus_mode = Control.FOCUS_NONE
-	push_switch.add_theme_font_override("font", game.font)
-	add_child(push_switch)
-	game.bar_style(push_switch, false)
-	push_switch.pressed.connect(func(): game.toggle_auto_push())
+	if game.has_method("toggle_auto_push"):  # the expedition's chart (run_map.gd) has no auto-push
+		push_switch = Button.new()
+		push_switch.focus_mode = Control.FOCUS_NONE
+		push_switch.add_theme_font_override("font", game.font)
+		add_child(push_switch)
+		game.bar_style(push_switch, false)
+		push_switch.pressed.connect(func(): game.toggle_auto_push())
 
 func zone_state(s: int, w: int) -> String:
 	if s == int(sim.stage) and ((w == int(sim.wave) and sim.mode != "boss") or (w == 11 and sim.mode == "boss")):

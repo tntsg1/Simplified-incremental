@@ -25,6 +25,15 @@ func run() -> void:
 	Civ.chapter_cleared(c)
 	check(Civ.node_level(c, 0) == 1 and is_equal_approx(c.research, Civ.R_BOSS), "clearing chapter 1 pays research and adds its node")
 	check(is_equal_approx(Civ.energy(c), 1.0) and Civ.fire_mult(c) > 1.2, "the city node yields 1 energy, all of it firepower (x%.2f)" % Civ.fire_mult(c))
+	var chain = Combat.new()
+	chain.start_new(1)
+	chain.nodes = {"0": 1, "1": 1}
+	check(is_equal_approx(Civ.node_support(chain, 0), 1.1) and is_equal_approx(Civ.energy(chain), 3.1), "the earth node supports the city without changing its saved level")
+	chain.nodes["1"] = 3
+	check(is_equal_approx(Civ.node_support(chain, 0), 1.2) and Civ.node_level(chain, 0) == 1, "expanding the later node improves support without granting free levels")
+	var chain_copy = Combat.new()
+	chain_copy.start_new(1)
+	check(chain_copy.restore(JSON.parse_string(JSON.stringify(chain.snapshot()))) and is_equal_approx(Civ.energy(chain_copy), Civ.energy(chain)), "node support survives a save without separate state")
 	check(c.damage_multiplier() > base_dmg * 1.2, "firepower reaches the damage multiplier")
 	check(is_equal_approx(Civ.research_rate(c), 0.0), "before chapter 4 nothing goes to research")
 	c.stage = 3

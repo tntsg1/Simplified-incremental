@@ -1402,6 +1402,85 @@ func leave_title() -> void:
 	if is_instance_valid(title_screen) and title_screen.visible and ui_motion:
 		title_screen.leave()
 
+var industry_trial: CanvasLayer
+
+func open_industry_trial() -> void:
+	if menu != "title" or is_instance_valid(industry_trial):
+		return
+	var trial = preload("res://scenes/industry_prototype.tscn").instantiate()
+	trial.embedded = true
+	trial.muted = not sound_on
+	trial.reduced_effects = reduced_effects
+	trial.theme = theme
+	trial.campaign_button = button
+	trial.exit_requested.connect(close_industry_trial)
+	industry_trial = CanvasLayer.new()
+	industry_trial.layer = 20
+	add_child(industry_trial)
+	industry_trial.add_child(trial)
+	if is_instance_valid(title_screen):
+		title_screen.hide()
+	if is_instance_valid(modal):
+		modal.hide()
+	set_process(false)
+	set_process_input(false)
+	set_process_unhandled_input(false)
+
+func close_industry_trial() -> void:
+	if not is_instance_valid(industry_trial):
+		return
+	industry_trial.hide()
+	industry_trial.queue_free()
+	industry_trial = null
+	set_process(true)
+	set_process_input(true)
+	set_process_unhandled_input(true)
+	show_title()
+
+# --- the expedition (TODO 444): its own screen over the title, like the industry trial ---
+var expedition: CanvasLayer
+var expedition_pan: Callable
+
+func open_expedition() -> void:
+	if menu != "title" or is_instance_valid(expedition) or is_instance_valid(industry_trial):
+		return
+	var run = preload("res://scenes/run.tscn").instantiate()
+	run.host = self
+	run.exit_requested.connect(close_expedition)
+	expedition = CanvasLayer.new()
+	expedition.layer = 20
+	add_child(expedition)
+	expedition.add_child(run)
+	if is_instance_valid(title_screen):
+		title_screen.hide()
+	if is_instance_valid(modal):
+		modal.hide()
+	# The title's own glass would bend the expedition's input a second time: it has its own.
+	cockpit.set_process_input(false)
+	cockpit.hide()
+	expedition_pan = audio.pan_of
+	audio.pan_of = func(point: Vector2) -> float: return (run.field.get_global_transform_with_canvas() * point).x / maxf(1.0, size.x)
+	audio.menu_music = ""
+	set_process(false)
+	set_process_input(false)
+	set_process_unhandled_input(false)
+
+func close_expedition() -> void:
+	if not is_instance_valid(expedition):
+		return
+	expedition.hide()
+	expedition.queue_free()
+	expedition = null
+	cockpit.set_process_input(true)
+	cockpit.show()
+	if expedition_pan.is_valid():
+		audio.pan_of = expedition_pan
+	audio.muffled = false
+	set_process(true)
+	set_process_input(true)
+	set_process_unhandled_input(true)
+	show_title()
+
 func open_chapter_select() -> void:
 	var from_results: bool = menu != "title"
 	close_modal(true)
@@ -1453,6 +1532,7 @@ func show_classic_title() -> void:
 			start_game()
 		else:
 			confirm_new(),saved.is_empty()))
+	v.add_child(button(words("工业前线试玩", "Industry trial"), open_industry_trial))
 	v.add_child(button(TranslationServer.translate("退出"),func():get_tree().quit()))
 	language_button = button(str(LANGUAGE_NAMES.get(language, language)) + "  ▾", open_language_menu)
 	v.add_child(language_button)
@@ -2382,6 +2462,11 @@ func ending_action(action: String) -> void:
 	show_title()
 	if action == "chart":
 		open_star_chart()
+	elif action == "next":
+		if saved.is_empty():
+			start_game()
+		else:
+			confirm_new()
 
 func update_lens() -> void:
 	var on: bool = not sim.ult.is_empty() and str(sim.ult.kind) == "photoid" and not reduced_effects

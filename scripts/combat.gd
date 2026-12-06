@@ -4140,7 +4140,7 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 		# upgrade and breathe before the next one (TODO 353).
 		if wave < 10 and not siege:
 			pay_speed_clear()
-		Civ.earn(self, Civ.R_WAVE)
+		Civ.earn(self, Civ.R_CITY_WAVE if stage == 0 else Civ.R_WAVE)
 		note_clear(wave_elapsed)
 		if not siege and challenge < 0:
 			var first: bool = wave > int(zone_max.get(str(stage), 0))
