@@ -3,26 +3,26 @@
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
 pack.rare.name | 稀有包 | 限 4 字
 pack.rare.text | 三块稀有芯片，挑 1 个
-shop.build_panel.14 | 打开
-shop.pack_title.1 | 「%s」· 挑 1 个
-shop.build.4 | 下一尺度 Boss 规则：%s
-shop.build_panel.15 | 补充包 · 本局第一个免费
-shop.fire_line.1 | 每发 %s；每秒 %s 发
-shop.fire_line.2 | ；批量 ×%s
-shop.build_choices.1 | 点一张拿起，再点「拿走」 · 不拿也行，钱不退
-shop.build_choices.2 | 都不要 · 钱不退
+pack.legend.name | 全押奖励 | 限 4 字
+pack.legend.text | 最高稀有度的芯片，挑 1 个
 order.slot_body.name | 天体炮扩建
 order.slot_body.text | 天体炮槽 +1
+shop.build.2 | 打崩 · 本场奖励清零 · 核心 -%d
+shop.build.3 | 时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯
+shop.build.4 | 时间回溯 · 调整后再战 · 剩余 %d 次回溯
+shop.build.5 | 押注%s +%d
+shop.build.6 | 押注输了
+shop.build.9 | 下一尺度 Boss 规则：%s
 shop.build_rule2.1 | 下一尺度
 shop.build_rule2.2 | 本尺度
 shop.build_rule2.3 | %s Boss 还有第二条规则：%s（补给站不保底）
 shop.build_rule2.4 | 选一条取消，Boss 生命值 +30%
 shop.build_rule2.5 | 取消 ✓  
 shop.build_rule2.6 | 取消  
-shop.build.5 | 打崩 · 本场奖励清零 · 核心 -%d
-shop.build.7 | 时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯
-shop.build.8 | 时间回溯 · 调整后再战 · 剩余 %d 次回溯
-pack.legend.name | 全押奖励 | 限 4 字
-pack.legend.text | 最高稀有度的芯片，挑 1 个
-shop.build.9 | 押注%s +%d
-shop.build.10 | 押注输了
+shop.fire_line.1 | 每发 %s；每秒 %s 发
+shop.fire_line.2 | ；批量 ×%s
+shop.build_panel.12 | 补充包 · 本局第一个免费
+shop.build_panel.15 | 打开
+shop.pack_title.1 | 「%s」· 挑 1 个
+shop.build_choices.1 | 点一张拿起，再点「拿走」 · 不拿也行，钱不退
+shop.build_choices.2 | 都不要 · 钱不退

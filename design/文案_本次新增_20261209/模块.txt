@@ -2,12 +2,21 @@
 # 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
 card.kind.gamble | 赌博 | 限 5 字
+card.kind.body | 天体 | 限 5 字
+card.step_text.1 | → 射速
+card.formula_text.1 | %s\t→ 射速\t射速 +%d%%
+card.formula_text.4 |    射速 +%d%%
+card.formula_text.6 |  → 最高 = 
+card.popup_text.3 | \n成长 +10%/尺度，不受次数 / 额度上限限制
+combat.fire_body.1 | 天体炮开火
+combat.pledge_check.1 | 抵押 -%d
+combat.fire_weapon.1 | 回响 ×%d
 combat.apply_damage.4 | 殉爆
-combat.apply_damage.5 | 余波
 combat.spin_roulette.1 | 轮盘 · %s
 combat.draw_lottery.1 | 安慰奖 · 核心 +%d
 combat.draw_lottery.2 | 头奖 · 单发 ×%d
 combat.draw_lottery.3 | 二奖 · 射速 +60%
+combat.pass_overflow.1 | 溢流
 module.gambler.name | 赌徒弹头 | 限 5 字
 module.gambler.text | 每发 25% ×3 | 限 13 字
 module.gambler.expect | 伤害 +58% 保底 6 | 限 11 字
@@ -23,11 +32,8 @@ module.fuse.expect | 约 27% 保底 5 | 限 11 字
 module.dice.name | 掷骰 | 限 5 字
 module.dice.text | 击毁 5% +1 点 | 限 13 字
 module.dice.expect | 百次 +6 点 保底 40 | 限 11 字
-module.jackpot.name | 彩金 | 限 5 字
 module.jackpot.text | 每场胜利 25% +6 点 | 限 13 字
 module.jackpot.expect | 每场 +2 点 保底 4 | 限 11 字
-card.formula_text.5 |  → 最高 = 
-combat.pass_overflow.1 | 溢流
 module.breeder.name | 增殖炉 | 限 5 字
 module.breeder.text | 每击毁 1 个敌人，单发倍率永久 +0.0025
 module.profit.name | 利润炉 | 限 5 字
@@ -36,13 +42,6 @@ module.compound.name | 复利装药 | 限 5 字
 module.compound.text | 每打赢 1 场，单发倍率永久 ×1.03；入手时按已赢场数的一半补算，向下取整
 module.overflow.name | 溢流 | 限 5 字
 module.overflow.text | 击毁敌人后，多出的伤害传给最近的目标，最多连传 4 个；不受惰性残骸影响
-modules.display.2 | 射速 +%d%%
-card.step_text.1 | → 射速
-card.formula_text.6 | %s\t→ 射速\t射速 +%d%%
-card.formula_text.7 |    射速 +%d%%
-combat.pledge_check.1 | 抵押 -%d
-combat.fire_weapon.2 | 回响 ×%d
-combat.fire_one.1 | 回响
 module.teardown.name | 拆解回炉 | 限 5 字
 module.teardown.text | 每拆解一门炮，所有炮的单发倍率永久 ×1.06，最多拆解 7 次
 module.reserve.name | 战备引擎 | 限 5 字
@@ -57,13 +56,6 @@ module.swap.name | 算力转换 | 限 5 字
 module.swap.text | 左边紧邻的那块加法芯片不再加单发，每 10 点折成所有炮射速 +10%（最多 +150%）
 module.pledge.name | 抵押防线 | 限 5 字
 module.pledge.text | 敌人漏过时不扣核心生命，改扣 3 战备点，并对全场敌人造成漏过敌人最大生命值 25% 的伤害；每场最多 8 次
-modules.resolve.1 | →射速
-modules.display.3 | 本尺度 %d/%d · 累计 +%d
-modules.display.4 | 左边要是加法芯片
-modules.display.5 | 刷新 -%d
-card.kind.body | 天体 | 限 5 字
-card.popup_text.4 | \n成长 +10%/尺度，不受次数 / 额度上限限制
-combat.fire_body.1 | 天体炮开火
 module.lineage.name | 星体谱系 | 限 5 字
 module.lineage.text | 你带的每一类天体炮，各给主炮一项加成
 module.kin.name | 同类共鸣 | 限 5 字
@@ -72,4 +64,9 @@ module.charge.name | 天体充能 | 限 5 字
 module.charge.text | 天体炮每开火一次，给左边紧邻的计数芯片（回响、首发）加 1 次计数；左边不是计数芯片时，改为主炮下一发单发 ×1.15（最多叠 4 层）
 main.kind.gamble | 赌博 | 限 5 字
 main.kind.body | 天体 | 限 5 字
-modules.display.6 | %d 类
+modules.resolve.1 | →射速
+modules.display.1 | 本尺度 %d/%d · 累计 +%d
+modules.display.2 | 射速 +%d%%
+modules.display.3 | 左边要是加法芯片
+modules.display.4 | 刷新 -%d
+modules.display.5 | %d 类

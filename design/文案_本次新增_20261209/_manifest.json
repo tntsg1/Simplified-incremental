@@ -65,9 +65,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2649,
-    "end": 2653,
+    "line": 51,
+    "start": 3446,
+    "end": 3450,
     "q": "\""
    }
   ],
@@ -80,9 +80,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2663,
-    "end": 2667,
+    "line": 51,
+    "start": 3460,
+    "end": 3464,
     "q": "\""
    }
   ],
@@ -95,9 +95,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2677,
-    "end": 2683,
+    "line": 51,
+    "start": 3474,
+    "end": 3480,
     "q": "\""
    }
   ],
@@ -110,9 +110,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2693,
-    "end": 2697,
+    "line": 51,
+    "start": 3490,
+    "end": 3494,
     "q": "\""
    }
   ],
@@ -125,9 +125,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2708,
-    "end": 2712,
+    "line": 51,
+    "start": 3505,
+    "end": 3509,
     "q": "\""
    }
   ],
@@ -140,9 +140,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2722,
-    "end": 2727,
+    "line": 51,
+    "start": 3519,
+    "end": 3524,
     "q": "\""
    }
   ],
@@ -155,9 +155,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2737,
-    "end": 2741,
+    "line": 51,
+    "start": 3534,
+    "end": 3538,
     "q": "\""
    }
   ],
@@ -170,9 +170,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2750,
-    "end": 2754,
+    "line": 51,
+    "start": 3547,
+    "end": 3551,
     "q": "\""
    }
   ],
@@ -185,9 +185,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2765,
-    "end": 2769,
+    "line": 51,
+    "start": 3562,
+    "end": 3566,
     "q": "\""
    }
   ],
@@ -200,9 +200,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2781,
-    "end": 2785,
+    "line": 51,
+    "start": 3578,
+    "end": 3582,
     "q": "\""
    }
   ],
@@ -215,9 +215,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 34,
-    "start": 2795,
-    "end": 2799,
+    "line": 51,
+    "start": 3592,
+    "end": 3596,
     "q": "\""
    }
   ],
@@ -230,9 +230,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 43,
-    "start": 3202,
-    "end": 3208,
+    "line": 60,
+    "start": 3999,
+    "end": 4005,
     "q": "\""
    }
   ],
@@ -245,9 +245,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 71,
-    "start": 4309,
-    "end": 4315,
+    "line": 88,
+    "start": 5106,
+    "end": 5112,
     "q": "\""
    },
    {
@@ -261,90 +261,90 @@
   "func": "step_text",
   "text_now": "→ 射速"
  },
- "card.formula_text.6": {
+ "card.formula_text.1": {
   "orig": "%s\\t→ 射速\\t射速 +%d%%",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 95,
-    "start": 5465,
-    "end": 5485,
+    "line": 112,
+    "start": 6262,
+    "end": 6282,
     "q": "\""
    }
   ],
   "func": "formula_text",
   "text_now": "%s\\t→ 射速\\t射速 +%d%%"
  },
- "card.formula_text.1": {
+ "card.formula_text.2": {
   "orig": "（复制",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 98,
-    "start": 5578,
-    "end": 5583,
+    "line": 115,
+    "start": 6375,
+    "end": 6380,
     "q": "\""
    }
   ],
   "func": "formula_text",
   "text_now": "（复制"
  },
- "card.formula_text.2": {
+ "card.formula_text.3": {
   "orig": "%s（条件）\\t%s\\t条件满足时生效",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 107,
-    "start": 5983,
-    "end": 6004,
+    "line": 124,
+    "start": 6780,
+    "end": 6801,
     "q": "\""
    }
   ],
   "func": "formula_text",
   "text_now": "%s（条件）\\t%s\\t条件满足时生效"
  },
- "card.formula_text.7": {
+ "card.formula_text.4": {
   "orig": "   射速 +%d%%",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 111,
-    "start": 6276,
-    "end": 6289,
+    "line": 128,
+    "start": 7073,
+    "end": 7086,
     "q": "\""
    }
   ],
   "func": "formula_text",
   "text_now": "   射速 +%d%%"
  },
- "card.formula_text.3": {
+ "card.formula_text.5": {
   "orig": "\\n条件全满足：",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 113,
-    "start": 6429,
-    "end": 6439,
+    "line": 130,
+    "start": 7226,
+    "end": 7236,
     "q": "\""
    }
   ],
   "func": "formula_text",
   "text_now": "\\n条件全满足："
  },
- "card.formula_text.5": {
+ "card.formula_text.6": {
   "orig": " → 最高 = ",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 113,
-    "start": 6465,
-    "end": 6475,
+    "line": 130,
+    "start": 7262,
+    "end": 7272,
     "q": "\""
    }
   ],
@@ -357,9 +357,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 182,
-    "start": 10316,
-    "end": 10336,
+    "line": 199,
+    "start": 11113,
+    "end": 11133,
     "q": "\""
    }
   ],
@@ -372,9 +372,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 272,
-    "start": 13665,
-    "end": 13669,
+    "line": 289,
+    "start": 14462,
+    "end": 14466,
     "q": "\""
    }
   ],
@@ -387,16 +387,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 272,
-    "start": 13709,
-    "end": 13720,
+    "line": 289,
+    "start": 14506,
+    "end": 14517,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 606,
-    "start": 26813,
-    "end": 26824,
+    "line": 623,
+    "start": 27610,
+    "end": 27621,
     "q": "\""
    }
   ],
@@ -409,23 +409,23 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 274,
-    "start": 13783,
-    "end": 13794,
+    "line": 291,
+    "start": 14580,
+    "end": 14591,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1392,
-    "start": 57894,
-    "end": 57905,
+    "line": 1405,
+    "start": 58564,
+    "end": 58575,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1445,
-    "start": 60090,
-    "end": 60101,
+    "line": 1458,
+    "start": 60760,
+    "end": 60771,
     "q": "\""
    }
   ],
@@ -438,9 +438,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 276,
-    "start": 13838,
-    "end": 13845,
+    "line": 293,
+    "start": 14635,
+    "end": 14642,
     "q": "\""
    },
    {
@@ -460,16 +460,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 279,
-    "start": 14006,
-    "end": 14014,
+    "line": 296,
+    "start": 14803,
+    "end": 14811,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1394,
-    "start": 57948,
-    "end": 57956,
+    "line": 1407,
+    "start": 58618,
+    "end": 58626,
     "q": "\""
    }
   ],
@@ -482,9 +482,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 283,
-    "start": 14125,
-    "end": 14132,
+    "line": 300,
+    "start": 14922,
+    "end": 14929,
     "q": "\""
    }
   ],
@@ -497,9 +497,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 285,
-    "start": 14269,
-    "end": 14276,
+    "line": 302,
+    "start": 15066,
+    "end": 15073,
     "q": "\""
    }
   ],
@@ -512,9 +512,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 287,
-    "start": 14345,
-    "end": 14349,
+    "line": 304,
+    "start": 15142,
+    "end": 15146,
     "q": "\""
    }
   ],
@@ -527,9 +527,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 288,
-    "start": 14359,
-    "end": 14367,
+    "line": 305,
+    "start": 15156,
+    "end": 15164,
     "q": "\""
    },
    {
@@ -541,9 +541,9 @@
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1398,
-    "start": 58055,
-    "end": 58063,
+    "line": 1411,
+    "start": 58725,
+    "end": 58733,
     "q": "\""
    }
   ],
@@ -556,9 +556,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 290,
-    "start": 14435,
-    "end": 14451,
+    "line": 307,
+    "start": 15232,
+    "end": 15248,
     "q": "\""
    }
   ],
@@ -571,9 +571,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 294,
-    "start": 14564,
-    "end": 14577,
+    "line": 311,
+    "start": 15361,
+    "end": 15374,
     "q": "\""
    }
   ],
@@ -586,16 +586,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 300,
-    "start": 14722,
-    "end": 14728,
+    "line": 317,
+    "start": 15519,
+    "end": 15525,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 616,
-    "start": 27191,
-    "end": 27197,
+    "line": 633,
+    "start": 27988,
+    "end": 27994,
     "q": "\""
    }
   ],
@@ -608,9 +608,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 308,
-    "start": 15010,
-    "end": 15024,
+    "line": 325,
+    "start": 15807,
+    "end": 15821,
     "q": "\""
    }
   ],
@@ -623,9 +623,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 310,
-    "start": 15168,
-    "end": 15175,
+    "line": 327,
+    "start": 15965,
+    "end": 15972,
     "q": "\""
    }
   ],
@@ -638,16 +638,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 315,
-    "start": 15457,
-    "end": 15462,
+    "line": 332,
+    "start": 16254,
+    "end": 16259,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1822,
-    "start": 76082,
-    "end": 76087,
+    "line": 1835,
+    "start": 76752,
+    "end": 76757,
     "q": "\""
    },
    {
@@ -681,9 +681,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 315,
-    "start": 15468,
-    "end": 15473,
+    "line": 332,
+    "start": 16265,
+    "end": 16270,
     "q": "\""
    },
    {
@@ -703,16 +703,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 316,
-    "start": 15524,
-    "end": 15536,
+    "line": 333,
+    "start": 16321,
+    "end": 16333,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 610,
-    "start": 26977,
-    "end": 26989,
+    "line": 627,
+    "start": 27774,
+    "end": 27786,
     "q": "\""
    }
   ],
@@ -725,9 +725,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 318,
-    "start": 15712,
-    "end": 15734,
+    "line": 335,
+    "start": 16509,
+    "end": 16531,
     "q": "\""
    }
   ],
@@ -740,9 +740,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 608,
-    "start": 26876,
-    "end": 26894,
+    "line": 625,
+    "start": 27673,
+    "end": 27691,
     "q": "\""
    }
   ],
@@ -755,9 +755,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 610,
-    "start": 27002,
-    "end": 27011,
+    "line": 627,
+    "start": 27799,
+    "end": 27808,
     "q": "\""
    }
   ],
@@ -770,9 +770,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 612,
-    "start": 27064,
-    "end": 27082,
+    "line": 629,
+    "start": 27861,
+    "end": 27879,
     "q": "\""
    }
   ],
@@ -785,9 +785,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 614,
-    "start": 27164,
-    "end": 27169,
+    "line": 631,
+    "start": 27961,
+    "end": 27966,
     "q": "\""
    },
    {
@@ -814,83 +814,83 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 738,
-    "start": 35399,
-    "end": 35404,
+    "line": 755,
+    "start": 36184,
+    "end": 36189,
     "q": "\""
    }
   ],
   "func": "draw_chip_block",
   "text_now": "期望 "
  },
- "card.draw_chip_block.4": {
+ "card.draw_chip_block.2": {
   "orig": "克制下一尺度 Boss：",
   "cat": "天体炮",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 743,
-    "start": 35718,
-    "end": 35732,
+    "line": 760,
+    "start": 36503,
+    "end": 36517,
     "q": "\""
    }
   ],
   "func": "draw_chip_block",
   "text_now": "克制下一尺度 Boss："
  },
- "card.draw_chip_block.5": {
+ "card.draw_chip_block.3": {
   "orig": "克制本尺度 Boss：",
   "cat": "天体炮",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 743,
-    "start": 35752,
-    "end": 35765,
+    "line": 760,
+    "start": 36537,
+    "end": 36550,
     "q": "\""
    }
   ],
   "func": "draw_chip_block",
   "text_now": "克制本尺度 Boss："
  },
- "card.draw_chip_block.6": {
+ "card.draw_chip_block.4": {
   "orig": "单发 ",
   "cat": "天体炮",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 770,
-    "start": 37670,
-    "end": 37675,
+    "line": 787,
+    "start": 38455,
+    "end": 38460,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 771,
-    "start": 37806,
-    "end": 37811,
+    "line": 788,
+    "start": 38591,
+    "end": 38596,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 774,
-    "start": 38096,
-    "end": 38101,
+    "line": 791,
+    "start": 38881,
+    "end": 38886,
     "q": "\""
    }
   ],
   "func": "draw_chip_block",
   "text_now": "单发 "
  },
- "card.draw_chip_block.3": {
+ "card.draw_chip_block.5": {
   "orig": "计入芯片效果和尺度倍率",
   "cat": "天体炮",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 772,
-    "start": 37940,
-    "end": 37953,
+    "line": 789,
+    "start": 38725,
+    "end": 38738,
     "q": "\""
    }
   ],
@@ -903,9 +903,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 830,
-    "start": 41511,
-    "end": 41515,
+    "line": 847,
+    "start": 42296,
+    "end": 42300,
     "q": "\""
    },
    {
@@ -925,9 +925,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 848,
-    "start": 42624,
-    "end": 42631,
+    "line": 865,
+    "start": 43409,
+    "end": 43416,
     "q": "\""
    }
   ],
@@ -940,9 +940,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 895,
-    "start": 45376,
-    "end": 45386,
+    "line": 912,
+    "start": 46161,
+    "end": 46171,
     "q": "\""
    }
   ],
@@ -955,46 +955,46 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 898,
-    "start": 45471,
-    "end": 45486,
+    "line": 915,
+    "start": 46256,
+    "end": 46271,
     "q": "\""
    }
   ],
   "func": "popup_text",
   "text_now": "\\n进度  %d / %d"
  },
- "card.popup_text.4": {
+ "card.popup_text.3": {
   "orig": "\\n成长 +10%/尺度，不受次数 / 额度上限限制",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 905,
-    "start": 45977,
-    "end": 46005,
+    "line": 922,
+    "start": 46762,
+    "end": 46790,
     "q": "\""
    }
   ],
   "func": "popup_text",
   "text_now": "\\n成长 +10%/尺度，不受次数 / 额度上限限制"
  },
- "card.popup_text.3": {
+ "card.popup_text.4": {
   "orig": "\\n\\n算式 · 一般目标（电路栏左 → 右）\\n",
   "cat": "模块",
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 909,
-    "start": 46144,
-    "end": 46171,
+    "line": 926,
+    "start": 46929,
+    "end": 46956,
     "q": "\""
    }
   ],
   "func": "popup_text",
   "text_now": "\\n\\n算式 · 一般目标（电路栏左 → 右）\\n"
  },
- "cashout.setup.22": {
+ "cashout.setup.1": {
   "orig": "打崩 · ",
   "cat": "结算与提示",
   "refs": [
@@ -1009,7 +1009,7 @@
   "func": "setup",
   "text_now": "打崩 · "
  },
- "cashout.setup.23": {
+ "cashout.setup.2": {
   "orig": "加压 %d 档 · 本场奖励清零",
   "cat": "结算与提示",
   "refs": [
@@ -1024,7 +1024,7 @@
   "func": "setup",
   "text_now": "加压 %d 档 · 本场奖励清零"
  },
- "cashout.setup.24": {
+ "cashout.setup.3": {
   "orig": "核心 -%d",
   "cat": "结算与提示",
   "refs": [
@@ -1039,7 +1039,7 @@
   "func": "setup",
   "text_now": "核心 -%d"
  },
- "cashout.setup.1": {
+ "cashout.setup.4": {
   "orig": "守住 · ",
   "cat": "结算与提示",
   "refs": [
@@ -1054,7 +1054,7 @@
   "func": "setup",
   "text_now": "守住 · "
  },
- "cashout.setup.2": {
+ "cashout.setup.5": {
   "orig": "第 %d 关",
   "cat": "结算与提示",
   "refs": [
@@ -1076,7 +1076,7 @@
   "func": "setup",
   "text_now": "第 %d 关"
  },
- "cashout.setup.3": {
+ "cashout.setup.6": {
   "orig": "  ·  敌人撞击核心，基础奖励减半",
   "cat": "结算与提示",
   "refs": [
@@ -1091,7 +1091,7 @@
   "func": "setup",
   "text_now": "  ·  敌人撞击核心，基础奖励减半"
  },
- "cashout.setup.4": {
+ "cashout.setup.7": {
   "orig": "击落 %d 个敌人",
   "cat": "结算与提示",
   "refs": [
@@ -1113,7 +1113,7 @@
   "func": "setup",
   "text_now": "击落 %d 个敌人"
  },
- "cashout.setup.16": {
+ "cashout.setup.8": {
   "orig": "击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点",
   "cat": "结算与提示",
   "refs": [
@@ -1128,7 +1128,7 @@
   "func": "setup",
   "text_now": "击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点"
  },
- "cashout.setup.5": {
+ "cashout.setup.9": {
   "orig": "每击落 %d 个获得 1 点，最多 %d 点",
   "cat": "结算与提示",
   "refs": [
@@ -1143,7 +1143,7 @@
   "func": "setup",
   "text_now": "每击落 %d 个获得 1 点，最多 %d 点"
  },
- "cashout.setup.20": {
+ "cashout.setup.10": {
   "orig": "强化敌群",
   "cat": "结算与提示",
   "refs": [
@@ -1158,7 +1158,7 @@
   "func": "setup",
   "text_now": "强化敌群"
  },
- "cashout.setup.21": {
+ "cashout.setup.11": {
   "orig": "生命值 +25%，数量 +20%",
   "cat": "结算与提示",
   "refs": [
@@ -1173,7 +1173,7 @@
   "func": "setup",
   "text_now": "生命值 +25%，数量 +20%"
  },
- "cashout.setup.6": {
+ "cashout.setup.12": {
   "orig": "无损",
   "cat": "结算与提示",
   "refs": [
@@ -1188,7 +1188,7 @@
   "func": "setup",
   "text_now": "无损"
  },
- "cashout.setup.7": {
+ "cashout.setup.13": {
   "orig": "核心未受损",
   "cat": "结算与提示",
   "refs": [
@@ -1203,7 +1203,7 @@
   "func": "setup",
   "text_now": "核心未受损"
  },
- "cashout.setup.8": {
+ "cashout.setup.14": {
   "orig": "利息",
   "cat": "结算与提示",
   "refs": [
@@ -1240,7 +1240,7 @@
   "func": "setup",
   "text_now": "城市尺度没有利息"
  },
- "cashout.setup.9": {
+ "cashout.setup.16": {
   "orig": "每持有 %d 点获得 1 点利息",
   "cat": "结算与提示",
   "refs": [
@@ -1255,7 +1255,7 @@
   "func": "setup",
   "text_now": "每持有 %d 点获得 1 点利息"
  },
- "cashout.setup.10": {
+ "cashout.setup.17": {
   "orig": "彩金",
   "cat": "结算与提示",
   "refs": [
@@ -1270,7 +1270,7 @@
   "func": "setup",
   "text_now": "彩金"
  },
- "cashout.setup.11": {
+ "cashout.setup.18": {
   "orig": "中了",
   "cat": "结算与提示",
   "refs": [
@@ -1330,7 +1330,7 @@
   "func": "setup",
   "text_now": "一个模块"
  },
- "cashout.setup.12": {
+ "cashout.setup.19": {
   "orig": "奖励「%s」",
   "cat": "结算与提示",
   "refs": [
@@ -1352,7 +1352,7 @@
   "func": "setup",
   "text_now": "奖励「%s」"
  },
- "cashout.setup.17": {
+ "cashout.setup.20": {
   "orig": "滚雪球",
   "cat": "结算与提示",
   "refs": [
@@ -1367,7 +1367,7 @@
   "func": "setup",
   "text_now": "滚雪球"
  },
- "cashout.setup.18": {
+ "cashout.setup.21": {
   "orig": "成长芯片 +10%",
   "cat": "结算与提示",
   "refs": [
@@ -1382,7 +1382,7 @@
   "func": "setup",
   "text_now": "成长芯片 +10%"
  },
- "cashout.setup.19": {
+ "cashout.setup.22": {
   "orig": "%d 块",
   "cat": "结算与提示",
   "refs": [
@@ -1397,7 +1397,7 @@
   "func": "setup",
   "text_now": "%d 块"
  },
- "cashout.setup.13": {
+ "cashout.setup.23": {
   "orig": "行情",
   "cat": "结算与提示",
   "refs": [
@@ -1412,7 +1412,7 @@
   "func": "setup",
   "text_now": "行情"
  },
- "cashout.setup.14": {
+ "cashout.setup.24": {
   "orig": "路过的商队",
   "cat": "结算与提示",
   "refs": [
@@ -1427,7 +1427,7 @@
   "func": "setup",
   "text_now": "路过的商队"
  },
- "cashout.setup.27": {
+ "cashout.setup.25": {
   "orig": "押注赢了 · ",
   "cat": "结算与提示",
   "refs": [
@@ -1449,7 +1449,7 @@
   "func": "setup",
   "text_now": "押注赢了 · "
  },
- "cashout.setup.30": {
+ "cashout.setup.26": {
   "orig": "本场战备点 ×%s",
   "cat": "结算与提示",
   "refs": [
@@ -1464,7 +1464,7 @@
   "func": "setup",
   "text_now": "本场战备点 ×%s"
  },
- "cashout.setup.29": {
+ "cashout.setup.27": {
   "orig": "  ·  本尺度稀有包已满，改给 %d 点",
   "cat": "结算与提示",
   "refs": [
@@ -1582,9 +1582,9 @@
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1196,
-    "start": 50063,
-    "end": 50073,
+    "line": 1209,
+    "start": 50733,
+    "end": 50743,
     "q": "\""
    },
    {
@@ -1627,8 +1627,8 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 435,
-    "start": 18136,
-    "end": 18140,
+    "start": 18148,
+    "end": 18152,
     "q": "\""
    },
    {
@@ -1649,8 +1649,8 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 435,
-    "start": 18150,
-    "end": 18156,
+    "start": 18162,
+    "end": 18168,
     "q": "\""
    },
    {
@@ -1671,8 +1671,8 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 435,
-    "start": 18176,
-    "end": 18181,
+    "start": 18188,
+    "end": 18193,
     "q": "\""
    },
    {
@@ -1684,9 +1684,9 @@
    },
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 414,
-    "start": 20108,
-    "end": 20113,
+    "line": 454,
+    "start": 22312,
+    "end": 22317,
     "q": "\""
    },
    {
@@ -1707,8 +1707,8 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 438,
-    "start": 18421,
-    "end": 18432,
+    "start": 18433,
+    "end": 18444,
     "q": "\""
    },
    {
@@ -1729,8 +1729,8 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 441,
-    "start": 18697,
-    "end": 18703,
+    "start": 18709,
+    "end": 18715,
     "q": "\""
    },
    {
@@ -1751,8 +1751,8 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 542,
-    "start": 23337,
-    "end": 23341,
+    "start": 23366,
+    "end": 23370,
     "q": "\""
    },
    {
@@ -1826,7 +1826,7 @@
   "func": "pledge_check",
   "text_now": "抵押 -%d"
  },
- "combat.fire_weapon.2": {
+ "combat.fire_weapon.1": {
   "orig": "回响 ×%d",
   "cat": "模块",
   "refs": [
@@ -6618,7 +6618,7 @@
   "func": "STAKES",
   "text_now": "全押"
  },
- "data.rule_text.2": {
+ "data.rule_text.1": {
   "orig": "单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）",
   "cat": "Boss规则",
   "refs": [
@@ -6633,7 +6633,7 @@
   "func": "rule_text",
   "text_now": "单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）"
  },
- "data.num_text.3": {
+ "data.num_text.1": {
   "orig": " 万",
   "cat": "其他",
   "refs": [
@@ -6648,7 +6648,7 @@
   "func": "num_text",
   "text_now": " 万"
  },
- "data.num_text.4": {
+ "data.num_text.2": {
   "orig": " 亿",
   "cat": "其他",
   "refs": [
@@ -6663,7 +6663,7 @@
   "func": "num_text",
   "text_now": " 亿"
  },
- "data.num_text.5": {
+ "data.num_text.3": {
   "orig": " 兆",
   "cat": "其他",
   "refs": [
@@ -6819,9 +6819,9 @@
   "refs": [
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 263,
-    "start": 12022,
-    "end": 12026,
+    "line": 303,
+    "start": 14226,
+    "end": 14230,
     "q": "\""
    }
   ],
@@ -6834,16 +6834,16 @@
   "refs": [
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 265,
-    "start": 12216,
-    "end": 12236,
+    "line": 305,
+    "start": 14420,
+    "end": 14440,
     "q": "\""
    },
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 319,
-    "start": 14934,
-    "end": 14954,
+    "line": 359,
+    "start": 17138,
+    "end": 17158,
     "q": "\""
    }
   ],
@@ -6856,9 +6856,9 @@
   "refs": [
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 269,
-    "start": 12493,
-    "end": 12505,
+    "line": 309,
+    "start": 14697,
+    "end": 14709,
     "q": "\""
    }
   ],
@@ -6871,9 +6871,9 @@
   "refs": [
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 327,
-    "start": 15455,
-    "end": 15460,
+    "line": 367,
+    "start": 17659,
+    "end": 17664,
     "q": "\""
    }
   ],
@@ -6886,9 +6886,9 @@
   "refs": [
    {
     "file": "scripts/run/run_fx.gd",
-    "line": 525,
-    "start": 26505,
-    "end": 26510,
+    "line": 565,
+    "start": 28709,
+    "end": 28714,
     "q": "\""
    }
   ],
@@ -7217,7 +7217,7 @@
   "func": "build_entry",
   "text_now": "继续远征"
  },
- "main.build_entry.8": {
+ "main.build_entry.7": {
   "orig": "开始新远征将覆盖上次存档",
   "cat": "存档与菜单",
   "refs": [
@@ -7232,7 +7232,7 @@
   "func": "build_entry",
   "text_now": "开始新远征将覆盖上次存档"
  },
- "main.build_entry.9": {
+ "main.build_entry.8": {
   "orig": "再次点击，开始新远征",
   "cat": "存档与菜单",
   "refs": [
@@ -7247,7 +7247,7 @@
   "func": "build_entry",
   "text_now": "再次点击，开始新远征"
  },
- "main.build_entry.7": {
+ "main.build_entry.9": {
   "orig": "新远征",
   "cat": "存档与菜单",
   "refs": [
@@ -7305,9 +7305,9 @@
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 685,
-    "start": 28426,
-    "end": 28432,
+    "line": 698,
+    "start": 29096,
+    "end": 29102,
     "q": "\""
    }
   ],
@@ -7350,24 +7350,24 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 555,
-    "start": 22257,
-    "end": 22271,
+    "line": 556,
+    "start": 22348,
+    "end": 22362,
     "q": "\""
    }
   ],
   "func": "stake_hud",
   "text_now": "赢：本场战备点 ×1.5"
  },
- "main.stake_hud.2": {
+ "main.stake_hud.1": {
   "orig": "赢：稀有包 + 本场战备点 ×2",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 555,
-    "start": 22281,
-    "end": 22299,
+    "line": 556,
+    "start": 22372,
+    "end": 22390,
     "q": "\""
    },
    {
@@ -7381,45 +7381,45 @@
   "func": "stake_hud",
   "text_now": "赢：稀有包 + 本场战备点 ×2"
  },
- "main.stake_hud.3": {
+ "main.stake_hud.2": {
   "orig": "赢：本场战备点 ×2",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 555,
-    "start": 22314,
-    "end": 22326,
+    "line": 556,
+    "start": 22405,
+    "end": 22417,
     "q": "\""
    }
   ],
   "func": "stake_hud",
   "text_now": "赢：本场战备点 ×2"
  },
- "main.stake_hud.4": {
+ "main.stake_hud.3": {
   "orig": "赢：最高稀有度芯片三选一 + 本场战备点 ×2.5",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 555,
-    "start": 22337,
-    "end": 22364,
+    "line": 556,
+    "start": 22428,
+    "end": 22455,
     "q": "\""
    }
   ],
   "func": "stake_hud",
   "text_now": "赢：最高稀有度芯片三选一 + 本场战备点 ×2.5"
  },
- "main.stake_hud.5": {
+ "main.stake_hud.4": {
   "orig": "赢：本场战备点 ×2.5（这场全押只赢钱）",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 555,
-    "start": 22379,
-    "end": 22402,
+    "line": 556,
+    "start": 22470,
+    "end": 22493,
     "q": "\""
    }
   ],
@@ -7432,9 +7432,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22447,
-    "end": 22463,
+    "line": 557,
+    "start": 22538,
+    "end": 22554,
     "q": "\""
    }
   ],
@@ -7447,9 +7447,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22472,
-    "end": 22487,
+    "line": 557,
+    "start": 22563,
+    "end": 22578,
     "q": "\""
    }
   ],
@@ -7462,9 +7462,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22496,
-    "end": 22504,
+    "line": 557,
+    "start": 22587,
+    "end": 22595,
     "q": "\""
    }
   ],
@@ -7477,16 +7477,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 619,
-    "start": 25436,
-    "end": 25452,
+    "line": 620,
+    "start": 25527,
+    "end": 25543,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 623,
-    "start": 25611,
-    "end": 25627,
+    "line": 624,
+    "start": 25702,
+    "end": 25718,
     "q": "\""
    }
   ],
@@ -7499,9 +7499,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 622,
-    "start": 25533,
-    "end": 25551,
+    "line": 623,
+    "start": 25624,
+    "end": 25642,
     "q": "\""
    }
   ],
@@ -7514,9 +7514,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 625,
-    "start": 25674,
-    "end": 25693,
+    "line": 626,
+    "start": 25765,
+    "end": 25784,
     "q": "\""
    }
   ],
@@ -7529,9 +7529,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 667,
-    "start": 27673,
-    "end": 27689,
+    "line": 680,
+    "start": 28343,
+    "end": 28359,
     "q": "\""
    },
    {
@@ -7551,9 +7551,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 669,
-    "start": 27755,
-    "end": 27772,
+    "line": 682,
+    "start": 28425,
+    "end": 28442,
     "q": "\""
    },
    {
@@ -7573,9 +7573,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 686,
-    "start": 28530,
-    "end": 28554,
+    "line": 699,
+    "start": 29200,
+    "end": 29224,
     "q": "\""
    }
   ],
@@ -7588,9 +7588,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 686,
-    "start": 28580,
-    "end": 28612,
+    "line": 699,
+    "start": 29250,
+    "end": 29282,
     "q": "\""
    }
   ],
@@ -7603,9 +7603,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 964,
-    "start": 39886,
-    "end": 39890,
+    "line": 977,
+    "start": 40556,
+    "end": 40560,
     "q": "\""
    }
   ],
@@ -7618,9 +7618,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 965,
-    "start": 39962,
-    "end": 39973,
+    "line": 978,
+    "start": 40632,
+    "end": 40643,
     "q": "\""
    }
   ],
@@ -7633,9 +7633,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 968,
-    "start": 40233,
-    "end": 40254,
+    "line": 981,
+    "start": 40903,
+    "end": 40924,
     "q": "\""
    }
   ],
@@ -7648,9 +7648,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 968,
-    "start": 40279,
-    "end": 40286,
+    "line": 981,
+    "start": 40949,
+    "end": 40956,
     "q": "\""
    }
   ],
@@ -7663,9 +7663,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 968,
-    "start": 40290,
-    "end": 40305,
+    "line": 981,
+    "start": 40960,
+    "end": 40975,
     "q": "\""
    }
   ],
@@ -7678,9 +7678,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 969,
-    "start": 40403,
-    "end": 40417,
+    "line": 982,
+    "start": 41073,
+    "end": 41087,
     "q": "\""
    }
   ],
@@ -7693,9 +7693,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 972,
-    "start": 40584,
-    "end": 40594,
+    "line": 985,
+    "start": 41254,
+    "end": 41264,
     "q": "\""
    }
   ],
@@ -7708,9 +7708,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1132,
-    "start": 47173,
-    "end": 47177,
+    "line": 1145,
+    "start": 47843,
+    "end": 47847,
     "q": "\""
    },
    {
@@ -7744,9 +7744,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1146,
-    "start": 47814,
-    "end": 47819,
+    "line": 1159,
+    "start": 48484,
+    "end": 48489,
     "q": "\""
    }
   ],
@@ -7759,9 +7759,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1172,
-    "start": 48981,
-    "end": 48986,
+    "line": 1185,
+    "start": 49651,
+    "end": 49656,
     "q": "\""
    }
   ],
@@ -7774,9 +7774,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1181,
-    "start": 49318,
-    "end": 49328,
+    "line": 1194,
+    "start": 49988,
+    "end": 49998,
     "q": "\""
    }
   ],
@@ -7789,9 +7789,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1185,
-    "start": 49618,
-    "end": 49630,
+    "line": 1198,
+    "start": 50288,
+    "end": 50300,
     "q": "\""
    }
   ],
@@ -7804,16 +7804,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1189,
-    "start": 49751,
-    "end": 49759,
+    "line": 1202,
+    "start": 50421,
+    "end": 50429,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1205,
-    "start": 50536,
-    "end": 50544,
+    "line": 1218,
+    "start": 51206,
+    "end": 51214,
     "q": "\""
    }
   ],
@@ -7826,9 +7826,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1189,
-    "start": 49881,
-    "end": 49887,
+    "line": 1202,
+    "start": 50551,
+    "end": 50557,
     "q": "\""
    }
   ],
@@ -7841,9 +7841,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1198,
-    "start": 50199,
-    "end": 50206,
+    "line": 1211,
+    "start": 50869,
+    "end": 50876,
     "q": "\""
    }
   ],
@@ -7856,9 +7856,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1205,
-    "start": 50616,
-    "end": 50622,
+    "line": 1218,
+    "start": 51286,
+    "end": 51292,
     "q": "\""
    }
   ],
@@ -7871,9 +7871,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1240,
-    "start": 51820,
-    "end": 51827,
+    "line": 1253,
+    "start": 52490,
+    "end": 52497,
     "q": "\""
    },
    {
@@ -7893,9 +7893,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1241,
-    "start": 51921,
-    "end": 51941,
+    "line": 1254,
+    "start": 52591,
+    "end": 52611,
     "q": "\""
    }
   ],
@@ -7908,9 +7908,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1255,
-    "start": 52498,
-    "end": 52508,
+    "line": 1268,
+    "start": 53168,
+    "end": 53178,
     "q": "\""
    }
   ],
@@ -7923,9 +7923,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1276,
-    "start": 53245,
-    "end": 53262,
+    "line": 1289,
+    "start": 53915,
+    "end": 53932,
     "q": "\""
    }
   ],
@@ -7938,24 +7938,24 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1287,
-    "start": 53579,
-    "end": 53588,
+    "line": 1300,
+    "start": 54249,
+    "end": 54258,
     "q": "\""
    }
   ],
   "func": "build_fight",
   "text_now": "巨型威胁 · "
  },
- "main.build_fight.5": {
+ "main.build_fight.2": {
   "orig": "（已豁免）",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1292,
-    "start": 53852,
-    "end": 53859,
+    "line": 1305,
+    "start": 54522,
+    "end": 54529,
     "q": "\""
    },
    {
@@ -7969,120 +7969,120 @@
   "func": "build_fight",
   "text_now": "（已豁免）"
  },
- "main.build_fight.2": {
+ "main.build_fight.3": {
   "orig": "规则：",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1293,
-    "start": 53912,
-    "end": 53917,
+    "line": 1306,
+    "start": 54582,
+    "end": 54587,
     "q": "\""
    }
   ],
   "func": "build_fight",
   "text_now": "规则："
  },
- "main.build_fight.3": {
+ "main.build_fight.4": {
   "orig": "点击敌人标记集火目标",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1333,
-    "start": 55601,
-    "end": 55613,
+    "line": 1346,
+    "start": 56271,
+    "end": 56283,
     "q": "\""
    }
   ],
   "func": "build_fight",
   "text_now": "点击敌人标记集火目标"
  },
- "main.build_fight.4": {
+ "main.build_fight.5": {
   "orig": "  ·  按 Q / E 或点击芯片使用主动模块",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1333,
-    "start": 55617,
-    "end": 55643,
+    "line": 1346,
+    "start": 56287,
+    "end": 56313,
     "q": "\""
    }
   ],
   "func": "build_fight",
   "text_now": "  ·  按 Q / E 或点击芯片使用主动模块"
  },
- "main.update_fight_hud.5": {
+ "main.update_fight_hud.1": {
   "orig": "手操 %d/%d",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1340,
-    "start": 55904,
-    "end": 55914,
+    "line": 1353,
+    "start": 56574,
+    "end": 56584,
     "q": "\""
    }
   ],
   "func": "update_fight_hud",
   "text_now": "手操 %d/%d"
  },
- "main.update_fight_hud.1": {
+ "main.update_fight_hud.2": {
   "orig": "第 %d 关 · %s · ",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1344,
-    "start": 56131,
-    "end": 56147,
+    "line": 1357,
+    "start": 56801,
+    "end": 56817,
     "q": "\""
    }
   ],
   "func": "update_fight_hud",
   "text_now": "第 %d 关 · %s · "
  },
- "main.update_fight_hud.2": {
+ "main.update_fight_hud.3": {
   "orig": "剩余 %d",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1345,
-    "start": 56254,
-    "end": 56261,
+    "line": 1358,
+    "start": 56924,
+    "end": 56931,
     "q": "\""
    }
   ],
   "func": "update_fight_hud",
   "text_now": "剩余 %d"
  },
- "main.update_fight_hud.3": {
+ "main.update_fight_hud.4": {
   "orig": "撞击倒计时 %d 秒",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1351,
-    "start": 56617,
-    "end": 56629,
+    "line": 1364,
+    "start": 57287,
+    "end": 57299,
     "q": "\""
    }
   ],
   "func": "update_fight_hud",
   "text_now": "撞击倒计时 %d 秒"
  },
- "main.update_fight_hud.4": {
+ "main.update_fight_hud.5": {
   "orig": "  ·  护卫 %d 个：Boss 当前仅受到 30%% 伤害",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1351,
-    "start": 56668,
-    "end": 56701,
+    "line": 1364,
+    "start": 57338,
+    "end": 57371,
     "q": "\""
    }
   ],
@@ -8095,9 +8095,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1373,
-    "start": 57475,
-    "end": 57481,
+    "line": 1386,
+    "start": 58145,
+    "end": 58151,
     "q": "\""
    }
   ],
@@ -8110,9 +8110,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1379,
-    "start": 57583,
-    "end": 57590,
+    "line": 1392,
+    "start": 58253,
+    "end": 58260,
     "q": "\""
    }
   ],
@@ -8125,9 +8125,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1381,
-    "start": 57614,
-    "end": 57622,
+    "line": 1394,
+    "start": 58284,
+    "end": 58292,
     "q": "\""
    }
   ],
@@ -8140,9 +8140,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1383,
-    "start": 57645,
-    "end": 57654,
+    "line": 1396,
+    "start": 58315,
+    "end": 58324,
     "q": "\""
    }
   ],
@@ -8155,9 +8155,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1385,
-    "start": 57738,
-    "end": 57744,
+    "line": 1398,
+    "start": 58408,
+    "end": 58414,
     "q": "\""
    }
   ],
@@ -8170,9 +8170,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1429,
-    "start": 59187,
-    "end": 59203,
+    "line": 1442,
+    "start": 59857,
+    "end": 59873,
     "q": "\""
    },
    {
@@ -8192,9 +8192,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1429,
-    "start": 59219,
-    "end": 59236,
+    "line": 1442,
+    "start": 59889,
+    "end": 59906,
     "q": "\""
    },
    {
@@ -8214,9 +8214,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1430,
-    "start": 59312,
-    "end": 59318,
+    "line": 1443,
+    "start": 59982,
+    "end": 59988,
     "q": "\""
    }
   ],
@@ -8229,16 +8229,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1439,
-    "start": 59846,
-    "end": 59850,
+    "line": 1452,
+    "start": 60516,
+    "end": 60520,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1634,
-    "start": 67832,
-    "end": 67836,
+    "line": 1647,
+    "start": 68502,
+    "end": 68506,
     "q": "\""
    },
    {
@@ -8258,9 +8258,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1444,
-    "start": 60058,
-    "end": 60064,
+    "line": 1457,
+    "start": 60728,
+    "end": 60734,
     "q": "\""
    }
   ],
@@ -8273,16 +8273,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1446,
-    "start": 60186,
-    "end": 60190,
+    "line": 1459,
+    "start": 60856,
+    "end": 60860,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1638,
-    "start": 67947,
-    "end": 67951,
+    "line": 1651,
+    "start": 68617,
+    "end": 68621,
     "q": "\""
    },
    {
@@ -8302,9 +8302,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1514,
-    "start": 62371,
-    "end": 62387,
+    "line": 1527,
+    "start": 63041,
+    "end": 63057,
     "q": "\""
    }
   ],
@@ -8317,9 +8317,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1515,
-    "start": 62502,
-    "end": 62512,
+    "line": 1528,
+    "start": 63172,
+    "end": 63182,
     "q": "\""
    }
   ],
@@ -8332,9 +8332,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1516,
-    "start": 62612,
-    "end": 62627,
+    "line": 1529,
+    "start": 63282,
+    "end": 63297,
     "q": "\""
    }
   ],
@@ -8347,9 +8347,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1546,
-    "start": 63715,
-    "end": 63731,
+    "line": 1559,
+    "start": 64385,
+    "end": 64401,
     "q": "\""
    }
   ],
@@ -8362,9 +8362,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1547,
-    "start": 63806,
-    "end": 63834,
+    "line": 1560,
+    "start": 64476,
+    "end": 64504,
     "q": "\""
    }
   ],
@@ -8377,9 +8377,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1548,
-    "start": 63922,
-    "end": 63926,
+    "line": 1561,
+    "start": 64592,
+    "end": 64596,
     "q": "\""
    },
    {
@@ -8399,9 +8399,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1549,
-    "start": 63989,
-    "end": 63995,
+    "line": 1562,
+    "start": 64659,
+    "end": 64665,
     "q": "\""
    }
   ],
@@ -8414,9 +8414,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1629,
-    "start": 67432,
-    "end": 67451,
+    "line": 1642,
+    "start": 68102,
+    "end": 68121,
     "q": "\""
    },
    {
@@ -8436,9 +8436,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1630,
-    "start": 67526,
-    "end": 67537,
+    "line": 1643,
+    "start": 68196,
+    "end": 68207,
     "q": "\""
    }
   ],
@@ -8451,9 +8451,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1698,
-    "start": 69926,
-    "end": 69947,
+    "line": 1711,
+    "start": 70596,
+    "end": 70617,
     "q": "\""
    }
   ],
@@ -8466,9 +8466,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1698,
-    "start": 69976,
-    "end": 69983,
+    "line": 1711,
+    "start": 70646,
+    "end": 70653,
     "q": "\""
    }
   ],
@@ -8481,9 +8481,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1700,
-    "start": 70108,
-    "end": 70117,
+    "line": 1713,
+    "start": 70778,
+    "end": 70787,
     "q": "\""
    }
   ],
@@ -8496,9 +8496,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1701,
-    "start": 70235,
-    "end": 70277,
+    "line": 1714,
+    "start": 70905,
+    "end": 70947,
     "q": "\""
    }
   ],
@@ -8511,9 +8511,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1709,
-    "start": 70708,
-    "end": 70715,
+    "line": 1722,
+    "start": 71378,
+    "end": 71385,
     "q": "\""
    }
   ],
@@ -8526,9 +8526,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1710,
-    "start": 70847,
-    "end": 70858,
+    "line": 1723,
+    "start": 71517,
+    "end": 71528,
     "q": "\""
    }
   ],
@@ -8541,9 +8541,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1719,
-    "start": 71463,
-    "end": 71485,
+    "line": 1732,
+    "start": 72133,
+    "end": 72155,
     "q": "\""
    }
   ],
@@ -8556,99 +8556,99 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1734,
-    "start": 72050,
-    "end": 72055,
+    "line": 1747,
+    "start": 72720,
+    "end": 72725,
     "q": "\""
    }
   ],
   "func": "build_result",
   "text_now": "新解锁"
  },
- "main.build_result.12": {
+ "main.build_result.9": {
   "orig": "新舰队解锁：",
   "cat": "结算与提示",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1758,
-    "start": 73068,
-    "end": 73076,
+    "line": 1771,
+    "start": 73738,
+    "end": 73746,
     "q": "\""
    }
   ],
   "func": "build_result",
   "text_now": "新舰队解锁："
  },
- "main.build_result.13": {
+ "main.build_result.10": {
   "orig": "开放%s",
   "cat": "结算与提示",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1760,
-    "start": 73217,
-    "end": 73223,
+    "line": 1773,
+    "start": 73887,
+    "end": 73893,
     "q": "\""
    }
   ],
   "func": "build_result",
   "text_now": "开放%s"
  },
- "main.build_result.14": {
+ "main.build_result.11": {
   "orig": "图鉴点亮 %d 件",
   "cat": "结算与提示",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1762,
-    "start": 73333,
-    "end": 73344,
+    "line": 1775,
+    "start": 74003,
+    "end": 74014,
     "q": "\""
    }
   ],
   "func": "build_result",
   "text_now": "图鉴点亮 %d 件"
  },
- "main.build_result.9": {
+ "main.build_result.12": {
   "orig": "再来一局   R",
   "cat": "结算与提示",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1772,
-    "start": 73809,
-    "end": 73819,
+    "line": 1785,
+    "start": 74479,
+    "end": 74489,
     "q": "\""
    }
   ],
   "func": "build_result",
   "text_now": "再来一局   R"
  },
- "main.build_result.10": {
+ "main.build_result.13": {
   "orig": "成长   ✦ %d",
   "cat": "结算与提示",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1773,
-    "start": 73924,
-    "end": 73935,
+    "line": 1786,
+    "start": 74594,
+    "end": 74605,
     "q": "\""
    }
   ],
   "func": "build_result",
   "text_now": "成长   ✦ %d"
  },
- "main.build_result.11": {
+ "main.build_result.14": {
   "orig": "回到主菜单",
   "cat": "结算与提示",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1785,
-    "start": 74464,
-    "end": 74471,
+    "line": 1798,
+    "start": 75134,
+    "end": 75141,
     "q": "\""
    }
   ],
@@ -8661,16 +8661,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1797,
-    "start": 75020,
-    "end": 75024,
+    "line": 1810,
+    "start": 75690,
+    "end": 75694,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2071,
-    "start": 86823,
-    "end": 86827,
+    "line": 2084,
+    "start": 87493,
+    "end": 87497,
     "q": "\""
    }
   ],
@@ -8683,9 +8683,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1798,
-    "start": 75099,
-    "end": 75142,
+    "line": 1811,
+    "start": 75769,
+    "end": 75812,
     "q": "\""
    }
   ],
@@ -8698,9 +8698,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1805,
-    "start": 75343,
-    "end": 75347,
+    "line": 1818,
+    "start": 76013,
+    "end": 76017,
     "q": "\""
    }
   ],
@@ -8713,9 +8713,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1820,
-    "start": 75933,
-    "end": 75937,
+    "line": 1833,
+    "start": 76603,
+    "end": 76607,
     "q": "\""
    }
   ],
@@ -8728,9 +8728,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1821,
-    "start": 76007,
-    "end": 76011,
+    "line": 1834,
+    "start": 76677,
+    "end": 76681,
     "q": "\""
    },
    {
@@ -8750,9 +8750,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1835,
-    "start": 76686,
-    "end": 76699,
+    "line": 1848,
+    "start": 77356,
+    "end": 77369,
     "q": "\""
    }
   ],
@@ -8765,16 +8765,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1836,
-    "start": 76802,
-    "end": 76812,
+    "line": 1849,
+    "start": 77472,
+    "end": 77482,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2139,
-    "start": 89908,
-    "end": 89918,
+    "line": 2152,
+    "start": 90578,
+    "end": 90588,
     "q": "\""
    }
   ],
@@ -8787,9 +8787,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1881,
-    "start": 78260,
-    "end": 78266,
+    "line": 1894,
+    "start": 78930,
+    "end": 78936,
     "q": "\""
    }
   ],
@@ -8802,24 +8802,24 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1909,
-    "start": 79385,
-    "end": 79391,
+    "line": 1922,
+    "start": 80055,
+    "end": 80061,
     "q": "\""
    }
   ],
   "func": "build_prep",
   "text_now": "出征准备"
  },
- "main.build_prep.6": {
+ "main.build_prep.2": {
   "orig": "选舰队 · 选难度",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1910,
-    "start": 79465,
-    "end": 79476,
+    "line": 1923,
+    "start": 80135,
+    "end": 80146,
     "q": "\""
    }
   ],
@@ -8832,9 +8832,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1949,
-    "start": 81220,
-    "end": 81225,
+    "line": 1962,
+    "start": 81890,
+    "end": 81895,
     "q": "\""
    }
   ],
@@ -8847,9 +8847,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1955,
-    "start": 81490,
-    "end": 81494,
+    "line": 1968,
+    "start": 82160,
+    "end": 82164,
     "q": "\""
    }
   ],
@@ -8862,9 +8862,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1956,
-    "start": 81559,
-    "end": 81569,
+    "line": 1969,
+    "start": 82229,
+    "end": 82239,
     "q": "\""
    }
   ],
@@ -8877,24 +8877,24 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1990,
-    "start": 83021,
-    "end": 83029,
+    "line": 2003,
+    "start": 83691,
+    "end": 83699,
     "q": "\""
    }
   ],
   "func": "prep_rungs",
   "text_now": "没有额外限制"
  },
- "main.prep_rungs.3": {
+ "main.prep_rungs.2": {
   "orig": "通关%s 后开放%s",
   "cat": "星图与战斗界面",
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1995,
-    "start": 83289,
-    "end": 83301,
+    "line": 2008,
+    "start": 83959,
+    "end": 83971,
     "q": "\""
    }
   ],
@@ -8907,9 +8907,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2067,
-    "start": 86434,
-    "end": 86438,
+    "line": 2080,
+    "start": 87104,
+    "end": 87108,
     "q": "\""
    }
   ],
@@ -8922,9 +8922,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2068,
-    "start": 86513,
-    "end": 86572,
+    "line": 2081,
+    "start": 87183,
+    "end": 87242,
     "q": "\""
    }
   ],
@@ -8937,9 +8937,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2070,
-    "start": 86737,
-    "end": 86742,
+    "line": 2083,
+    "start": 87407,
+    "end": 87412,
     "q": "\""
    }
   ],
@@ -8952,9 +8952,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2073,
-    "start": 86950,
-    "end": 86956,
+    "line": 2086,
+    "start": 87620,
+    "end": 87626,
     "q": "\""
    }
   ],
@@ -8967,9 +8967,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2108,
-    "start": 88283,
-    "end": 88287,
+    "line": 2121,
+    "start": 88953,
+    "end": 88957,
     "q": "\""
    }
   ],
@@ -8982,9 +8982,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2111,
-    "start": 88431,
-    "end": 88442,
+    "line": 2124,
+    "start": 89101,
+    "end": 89112,
     "q": "\""
    },
    {
@@ -9011,9 +9011,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2115,
-    "start": 88711,
-    "end": 88717,
+    "line": 2128,
+    "start": 89381,
+    "end": 89387,
     "q": "\""
    }
   ],
@@ -9026,16 +9026,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2138,
-    "start": 89831,
-    "end": 89836,
+    "line": 2151,
+    "start": 90501,
+    "end": 90506,
     "q": "\""
    }
   ],
   "func": "build_growth",
   "text_now": "已解锁"
  },
- "map.info_lines.4": {
+ "map.info_lines.1": {
   "orig": "◆ %s（已豁免）· Boss 生命值 +30%%",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9050,7 +9050,7 @@
   "func": "info_lines",
   "text_now": "◆ %s（已豁免）· Boss 生命值 +30%%"
  },
- "map.info_lines.1": {
+ "map.info_lines.2": {
   "orig": "奖励 ✦ %d",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9072,7 +9072,7 @@
   "func": "info_lines",
   "text_now": "奖励 ✦ %d"
  },
- "map.info_lines.2": {
+ "map.info_lines.3": {
   "orig": "精英战",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9094,7 +9094,7 @@
   "func": "info_lines",
   "text_now": "精英战"
  },
- "map.info_lines.3": {
+ "map.info_lines.4": {
   "orig": "普通战",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9198,7 +9198,7 @@
   "func": "draw_header",
   "text_now": "向上滚动鼠标滚轮，返回当前尺度"
  },
- "map.draw_header.7": {
+ "map.draw_header.3": {
   "orig": "三选一",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9213,7 +9213,7 @@
   "func": "draw_header",
   "text_now": "三选一"
  },
- "map.draw_header.8": {
+ "map.draw_header.4": {
   "orig": "二选一",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9228,7 +9228,7 @@
   "func": "draw_header",
   "text_now": "二选一"
  },
- "map.draw_header.9": {
+ "map.draw_header.5": {
   "orig": "：点击亮起的地点出发  ",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9243,7 +9243,7 @@
   "func": "draw_header",
   "text_now": "：点击亮起的地点出发  "
  },
- "map.draw_header.4": {
+ "map.draw_header.6": {
   "orig": "   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9265,7 +9265,7 @@
   "func": "draw_header",
   "text_now": "   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转"
  },
- "map.draw_header.5": {
+ "map.draw_header.7": {
   "orig": "   ·   拖动旋转",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9287,7 +9287,7 @@
   "func": "draw_header",
   "text_now": "   ·   拖动旋转"
  },
- "map.draw_header.6": {
+ "map.draw_header.8": {
   "orig": "点击亮起的地点出发  ",
   "cat": "星图与战斗界面",
   "refs": [
@@ -9317,7 +9317,7 @@
   "func": "resolve",
   "text_now": "→射速"
  },
- "modules.display.3": {
+ "modules.display.1": {
   "orig": "本尺度 %d/%d · 累计 +%d",
   "cat": "模块",
   "refs": [
@@ -9361,7 +9361,7 @@
   "func": "display",
   "text_now": "射速 +%d%%"
  },
- "modules.display.4": {
+ "modules.display.3": {
   "orig": "左边要是加法芯片",
   "cat": "模块",
   "refs": [
@@ -9376,7 +9376,7 @@
   "func": "display",
   "text_now": "左边要是加法芯片"
  },
- "modules.display.5": {
+ "modules.display.4": {
   "orig": "刷新 -%d",
   "cat": "模块",
   "refs": [
@@ -9391,7 +9391,7 @@
   "func": "display",
   "text_now": "刷新 -%d"
  },
- "modules.display.6": {
+ "modules.display.5": {
   "orig": "%d 类",
   "cat": "模块",
   "refs": [
@@ -9406,7 +9406,7 @@
   "func": "display",
   "text_now": "%d 类"
  },
- "modules.display.1": {
+ "modules.display.6": {
   "orig": "售价 %d",
   "cat": "模块",
   "refs": [
@@ -9960,7 +9960,7 @@
   "func": "build",
   "text_now": "战备点 +%d"
  },
- "shop.build.5": {
+ "shop.build.2": {
   "orig": "打崩 · 本场奖励清零 · 核心 -%d",
   "cat": "商店与补给站",
   "refs": [
@@ -9975,7 +9975,7 @@
   "func": "build",
   "text_now": "打崩 · 本场奖励清零 · 核心 -%d"
  },
- "shop.build.7": {
+ "shop.build.3": {
   "orig": "时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯",
   "cat": "商店与补给站",
   "refs": [
@@ -9990,7 +9990,7 @@
   "func": "build",
   "text_now": "时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯"
  },
- "shop.build.8": {
+ "shop.build.4": {
   "orig": "时间回溯 · 调整后再战 · 剩余 %d 次回溯",
   "cat": "商店与补给站",
   "refs": [
@@ -10005,7 +10005,7 @@
   "func": "build",
   "text_now": "时间回溯 · 调整后再战 · 剩余 %d 次回溯"
  },
- "shop.build.9": {
+ "shop.build.5": {
   "orig": "押注%s +%d",
   "cat": "商店与补给站",
   "refs": [
@@ -10020,7 +10020,7 @@
   "func": "build",
   "text_now": "押注%s +%d"
  },
- "shop.build.10": {
+ "shop.build.6": {
   "orig": "押注输了",
   "cat": "商店与补给站",
   "refs": [
@@ -10035,7 +10035,7 @@
   "func": "build",
   "text_now": "押注输了"
  },
- "shop.build.2": {
+ "shop.build.7": {
   "orig": "无损 +%d",
   "cat": "商店与补给站",
   "refs": [
@@ -10050,7 +10050,7 @@
   "func": "build",
   "text_now": "无损 +%d"
  },
- "shop.build.3": {
+ "shop.build.8": {
   "orig": "利息 +%d",
   "cat": "商店与补给站",
   "refs": [
@@ -10065,7 +10065,7 @@
   "func": "build",
   "text_now": "利息 +%d"
  },
- "shop.build.4": {
+ "shop.build.9": {
   "orig": "下一尺度 Boss 规则：%s",
   "cat": "商店与补给站",
   "refs": [
@@ -10462,7 +10462,7 @@
   "func": "build_panel",
   "text_now": "拆解   ✦ %d"
  },
- "shop.build_panel.15": {
+ "shop.build_panel.12": {
   "orig": "补充包 · 本局第一个免费",
   "cat": "商店与补给站",
   "refs": [
@@ -10477,7 +10477,7 @@
   "func": "build_panel",
   "text_now": "补充包 · 本局第一个免费"
  },
- "shop.build_panel.12": {
+ "shop.build_panel.13": {
   "orig": "补充包 · 撕开挑 1 个",
   "cat": "商店与补给站",
   "refs": [
@@ -10492,7 +10492,7 @@
   "func": "build_panel",
   "text_now": "补充包 · 撕开挑 1 个"
  },
- "shop.build_panel.13": {
+ "shop.build_panel.14": {
   "orig": "打开   ✦ %d",
   "cat": "商店与补给站",
   "refs": [
@@ -10507,7 +10507,7 @@
   "func": "build_panel",
   "text_now": "打开   ✦ %d"
  },
- "shop.build_panel.14": {
+ "shop.build_panel.15": {
   "orig": "打开",
   "cat": "商店与补给站",
   "refs": [
@@ -10657,7 +10657,7 @@
   "func": "build_choices",
   "text_now": "都不要 · 钱不退"
  },
- "shop.ask_replace.3": {
+ "shop.ask_replace.1": {
   "orig": "替换 · 拆解获得 ✦ %d",
   "cat": "商店与补给站",
   "refs": [
@@ -10694,7 +10694,7 @@
   "func": "_draw",
   "text_now": "远征结束"
  },
- "stake_show._draw.3": {
+ "stake_show._draw.2": {
   "orig": "全押输了 · 战备点、芯片和核心都被收走",
   "cat": "其他",
   "refs": [
@@ -10709,7 +10709,7 @@
   "func": "_draw",
   "text_now": "全押输了 · 战备点、芯片和核心都被收走"
  },
- "stake_show.draw_titles.8": {
+ "stake_show.draw_titles.1": {
   "orig": "本场所得 %d → %d（×%s）",
   "cat": "其他",
   "refs": [
@@ -10724,7 +10724,7 @@
   "func": "draw_titles",
   "text_now": "本场所得 %d → %d（×%s）"
  },
- "stake_show.draw_titles.9": {
+ "stake_show.draw_titles.2": {
   "orig": "押上的 ✦ %d 拿回 · %s",
   "cat": "其他",
   "refs": [
@@ -10739,7 +10739,7 @@
   "func": "draw_titles",
   "text_now": "押上的 ✦ %d 拿回 · %s"
  },
- "stake_show.draw_titles.10": {
+ "stake_show.draw_titles.3": {
   "orig": "芯片「%s」拿回 · %s",
   "cat": "其他",
   "refs": [
@@ -10754,7 +10754,7 @@
   "func": "draw_titles",
   "text_now": "芯片「%s」拿回 · %s"
  },
- "stake_show.draw_titles.3": {
+ "stake_show.draw_titles.4": {
   "orig": "押注输了 · ",
   "cat": "其他",
   "refs": [
@@ -10769,7 +10769,7 @@
   "func": "draw_titles",
   "text_now": "押注输了 · "
  },
- "stake_show.draw_titles.4": {
+ "stake_show.draw_titles.5": {
   "orig": "芯片「%s」被收走",
   "cat": "其他",
   "refs": [
@@ -10784,7 +10784,7 @@
   "func": "draw_titles",
   "text_now": "芯片「%s」被收走"
  },
- "stake_show.draw_titles.5": {
+ "stake_show.draw_titles.6": {
   "orig": "押上的 ✦ %d 被收走",
   "cat": "其他",
   "refs": [
@@ -10799,7 +10799,7 @@
   "func": "draw_titles",
   "text_now": "押上的 ✦ %d 被收走"
  },
- "stake_show.draw_titles.6": {
+ "stake_show.draw_titles.7": {
   "orig": "全押输了",
   "cat": "其他",
   "refs": [
@@ -10814,7 +10814,7 @@
   "func": "draw_titles",
   "text_now": "全押输了"
  },
- "stake_show.draw_titles.7": {
+ "stake_show.draw_titles.8": {
   "orig": "战备点 ✦ %d、所有芯片、核心 —— 全部被收走",
   "cat": "其他",
   "refs": [
@@ -10829,7 +10829,7 @@
   "func": "draw_titles",
   "text_now": "战备点 ✦ %d、所有芯片、核心 —— 全部被收走"
  },
- "stake_show.draw_titles.11": {
+ "stake_show.draw_titles.9": {
   "orig": "时间回溯 · 回到补给站 · 剩余 %d 次回溯",
   "cat": "其他",
   "refs": [
@@ -11001,7 +11001,7 @@
   "func": "put_up",
   "text_now": "押上 一半战备点（没有芯片）"
  },
- "stakes.put_up.6": {
+ "stakes.put_up.4": {
   "orig": "押上 全部",
   "cat": "其他",
   "refs": [
@@ -11031,7 +11031,7 @@
   "func": "pot_list",
   "text_now": "战备点 ✦ %d"
  },
- "stakes.stake_lines.2": {
+ "stakes.stake_lines.1": {
   "orig": "敌人生命 ×1.5 · 数量 +20%",
   "cat": "其他",
   "refs": [
@@ -11046,7 +11046,7 @@
   "func": "stake_lines",
   "text_now": "敌人生命 ×1.5 · 数量 +20%"
  },
- "stakes.stake_lines.13": {
+ "stakes.stake_lines.2": {
   "orig": "赢：押上的战备点拿回，本场战备点 ×1.5",
   "cat": "其他",
   "refs": [
@@ -11061,7 +11061,7 @@
   "func": "stake_lines",
   "text_now": "赢：押上的战备点拿回，本场战备点 ×1.5"
  },
- "stakes.stake_lines.14": {
+ "stakes.stake_lines.3": {
   "orig": "输：押上的战备点没了，再用一次回溯",
   "cat": "其他",
   "refs": [
@@ -11091,7 +11091,7 @@
   "func": "stake_lines",
   "text_now": "敌人生命 ×2.25 · 数量 +40%"
  },
- "stakes.stake_lines.15": {
+ "stakes.stake_lines.5": {
   "orig": "赢：本场战备点 ×2 · 这场不给稀有包",
   "cat": "其他",
   "refs": [
@@ -11106,7 +11106,7 @@
   "func": "stake_lines",
   "text_now": "赢：本场战备点 ×2 · 这场不给稀有包"
  },
- "stakes.stake_lines.16": {
+ "stakes.stake_lines.6": {
   "orig": "输：桌上这块芯片没了，再用一次回溯",
   "cat": "其他",
   "refs": [
@@ -11121,7 +11121,7 @@
   "func": "stake_lines",
   "text_now": "输：桌上这块芯片没了，再用一次回溯"
  },
- "stakes.stake_lines.6": {
+ "stakes.stake_lines.7": {
   "orig": "敌人生命 ×3.4 · 数量 +60% · 每个尺度一次",
   "cat": "其他",
   "refs": [
@@ -11136,7 +11136,7 @@
   "func": "stake_lines",
   "text_now": "敌人生命 ×3.4 · 数量 +60% · 每个尺度一次"
  },
- "stakes.stake_lines.17": {
+ "stakes.stake_lines.8": {
   "orig": "赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5",
   "cat": "其他",
   "refs": [
@@ -11151,7 +11151,7 @@
   "func": "stake_lines",
   "text_now": "赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5"
  },
- "stakes.stake_lines.18": {
+ "stakes.stake_lines.9": {
   "orig": "这场全押只赢钱：本场战备点 ×2.5",
   "cat": "其他",
   "refs": [
@@ -11166,7 +11166,7 @@
   "func": "stake_lines",
   "text_now": "这场全押只赢钱：本场战备点 ×2.5"
  },
- "stakes.stake_lines.8": {
+ "stakes.stake_lines.10": {
   "orig": "输：远征直接结束，回溯也救不了",
   "cat": "其他",
   "refs": [
@@ -11181,7 +11181,7 @@
   "func": "stake_lines",
   "text_now": "输：远征直接结束，回溯也救不了"
  },
- "stakes.stake_lines.9": {
+ "stakes.stake_lines.11": {
   "orig": "照常开战",
   "cat": "其他",
   "refs": [
@@ -11196,7 +11196,7 @@
   "func": "stake_lines",
   "text_now": "照常开战"
  },
- "stakes.stake_lines.10": {
+ "stakes.stake_lines.12": {
   "orig": "赢：照常",
   "cat": "其他",
   "refs": [
@@ -11211,7 +11211,7 @@
   "func": "stake_lines",
   "text_now": "赢：照常"
  },
- "stakes.stake_lines.11": {
+ "stakes.stake_lines.13": {
   "orig": "输：用一次回溯（和以前一样）",
   "cat": "其他",
   "refs": [
@@ -11226,7 +11226,7 @@
   "func": "stake_lines",
   "text_now": "输：用一次回溯（和以前一样）"
  },
- "stakes.stake_lines.12": {
+ "stakes.stake_lines.14": {
   "orig": " · 本尺度已全押过",
   "cat": "其他",
   "refs": [
@@ -11391,7 +11391,7 @@
   "func": "_ready",
   "text_now": "遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。"
  },
- "feedback_panel._ready.7": {
+ "feedback_panel._ready.3": {
   "orig": "写反馈",
   "cat": "其他",
   "refs": [
@@ -11406,7 +11406,7 @@
   "func": "_ready",
   "text_now": "写反馈"
  },
- "feedback_panel._ready.8": {
+ "feedback_panel._ready.4": {
   "orig": "我的反馈",
   "cat": "其他",
   "refs": [
@@ -11421,7 +11421,7 @@
   "func": "_ready",
   "text_now": "我的反馈"
  },
- "feedback_panel._ready.3": {
+ "feedback_panel._ready.5": {
   "orig": "说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。",
   "cat": "其他",
   "refs": [
@@ -11436,7 +11436,7 @@
   "func": "_ready",
   "text_now": "说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。"
  },
- "feedback_panel._ready.4": {
+ "feedback_panel._ready.6": {
   "orig": "一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。",
   "cat": "其他",
   "refs": [
@@ -11451,7 +11451,7 @@
   "func": "_ready",
   "text_now": "一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。"
  },
- "feedback_panel._ready.5": {
+ "feedback_panel._ready.7": {
   "orig": "发送  [Ctrl+Enter]",
   "cat": "其他",
   "refs": [
@@ -11466,7 +11466,7 @@
   "func": "_ready",
   "text_now": "发送  [Ctrl+Enter]"
  },
- "feedback_panel._ready.6": {
+ "feedback_panel._ready.8": {
   "orig": "取消  [Esc]",
   "cat": "其他",
   "refs": [

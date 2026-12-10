@@ -1,7 +1,7 @@
 # 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
 # 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
-card.draw_chip_block.3 | 计入芯片效果和尺度倍率
-card.draw_chip_block.4 | 克制下一尺度 Boss：
-card.draw_chip_block.5 | 克制本尺度 Boss：
-card.draw_chip_block.6 | 单发 
+card.draw_chip_block.2 | 克制下一尺度 Boss：
+card.draw_chip_block.3 | 克制本尺度 Boss：
+card.draw_chip_block.4 | 单发 
+card.draw_chip_block.5 | 计入芯片效果和尺度倍率

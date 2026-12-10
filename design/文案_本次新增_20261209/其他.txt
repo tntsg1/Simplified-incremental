@@ -1,26 +1,6 @@
 # 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
 # 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
-market.deal.text | 特价 · %s 半价 | 限 14 字
-market.surge.text | 涨价 · %s +2 点 | 限 14 字
-market.gift.text | 白送 · 战备点 +%d | 限 14 字
-data.num_text.3 |  万
-data.num_text.4 |  亿
-data.num_text.5 |  兆
-fleets.standard.name | 标准舰队
-fleets.slim.name | 精简舰队
-fleets.market.name | 黑市舰队
-fleets.celestial.name | 天体舰队
-fleets.snowball.name | 滚雪球舰队
-fleet_text.standard.text | 1 门导弹炮、6 战备点，没有额外规则
-fleet_text.slim.text | 只有 1 个炮位，但有 7 个芯片槽，孤炮永远 ×2.56
-fleet_text.slim.cond | 用 1 门炮打倒城市的巨型威胁
-fleet_text.market.text | 没有战备点，但每站免费刷新 2 次、补充包半价
-fleet_text.market.cond | 一局里累计刷新货架 8 次，并通关一个尺度
-fleet_text.celestial.text | 开局带 1 门随机天体炮，从第一场起就开火，主炮升级价格翻倍
-fleet_text.celestial.cond | 带着天体炮打倒地球轨道的巨型威胁
-fleet_text.snowball.text | 开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难
-fleet_text.snowball.cond | 一局里同时装着 3 块成长类芯片，并通关一个尺度
 lineage.rock.text | 单发 +20
 lineage.giant.text | 射速 +20%
 lineage.made.text | 主动技能冷却 -25%
@@ -35,49 +15,20 @@ body_cat_names.star | 恒星
 body_cat_names.dense | 致密天体
 body_cat_names.galaxy | 星系
 body_cat_names.cosmos | 宇宙结构
-feedback_hub.kinds.1.1 | 玩法
-feedback_hub.kinds.2.1 | 平衡
-feedback_hub.kinds.3.1 | 美术
-feedback_hub.kinds.4.1 | 其他
-feedback_hub.where.1 | 尺度 %d · %s
-feedback_hub.where.2 | 第 %d 章 · 第 %d 波 · %s
-feedback_hub.log_tail.1 | 天穹防线 %s · Godot %s · %s · %s\n%s\n%s\n模式 %s · %s\n----\n
-feedback_hub.log_tail.2 | （没有日志文件）\n
-feedback_panel._ready.1 | 反馈
-feedback_panel._ready.2 | 遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。
-feedback_panel._ready.3 | 说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。
-feedback_panel._ready.4 | 一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。
-feedback_panel._ready.5 | 发送  [Ctrl+Enter]
-feedback_panel._ready.6 | 取消  [Esc]
-feedback_panel.show_opts.1 | 附带截图（按 F8 或打开菜单前的那一帧）
-feedback_panel.show_opts.2 | 附带当前远征存档（只读取，不会改动）
-feedback_panel.send.1 | 先写几句再发送。
-feedback_panel.send.2 | 正在发送……
-feedback_panel.send.3 | 好的  [Enter]
-feedback_panel.send.4 | 已发送，谢谢！
-feedback_panel.send.5 | 连不上服务器
-feedback_panel.send.6 | 发得太快了，每分钟最多 3 条
-feedback_panel.send.7 | 没发出去（%s）。已存到本机，下次启动游戏时自动补发。
-fleet_art.gun_chip.1 | 导弹炮
-fleet_art.draw.1 | 3 个炮位 · 5 个芯片槽
-fleet_art.draw.2 | 孤炮
-fleet_art.draw.3 | 1 个炮位 · 7 个芯片槽
-fleet_art.draw.4 | 刷新
-fleet_art.draw.5 | 开局 0 战备点 · 每站免费刷新 2 次
-fleet_art.draw.6 | 月球 · 天体炮 Lv1
-fleet_art.draw.7 | 开局带一门天体炮，第一场就开火
-fleet_art.draw.8 | 开局 +20 · 每个尺度成长 +10%
-feedback_panel._ready.7 | 写反馈
-feedback_panel._ready.8 | 我的反馈
-feedback_panel.states.open | 未处理
-feedback_panel.states.done | 已处理
-feedback_panel.states.fixed | 已修复
-feedback_panel.states.wontfix | 不改
-feedback_panel.load_mine.1 | 读取中……
-feedback_panel.load_mine.2 | 连不上服务器，稍后再看。
-feedback_panel.fill_mine.1 | 这台电脑还没有发过反馈。
-feedback_panel.mine_row.1 | 开发者：
-feedback_panel.mine_row.2 | 在 %s 版本修复
+fleets.standard.name | 标准舰队
+fleets.slim.name | 精简舰队
+fleets.market.name | 黑市舰队
+fleets.celestial.name | 天体舰队
+fleets.snowball.name | 滚雪球舰队
+fleet_text.standard.text | 1 门导弹炮、6 战备点，没有额外规则
+fleet_text.slim.text | 只有 1 个炮位，但有 7 个芯片槽，孤炮永远 ×2.56
+fleet_text.slim.cond | 用 1 门炮打倒城市的巨型威胁
+fleet_text.market.text | 没有战备点，但每站免费刷新 2 次、补充包半价
+fleet_text.market.cond | 一局里累计刷新货架 8 次，并通关一个尺度
+fleet_text.celestial.text | 开局带 1 门随机天体炮，从第一场起就开火，主炮升级价格翻倍
+fleet_text.celestial.cond | 带着天体炮打倒地球轨道的巨型威胁
+fleet_text.snowball.text | 开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难
+fleet_text.snowball.cond | 一局里同时装着 3 块成长类芯片，并通关一个尺度
 rungs.0.name | 难度 0
 rungs.0.text | 无
 rungs.1.name | 难度 1
@@ -88,23 +39,42 @@ rungs.3.name | 难度 3
 rungs.3.text | 部分地点出现强化敌群（生命值 +25%，数量 +20%，奖励 +2 战备点）
 rungs.4.name | 难度 4
 rungs.4.text | Boss 多一条附加规则（两条同时生效）
+market.deal.text | 特价 · %s 半价 | 限 14 字
+market.surge.text | 涨价 · %s +2 点 | 限 14 字
+market.gift.text | 白送 · 战备点 +%d | 限 14 字
+stakes.none.name | 不押
+stakes.small.name | 小注
+stakes.big.name | 大注
+stakes.all.name | 全押
+data.num_text.1 |  万
+data.num_text.2 |  亿
+data.num_text.3 |  兆
+fleet_art.draw.1 | 3 个炮位 · 5 个芯片槽
+fleet_art.draw.3 | 1 个炮位 · 7 个芯片槽
+fleet_art.draw.4 | 刷新
+fleet_art.draw.5 | 开局 0 战备点 · 每站免费刷新 2 次
+fleet_art.draw.6 | 月球 · 天体炮 Lv1
+fleet_art.draw.7 | 开局带一门天体炮，第一场就开火
+fleet_art.draw.8 | 开局 +20 · 每个尺度成长 +10%
 receipt.tiles_of.name | 基础伤害
 receipt.tiles_of.1 | 尺度
 receipt._draw.1 | Boss 倒下 · 
 receipt._draw.2 | 本场最强一击 · 
 receipt._draw.3 | 点击或按空格跳过
-stakes.none.name | 不押
-stakes.small.name | 小注
-stakes.big.name | 大注
-stakes.all.name | 全押
-stakes.stake_lines.2 | 敌人生命 ×1.5 · 数量 +20%
-stakes.stake_lines.4 | 敌人生命 ×2.25 · 数量 +40%
-stakes.stake_lines.6 | 敌人生命 ×3.4 · 数量 +60% · 每个尺度一次
-stakes.stake_lines.8 | 输：远征直接结束，回溯也救不了
-stakes.stake_lines.9 | 照常开战
-stakes.stake_lines.10 | 赢：照常
-stakes.stake_lines.11 | 输：用一次回溯（和以前一样）
-stakes.stake_lines.12 |  · 本尺度已全押过
+stake_show._draw.1 | 远征结束
+stake_show._draw.2 | 全押输了 · 战备点、芯片和核心都被收走
+stake_show.draw_titles.1 | 本场所得 %d → %d（×%s）
+stake_show.draw_titles.2 | 押上的 ✦ %d 拿回 · %s
+stake_show.draw_titles.3 | 芯片「%s」拿回 · %s
+stake_show.draw_titles.4 | 押注输了 · 
+stake_show.draw_titles.5 | 芯片「%s」被收走
+stake_show.draw_titles.6 | 押上的 ✦ %d 被收走
+stake_show.draw_titles.7 | 全押输了
+stake_show.draw_titles.8 | 战备点 ✦ %d、所有芯片、核心 —— 全部被收走
+stake_show.draw_titles.9 | 时间回溯 · 回到补给站 · 剩余 %d 次回溯
+stake_show.draw_pack.1 | 最高稀有度 · 三选一 · 到补给站开启
+stake_show.draw_pack.2 | 到补给站开启
+stake_show.draw_still.1 |  · 到补给站开启
 stakes.draw_buttons.1 | F / Shift+F 换档 · 点筹码选择
 stakes.price.1 | 芯片「%s」
 stakes.price.2 | 一块芯片
@@ -112,25 +82,53 @@ stakes.price.3 | ✦ %d + 全部
 stakes.put_up.1 | 押上 战备点 ✦ %d
 stakes.put_up.2 | 押上 芯片「%s」
 stakes.put_up.3 | 押上 一半战备点（没有芯片）
-stakes.stake_lines.13 | 赢：押上的战备点拿回，本场战备点 ×1.5
-stakes.stake_lines.14 | 输：押上的战备点没了，再用一次回溯
-stakes.stake_lines.15 | 赢：本场战备点 ×2 · 这场不给稀有包
-stakes.stake_lines.16 | 输：桌上这块芯片没了，再用一次回溯
-stakes.stake_lines.17 | 赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5
-stakes.stake_lines.18 | 这场全押只赢钱：本场战备点 ×2.5
-stakes.put_up.6 | 押上 全部
+stakes.put_up.4 | 押上 全部
 stakes.pot_list.1 | 战备点 ✦ %d
-stake_show._draw.1 | 远征结束
-stake_show.draw_titles.3 | 押注输了 · 
-stake_show.draw_titles.4 | 芯片「%s」被收走
-stake_show.draw_titles.5 | 押上的 ✦ %d 被收走
-stake_show.draw_titles.6 | 全押输了
-stake_show.draw_titles.7 | 战备点 ✦ %d、所有芯片、核心 —— 全部被收走
-stake_show.draw_pack.1 | 最高稀有度 · 三选一 · 到补给站开启
-stake_show.draw_pack.2 | 到补给站开启
-stake_show.draw_still.1 |  · 到补给站开启
-stake_show._draw.3 | 全押输了 · 战备点、芯片和核心都被收走
-stake_show.draw_titles.8 | 本场所得 %d → %d（×%s）
-stake_show.draw_titles.9 | 押上的 ✦ %d 拿回 · %s
-stake_show.draw_titles.10 | 芯片「%s」拿回 · %s
-stake_show.draw_titles.11 | 时间回溯 · 回到补给站 · 剩余 %d 次回溯
+stakes.stake_lines.1 | 敌人生命 ×1.5 · 数量 +20%
+stakes.stake_lines.2 | 赢：押上的战备点拿回，本场战备点 ×1.5
+stakes.stake_lines.3 | 输：押上的战备点没了，再用一次回溯
+stakes.stake_lines.4 | 敌人生命 ×2.25 · 数量 +40%
+stakes.stake_lines.5 | 赢：本场战备点 ×2 · 这场不给稀有包
+stakes.stake_lines.6 | 输：桌上这块芯片没了，再用一次回溯
+stakes.stake_lines.7 | 敌人生命 ×3.4 · 数量 +60% · 每个尺度一次
+stakes.stake_lines.8 | 赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5
+stakes.stake_lines.9 | 这场全押只赢钱：本场战备点 ×2.5
+stakes.stake_lines.10 | 输：远征直接结束，回溯也救不了
+stakes.stake_lines.11 | 照常开战
+stakes.stake_lines.12 | 赢：照常
+stakes.stake_lines.13 | 输：用一次回溯（和以前一样）
+stakes.stake_lines.14 |  · 本尺度已全押过
+feedback_hub.kinds.1.1 | 玩法
+feedback_hub.kinds.2.1 | 平衡
+feedback_hub.kinds.3.1 | 美术
+feedback_hub.kinds.4.1 | 其他
+feedback_hub.where.1 | 尺度 %d · %s
+feedback_hub.where.2 | 第 %d 章 · 第 %d 波 · %s
+feedback_hub.log_tail.1 | 天穹防线 %s · Godot %s · %s · %s\n%s\n%s\n模式 %s · %s\n----\n
+feedback_hub.log_tail.2 | （没有日志文件）\n
+feedback_panel._ready.1 | 反馈
+feedback_panel._ready.2 | 遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。
+feedback_panel._ready.3 | 写反馈
+feedback_panel._ready.4 | 我的反馈
+feedback_panel._ready.5 | 说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。
+feedback_panel._ready.6 | 一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。
+feedback_panel._ready.7 | 发送  [Ctrl+Enter]
+feedback_panel._ready.8 | 取消  [Esc]
+feedback_panel.show_opts.1 | 附带截图（按 F8 或打开菜单前的那一帧）
+feedback_panel.show_opts.2 | 附带当前远征存档（只读取，不会改动）
+feedback_panel.send.1 | 先写几句再发送。
+feedback_panel.send.2 | 正在发送……
+feedback_panel.send.3 | 好的  [Enter]
+feedback_panel.send.4 | 已发送，谢谢！
+feedback_panel.send.5 | 连不上服务器
+feedback_panel.send.6 | 发得太快了，每分钟最多 3 条
+feedback_panel.send.7 | 没发出去（%s）。已存到本机，下次启动游戏时自动补发。
+feedback_panel.states.open | 未处理
+feedback_panel.states.done | 已处理
+feedback_panel.states.fixed | 已修复
+feedback_panel.states.wontfix | 不改
+feedback_panel.load_mine.1 | 读取中……
+feedback_panel.load_mine.2 | 连不上服务器，稍后再看。
+feedback_panel.fill_mine.1 | 这台电脑还没有发过反馈。
+feedback_panel.mine_row.1 | 开发者：
+feedback_panel.mine_row.2 | 在 %s 版本修复
