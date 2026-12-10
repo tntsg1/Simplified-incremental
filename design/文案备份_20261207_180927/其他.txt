@@ -1,0 +1,18 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.describe.3 | %s\n弱点：%s
+card.describe.13 | 已满 · 
+card.describe.15 |  升星
+card.chip_sub.3 | 升星 · Lv%d → Lv%d
+blind.small.name | 普通战
+blind.big.name | 精英战
+blind.boss.name | 巨型威胁
+trait.rain.name | 陨石雨
+trait.rain.text | 数量多、血量少
+trait.iron.name | 铁陨石
+trait.iron.text | 装甲多，又硬又慢
+trait.mixed.name | 混编
+trait.mixed.text | 普通
+data.num_text.1 | 万
+data.num_text.2 | 亿

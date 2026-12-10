@@ -1,0 +1,80 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+chips._draw.1 | 模块 %d/%d
+chips._draw.2 | 炮位 %d/%d
+chips._draw.3 | 空槽
+chips._draw.5 | 空炮位
+chips.draw_top.1 | 断电
+fx.draw_turret.1 | 新装备
+main.status_block.1 | 核心
+main.status_block.2 | 战备点
+main.refresh_status.1 | 回溯 
+main.loadout_row.1 | 武器 %d/%d
+main.loadout_row.2 | %s · 弱点：%s
+main.loadout_row.3 | 出售 +%d
+main.loadout_row.4 | 出售武器
+main.loadout_row.5 | （未安装）
+main.loadout_row.6 | 出售模块
+main.round_title.1 | 远征 · 
+main.round_title.2 | 第 %d / %d 个尺度   %s
+main.build_map.1 | 成长  ✦ %d
+main.build_fight.1 | 巨型威胁 · 
+main.build_fight.2 | 规则：
+main.build_fight.3 | 点击敌人标记集火目标
+main.build_fight.4 |   ·  按 Q / E 或点击芯片使用主动模块
+main.update_fight_hud.1 | 第 %d 关 · %s · 
+main.update_fight_hud.2 | 剩余 %d
+main.update_fight_hud.3 | 撞击倒计时 %d 秒
+main.update_fight_hud.4 |   ·  护卫 %d 个：Boss 当前仅受到 30%% 伤害
+map.info_lines.1 | 奖励 ✦ %d
+map.info_lines.2 | 精英战
+map.info_lines.3 | 普通战
+map.draw_labels.1 | 终点
+map.draw_labels.2 | （悬停看规则）
+map.draw_header.1 | 第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s
+map.draw_header.2 | 向上滚动鼠标滚轮，返回当前尺度
+map.draw_header.4 |    ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转
+map.draw_header.5 |    ·   拖动旋转
+map.draw_header.6 | 点击亮起的地点出发  
+fx.draw_moves.2 | 此时攻击 Boss，伤害将反弹至核心
+main.show_speed.1 | 速度 ×%d   Tab 切换
+map.draw_header.7 | 三选一
+map.draw_header.8 | 二选一
+map.draw_header.9 | ：点击亮起的地点出发  
+main.play_node.1 | 点选大个子，打爆有奖励
+main.build_fight.5 | （已豁免）
+main.update_fight_hud.5 | 手操 %d/%d
+main.build_prep.1 | 出征准备
+main.build_prep.3 | 解锁：
+main.build_prep.4 | 出发
+main.build_prep.5 | 按 Esc 返回
+map.info_lines.4 | ◆ %s（已豁免）· Boss 生命值 +30%%
+chips._draw.7 | 轨道支援
+main.build_codex.1 | 图鉴
+main.build_codex.2 | 带着它打通整场远征时的最高难度。要在至少一个完整尺度里一直装着，并且通关时仍装着。
+main.build_codex.3 | 全部
+main.build_codex.4 | 主炮
+main.build_codex.5 | 芯片
+main.build_codex.6 | 已点亮 %d / %d
+main.build_codex.7 | 返回   Esc
+main.codex_entry.1 | 锁 · 
+main.build_prep.6 | 选舰队 · 选难度
+main.prep_rungs.1 | 没有额外限制
+map.info_lines.5 | 强化敌群：生命值 +25%，数量 +20%，奖励 +2 战备点
+main.prep_rungs.3 | 通关%s 后开放%s
+main.on_boss_retreated.1 | 回到补给站调整后再战 · 剩余 %d 次回溯
+main.on_boss_retreated.2 | 回到补给站调整后再战 · 回溯次数已耗尽，再次失败将结束远征
+main.stake_hud.small | 赢：本场战备点 ×1.5
+main.stake_hud.big | 输：用一次回溯，丢一块芯片
+main.stake_hud.all | 输：远征结束
+main.stake_hud.small_2 | 输：用一次回溯，丢一半战备点
+main.on_staked_lost.1 | 押注输了 · 战备点 -%d
+main.on_staked_lost.2 | 押注输了 · 失去芯片「%s」
+main.stake_hud.2 | 赢：稀有包 + 本场战备点 ×2
+main.stake_hud.3 | 赢：本场战备点 ×2
+main.stake_hud.4 | 赢：最高稀有度芯片三选一 + 本场战备点 ×2.5
+main.stake_hud.5 | 赢：本场战备点 ×2.5（这场全押只赢钱）
+main.stake_tag_text.1 | %s · 押在桌上 ✦ %d
+main.stake_tag_text.2 | %s · 押在桌上 芯片「%s」
+main.stake_tag_text.3 | %s · 押在桌上 全部 ✦ %d

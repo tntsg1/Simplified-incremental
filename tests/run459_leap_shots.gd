@@ -42,6 +42,8 @@ func win_boss(game) -> void:
 	r.step = D.PATH_LAYERS.size()
 	r.chosen = r.path.size() - 1
 	game.on_fight_over(true, false)
+	if game.phase == "receipt" and is_instance_valid(game.receipt):
+		game.receipt.finish()   # (TODO 500: the chain receipt plays first after a fight with shots in it)
 
 func until_phase(game, p: String, limit: float) -> bool:
 	var t_end: int = Time.get_ticks_msec() + int(limit * 1000)
@@ -91,7 +93,10 @@ func run() -> void:
 	await wait(1.6)
 	await shot("shop_between")
 	game.leave_shop()
-	check(game.phase == "launch", "leaving the stop: the engine starts (no chart)")
+	check(game.phase == "forge", "leaving the stop: the engine is started by hand first (TODO 465)")
+	game.forge_host().skip()
+	await process_frame
+	check(game.phase == "launch", "then the jump (no chart)")
 	await wait(.32)
 	await shot("launch_1")
 	await wait(.3)
@@ -118,6 +123,8 @@ func run() -> void:
 	check(int(game.sim.stage) == 2, "the field stands in the inner solar system")
 	await wait(.8)
 	game.leave_shop()
+	if game.forge_host() != null:
+		game.forge_host().skip()   # (the engine: covered by run465)
 	check(await until_phase(game, "fight", 4.0) and game.run.round_index == 2 and int(game.run.current().get("step", -1)) == 0 and int(game.sim.stage) == 2, "straight into the inner solar system's first fight")
 	await wait(1.2)
 	await shot("first_fight_inner")

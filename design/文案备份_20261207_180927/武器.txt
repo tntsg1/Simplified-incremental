@@ -1,0 +1,35 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.describe.1 | 武器
+card.describe.2 | 武器 · Lv%d
+card.describe.4 | %s 升级
+card.describe.5 | 伤害 ×%s
+card.describe.17 | 星级 +1：伤害或射速提升（同经典星级）
+card.chip_sub.1 | 升级 · Lv%d → Lv%d
+weapon.0.name | 导弹炮 | 限 6 字
+weapon.0.note | 单发追踪，稳定
+weapon.0.weak | 清群慢
+weapon.4.name | 霰弹炮 | 限 6 字
+weapon.4.note | 锥形散射，一次打多个
+weapon.4.weak | 打 Boss 吃亏
+weapon.1.name | 天基动能棒 | 限 6 字
+weapon.1.note | 从轨道砸下，单发重伤带小范围
+weapon.1.weak | 射速慢
+weapon.3.name | 引力井 | 限 6 字
+weapon.3.note | 吸住一团再弹开，范围伤害加控场
+weapon.3.weak | 单发伤害低
+weapon.2.name | 质量投射器 | 限 6 字
+weapon.2.note | 直线贯穿一整排，每穿一个少 12%
+weapon.2.weak | 打不到线外的
+weapon.5.name | 轨道弹弓 | 限 6 字
+weapon.5.note | 绕核心转三圈蓄力再甩出，落点溅射一半；点绕转的质量块或按空格可提前放
+weapon.5.weak | 出手慢，救不了急
+weapon.6.name | 共振瓦解炮 | 限 6 字
+weapon.6.note | 四连脉冲叠疲劳，叠满 10 层崩解：5 倍伤害并波及周围
+weapon.6.weak | 换目标就白叠
+weapon.9.name | 空间折叠装置 | 限 6 字
+weapon.9.note | 把最逼近的一团敌人折回半程；Boss 推不动，改吃 1.5 倍
+weapon.9.weak | 伤害低
+main.card_kind.1 | ◆ 新武器
+main.card_kind.2 | ◆ 武器升级

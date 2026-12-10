@@ -45,12 +45,12 @@ func run() -> void:
 	var counts: Array = []
 	for st in D.PATH_LAYERS.size() + 1:
 		counts.append(r.path.filter(func(x): return int(x.step) == st).size())
-	check(counts == [1, 2, 2, 2, 2, 1, 1], "steps: 1, 2, 2, 2, 2, 1, then the colossus")
+	check(D.ROUTES.any(func(rt): return rt.widths + [1] == counts), "steps: one of the three route shapes, then the colossus (TODO 478)")
 	check(r.choices().size() == 1 and r.chosen == -1, "at the start one place is open")
 	check(r.rules().size() == 1, "the colossus has one rule, known from the start")
 	check(not r.choose(1) and r.choose(0) and r.current() == r.path[0], "only an open place can be chosen")
 	r.fight_won(false)
-	check(r.step == 1 and r.chosen == -1 and r.choices().size() == 2, "the first place held: a fork of two opens")
+	check(r.step == 1 and r.chosen == -1 and r.choices().size() == r.next_of(0).size() and r.choices().size() >= 2, "the first place held: the places it leads on to open (TODO 478)")
 	var fork: Array = r.choices()
 	r.choose(int(fork[1]))
 	var tag0: String = str(r.path[int(fork[1])].tag)
@@ -75,12 +75,14 @@ func run() -> void:
 	r.choose(0)
 	r.fight_won(true)
 	var base: int = D.BLINDS.small.cash
-	check(r.money == 10 + base + D.CLEAN_CASH + mini(D.INTEREST_CAP, (10 + base + D.CLEAN_CASH) / D.INTEREST_STEP) and r.step == 1, "a clean plain fight: its pay, the clean bonus, interest")
-	check(r.shop.size() == D.SHOP_ITEMS and r.packs.size() == 2 and not r.repaired, "every fight won opens a supply stop: the cards, two crates, a repair")
+	check(r.money == 10 + base + D.CLEAN_CASH and r.step == 1, "a clean plain fight in the city: its pay, the clean bonus, no interest (TODO 478)")
+	check(r.shop.size() == D.SHOP_ITEMS and r.packs.size() >= 1 and r.packs.size() <= 2 and not r.repaired, "every fight won opens a supply stop: the cards, one or two packs (TODO 474), a repair")
 	check(not r.order_offer.is_empty(), "each scale puts a standing order on offer")
 	r.money = 50
-	var opened: Array = r.buy_pack(1)
-	check(opened.size() == 3 and opened.all(func(c): return str(c.type) == "module") and bool(r.packs[1].sold), "a module crate opens on three modules")
+	r.packs = [{"id": "module", "sold": false, "locked": false}, {"id": "weapon", "sold": false, "locked": false}]
+	var opened: Array = r.buy_pack(0)
+	check(opened.size() == D.PACKS.module.n and opened.all(func(c): return str(c.type) == "module") and bool(r.packs[0].sold), "a chip pack opens on its chips (TODO 474)")
+	r.close_pack()
 	var oid: String = str(r.order_offer.id)
 	check(r.buy_order() and oid in r.orders and bool(r.order_offer.sold), "buying the standing order keeps it for the run")
 	r.orders = ["slot_gun", "slot_chip", "discount"]
@@ -89,9 +91,12 @@ func run() -> void:
 	check(r.price_now({"type": "repair"}) == D.REPAIR_PRICE - 1, "the discount order: one off")
 	r.orders = []
 	r.money = 80
+	check(r.interest() == 0, "the city pays no interest (TODO 478)")
+	r.round_index = 1
 	check(r.interest() == D.INTEREST_CAP, "interest stops at the cap")
 	r.modules = ["bonds"]
 	check(r.interest() == D.INTEREST_CAP_BONDS, "war bonds raise the cap")
+	r.round_index = 0
 	r.modules = []
 	# Slots: a full gun rack asks which to replace.
 	r.weapons = [{"idx": 0, "level": 1}, {"idx": 1, "level": 1}, {"idx": 4, "level": 1}]
@@ -101,6 +106,7 @@ func run() -> void:
 	check(r.apply_card({"type": "upgrade", "idx": 3}) and r.weapon_level(3) == 2, "an upgrade raises the level")
 	r.money = 30
 	r.roll_shop()
+	r.money = 30   # (the market may have given a few points)
 	r.toggle_lock(0)
 	var kept: Dictionary = r.shop[0].card.duplicate()
 	var cost: int = r.refresh_cost
@@ -139,8 +145,9 @@ func run() -> void:
 	s.modules = ["overclock"]
 	check(is_equal_approx(sim.shot_interval(0), float(D.WEAPONS[0].interval) / 1.25), "overclock: +25% fire rate")
 	s.modules = []
-	# A hard fight with the starting gun: the core takes hits and keeps them.
-	s.round_index = 2
+	# A hard fight with the starting gun: the core takes hits and keeps them. (TODO 510 made the early scales' first
+	# places light enough for the starting gun alone, so the hard fight is the fifth scale's first place.)
+	s.round_index = 4
 	sim.start_fight(s.path[0])
 	check(sim.mode == "wave" and sim.health == s.hp, "a fight starts with the run's core")
 	var res: Dictionary = play(sim)
@@ -169,7 +176,7 @@ func run() -> void:
 	var hp0: float = float(boss.hp)
 	# (TODO 457: the floor is fixed per scale, D.ARMOR_FLOOR, not a share of the colossus's health)
 	sim.apply_damage(boss, sim.armor_floor() * .5, 1, 0)
-	check(is_equal_approx(float(boss.hp), hp0), "heavy armour: a light round does nothing")
+	check(is_equal_approx(hp0 - float(boss.hp), sim.armor_floor() * .5 * .25), "heavy armour: a light round does a quarter of its damage (TODO 477)")
 	sim.apply_damage(boss, sim.armor_floor() * 2.0, 1, 1)
 	check(float(boss.hp) < hp0, "heavy armour: a heavy round gets through")
 	s.rule = "jam"
@@ -182,13 +189,14 @@ func run() -> void:
 	sim.apply_damage(boss, 100.0, 1, 1)
 	check(absf((hp1 - float(boss.hp)) - 30.0) < 1.0, "split shield: guards up, the boss takes 30%")
 	# The countdown (TODO 454): the colossus reaching the core loses the fight; while the run has
-	# rewinds, time runs back and the same fight starts again; with none left the run ends.
+	# rewinds, one is spent and (TODO 503) the run goes back to the stop before the colossus, to fight it again
+	# from the chart; with none left the run ends.
 	s.rewinds = 1
 	sim.fail_stage()
-	check(sim.mode == "failed" and s.rewinds == 0, "a lost boss fight takes a rewind and runs time back")
-	for i in int(sim.REWIND_TIME * 60.0) + 10:
-		sim.advance(1.0 / 60.0, false)
-	check(sim.mode == "boss" and not sim.boss_actor().is_empty(), "after the rewind the same boss fight begins again")
+	check(sim.mode == "run_idle" and s.rewinds == 0 and s.chosen == -1, "a lost boss fight takes a rewind and goes back to the stop")
+	s.choose(int(s.choices()[0]))
+	sim.start_boss_fight()
+	check(sim.mode == "boss" and not sim.boss_actor().is_empty(), "from the stop, the colossus again")
 	var lost := {}
 	var cb2 := func(won: bool, crashed: bool): lost.merge({"won": won})
 	sim.fight_over.connect(cb2)
@@ -237,7 +245,7 @@ func run() -> void:
 		await process_frame
 	check(game.phase == "shop", "collecting the cash-out opens the shop")
 	game.leave_shop()
-	check(game.phase == "map" and is_instance_valid(game.chart) and game.run.choices().size() == 2, "leaving the shop: back to the chart, a fork of two")
+	check(game.phase == "map" and is_instance_valid(game.chart) and game.run.choices().size() in [2, 3], "leaving the shop: back to the chart, a fork of two or three")
 	var until2: int = Time.get_ticks_msec() + 6000
 	while Time.get_ticks_msec() < until2 and game.chart.clock < .6:
 		await process_frame  # (headless, the chart's first frames are slow)
@@ -251,7 +259,7 @@ func run() -> void:
 	check(game.sim.stage == 1 and game.sim.mode == "wave", "the second scale fights in Earth's orbit (the classic chapter 2)")
 	for i in 120:
 		game.sim.advance(1.0 / 60.0, false)
-	check(game.sim.enemies.size() > 0, "Earth's orbit spawns its own threats")
+	check(game.sim.enemies.size() > 0 or game.sim.spawn_left < game.sim.wave_size(), "Earth's orbit spawns its own threats (shot down already, or on the field)")
 	game.run.round_index = 0
 	main.close_expedition()
 	await process_frame

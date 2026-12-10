@@ -1,0 +1,90 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.rarity.0 | 普通 | 限 2 字
+card.rarity.1 | 罕见 | 限 2 字
+card.rarity.2 | 稀有 | 限 2 字
+card.rarity.3 | 传奇 | 限 2 字
+card.kind.add | 加法 | 限 5 字
+card.kind.mult | 乘法 | 限 5 字
+card.kind.rule | 改规则 | 限 5 字
+card.kind.econ | 经济 | 限 5 字
+card.kind.skill | 主动 | 限 5 字
+card.kind.kill | 击毁时 | 限 5 字
+card.kind.grow | 成长 | 限 5 字
+card.kind.adj | 相邻 | 限 5 字
+card.kind.count | 计数 | 限 5 字
+card.mod_info.name | 尺度倍率
+card.formula_text.1 | （复制
+card.formula_text.2 | %s（条件）\t%s\t满足才算
+card.formula_text.3 | \n条件全满足：
+card.formula_text.4 |  → 最高 = %d
+card.describe.6 | 模块 · 
+card.popup_text.1 | \n当前  %s
+card.popup_text.2 | \n进度  %d / %d
+card.popup_text.3 | \n\n算式 · 一般目标（电路栏左 → 右）\n
+combat.note_leak.1 | 清零
+combat.fire_weapon.1 | 回响
+combat.apply_damage.1 | 悬赏 +%d
+combat.apply_damage.2 | 殉爆
+combat.apply_damage.3 | 余波
+combat.update_escorts.2 | 炮
+module.warhead.name | 加厚弹头 | 限 5 字
+module.warhead.text | 单发伤害 +16
+module.overclock.name | 超频供能 | 限 5 字
+module.overclock.text | 所有炮射速 +25%
+module.scope.name | 校准镜 | 限 5 字
+module.scope.text | 打你点名集火的目标，单发 +20
+module.opener.name | 首发 | 限 5 字
+module.opener.text | 每门炮每场的前 3 发伤害 ×4
+module.aftershock.name | 余波 | 限 5 字
+module.aftershock.text | 敌人被击毁时，对周围造成它最大血量 25% 的溅射；Boss 在范围内时也吃一半
+module.bonds.name | 战争债券 | 限 5 字
+module.bonds.text | 利息上限 +3
+module.capacitor.name | 储能电容 | 限 5 字
+module.capacitor.text | 每打完一场，自己的卖价 +1
+module.scrap.name | 废料装甲 | 限 5 字
+module.scrap.text | 每在补给站卖掉一块芯片，永久单发 +10
+module.focus.name | 集火协议 | 限 5 字
+module.focus.text | 同一门炮连续命中同一目标，每次 ×1.08，最多 ×1.5，换目标清零
+module.lone.name | 孤炮 | 限 5 字
+module.lone.text | 每个空炮位，伤害 ×1.6
+module.full.name | 满载 | 限 5 字
+module.full.text | 每装一块模块 +×0.2（5 块 ×2.0）
+module.chain.name | 连锁殉爆 | 限 5 字
+module.chain.text | 敌人被击毁时爆炸，对附近敌人造成它最大血量 45% 的伤害；Boss 在范围内时也吃一半
+module.lens.name | 重力透镜 | 限 5 字
+module.lens.text | 被引力吸住的敌人受到的伤害 ×2.5；没装引力井时每 8 秒自己开一个小井
+module.echo.name | 回响 | 限 5 字
+module.echo.text | 每门炮每第 5 发再打一次（命中类芯片再算一遍）
+module.parallel.name | 并联弹丸 | 限 5 字
+module.parallel.text | 霰弹炮的每颗弹丸都单独经过命中类芯片（默认只有主弹）
+module.streak.name | 无损连胜 | 限 5 字
+module.streak.text | 每场无损 +×0.2（最多 ×2.4），漏一个就清零
+module.bounty.name | 悬赏单 | 限 5 字
+module.bounty.text | 每场标记一种敌人，击毁它永久单发 +4
+module.actuary.name | 精算芯片 | 限 5 字
+module.actuary.text | 手里每 10 战备点 +×0.2
+module.relay.name | 继电器 | 限 5 字
+module.relay.text | 复制右边那块芯片
+module.devour.name | 熔断吞噬 | 限 5 字
+module.devour.text | 每场开始吞掉右边那块芯片，把它卖价 ×2 永久加到自己的单发伤害
+module.resonator.name | 共振器 | 限 5 字
+module.resonator.text | 所有“每第 N 发”的计数少 1
+module.gravshot.name | 引力弹 | 限 5 字
+module.gravshot.text | 导弹命中处生成 0.8 秒小引力（算被吸住）
+module.dash.name | 量子穿梭 | 限 5 字
+module.dash.text | 主动：核心量子跃迁，2.5 秒内漏怪不扣血，并冲击全场敌人。冷却 20 秒
+module.salvo.name | 过载齐射 | 限 5 字
+module.salvo.text | 主动：5 秒内所有武器射速 ×3，之后 3 秒射速减半。冷却 30 秒
+main.kind.add | 加法 | 限 5 字
+main.kind.mult | 乘法 | 限 5 字
+main.kind.rule | 改规则 | 限 5 字
+main.kind.econ | 经济 | 限 5 字
+main.kind.skill | 主动技能 | 限 5 字
+main.kind.kill | 击毁时 | 限 5 字
+main.kind.grow | 成长 | 限 5 字
+main.kind.adj | 相邻 | 限 5 字
+main.kind.count | 计数 | 限 5 字
+main.card_kind.3 | ▣ 模块 · 
+modules.display.1 | 卖 %d

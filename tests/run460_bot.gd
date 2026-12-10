@@ -5,23 +5,26 @@ extends SceneTree
 #   random  buys whatever it can afford at random, its chips in a random order
 #   builder picks one build line (seed % 6) and gathers it, "+" chips before "×" chips
 # Args: <kind> <seed> <scale 0..2> <state in ("-" for a new run)> <state out>
+# (TODO 462: each line's guns now lead with a chapter gun where it fits the line)
 # Prints one line: BOT|kind|seed|scale|result|core|rewinds|money|guns|modules|line
 const D = preload("res://scripts/run/run_data.gd")
 const RunState = preload("res://scripts/run/run_state.gd")
+const RunProfile = preload("res://scripts/run/run_profile.gd")
 const RunCombat = preload("res://scripts/run/run_combat.gd")
 const RM = preload("res://scripts/run/run_modules.gd")
 
 # Each line: its core chips (worth buying at once) and the ones that only pay once a core chip is in.
 const LINES := {
-	"single": {"core": ["focus", "opener", "scope"], "chips": ["opener", "scope", "focus", "lone"], "guns": [1, 0], "max_guns": 2},
-	"echo": {"core": ["echo"], "chips": ["echo", "resonator", "parallel", "warhead"], "guns": [4, 0, 1], "max_guns": 3},
-	"gravity": {"core": ["lens", "chain"], "chips": ["gravshot", "lens", "aftershock", "chain"], "guns": [0, 3, 4], "max_guns": 3},
-	"snowball": {"core": ["bounty", "streak", "scrap"], "chips": ["bounty", "scrap", "streak", "warhead"], "guns": [0, 4, 1], "max_guns": 3},
-	"money": {"core": ["actuary"], "chips": ["actuary", "bonds", "capacitor", "warhead"], "guns": [0, 4, 1], "max_guns": 3},
-	"devour": {"core": ["devour"], "chips": ["relay", "devour", "warhead", "full"], "guns": [0, 4, 1], "max_guns": 3},
+	"single": {"core": ["focus", "opener", "scope"], "chips": ["opener", "scope", "focus", "lone"], "guns": [6, 1, 0], "max_guns": 2},
+	"echo": {"core": ["echo"], "chips": ["echo", "resonator", "parallel", "warhead"], "guns": [2, 4, 0], "max_guns": 3},
+	"gravity": {"core": ["lens", "chain"], "chips": ["gravshot", "lens", "aftershock", "chain"], "guns": [3, 9, 0], "max_guns": 3},
+	"snowball": {"core": ["bounty", "streak", "scrap"], "chips": ["bounty", "scrap", "streak", "warhead"], "guns": [5, 0, 4], "max_guns": 3},
+	"money": {"core": ["actuary"], "chips": ["actuary", "bonds", "capacitor", "warhead"], "guns": [0, 2, 1], "max_guns": 3},
+	"devour": {"core": ["devour"], "chips": ["relay", "devour", "warhead", "full"], "guns": [6, 0, 1], "max_guns": 3},
 }
 const LINE_ORDER := ["single", "echo", "gravity", "snowball", "money", "devour"]
-const GENERIC := ["warhead", "full", "overclock", "focus"]
+const GENERIC := ["warhead", "full", "overclock", "focus", "gambler", "dice"]
+const ENGINES := ["breeder", "profit", "compound", "overflow"]   # (TODO 478: worth buying at once)
 const ADDS := ["warhead", "scope", "bounty", "scrap", "devour"]   # "+N": they go first
 
 var kind: String
@@ -46,6 +49,15 @@ func run() -> void:
 	s = RunState.new()
 	if src == "-":
 		s.start(seed_value)
+		# TODO 463-②: the carry-over the run starts with. BOT_POOL=initial: a new player's pool (the
+		# cards that start locked stay out); BOT_PERKS=max: every perk at its cap. Default: all open,
+		# no perks.
+		var locks: Array = RunProfile.all_unlocks() if OS.get_environment("BOT_POOL") == "initial" else []
+		var perks: Dictionary = {}
+		if OS.get_environment("BOT_PERKS") == "max":
+			for pd in RunProfile.PERKS:
+				perks[str(pd.id)] = int(pd.max)
+		s.apply_profile(locks, perks)
 	else:
 		s.from_save(str_to_var(FileAccess.get_file_as_string(src)))
 		if s.round_over():
@@ -138,6 +150,13 @@ func shop() -> void:
 		"builder":
 			shop_builder()
 
+func pack_at(id: String) -> int:
+	# The shelf's pack of that kind that can still be bought (TODO 474: the packs are random now).
+	for i in s.packs.size():
+		if str(s.packs[i].id) == id and not bool(s.packs[i].sold):
+			return i
+	return -1
+
 func affordable_slots(pred: Callable) -> Array:
 	var out: Array = []
 	for i in s.shop.size():
@@ -156,12 +175,13 @@ func shop_blank() -> void:
 			s.buy(int(guns[0]))
 		elif not ups.is_empty():
 			s.buy(int(ups[0]))
-		elif s.money >= s.pack_price("weapon") + 2 and not bool(s.packs[0].sold):
-			var cards: Array = s.buy_pack(0)
+		elif pack_at("weapon") >= 0 and s.money >= s.pack_price("weapon") + 2:
+			var cards: Array = s.buy_pack(pack_at("weapon"))
 			for c in cards:
 				if str(c.type) == "upgrade" or (str(c.type) == "weapon" and not s.needs_slot(c)):
 					s.apply_card(c)
 					break
+			s.close_pack()
 		elif s.money >= s.refresh_cost + 5:
 			s.refresh_shop()
 		else:
@@ -187,6 +207,7 @@ func shop_random() -> void:
 				cards = cards.filter(func(c): return not s.needs_slot(c))
 				if not cards.is_empty():
 					s.apply_card(cards[rng.randi() % cards.size()])
+				s.close_pack()
 			"refresh":
 				s.refresh_shop()
 			"stop":
@@ -205,7 +226,7 @@ func want_module(id: String) -> int:
 		return 3
 	if id in spec.chips:
 		return 3 if spec.core.any(func(m): return s.has(m)) else 1
-	if id in ["warhead", "full"]:
+	if id in ["warhead", "full"] or id in ENGINES:
 		return 3
 	if id in GENERIC:
 		return 2
@@ -250,13 +271,14 @@ func shop_builder() -> void:
 			continue
 		# A module crate when the line still lacks chips.
 		var missing: int = line_chips().filter(func(m): return not s.has(m)).size()
-		if missing > 0 and not bool(s.packs[1].sold) and s.money >= s.pack_price("module"):
-			var cards: Array = s.buy_pack(1)
+		if missing > 0 and pack_at("module") >= 0 and s.money >= s.pack_price("module"):
+			var cards: Array = s.buy_pack(pack_at("module"))
 			cards.sort_custom(func(x, y): return want_module(str(x.id)) > want_module(str(y.id)))
 			if not cards.is_empty() and want_module(str(cards[0].id)) > 0:
 				var rep: int = replace_slot() if s.needs_slot(cards[0]) else -1
 				if not s.needs_slot(cards[0]) or rep >= 0:
 					s.apply_card(cards[0], rep)
+			s.close_pack()
 			continue
 		if missing > 0 and s.money >= s.refresh_cost + 6:
 			s.refresh_shop()

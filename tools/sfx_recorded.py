@@ -45,7 +45,8 @@ CANDIDATES = {  # key: [(letter, source, seconds)]
 }
 
 
-# jump C climbs to its peak, boss_death A hits at once.
+# jump C climbs to its peak, boss_death A hits at once. ult_photoid A is final (TODO 521: the user settled on the
+# library's recordings, no more auditions).
 CHOSEN = {"jump": "C", "boss_death": "A", "ult_nuke": "B", "ult_photoid": "A"}
 
 

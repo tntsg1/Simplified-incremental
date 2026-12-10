@@ -54,7 +54,7 @@ func run() -> void:
 	var boss: Dictionary = sim.boss_actor()
 	var hp0: float = float(boss.hp)
 	sim.apply_damage(boss, sim.armor_floor() * .5, 1, 0)
-	check(is_equal_approx(float(boss.hp), hp0), "heavy armour: a round under the floor glances off")
+	check(is_equal_approx(hp0 - float(boss.hp), sim.armor_floor() * .5 * .25), "heavy armour: a round under the floor does a quarter of its damage (TODO 477)")
 	sim.apply_damage(boss, sim.armor_floor() * 2.0, 1, 0)
 	check(float(boss.hp) < hp0, "heavy armour: one over it gets through")
 	# --- split ---
@@ -69,6 +69,18 @@ func run() -> void:
 	hp0 = float(boss.hp)
 	sim.apply_damage(boss, 1000.0, 1, 1)
 	check(sim.escorts_alive() > 0 and is_equal_approx(hp0 - float(boss.hp), 300.0), "split shield: with a guard alive it takes 30%")
+	# Meteor rain fragments have kind="escort" with rain=true: must NOT count as split-shield escorts.
+	for o in sim.enemies:
+		if str(o.kind) == "escort":
+			o.dead = true
+	# (the colossus's move in its active phase, as the city's meteor rain spawns them; then back to no move)
+	var keep: Dictionary = sim.skill
+	sim.skill = {"kind": "meteor_rain", "phase": "active"}
+	sim.spawn_escorts(3, false)
+	sim.skill = keep
+	hp0 = float(boss.hp)
+	sim.apply_damage(boss, 1000.0, 1, 1)
+	check(sim.escorts_alive() == 0 and is_equal_approx(hp0 - float(boss.hp), 1000.0), "split shield: meteor rain fragments do not grant 70% damage reduction")
 	# --- jam ---
 	f = boss_fight("jam")
 	check(is_equal_approx(f[1].skill_cd_scale(), .5), "signal jam: skills cool at half speed")

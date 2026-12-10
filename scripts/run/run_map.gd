@@ -159,6 +159,8 @@ func _process(delta: float) -> void:
 func draw_overlay() -> void:
 	var w: float = size.x
 	var h: float = size.y
+	if w < 1.0 or h < 1.0:
+		return  # not laid out yet (its first frames): no size to place anything by
 	var out: float = ease_out(leaving / CLOSE) if leaving >= 0.0 else 0.0
 	var a0: float = ease_out((clock - .5) / .5) * (1.0 - clampf(out * 2.5, 0.0, 1.0))
 	if clock < .5:
@@ -171,8 +173,21 @@ func draw_overlay() -> void:
 	var settle: float = clampf(1.0 - absf(zoom - s) / .3, 0.0, 1.0) * a0
 	if settle > 0.0 and s < layers.size():
 		draw_route(settle)
+		draw_stake_marks()
 		draw_labels(settle)
 	draw_header(a0)
+
+func draw_stake_marks() -> void:
+	# TODO 517: the stake's marks round the places that can be chosen (run_stakes.gd draws them).
+	var st = game.get("stakes")
+	if st == null or not is_instance_valid(st) or int(run.chosen) >= 0:
+		return
+	var pts: Array = []
+	for i in run.choices():
+		var sp: Vector2 = screen_of(int(run.path[int(i)].zone))
+		if sp.x < INF:
+			pts.append(sp)
+	st.stake_marks(overlay, pts)
 
 func edge_kind(i: int, j: int) -> String:
 	var si: String = str(run.path[i].state)
@@ -211,7 +226,7 @@ func route_edges() -> Array:
 				pts.append(a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t))
 			pts = trim(pts, 13.0)
 			var near: bool = int(run.path[i].step) <= run.step
-			out.append([pts, edge_kind(i, j), str(run.path[j].kind) == "boss", near, j])
+			out.append([pts, edge_kind(i, j), str(run.path[j].kind) == "boss", near, j, i])
 	return out
 
 static func trim(pts: PackedVector2Array, by: float) -> PackedVector2Array:
@@ -276,6 +291,7 @@ func other_choice_dim(j: int) -> float:
 
 func draw_route(settle: float) -> void:
 	var edges: Array = route_edges()
+	var vis: Dictionary = run.seen_ahead()   # (TODO 478: the next three steps along the lines show their kinds)
 	# First a dark corridor under the way walked and the way on, and a dark pool under each
 	# place still in play, so the gold reads over the city's lights.
 	for e in edges:
@@ -303,7 +319,10 @@ func draw_route(settle: float) -> void:
 				overlay.draw_polyline(pts, Color(ACCENT, .12 * settle * od), 6.0, true)
 				along(pts, Color(ACCENT, settle * od), 2.2, 10.0, 18.0, clock * 46.0, true)
 			"ahead":
-				continue  # the way beyond the next choice is not drawn (user 12-05: places not reached yet need no lines)
+				# (TODO 478) the lines of the next three steps are sketched in white; the rest is not drawn
+				if vis.has(int(e[4])) and (vis.has(int(e[5])) or str(run.path[int(e[5])].state) == "done"):
+					along(pts, Color(BOSS_INK if boss else INK, .42 * settle), 1.3, 6.0, 11.0, 0.0)
+				continue
 				# The way further on: white dashes for the next two steps, then barely a trace
 				# (the colossus's last leg a muted red).
 				if bool(e[3]):
@@ -341,6 +360,11 @@ func draw_route(settle: float) -> void:
 		if str(run.path[i].state) != "upcoming" or i in run.choices() or str(run.path[i].kind) == "boss":
 			continue
 		var rp: Vector2 = screen_of(int(run.path[i].zone))
+		if run.path[i].has("next") and not vis.has(i):
+			# (further than three steps off: only a faint point, its kind not shown)
+			if rp != Vector2.INF:
+				overlay.draw_circle(rp, 2.2, Color(INK, .22 * settle), true, -1.0, true)
+			continue
 		for j in range(i):
 			# Two places almost on top of each other (Mars and Phobos): set the rings apart.
 			var other: Vector2 = screen_of(int(run.path[j].zone))
@@ -349,6 +373,8 @@ func draw_route(settle: float) -> void:
 		if rp != Vector2.INF:
 			var elite: bool = str(run.path[i].kind) == "big"
 			overlay.draw_arc(rp, 7.0, 0, TAU, 28, Color(ACCENT if elite else INK, .6 * settle), 1.3, true)
+			if str(run.path[i].tag) != "":
+				overlay.draw_circle(rp + Vector2(9.0, -9.0), 2.6, Color(ACCENT, .95 * settle), true, -1.0, true)   # (a reward waits there)
 	# The places held: a small gold stud where the walked line turns.
 	for i in run.path.size():
 		if str(run.path[i].state) != "done":
@@ -362,12 +388,20 @@ func info_lines(i: int) -> Array:
 	var nd: Dictionary = run.path[i]
 	var out: Array = []
 	if str(nd.kind) == "boss":
-		var r: Dictionary = D.RULES[run.rule]
-		out.append(["◆ %s：%s" % [r.name, r.text], BOSS_INK])
+		for rid in run.all_rules():
+			var r: Dictionary = D.RULES[rid]
+			if run.waived() == str(rid):
+				# (TODO 480: the waiver chip lets the colossus off a rule, and it comes in stronger)
+				out.append(["◆ %s（已豁免）· Boss 生命值 +30%%" % r.name, DIM])
+			else:
+				out.append(["◆ %s：%s" % [r.name, D.rule_text(str(rid), scale_now())], BOSS_INK])
 		out.append(["奖励 ✦ %d" % run.blind_cash("boss"), ACCENT])
 		return out
 	var elite: bool = str(nd.kind) == "big"
-	out.append(["%s · %s" % ["精英战" if elite else "普通战", D.TRAITS[nd.trait].name], ACCENT if elite else INK])
+	var trait_name: String = str(D.TRAITS[nd.trait].name) + ((" + " + str(D.TRAITS[nd.trait2].name)) if nd.has("trait2") else "")
+	out.append(["%s · %s" % ["精英战" if elite else "普通战", trait_name], ACCENT if elite else INK])
+	if bool(nd.get("elite_plus", false)):
+		out.append(["强化敌群：生命值 +25%，数量 +20%，奖励 +2 战备点", ACCENT])   # (TODO 480: rung 3)
 	var pay: String = "奖励 ✦ %d" % run.blind_cash(str(nd.kind))
 	if str(nd.tag) != "":
 		pay += "  +  %s" % D.TAGS[nd.tag].name
@@ -408,6 +442,10 @@ func draw_labels(settle: float) -> void:
 		var stepn: String = "终点" if boss else "第 %d 关" % (int(nd.step) + 1)
 		if not full and st == "missed":
 			continue  # the place passed by at a fork: no number (it is off the route now)
+		if bool(nd.get("elite_plus", false)) and st != "missed":
+			# (TODO 480, rung 3: a strengthened place, a small gold triangle over it)
+			var tri: Vector2 = sp + Vector2(0, -17)
+			overlay.draw_colored_polygon(PackedVector2Array([tri + Vector2(0, -6), tri + Vector2(5.5, 4), tri + Vector2(-5.5, 4)]), Color(ACCENT, .9 * settle))
 		if not full:
 			# The rest of the route: just its step, by the marker (the lines carry the order).
 			var tag: String = str(int(nd.step) + 1)
@@ -437,7 +475,10 @@ func draw_labels(settle: float) -> void:
 		var kw: float = font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + (8.0 if key != "" else 0.0)
 		var lines: Array = info_lines(i) if (st in ["open", "here"] or zone == hover_zone or boss) else []
 		if boss and not (st in ["open", "here"] or zone == hover_zone):
-			lines = [["◆ " + str(D.RULES[run.rule].name) + "（悬停看规则）", BOSS_INK]]
+			var rnames: Array = []
+			for rid in run.all_rules():
+				rnames.append(str(D.RULES[rid].name) + ("（已豁免）" if run.waived() == str(rid) else ""))
+			lines = [["◆ " + " + ".join(rnames) + "（悬停看规则）", BOSS_INK]]
 		# With a choice under the pointer, the other choice steps back.
 		var dim: float = 1.0
 		var hover_open: bool = hover_zone >= 0 and node_at(hover_zone) in run.choices()
@@ -529,11 +570,11 @@ func draw_header(a0: float) -> void:
 	if int(run.chosen) >= 0:
 		parts = []
 	elif f != scale_now():
-		parts = [["滚轮向上回到当前尺度", false]]
+		parts = [["向上滚动鼠标滚轮，返回当前尺度", false]]
 	elif run.choices().size() > 1:
-		parts = [["二选一：点击亮起的地点出发  ", false], ["[1]  [2]", true], ["   ·   滚轮看下一个尺度   ·   拖动旋转", false]]
+		parts = [[("三选一" if run.choices().size() > 2 else "二选一") + "：点击亮起的地点出发  ", false], ["[1]  [2]  [3]" if run.choices().size() > 2 else "[1]  [2]", true], [("   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转" if scale_now() < D.ROUNDS - 1 else "   ·   拖动旋转"), false]]
 	elif not run.choices().is_empty():
-		parts = [["点击亮起的地点出发  ", false], ["[Enter]", true], ["   ·   滚轮看下一个尺度   ·   拖动旋转", false]]
+		parts = [["点击亮起的地点出发  ", false], ["[Enter]", true], [("   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转" if scale_now() < D.ROUNDS - 1 else "   ·   拖动旋转"), false]]
 	if not parts.is_empty():
 		var fs: int = int(16 * k)
 		var pw: float = 0.0

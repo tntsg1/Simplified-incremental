@@ -1,0 +1,56 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+cashout.show_button.1 | 去补给站  →
+cashout._draw.1 | Boss 击破
+cashout._draw.2 | 防守成功
+cashout._draw.3 | 结算
+cashout._draw.4 | 合计
+cashout._draw.5 | 点击跳过
+main.on_rewound.1 | 时间回溯
+main.on_rewound.2 | 重新开始本场战斗 · 剩余 %d 次回溯
+main.on_rewound.3 | 重新开始本场战斗 · 回溯次数已耗尽，再次失败将结束远征
+main.build_result.1 | 远征成功 · 已守住全部 %d 个尺度
+main.build_result.2 | 核心被摧毁
+main.build_result.3 | 远征终止于%s
+main.build_result.4 | %s · 赢得 %d 场战斗 · 击毁巨型威胁 %d 次 · 击毁 %d 个目标
+main.build_result.5 | 伤害占比：
+main.build_result.6 | 最高单发伤害 %s
+main.build_result.7 | 成长点 +%d   ·   共 ✦ %d
+main.build_result.8 | 新解锁
+main.build_result.9 | 再来一局   R
+main.build_result.10 | 成长   ✦ %d
+main.build_result.11 | 回到主菜单
+main.build_result.12 | 新舰队解锁：
+main.build_result.13 | 开放%s
+main.build_result.14 | 图鉴点亮 %d 件
+cashout.setup.22 | 打崩 · 
+cashout.setup.23 | 加压 %d 档 · 本场奖励清零
+cashout.setup.24 | 核心 -%d
+cashout.setup.1 | 守住 · 
+cashout.setup.2 | 第 %d 关
+cashout.setup.3 |   ·  敌人撞击核心，基础奖励减半
+cashout.setup.4 | 击落 %d 个敌人
+cashout.setup.16 | 击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点
+cashout.setup.5 | 每击落 %d 个获得 1 点，最多 %d 点
+cashout.setup.20 | 强化敌群
+cashout.setup.21 | 生命值 +25%，数量 +20%
+cashout.setup.6 | 无损
+cashout.setup.7 | 核心未受损
+cashout.setup.8 | 利息
+cashout.setup.15 | 城市尺度没有利息
+cashout.setup.9 | 每持有 %d 点获得 1 点利息
+cashout.setup.10 | 彩金
+cashout.setup.11 | 中了
+cashout.setup.coupon | 下一件免费
+cashout.setup.upgrade | 一门炮等级 +1
+cashout.setup.module | 一个模块
+cashout.setup.12 | 奖励「%s」
+cashout.setup.17 | 滚雪球
+cashout.setup.18 | 成长芯片 +10%
+cashout.setup.19 | %d 块
+cashout.setup.13 | 行情
+cashout.setup.14 | 路过的商队
+cashout.setup.27 | 押注赢了 · 
+cashout.setup.29 |   ·  本尺度稀有包已满，改给 %d 点
+cashout.setup.30 | 本场战备点 ×%s

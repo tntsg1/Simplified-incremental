@@ -1,0 +1,31 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.warn | 单发未破重装甲
+combat.note_leak.2 | 吞金 · 战备点 -%d
+combat.split_check.1 | 分裂护盾 · 护卫出现：先打掉护卫
+rule.armor.name | 重装甲
+rule.armor.text | 单发伤害低于门槛的攻击无效（门槛按尺度，见 rule_text）
+rule.armor.counters | 高射速、低单发
+rule.split.name | 分裂护盾
+rule.split.text | 每掉 15% 血分出 3 个护卫，护卫活着时它受到的伤害 -70%
+rule.split.counters | 纯单体
+rule.jam.name | 信号干扰
+rule.jam.text | 它活着时，主动技能冷却翻倍
+rule.jam.counters | 技能爆发
+rule.short.name | 断路
+rule.short.text | 每 10 秒随机一块模块芯片断电 5 秒（先闪 1 秒预警）
+rule.short.counters | 吞噬、继电器、单块核心件
+rule.brace.name | 迎击护甲
+rule.brace.text | 每门炮每 10 秒的前 3 发打在它身上无效
+rule.brace.counters | 首发
+rule.inert.name | 惰性残骸
+rule.inert.text | 它身边被击毁的敌人不触发任何“击毁时”效果
+rule.inert.counters | 引力（余波、殉爆）
+rule.phase.name | 相位漂移
+rule.phase.text | 每 8 秒相位跳动一次：对它的连续命中层数清零，集火标记失效
+rule.phase.counters | 集火协议、校准镜
+rule.tax.name | 吞金
+rule.tax.text | 战斗中每漏一个敌人，偷走 2 战备点
+rule.tax.counters | 吃钱
+data.rule_text.1 | 单发伤害低于门槛的攻击无效（%s 的门槛 %s）

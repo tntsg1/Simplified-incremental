@@ -6,6 +6,7 @@ func setup(owner_game: Control) -> void:
 	game=owner_game
 
 func open_pause_root() -> void:
+	preload("res://scripts/feedback/feedback_hub.gd").grab_frame()   # (TODO 491: the feedback's picture is the game, not this menu)
 	game.close_body_card()
 	game.menu="city_pause"
 	game.freeze_soon()
@@ -16,6 +17,7 @@ func open_pause_root() -> void:
 	column.add_theme_constant_override("separation",10)
 	column.add_child(game.button(game.words("继续游戏","Continue"),game.close_modal,true))
 	column.add_child(game.button(game.words("防御配置","Defense Settings"),func():game.open_pause(true)))
+	column.add_child(preload("res://scripts/feedback/feedback_hub.gd").badge(game.button(game.words("反馈  [F8]","Feedback  [F8]"),func():preload("res://scripts/feedback/feedback_hub.gd").open_from_menu())))   # (TODO 491: a gold dot while a reply waits)
 	var leave: Button=game.button(game.words("返回主菜单","Main Menu"),game.save_and_exit_to_title)
 	leave.tooltip_text=game.words("保存进度并回到主菜单","Save progress and return to the main menu")
 	column.add_child(leave)

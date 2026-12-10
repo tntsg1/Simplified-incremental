@@ -5,6 +5,8 @@ extends Control
 # It is a physical thing: it sways a little, lifts and leans toward the pointer, jumps when it
 # fires (the damped wobble), and says what it did over its head.
 const D = preload("res://scripts/run/run_data.gd")
+const GunArt = preload("res://scripts/run/run_gun_art.gd")
+const RunProfile = preload("res://scripts/run/run_profile.gd")
 const RunFx = preload("res://scripts/run/run_fx.gd")
 const GLOW = preload("res://assets/glow.svg")
 const GREY = preload("res://assets/run_grey.gdshader")
@@ -14,10 +16,28 @@ const TechTree = preload("res://scripts/tech_tree.gd")
 const MODULE_BRANCH := {"warhead": "damage", "overclock": "reload", "scope": "crit", "opener": "pierce", "aftershock": "area",
 	"bonds": "econ", "capacitor": "econ", "scrap": "machines", "focus": "crit", "lone": "targets", "full": "turrets", "chain": "area",
 	"lens": "bodies", "echo": "reload", "parallel": "pierce", "streak": "react", "bounty": "targets", "actuary": "econ",
-	"relay": "react", "devour": "machines", "resonator": "react", "gravshot": "bodies", "dash": "deploy", "salvo": "auto"}
+	"relay": "react", "devour": "machines", "resonator": "react", "gravshot": "bodies", "dash": "deploy", "salvo": "auto",
+	"gambler": "crit", "roulette": "reload", "lottery": "econ", "fuse": "area", "dice": "targets", "jackpot": "econ"}
 const RARITY_NAMES := ["普通", "罕见", "稀有", "传奇"]
 const RunModules = preload("res://scripts/run/run_modules.gd")
 static var glyphs = null      # a TechTree (never in the tree) to borrow draw_glyph from
+static var _disc: ImageTexture = null   # TODO 520: a soft white disc, drawn tinted for every small dot
+
+static func disc() -> Texture2D:
+	if _disc == null:
+		var n: int = 32
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var d: float = Vector2(x + .5 - n * .5, y + .5 - n * .5).length()
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(n * .5 - d, 0.0, 1.0)))
+		_disc = ImageTexture.create_from_image(img)
+	return _disc
+
+static func dot(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	# A small round dot. (TODO 520: a tinted picture, not a circle shape: dots drawn one after another are one
+	# draw call between them, where each circle was its own.)
+	ci.draw_texture_rect(disc(), Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
 static var field_ref = null   # the battlefield: guns on cards are drawn by its classic rooftop arsenal
 const BODY_PREF := {0: 1, 4: 0, 1: 2, 3: 2}   # gun -> its rooftop (run_combat.gd BODY_PREF first pick)
 var body_art: Node2D
@@ -28,7 +48,7 @@ const GOLD := Color("ffc94d")
 # brighter the tab, the more it shapes the build.
 const KIND_COL := {"add": Color(.72, .72, .7), "mult": Color(.95, .95, .92), "rule": Color(.85, .85, .82), "econ": Color(.72, .72, .7), "skill": Color(.85, .85, .82),
 	"weapon": Color(.95, .95, .92), "upgrade": Color(.95, .95, .92), "repair": Color(.78, .78, .76), "pack": Color(.78, .78, .76), "order": Color(.9, .9, .87)}
-const KIND_NAMES := {"add": "加法", "mult": "乘法", "rule": "改规则", "econ": "经济", "skill": "主动", "kill": "击毁时", "grow": "成长", "adj": "相邻", "count": "计数"}
+const KIND_NAMES := {"add": "加法", "mult": "乘法", "rule": "特殊规则", "econ": "经济", "skill": "主动", "kill": "击毁时", "grow": "成长", "adj": "相邻", "count": "计数", "gamble": "赌博", "body": "天体"}
 const JUICE_T := .4
 static var test_mouse: Vector2 = Vector2.INF   # screenshots: the pointer here (global, canvas space)
 static var run_ref = null       # the run (module readouts and the gun's formula read it)
@@ -58,10 +78,14 @@ static func formula_steps(run, gun: int) -> Array:
 	return RunModules.preview(run, gun)
 
 static func fmt_num(v: float) -> String:
+	if absf(v) >= 1000.0:
+		return D.num_text(v)
 	return ("%.1f" % v) if absf(v * 10.0 - roundf(v * 10.0)) < .01 else ("%.2f" % v)
 
 static func step_text(st: Dictionary) -> String:
 	var v: float = float(st.v)
+	if bool(st.get("to_rate", false)):
+		return "→ 射速"   # (TODO 480: the swap chip turned this one's added shot into fire rate)
 	if str(st.op) == "+":
 		return ("+%d" % int(roundf(v))) if absf(v - roundf(v)) < .01 else "+" + fmt_num(v)
 	return "×" + fmt_num(v)
@@ -71,13 +95,22 @@ static func formula_text(steps: Array) -> String:
 	# chip is conditional, the best case with them all met; then one line per chip in order.
 	if steps.is_empty():
 		return ""
-	var parts: Array = [str(int(roundf(float(steps[0].v))))]
+	var parts: Array = [D.num_text(float(steps[0].v))]
 	var lines: Array = []
 	var cond_names: Array = []
 	var best: float = float(steps[0].v)
+	var rate_v: float = 0.0
 	for i in range(1, steps.size()):
 		var st: Dictionary = steps[i]
 		var nm: String = str(mod_info(str(st.id)).get("name", st.id))
+		if st.has("kind"):
+			nm += "·" + str(D.BODY_CAT_NAMES.get(str(st.kind), ""))   # (the lineage chip: which kind gave the step)
+		if bool(st.get("to_rate", false)):
+			# (turned into fire rate: no part of the number; said after it, and on its own line)
+			var r1: float = float(st.v) / float(D.ENGINE.swap.per) * float(D.ENGINE.swap.step)
+			rate_v += r1
+			lines.append("%s\t→ 射速\t射速 +%d%%" % [nm, int(round(100.0 * minf(D.SWAP_CAP, r1)))])
+			continue
 		if st.has("copy"):
 			nm += "（复制" + str(mod_info(str(st.copy)).get("name", st.copy)) + "）"
 		var cond: bool = bool(st.get("cond", st.get("conditional", false)))
@@ -88,13 +121,13 @@ static func formula_text(steps: Array) -> String:
 			parts.append(step_text(st))
 		# (tab-separated: the popup sets chip, step and result in three columns)
 		if cond:
-			lines.append("%s（条件）\t%s\t满足才算" % [nm, step_text(st)])
+			lines.append("%s（条件）\t%s\t条件满足时生效" % [nm, step_text(st)])
 		else:
-			lines.append("%s\t%s\t= %d" % [nm, step_text(st), int(roundf(float(st.get("after", 0.0))))])
-	var final: int = int(roundf(float(steps[steps.size() - 1].get("after", steps[0].v))))
-	var out: String = " → ".join(parts) + " = %d" % final + "\n" + "\n".join(lines)
+			lines.append("%s\t%s\t= %s" % [nm, step_text(st), D.num_text(float(st.get("after", 0.0)))])
+	var final: float = float(steps[steps.size() - 1].get("after", steps[0].v))
+	var out: String = " → ".join(parts) + " = " + D.num_text(final) + (("   射速 +%d%%" % int(round(100.0 * minf(D.SWAP_CAP, rate_v)))) if rate_v > 0.0 else "") + "\n" + "\n".join(lines)
 	if not cond_names.is_empty():
-		out += "\n条件全满足：" + "、".join(cond_names) + " → 最高 = %d" % int(roundf(best))
+		out += "\n条件全满足：" + "、".join(cond_names) + " → 最高 = " + D.num_text(best)
 	return out
 
 var card: Dictionary = {}      # {type: weapon/module/upgrade/repair/pack/order, idx/id/level ...}
@@ -111,6 +144,7 @@ var rim: Color = Color(.72, .5, .9)
 var on_click: Callable
 var locked: bool = false
 var dim: bool = false           # can't afford / sold: the card steps back
+var shade: float = 1.0          # a card shown but out of reach (a lock in the codex): drawn this much
 var recede: float = 0.0         # 0..1: another card has the pointer, this one steps back a little
 var lockable: bool = false      # a lock in the top corner (click it to keep the card on offer)
 var on_lock: Callable
@@ -160,6 +194,9 @@ var base_z: int = 0            # raised while it flies across other layers (boug
 var actions_up: bool = false    # its buttons above it (a chip in the strip along the screen's foot)
 var on_drag: Callable           # func(global point): called every frame while it is dragged (the others make room)
 var formula_fn: Callable        # a gun in the strip: func() -> Array of RunModules.preview steps (shown on hover)
+var warn_fn: Callable           # a gun at the supply stop: func() -> a red line ("" none), read live on hover
+var rate_fn: Callable           # TODO 480: a gun at the supply stop: func() -> "每发 N；每秒 M 发" (and the volley past the floor)
+const WARN := "单发伤害低于装甲门槛，伤害 -75%"
 
 func setup(c: Dictionary, use_font: Font, rim_col: Color, is_big: bool) -> void:
 	card = c
@@ -262,16 +299,16 @@ func describe() -> void:
 			title = str(m.name)
 			tag = "模块 · " + str(KIND_NAMES.get(str(m.get("kind", "")), ""))
 			tag_col = KIND_COL.get(str(m.get("kind", "")), INK)
-			body_text = str(m.text)
+			body_text = str(m.text) + (("\n期望 " + str(m.expect)) if m.has("expect") else "")
 		"repair":
 			title = "抢修"
 			tag = "核心 +%d" % int(D.REPAIR_AMOUNT)
 			tag_col = KIND_COL.repair
-			body_text = "核心立刻恢复 %d" % int(D.REPAIR_AMOUNT)
+			body_text = "核心立即恢复 %d 点生命值" % int(D.REPAIR_AMOUNT)
 		"pack":
 			var pk: Dictionary = D.PACKS[str(card.id)]
 			title = str(pk.name)
-			tag = "补给箱 · 三选一"
+			tag = "补充包 · 挑 1 个"
 			tag_col = KIND_COL.pack
 			body_text = str(pk.text)
 		"order":
@@ -280,6 +317,14 @@ func describe() -> void:
 			tag = "永久强化"
 			tag_col = KIND_COL.order
 			body_text = str(o.text)
+		"perk":
+			# A carry-over perk (TODO 463-②, run_profile.gd): what its next level gives.
+			var pk2: Dictionary = RunProfile.perk_def(str(card.id))
+			var lv: int = int(card.get("level", 0))
+			title = str(pk2.name)
+			tag = "局外 · Lv%d/%d" % [lv, int(pk2.max)]
+			tag_col = KIND_COL.order
+			body_text = ("→ " + RunProfile.perk_text(str(card.id), lv + 1)) if lv < int(pk2.max) else ("已满 · " + RunProfile.perk_text(str(card.id), lv))
 		"body", "body_up":
 			# A planetary gun (TODO 461): a classic body, in a socket of its own.
 			var key: String = "%d:%d" % [int(card.stage), int(card.slot)]
@@ -423,8 +468,9 @@ func _process(delta: float) -> void:
 		if audio_ref != null:
 			audio_ref.sfx("code_key", -21.0, randf_range(.9, 1.1), false)
 	was_over = over
-	modulate.a = form * ((.92 if short_by <= 2 else .8) if dim else 1.0)
-	var rec: float = 1.0 - .4 * recede
+	var sh: float = lerpf(shade, 1.0, hot)   # (pointed at, a shaded card comes up to be read)
+	modulate.a = form * ((.92 if short_by <= 2 else .8) if dim else 1.0) * sh
+	var rec: float = (1.0 - .4 * recede) * lerpf(.55, 1.0, sh)
 	modulate.r = rec
 	modulate.g = rec
 	modulate.b = rec
@@ -565,6 +611,8 @@ func branch() -> String:
 			return "deploy"
 		"order":
 			return "core"
+		"perk":
+			return str({"cash": "econ", "core": "core", "refresh": "deploy", "slot": "machines", "rewind": "reload"}.get(str(card.id), "core"))
 	return str(MODULE_BRANCH.get(str(card.get("id", "")), "react"))
 
 func chip_sub() -> String:
@@ -580,15 +628,30 @@ func chip_sub() -> String:
 		"body_up":
 			return "升星 · Lv%d → Lv%d" % [int(card.get("level", 1)), int(card.get("level", 1)) + 1]
 		"pack":
-			return "补给箱 · 打开三选一"
+			return "补充包"
 		"order":
 			return "永久强化"
+		"perk":
+			return tag
 	return tag
 
 func chip_h() -> float:
 	# How high the chip's face stands over its rect (its side shows under it).
 	var lit: float = maxf(0.0, 1.0 - juice_t / JUICE_T) if juice_t >= 0.0 else 0.0
 	return 5.0 + 3.0 * hot + 6.0 * lit
+
+func draw_title(at: Vector2, w: float, fs: int, ink: Color, line_gap: float) -> void:
+	# A long name is never cut off: first a smaller size, then two lines (TODO 476).
+	if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, w, fs, ink)
+		return
+	var small: int = maxi(11, fs - 4)
+	if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x <= w:
+		draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, w, small, ink)
+		return
+	var ls: PackedStringArray = wrap_text(title, small, w)
+	for i in mini(2, ls.size()):
+		draw_string(font, at + Vector2(0, -line_gap * .5 + i * line_gap), ls[i], HORIZONTAL_ALIGNMENT_LEFT, w, small, ink)
 
 func draw_chip_block() -> void:
 	# The classic Defense Circuit chip (tech_tree.gd draw_block / draw_chip_face): a block standing
@@ -623,7 +686,7 @@ func draw_chip_block() -> void:
 	# A solder point at each end of the lit edge.
 	var pad_c: Color = Color(GOLD, .75 + .25 * lit) if gold_edge else Color(1, 1, 1, (.3 + .3 * hot) if not dim else .1)
 	for px in [top.position.x + 9.0, top.end.x - 9.0]:
-		draw_circle(Vector2(px, top.position.y + 1.5), 2.2, pad_c)
+		dot(self, Vector2(px, top.position.y + 1.5), 2.2, pad_c)
 	if lit > 0.0:
 		draw_texture_rect(GLOW, top.grow(18.0), false, Color(GOLD, .3 * lit))
 	var hum: float = .55 + .35 * sin(clock * 4.0 + phase)
@@ -634,38 +697,42 @@ func draw_chip_block() -> void:
 	if body_art == null:
 		var icon_r: float = clampf(well * .32, 7.0, 18.0)
 		if on:
-			draw_circle(die_c, icon_r * 1.25, Color(GOLD, .08 + .22 * lit))
+			dot(self, die_c, icon_r * 1.25, Color(GOLD, .08 + .22 * lit))
 		var gcol := Color(tint.lerp(GOLD, .55) if on else tint, (.95 if on or not dim else .55))
 		if str(card.type) == "pack":
-			# A sealed supply pack (the chip's own mark): a closed box, a band round it, a seal.
-			var cr := Rect2(die_c + Vector2(-icon_r, -icon_r * .7), Vector2(icon_r * 2.0, icon_r * 1.5))
-			draw_rect(cr, Color(gcol, .22))
-			draw_rect(cr, gcol, false, maxf(1.2, icon_r * .14))
-			draw_rect(Rect2(Vector2(die_c.x - icon_r * .22, cr.position.y), Vector2(icon_r * .44, cr.size.y)), Color(gcol, .8))
-			draw_circle(die_c + Vector2(0, -icon_r * .05), icon_r * .32, gcol)
-			draw_circle(die_c + Vector2(0, -icon_r * .05), icon_r * .14, Color(0, 0, 0, .6))
+			# A sealed supply pack (TODO 486, direction C): a line crystal, its gold girdle, what it holds below.
+			# TODO 489: the 3D crystal, baked once into a small image (the line crystal until it is ready)
+			var p3 = preload("res://scripts/run/run_pack_3d.gd")
+			var ic: Dictionary = p3.icon(str(card.id), get_tree() if is_inside_tree() else null)
+			if ic.is_empty():
+				var pa = preload("res://scripts/run/run_pack_art.gd")
+				pa.draw(self, str(card.id), die_c, minf(minf(well * .6, (top.size.y - 16.0) * .46), (well * .5 + 2.0) / pa.reach(str(card.id))), 0.0, false, 1.0 if not dim else .55)
+			else:
+				var isz: float = minf(well * 1.56, top.size.y - 4.0)
+				var io: Vector2 = die_c - Vector2.ONE * isz * .5
+				var ik: float = isz / float(ic.px)
+				var ia: float = 1.0 if not dim else .55
+				draw_texture_rect(GLOW, Rect2(io + Vector2(ic.pts.core) * ik - Vector2.ONE * isz * .14, Vector2.ONE * isz * .28), false, Color(1, .74, .25, .14 * ia))
+				draw_texture_rect(ic.tex, Rect2(io, Vector2(isz, isz)), false, Color(1, 1, 1, ia))
+				p3.glint(self, io + Vector2(ic.pts.tip) * ik, isz * .07, .7 * ia)
 		else:
 			if str(card.type) in ["body", "body_up"] and field_ref != null and is_instance_valid(field_ref):
 				# A planetary gun wears its own classic shape (battlefield draw_form), not the branch mark.
 				var spec: Dictionary = field_ref.sim.BODIES[int(card.stage)][int(card.slot)]
 				var stars: int = clampi(int(card.get("level", 1)) - 1, 0, 3)
 				field_ref.pen = get_canvas_item()
-				field_ref.draw_form(str(spec.get("form", "node")), die_c, icon_r * (1.45 if big else 1.0), .35 if on else 0.0, int(card.slot), false, Vector2.UP, 1.0, 1.0, stars, "%d:%d" % [int(card.stage), int(card.slot)])
+				field_ref.draw_form(str(spec.get("form", "node")), die_c, icon_r * (1.45 if big else 1.0) * float({"quasar": .55, "comet": .45, "pulsar": .7, "wall": .8, "probe": .85, "sedna": .8}.get(str(spec.get("form", "node")), 1.0)), .35 if on else 0.0, int(card.slot), false, Vector2.UP, 1.0, 1.0, stars, "%d:%d" % [int(card.stage), int(card.slot)])
 				field_ref.pen = RID()
+			elif str(card.type) in ["weapon", "upgrade"] and D.GUN_LOOK.has(int(card.get("idx", -1))) and field_ref != null and is_instance_valid(field_ref):
+				# A chapter gun (TODO 462) wears its own outline, as it stands on the field, in the other
+				# guns' mark colour and size.
+				GunArt.draw(self, int(card.idx), die_c, icon_r, -PI * .5, 0.0, gcol, maxf(1.25, icon_r * .13))
 			else:
 				glyphs.draw_glyph(self, branch() if branch() != "core" else "react", die_c, icon_r, gcol)
 	else:
 		draw_style_box(TechTree.box(Color(0, 0, 0, .35), Color(tint, .25), 0, Color(0, 0, 0, 0), 6), Rect2(die_c - Vector2.ONE * well * .5, Vector2.ONE * well))
-	if str(card.type) == "pack":
-		# Sealed: hazard-style stripes along the chip's right end.
-		var sx: float = top.end.x - 40.0   # (set in from the edge: a seal, not a frame)
-		for k in range(1, 4):
-			var y0: float = top.position.y + 6.0 + k * (top.size.y - 12.0) / 5.0
-			draw_colored_polygon(PackedVector2Array([Vector2(sx + 8.0, y0), Vector2(sx + 22.0, y0), Vector2(sx + 14.0, y0 + (top.size.y - 12.0) / 10.0 + 4.0), Vector2(sx, y0 + (top.size.y - 12.0) / 10.0 + 4.0)]), Color(GOLD, .16 if not dim else .07))
 	var tx: float = top.position.x + 18.0 + well
 	var w: float = top.end.x - tx - 8.0
-	if str(card.type) == "pack":
-		w -= 30.0  # (clear of the seal stripes)
 	var ink := Color(INK, .95 if not dim else .62)
 	var fs: int = 15 if not big else 19
 	if str(card.type) == "module":
@@ -674,19 +741,56 @@ func draw_chip_block() -> void:
 		var dy: float = (top.position.y + 45.0) if big else (top.end.y - top.size.y * .16 - 4.0)
 		for k in mini(rar + 1, 3):
 			var dp := Vector2(top.end.x - 18.0 - k * 12.0, dy)
-			draw_circle(dp, 7.5, Color(rarity_col(rar), (.1 + .08 * rar) * (1.0 if not dim else .5)))
-			draw_circle(dp, 5.6, Color(0, 0, 0, .55))   # (a dark seat: the dot reads on any face)
-			draw_circle(dp, 4.4, rarity_col(rar, 1.0 if not dim else .55))
-			draw_circle(dp + Vector2(-1.2, -1.2), 1.4, Color(1, 1, 1, .45 if not dim else .2))
+			dot(self, dp, 7.5, Color(rarity_col(rar), (.1 + .08 * rar) * (1.0 if not dim else .5)))
+			dot(self, dp, 5.6, Color(0, 0, 0, .55))   # (a dark seat: the dot reads on any face)
+			dot(self, dp, 4.4, rarity_col(rar, 1.0 if not dim else .55))
+			dot(self, dp + Vector2(-1.2, -1.2), 1.4, Color(1, 1, 1, .45 if not dim else .2))
 	if big:
-		draw_string(font, Vector2(tx, top.position.y + 30), title, HORIZONTAL_ALIGNMENT_LEFT, w, fs, ink)
+		draw_title(Vector2(tx, top.position.y + 30), w, fs, ink, 17.0)
 		draw_string(font, Vector2(tx, top.position.y + 50), chip_sub(), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(GOLD if on else tint.lerp(INK, .4), .9 if not dim else .5))
 		var lines: PackedStringArray = wrap_text(body_text.replace("\n", " "), 13, w)
-		for i in mini(2, lines.size()):
-			var t2: String = lines[i] if not (i == 1 and lines.size() > 2) else lines[i].left(maxi(0, lines[i].length() - 1)) + "…"
-			draw_string(font, Vector2(tx, top.position.y + 76 + i * (22 if loud else 19)), t2, HORIZONTAL_ALIGNMENT_LEFT, w, 15 if loud else 13, Color(INK, (.92 if loud else .72) if not dim else .5))
+		if str(card.type) == "module" and mod_info(str(card.id)).has("expect"):
+			# (TODO 474: a gambling chip's words, then its expected worth on a line of its own)
+			var said: PackedStringArray = wrap_text(str(mod_info(str(card.id)).text), 13, w)
+			lines = PackedStringArray([said[0] if said.size() > 0 else "", "期望 " + str(mod_info(str(card.id)).expect)])
+		# TODO 477: a card that answers the colossus's rule: a gold corner, and its own gold line
+		var answer: String = ""
+		if str(card.get("counter", "")) != "" and D.RULES.has(str(card.counter)):
+			var next_scale: bool = run_ref != null and run_ref.round_over()
+			answer = ("克制下一尺度 Boss：" if next_scale else "克制本尺度 Boss：") + str(D.RULES[str(card.counter)].name)
+			lines = PackedStringArray([lines[0] if lines.size() > 0 else ""])
+			draw_colored_polygon(PackedVector2Array([top.position + Vector2(0, 1), top.position + Vector2(26, 1), top.position + Vector2(0, 27)]), Color(GOLD, .95 if not dim else .55))
+		var face_fs: int = 15 if loud else 13
+		var face_gap: float = 22.0 if loud else 19.0
+		var face_y: float = 76.0
+		var face_max: int = 2
+		if not loud and lines.size() > 2 and not (str(card.type) == "module" and mod_info(str(card.id)).has("expect")):
+			# (TODO 476: the words are longer now: three lines at a size smaller, the rest on hover)
+			face_fs = 12
+			face_gap = 16.0
+			face_y = 72.0
+			face_max = 3
+			lines = wrap_text(body_text.replace("
+", " "), 12, w)
+		for i in mini(face_max, lines.size()):
+			var t2: String = lines[i] if not (i == face_max - 1 and lines.size() > face_max) else lines[i].left(maxi(0, lines[i].length() - 1)) + "…"
+			draw_string(font, Vector2(tx, top.position.y + face_y + i * face_gap), t2, HORIZONTAL_ALIGNMENT_LEFT, w, face_fs, Color(INK, (.92 if loud else .72) if not dim else .5))
+		if answer != "":
+			var afs: int = 13
+			while afs > 9 and font.get_string_size(answer, HORIZONTAL_ALIGNMENT_LEFT, -1, afs).x > w:
+				afs -= 1   # (a longer rule name: the line goes a size smaller, not off the card)
+			draw_string(font, Vector2(tx, top.position.y + face_y + (face_gap if lines.size() > 0 else 0.0)), answer, HORIZONTAL_ALIGNMENT_LEFT, w, afs, Color(GOLD, .98 if not dim else .55))
+		if str(card.type) == "body" and field_ref != null and is_instance_valid(field_ref) and field_ref.sim.has_method("body_hit_base"):
+			# One figure to weigh the gun by: its hit before the chips and the scale's multiplier.
+			var hit: float = float(field_ref.sim.body_hit_base(int(card.stage), int(card.slot)))
+			if lines.size() < 2:
+				draw_string(font, Vector2(tx, top.position.y + 76 + 22), "单发 " + D.num_text(hit), HORIZONTAL_ALIGNMENT_LEFT, w, 15, Color(GOLD, .9 if not dim else .5))
+				var hw: float = font.get_string_size("单发 " + D.num_text(hit), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 8.0
+				draw_string(font, Vector2(tx + hw, top.position.y + 76 + 22), "计入芯片效果和尺度倍率", HORIZONTAL_ALIGNMENT_LEFT, w - hw, 13, Color(INK, .78 if not dim else .45))
+			else:
+				draw_string(font, Vector2(tx, top.position.y + 50), "单发 " + D.num_text(hit), HORIZONTAL_ALIGNMENT_RIGHT, w, 13, Color(GOLD, .9 if not dim else .5))
 	else:
-		draw_string(font, Vector2(tx, top.position.y + top.size.y * .46), title, HORIZONTAL_ALIGNMENT_LEFT, w, fs, ink)
+		draw_title(Vector2(tx, top.position.y + top.size.y * .46), w, fs, ink, 12.0)
 		draw_string(font, Vector2(tx, top.end.y - top.size.y * .14), chip_sub(), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(GOLD if on else Color(INK, .85), .98 if not dim else .55))
 
 func _draw() -> void:
@@ -758,7 +862,7 @@ func draw_price_tag() -> void:
 	draw_line(pr.position + Vector2(6, .5), Vector2(pr.end.x - 6, pr.position.y + .5), Color(col, .55 + .35 * hot), 1.2, true)  # (lit edge, no frame)
 	draw_string(font, pr.position + Vector2(0, 17), pt, HORIZONTAL_ALIGNMENT_CENTER, pw, 15, col)
 	if not price_ok and short_by > 0:
-		draw_string(font, Vector2(pr.end.x + 8.0, pr.position.y + 17), "差 %d" % short_by, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, .62, .56))
+		draw_string(font, Vector2(pr.end.x + 8.0, pr.position.y + 17), "还需 %d" % short_by, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, .62, .56))
 
 func draw_floats() -> void:
 	var tl: Control = top_layer
@@ -809,10 +913,22 @@ func popup_text() -> String:
 		var pr: Array = ro.get("progress", [])
 		if pr.size() == 2:
 			t += "\n进度  %d / %d" % [int(pr[0]), int(pr[1])]
+		if str(card.id) == "lineage":
+			# (each kind and what it gives; the ones held marked)
+			var held: Dictionary = RunModules.body_kinds(run_ref) if run_ref != null else {}
+			for kind in ["rock", "giant", "made", "star", "dense", "galaxy", "cosmos"]:
+				t += "\n%s %s：%s" % ["◆" if held.has(kind) else "◇", str(D.BODY_CAT_NAMES[kind]), str(D.LINEAGE[kind].text)]
+		if run_ref != null and str(run_ref.fleet) == "snowball" and D.GROWTH.has(str(card.id)):
+			t += "\n成长 +10%/尺度，不受次数 / 额度上限限制"   # (TODO 480: the snowball fleet)
 	elif formula_fn.is_valid():
 		var ft: String = formula_text(formula_fn.call())
 		if ft != "":
 			t += "\n\n算式 · 一般目标（电路栏左 → 右）\n" + ft
+		if rate_fn.is_valid() and str(rate_fn.call()) != "":
+			t += "\n" + str(rate_fn.call())
+	if warn_fn.is_valid() and str(warn_fn.call()) != "":
+		t += "
+" + str(warn_fn.call())
 	return t
 
 func draw_popup(tl: Control) -> void:
@@ -820,7 +936,7 @@ func draw_popup(tl: Control) -> void:
 	var pw: float = 340.0 if formula_fn.is_valid() else 320.0
 	var ptext: String = popup_text()
 	var lines: Array = rich_lines(ptext, 14, pw - 28.0)
-	var ph: float = 80.0 + lines.size() * 21.0
+	var ph: float = 80.0 + lines.size() * 21.0 + (14.0 if ptext.ends_with(WARN) else 0.0)
 	var side: int = popup_side
 	if side == 0:
 		side = 2 if big else 0  # (a big chip already says it on its face: the full story goes under it)
@@ -828,7 +944,7 @@ func draw_popup(tl: Control) -> void:
 	if side == 2:
 		pw = pw2
 		lines = rich_lines(ptext, 14, pw - 28.0)
-		ph = 74.0 + lines.size() * 21.0
+		ph = 74.0 + lines.size() * 21.0 + (14.0 if ptext.ends_with(WARN) else 0.0)
 	var at: Vector2
 	if side == 2:
 		at = Vector2(size.x * .5 - pw * .5, size.y + (80.0 if selected and not actions.is_empty() else (40.0 if price >= 0 else 22.0)))
@@ -867,6 +983,13 @@ func draw_popup(tl: Control) -> void:
 			whole += str(run.t)
 		var head: bool = whole.begins_with("算式")          # the formula's heading: quiet
 		var best: bool = whole.begins_with("条件全满足")      # the best case: all gold
+		if whole == WARN:
+			# Heavy armour ahead and this gun's one hit too light for it: one red line, a red rule.
+			var wy: float = bx.position.y + 76.0 + i * 21.0 + 12.0
+			tl.draw_line(Vector2(bx.position.x + 16.0, wy - 18.0), Vector2(bx.end.x - 16.0, wy - 18.0), Color(1.0, .36, .32, .35 * a0), 1.0)
+			tl.draw_circle(Vector2(bx.position.x + 21.0, wy - 6.0), 4.0, Color(1.0, .36, .32, a0))
+			tl.draw_string(font, Vector2(bx.position.x + 32.0, wy), WARN, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, .42, .38, a0))
+			continue
 		var cols: Array = [16.0, pw * .57, pw * .79]       # a formula line: chip | step | result
 		var col: int = 0
 		if whole.contains("\t"):
@@ -1002,4 +1125,10 @@ func wrap_text(text: String, fs: int, width: float) -> PackedStringArray:
 			line += ch
 		if line != "":
 			out.append(line)
+			if line.length() < 3 and out.size() >= 2 and out[out.size() - 2].length() > 5:
+				# (a stray one- or two-character line: the word's tail comes down with it)
+				var prev: String = out[out.size() - 2]
+				var take: int = 3 - line.length()
+				out[out.size() - 2] = prev.left(prev.length() - take)
+				out[out.size() - 1] = prev.right(take) + line
 	return out

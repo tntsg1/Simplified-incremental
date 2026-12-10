@@ -64,6 +64,7 @@ var lamp: Dictionary = {}        # module id -> 0..1, its light
 var glamp: Dictionary = {}       # weapon index -> 0..1, the current arriving
 var tick_flash: Dictionary = {}  # module id -> 0..1, a count just moved
 var last_sound: float = -9.0
+var hold_modules: int = -1       # TODO 518: the count shown while a lost chip is still breaking (-1: the real one)
 
 func setup(r, a, use_font: Font, rim_col: Color = Color(.72, .5, .9), g = null) -> void:
 	run = r
@@ -91,7 +92,7 @@ func rebuild() -> void:
 	# chips narrow if they need the room.
 	var ws0: int = run.weapon_slots()
 	var gx0: float = 1570.0 - ws0 * WCARD.x - (ws0 - 1) * GAP
-	var nb: int = D.BODY_SLOTS if run.round_index >= 1 or not run.bodies.is_empty() else 0
+	var nb: int = run.body_slots() if run.round_index >= 1 or not run.bodies.is_empty() else 0
 	var bx0: float = gx0 - 14.0 - nb * (BCARD.x + GAP) + GAP
 	var right: float = (bx0 if nb > 0 else gx0) - 16.0
 	var cw := Vector2(clampf((right - 30.0) / maxi(1, run.module_slots()) - GAP, 96.0, CARD.x), CARD.y)
@@ -283,9 +284,7 @@ func pop(id: String) -> void:
 		audio.sfx("bonus_hit" if str(D.MODULES.get(id, {}).get("kind", "")) != "econ" else "coin", -12.0, pitch, false)
 
 func number_text(v: float) -> String:
-	if game != null and game.sim != null and v >= 10000.0:
-		return game.sim.Catalog.number(v)
-	return str(int(round(v)))
+	return D.num_text(v)
 
 func mult_text(v: float) -> String:
 	var s: String = "%.2f" % v
@@ -386,7 +385,7 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(x, y), Vector2(1.4, 1.4)), Color(1, 1, 1, .04))
 			x += 22.0
 		y += 22.0
-	var nm: int = run.modules.size()
+	var nm: int = run.modules.size() if hold_modules < 0 else hold_modules
 	var hush: float = 1.0
 	for q in pops:
 		if run.modules.size() > 0 and str(q.id) == str(run.modules[0]):
@@ -416,9 +415,9 @@ func _draw() -> void:
 			var seg: float = pts[k - 1].distance_to(pts[k])
 			if seg > 0.0 and d >= acc and d <= acc + seg:
 				var p: Vector2 = pts[k - 1].lerp(pts[k], (d - acc) / seg)
-				draw_circle(p, 2.0 + 1.5 * flash, Color(GOLD, .45 + .5 * flash))
+				RunCard.dot(self, p, 2.0 + 1.5 * flash, Color(GOLD, .45 + .5 * flash))
 			acc += seg
-		draw_circle(from, 2.4, Color(GOLD, .5))
+		RunCard.dot(self, from, 2.4, Color(GOLD, .5))
 	# The sockets: a recess with pins; an empty one shows it is free.
 	for so in sockets:
 		var r: Rect2 = Rect2(so.r).grow(6.0)
@@ -436,7 +435,10 @@ func _draw() -> void:
 			draw_string(font, Vector2(r.position.x, r.get_center().y + 5.0), {"module": "空槽", "body": "天体炮位"}.get(str(so.kind), "空炮位"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .6))
 	if divider_x > 0.0:
 		draw_line(Vector2(divider_x, TOP - 6.0), Vector2(divider_x, TOP + 44.0), Color(1, 1, 1, .14), 1.0)
-		draw_string(font, Vector2(divider_x - 200.0, 27), "天体炮 %d/%d" % [run.bodies.size(), D.BODY_SLOTS], HORIZONTAL_ALIGNMENT_RIGHT, 190, 15, Color(INK, .88))
+		draw_string(font, Vector2(divider_x - 200.0, 27), "天体炮 %d/%d" % [run.bodies.size(), run.body_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 190, 15, Color(INK, .88))
+		if int(run.round_index) == 0 and not run.bodies.is_empty():
+			# (TODO 480: the celestial fleet's gun in the city)
+			draw_string(font, Vector2(divider_x - 200.0, 9), "轨道支援", HORIZONTAL_ALIGNMENT_RIGHT, 190, 12, Color(GOLD, .7))
 	draw_bus()
 
 func draw_bus() -> void:
@@ -457,7 +459,7 @@ func draw_bus() -> void:
 		draw_line(Vector2(x, BUS_Y), Vector2(x, FACE_Y), Color(GOLD, .3 + .7 * l), 1.4 + l, true)
 		if l > 0.0:
 			draw_texture_rect(GLOW, Rect2(Vector2(x, BUS_Y) - Vector2(16, 16), Vector2(32, 32)), false, Color(GOLD, .8 * l))
-		draw_circle(Vector2(x, BUS_Y), 2.6 + 1.2 * l, Color(GOLD, .4 + .6 * l))
+		RunCard.dot(self, Vector2(x, BUS_Y), 2.6 + 1.2 * l, Color(GOLD, .4 + .6 * l))
 	for g in gun_x:
 		var x2: float = float(gun_x[g])
 		var l2: float = float(glamp.get(g, 0.0))
@@ -465,7 +467,7 @@ func draw_bus() -> void:
 			draw_line(Vector2(x2, BUS_Y), Vector2(x2, FACE_Y), Color(GOLD, .3 + .7 * l2), 1.4 + l2, true)
 		if l2 > 0.0:
 			draw_texture_rect(GLOW, Rect2(Vector2(x2, BUS_Y) - Vector2(16, 16), Vector2(32, 32)), false, Color(GOLD, .8 * l2))
-		draw_circle(Vector2(x2, BUS_Y), 2.6 + 1.2 * l2, Color(GOLD, .4 + .6 * l2))
+		RunCard.dot(self, Vector2(x2, BUS_Y), 2.6 + 1.2 * l2, Color(GOLD, .4 + .6 * l2))
 
 func point_at(pts: PackedVector2Array, d: float) -> Vector2:
 	var acc: float = 0.0
@@ -496,7 +498,7 @@ func draw_pulse(pu: Dictionary) -> void:
 	if float(pu.d) <= total:
 		var hp: Vector2 = point_at(pts, head)
 		top.draw_texture_rect(GLOW, Rect2(hp - Vector2(18, 18), Vector2(36, 36)), false, Color(GOLD, .85))
-		top.draw_circle(hp, 5.0, Color(1, .98, .9))
+		RunCard.dot(top, hp, 5.0, Color(1, .98, .9))
 
 func draw_top() -> void:
 	# Over the chips: the sparks, each gun chip's lamp (lit as it fires or as current arrives), an
@@ -519,15 +521,15 @@ func draw_top() -> void:
 				var gl: float = float(glamp.get(int(w.idx), 0.0))
 				if gl > 0.0:
 					top.draw_texture_rect(GLOW, Rect2(lp - Vector2(22, 22), Vector2(44, 44)), false, Color(GOLD, .55 * gl))
-				top.draw_circle(lp, 6.0, Color(GOLD, .1 + .3 * flash))
-				top.draw_circle(lp, 2.6, Color(GOLD, .55 + .45 * flash))
+				RunCard.dot(top, lp, 6.0, Color(GOLD, .1 + .3 * flash))
+				RunCard.dot(top, lp, 2.6, Color(GOLD, .55 + .45 * flash))
 			else:
-				top.draw_circle(lp, 2.6, Color(1, 1, 1, .12))
+				RunCard.dot(top, lp, 2.6, Color(1, 1, 1, .12))
 		elif str(so.kind) == "body" and bool(so.live):
 			var gl2: float = float(glamp.get(int(so.gid), 0.0))
 			if gl2 > 0.0:
 				top.draw_texture_rect(GLOW, Rect2(lp - Vector2(22, 22), Vector2(44, 44)), false, Color(GOLD, .55 * gl2))
-			top.draw_circle(lp, 2.6, Color(GOLD, .55 + .45 * gl2))
+			RunCard.dot(top, lp, 2.6, Color(GOLD, .55 + .45 * gl2))
 	if game != null and game.sim != null and (not game.sim.short_off.is_empty() or not game.sim.short_warn.is_empty()):
 		# The short-circuit rule (TODO 460): a chip about to lose power flickers; one cut off goes dark.
 		for id in cards:
@@ -604,7 +606,7 @@ func draw_deco(deco: Control, id: String, c) -> void:
 		var cp := Vector2(c.size.x - 12.0, 2.0 - h)
 		if l > 0.0:
 			deco.draw_texture_rect(GLOW, Rect2(cp - Vector2(20, 20), Vector2(40, 40)), false, Color(GOLD, .6 * l))
-		deco.draw_circle(cp, 2.4, Color(GOLD, .3 + .7 * l) if l > 0.0 else Color(1, 1, 1, .14))
+		RunCard.dot(deco, cp, 2.4, Color(GOLD, .3 + .7 * l) if l > 0.0 else Color(1, 1, 1, .14))
 		return
 	var got: int = 0
 	var n: int = 0
@@ -625,7 +627,7 @@ func draw_deco(deco: Control, id: String, c) -> void:
 	sb.bg_color = Color(.04, .035, .025, 1.0).lerp(Color(.2, .15, .06, 1.0), l)
 	deco.draw_style_box(sb, plate)
 	var lp := Vector2(plate.position.x + 6.5, plate.get_center().y)
-	deco.draw_circle(lp, 2.2, Color(GOLD, .35 + .65 * l) if l > 0.0 else Color(1, 1, 1, .2))
+	RunCard.dot(deco, lp, 2.2, Color(GOLD, .35 + .65 * l) if l > 0.0 else Color(1, 1, 1, .2))
 	var x: float = plate.position.x + 13.0
 	var mid: float = plate.get_center().y
 	if pins_w > 0.0:

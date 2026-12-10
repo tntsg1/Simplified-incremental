@@ -1,0 +1,36 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+cashout.setup.1 | 守住 · 
+cashout.setup.2 | 第 %d 关
+cashout.setup.3 |   ·  撞上核心，减半
+cashout.setup.4 | 击落 %d 个
+cashout.setup.5 | 每 %d 个 1 点，最多 %d
+cashout.setup.6 | 无损
+cashout.setup.7 | 核心一点没掉
+cashout.setup.8 | 利息
+cashout.setup.9 | 每存 %d 给 1
+cashout.setup.coupon | 下一件免费
+cashout.setup.upgrade | 一门炮 +1 级
+cashout.setup.module | 一个模块
+cashout.setup.10 | 奖励「%s」
+cashout.show_button.1 | 去补给站  →
+cashout._draw.1 | Boss 击破
+cashout._draw.2 | 守住了
+cashout._draw.3 | 出账
+cashout._draw.4 | 合计
+cashout._draw.5 | 点一下跳过
+main.on_rewound.1 | 时间回溯
+main.on_rewound.2 | 这一场重来 · 还剩 %d 次回溯
+main.on_rewound.3 | 这一场重来 · 回溯已用完，再输就结束
+main.build_result.1 | 远征成功 · %d 个尺度全部守住
+main.build_result.2 | 核心被摧毁
+main.build_result.3 | 倒在%s
+main.build_result.4 | %s · 打赢 %d 场 · 击毁巨型威胁 %d 次 · 击毁 %d 个目标
+main.build_result.5 | 伤害占比：
+main.build_result.6 | 最高单发 %s
+main.build_result.7 | 成长点 +%d   ·   共 ✦ %d
+main.build_result.8 | 新解锁
+main.build_result.9 | 再来一局   R
+main.build_result.10 | 成长   ✦ %d
+main.build_result.11 | 回到主菜单

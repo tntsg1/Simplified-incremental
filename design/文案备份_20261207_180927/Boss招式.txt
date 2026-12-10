@@ -1,0 +1,21 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+combat.update_escorts.1 | 压制脉冲 · %s 停火 %d 秒
+fx.draw_moves.1 | 停火
+fx.draw_moves.2 | 此刻打它，伤害会弹回核心
+fx.draw_moves.3 | 主炮射速 −%d%%
+fx.draw_moves.4 | 重播：
+skill.slab_drop | 断块坠击
+skill.suppress_pulse | 压制脉冲
+skill.barrage | 饱和轰炸
+skill.coma_shield | 彗发屏蔽
+skill.tail_sweep | 彗尾扫荡
+skill.circuit_cut | 熔断电路
+skill.ring_quake | 环形星震
+skill.summon_ii | 舰队增援·二型
+skill.mirror_nave | 镜面拱门
+skill.time_dilation | 时间膨胀
+skill.siege_beam_ii | 攻城主炮·二型
+skill.echo_collapse | 碰撞共振
+battlefield.siege_penalty | 撞击倒计时缩短 %s 秒

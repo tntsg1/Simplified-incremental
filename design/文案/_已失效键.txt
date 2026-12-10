@@ -1,0 +1,56 @@
+# 这些键在源码里已经没有了（文字被删或改了位置）。你的文案留在这里，需要的话手工搬走。
+# 键 | 你的文案
+stake_show._draw.2 | 全押输了 · 筹码、芯片和核心都被收走
+stake_show.draw_titles.1 | 押上的 ✦ %d 拿回 · 本场战备点 ×%s，多得 ✦ %d
+stake_show.draw_titles.2 | 芯片「%s」拿回 · 本场战备点 ×%s，多得 ✦ %d
+main.stake_hud.1 | 押注 · 
+main.draw_stake_tag.1 | 押在桌上 ✦ %d
+main.draw_stake_tag.2 | 押在桌上 芯片「%s」
+main.draw_stake_tag.3 | 押在桌上 全部 · ✦ %d
+stakes.put_up.5 | 押上 全部
+stakes.put_up.4 | 押上 全部：战备点 ✦ %d · 所有芯片 · 核心
+cashout.setup.28 | 本场战备点 ×%d
+main.stake_hud.big_2 | 输：用一次回溯，丢一块芯片
+main.stake_hud.all_2 | 输：远征结束
+stakes.stake_lines.1 | F / Shift+F 换档 · 点档位选择
+stakes.stake_lines.3 | 输：用一次回溯，再丢一半战备点
+stakes.stake_lines.5 | 输：用一次回溯，再随机丢一块芯片
+stakes.stake_lines.7 | 赢：三选一 · 最高稀有度芯片 + 战备点 ×3
+stakes.draw_rite.1 | 赢了：最高稀有度芯片三选一
+stakes.draw_rite.2 | 输了：远征结束，回溯也救不了
+stakes.draw_seal.1 | 全押
+shop.build.6 | 加压 %d 档 +%d
+cashout.setup.25 | 加压 %d 档
+cashout.setup.26 | 敌人生命 ×%s · 战备点 +%d%%
+main.pressure_text.1 | 未加压
+main.pressure_text.2 | 加压 %d 档 · 敌人生命 ×%s · 数量 +%d%% · 战备点 +%d%%%s
+main.pressure_text.3 |  · 打赢必掉
+main.build_pressure.1 | 加压  [F]
+main.show_pressure.1 | 按 F 再加一档 · 
+main.show_pressure.2 | 按 F 加压 · 
+main.show_pressure.3 | 打崩：本场奖励清零，核心 -20%
+main.show_pressure.4 | 之后每场战斗开战前生效 · F 加压 · Shift+F 减压
+main.show_pressure.5 |  · 打崩：本场奖励清零，核心 -20%
+main.on_pressure_raised.1 | Boss 生命 ×%s · 护卫增援
+main.on_pressure_raised.2 | 敌人生命 ×%s · 增援入场
+main.on_collapsed.1 | 打崩
+main.on_collapsed.2 | 加压已撤销 · 回补给站调整后重打 Boss · 核心 -%d
+main.on_collapsed.3 | 本场奖励清零 · 核心 -%d
+main.build_fight.6 |   ·  F 加压
+main.prep_rungs.2 | 通关%s开放%s
+main.build_growth.9 | 返回   Esc
+main.build_prep.2 | 选舰队
+state.roll_market.1 | 芯片
+combat.fire_weapon.1 | 回响
+shop.show_choices.1 | 点一张拿起，再点「拿走」 · 不拿也行，钱不退
+shop.show_choices.2 | 都不要 · 钱不退
+card.formula_text.4 |  → 最高 = %d
+card.draw_chip_block.2 | 单发 %d
+data.rule_text.1 | 单发伤害低于装甲门槛时，攻击无效（%s 的门槛：%s）
+map.draw_header.3 | 二选一：点击亮起的地点出发  
+data.num_text.1 | 万
+data.num_text.2 | 亿
+main.take_body.3 | 替换
+shop.ask_replace.1 | 炮位已满，请选择要替换的武器
+shop.ask_replace.2 | 模块槽已满，请选择要替换的模块
+shop.open_pack.1 | 已开启「%s」 · 选择一项奖励

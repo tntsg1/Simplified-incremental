@@ -1,0 +1,764 @@
+# 键 | 出现位置（文件:行）| 说明
+card.describe.1 | run/run_card.gd:272
+card.describe.2 | run/run_card.gd:272, run/run_card.gd:606
+card.describe.4 | run/run_card.gd:276, run/run_state.gd:1492
+card.describe.5 | run/run_card.gd:279, run/run_main.gd:1394
+card.chip_sub.1 | run/run_card.gd:608
+weapon.0.name | run/run_data.gd:43
+weapon.0.note | run/run_data.gd:44
+weapon.0.weak | run/run_data.gd:44
+weapon.4.name | run/run_data.gd:45
+weapon.4.note | run/run_data.gd:46
+weapon.4.weak | run/run_data.gd:46
+weapon.1.name | run/run_data.gd:47
+weapon.1.note | run/run_data.gd:48
+weapon.1.weak | run/run_data.gd:48
+weapon.3.name | run/run_data.gd:49
+weapon.3.note | run/run_data.gd:50
+weapon.3.weak | run/run_data.gd:50
+weapon.2.name | run/run_data.gd:52
+weapon.2.note | run/run_data.gd:53
+weapon.2.weak | run/run_data.gd:53
+weapon.5.name | run/run_data.gd:54
+weapon.5.note | run/run_data.gd:55
+weapon.5.weak | run/run_data.gd:55
+weapon.6.name | run/run_data.gd:56
+weapon.6.note | run/run_data.gd:57
+weapon.6.weak | run/run_data.gd:57
+weapon.9.name | run/run_data.gd:58
+weapon.9.note | run/run_data.gd:59
+weapon.9.weak | run/run_data.gd:59
+main.card_kind.1 | run/run_main.gd:1379
+main.card_kind.2 | run/run_main.gd:1381
+card.describe.18 | run/run_card.gd:318
+card.rarity.0 | run/run_card.gd:21
+card.rarity.1 | run/run_card.gd:21
+card.rarity.2 | run/run_card.gd:21
+card.rarity.3 | run/run_card.gd:21
+card.kind.add | run/run_card.gd:34
+card.kind.mult | run/run_card.gd:34
+card.kind.rule | run/run_card.gd:34
+card.kind.econ | run/run_card.gd:34
+card.kind.skill | run/run_card.gd:34
+card.kind.kill | run/run_card.gd:34
+card.kind.grow | run/run_card.gd:34
+card.kind.adj | run/run_card.gd:34
+card.kind.count | run/run_card.gd:34
+card.mod_info.name | run/run_card.gd:43
+card.formula_text.1 | run/run_card.gd:98
+card.formula_text.2 | run/run_card.gd:107
+card.formula_text.3 | run/run_card.gd:113
+card.describe.6 | run/run_card.gd:283
+card.popup_text.1 | run/run_card.gd:895
+card.popup_text.2 | run/run_card.gd:898
+card.popup_text.3 | run/run_card.gd:909
+combat.note_leak.1 | run/run_combat.gd:500
+combat.apply_damage.1 | run/run_combat.gd:1065
+combat.apply_damage.2 | run/run_combat.gd:1072
+combat.apply_damage.3 | run/run_combat.gd:1078
+combat.update_escorts.2 | run/run_combat.gd:1642, run/run_state.gd:1528
+module.warhead.name | run/run_data.gd:106
+module.warhead.text | run/run_data.gd:106
+module.overclock.name | run/run_data.gd:107
+module.overclock.text | run/run_data.gd:107
+module.scope.name | run/run_data.gd:108
+module.scope.text | run/run_data.gd:108
+module.opener.name | run/run_data.gd:109
+module.opener.text | run/run_data.gd:109
+module.aftershock.name | run/run_data.gd:110
+module.aftershock.text | run/run_data.gd:110
+module.bonds.name | run/run_data.gd:111
+module.bonds.text | run/run_data.gd:111
+module.capacitor.name | run/run_data.gd:112
+module.capacitor.text | run/run_data.gd:112
+module.scrap.name | run/run_data.gd:113
+module.scrap.text | run/run_data.gd:113
+module.focus.name | run/run_data.gd:114
+module.focus.text | run/run_data.gd:114
+module.lone.name | run/run_data.gd:115
+module.lone.text | run/run_data.gd:115
+module.full.name | run/run_data.gd:116
+module.full.text | run/run_data.gd:116
+module.chain.name | run/run_data.gd:117
+module.chain.text | run/run_data.gd:117
+module.lens.name | run/run_data.gd:118
+module.lens.text | run/run_data.gd:118
+module.echo.name | run/run_data.gd:119
+module.echo.text | run/run_data.gd:119
+module.parallel.name | run/run_data.gd:120
+module.parallel.text | run/run_data.gd:120
+module.streak.name | run/run_data.gd:121
+module.streak.text | run/run_data.gd:121
+module.bounty.name | run/run_data.gd:122
+module.bounty.text | run/run_data.gd:122
+module.actuary.name | run/run_data.gd:123
+module.actuary.text | run/run_data.gd:123
+module.relay.name | run/run_data.gd:124
+module.relay.text | run/run_data.gd:124
+module.devour.name | run/run_data.gd:125
+module.devour.text | run/run_data.gd:125
+module.resonator.name | run/run_data.gd:126
+module.resonator.text | run/run_data.gd:126
+module.gravshot.name | run/run_data.gd:127
+module.gravshot.text | run/run_data.gd:127
+module.dash.name | run/run_data.gd:141
+module.dash.text | run/run_data.gd:141
+module.salvo.name | run/run_data.gd:142
+module.salvo.text | run/run_data.gd:142
+main.kind.add | run/run_main.gd:38
+main.kind.mult | run/run_main.gd:38
+main.kind.rule | run/run_main.gd:38
+main.kind.econ | run/run_main.gd:38
+main.kind.skill | run/run_main.gd:38
+main.kind.kill | run/run_main.gd:38
+main.kind.grow | run/run_main.gd:38
+main.kind.adj | run/run_main.gd:38
+main.kind.count | run/run_main.gd:38
+main.card_kind.3 | run/run_main.gd:1383
+modules.display.1 | run/run_modules.gd:469
+card.kind.gamble | run/run_card.gd:34
+combat.apply_damage.4 | run/run_combat.gd:1083
+combat.apply_damage.5 | run/run_combat.gd:1087
+combat.spin_roulette.1 | run/run_combat.gd:1098
+combat.draw_lottery.1 | run/run_combat.gd:1113
+combat.draw_lottery.2 | run/run_combat.gd:1119
+combat.draw_lottery.3 | run/run_combat.gd:1122
+module.gambler.name | run/run_data.gd:130
+module.gambler.text | run/run_data.gd:130
+module.gambler.expect | run/run_data.gd:130
+module.roulette.name | run/run_data.gd:131
+module.roulette.text | run/run_data.gd:131
+module.roulette.expect | run/run_data.gd:131
+module.lottery.name | run/run_data.gd:132
+module.lottery.text | run/run_data.gd:132
+module.lottery.expect | run/run_data.gd:132
+module.fuse.name | run/run_data.gd:133
+module.fuse.text | run/run_data.gd:133
+module.fuse.expect | run/run_data.gd:133
+module.dice.name | run/run_data.gd:134
+module.dice.text | run/run_data.gd:134
+module.dice.expect | run/run_data.gd:134
+module.jackpot.name | run/run_data.gd:135
+module.jackpot.text | run/run_data.gd:135
+module.jackpot.expect | run/run_data.gd:135
+card.formula_text.5 | run/run_card.gd:113
+combat.pass_overflow.1 | run/run_combat.gd:1186
+module.breeder.name | run/run_data.gd:137
+module.breeder.text | run/run_data.gd:137
+module.profit.name | run/run_data.gd:138
+module.profit.text | run/run_data.gd:138
+module.compound.name | run/run_data.gd:139
+module.compound.text | run/run_data.gd:139
+module.overflow.name | run/run_data.gd:140
+module.overflow.text | run/run_data.gd:140
+modules.display.2 | run/run_modules.gd:443, run/run_modules.gd:446, run/run_modules.gd:462
+card.step_text.1 | run/run_card.gd:71, run/run_receipt.gd:46
+card.formula_text.6 | run/run_card.gd:95
+card.formula_text.7 | run/run_card.gd:111
+combat.pledge_check.1 | run/run_combat.gd:705
+combat.fire_weapon.2 | run/run_combat.gd:891
+combat.fire_one.1 | run/run_combat.gd:973
+module.teardown.name | run/run_data.gd:144
+module.teardown.text | run/run_data.gd:144
+module.reserve.name | run/run_data.gd:145
+module.reserve.text | run/run_data.gd:145
+module.convert.name | run/run_data.gd:146
+module.convert.text | run/run_data.gd:146
+module.depot.name | run/run_data.gd:147
+module.depot.text | run/run_data.gd:147
+module.waiver.name | run/run_data.gd:148
+module.waiver.text | run/run_data.gd:148
+module.swap.name | run/run_data.gd:149
+module.swap.text | run/run_data.gd:149
+module.pledge.name | run/run_data.gd:150
+module.pledge.text | run/run_data.gd:150
+modules.resolve.1 | run/run_modules.gd:314
+modules.display.3 | run/run_modules.gd:441
+modules.display.4 | run/run_modules.gd:446
+modules.display.5 | run/run_modules.gd:448
+card.kind.body | run/run_card.gd:34
+card.popup_text.4 | run/run_card.gd:905
+combat.fire_body.1 | run/run_combat.gd:144
+module.lineage.name | run/run_data.gd:152
+module.lineage.text | run/run_data.gd:152
+module.kin.name | run/run_data.gd:153
+module.kin.text | run/run_data.gd:153
+module.charge.name | run/run_data.gd:154
+module.charge.text | run/run_data.gd:154
+main.kind.gamble | run/run_main.gd:38
+main.kind.body | run/run_main.gd:38
+modules.display.6 | run/run_modules.gd:452
+card.chip_sub.2 | run/run_card.gd:610
+card.draw_chip_block.1 | run/run_card.gd:738
+chips._draw.4 | run/run_chips.gd:435, run/run_shop.gd:345
+chips._draw.6 | run/run_chips.gd:438, run/run_shop.gd:318
+body_name.1:0 | run/run_data.gd:82
+body_name.1:1 | run/run_data.gd:82
+body_name.1:2 | run/run_data.gd:82
+body_name.2:0 | run/run_data.gd:82
+body_name.2:1 | run/run_data.gd:82
+body_name.2:2 | run/run_data.gd:82
+body_name.2:3 | run/run_data.gd:82
+body_name.2:4 | run/run_data.gd:82
+body_name.3:0 | run/run_data.gd:83
+body_name.3:1 | run/run_data.gd:83
+body_name.3:3 | run/run_data.gd:83
+body_name.3:4 | run/run_data.gd:83
+body_name.4:0 | run/run_data.gd:84
+body_name.4:1 | run/run_data.gd:84
+body_name.4:2 | run/run_data.gd:84
+body_name.4:3 | run/run_data.gd:84
+body_name.5:0 | run/run_data.gd:85
+body_name.5:1 | run/run_data.gd:85
+body_name.5:3 | run/run_data.gd:85
+body_name.5:4 | run/run_data.gd:85
+body_name.6:0 | run/run_data.gd:86
+body_name.6:1 | run/run_data.gd:86
+body_name.6:3 | run/run_data.gd:86
+body_name.6:5 | run/run_data.gd:86
+body_name.7:0 | run/run_data.gd:87
+body_name.7:2 | run/run_data.gd:87
+body_name.7:4 | run/run_data.gd:87
+body_name.7:5 | run/run_data.gd:87
+body_name.8:0 | run/run_data.gd:88
+body_name.8:2 | run/run_data.gd:88
+body_name.8:3 | run/run_data.gd:88
+body_name.8:4 | run/run_data.gd:88
+body_name.9:0 | run/run_data.gd:89
+body_text.1:0 | run/run_data.gd:90
+body_text.1:1 | run/run_data.gd:90
+body_text.1:2 | run/run_data.gd:90
+body_text.2:0 | run/run_data.gd:91
+body_text.2:1 | run/run_data.gd:91
+body_text.2:2 | run/run_data.gd:91
+body_text.2:3 | run/run_data.gd:92
+body_text.2:4 | run/run_data.gd:92
+body_text.3:0 | run/run_data.gd:93
+body_text.3:1 | run/run_data.gd:93
+body_text.3:3 | run/run_data.gd:93
+body_text.3:4 | run/run_data.gd:93
+body_text.4:0 | run/run_data.gd:94
+body_text.4:1 | run/run_data.gd:94
+body_text.4:2 | run/run_data.gd:94
+body_text.4:3 | run/run_data.gd:94
+body_text.5:0 | run/run_data.gd:95
+body_text.5:1 | run/run_data.gd:95
+body_text.5:3 | run/run_data.gd:95
+body_text.5:4 | run/run_data.gd:95
+body_text.6:0 | run/run_data.gd:96
+body_text.6:1 | run/run_data.gd:96
+body_text.6:3 | run/run_data.gd:96
+body_text.6:5 | run/run_data.gd:96
+body_text.7:0 | run/run_data.gd:97
+body_text.7:2 | run/run_data.gd:97
+body_text.7:4 | run/run_data.gd:97
+body_text.7:5 | run/run_data.gd:97
+body_text.8:0 | run/run_data.gd:98
+body_text.8:2 | run/run_data.gd:98
+body_text.8:3 | run/run_data.gd:98
+body_text.8:4 | run/run_data.gd:98
+body_text.9:0 | run/run_data.gd:99
+main.build_entry.pick | run/run_main.gd:281
+main.build_pick.1 | run/run_main.gd:1546
+main.build_pick.2 | run/run_main.gd:1547
+main.build_pick.3 | run/run_main.gd:1548, run/run_shop.gd:1251
+main.build_pick.4 | run/run_main.gd:1549
+main.take_body.1 | run/run_main.gd:1629, run/run_shop.gd:1548
+main.take_body.2 | run/run_main.gd:1630
+card.describe.15 | run/run_card.gd:315, run/run_main.gd:1822, run/run_receipt.gd:172, run/run_state.gd:1496, run/run_state.gd:1498
+card.describe.17 | run/run_card.gd:316, run/run_card.gd:610
+card.draw_chip_block.3 | run/run_card.gd:772
+card.draw_chip_block.4 | run/run_card.gd:743
+card.draw_chip_block.5 | run/run_card.gd:743
+card.draw_chip_block.6 | run/run_card.gd:770, run/run_card.gd:771, run/run_card.gd:774
+card.warn | run/run_card.gd:182
+combat.note_leak.2 | run/run_combat.gd:504
+combat.split_check.1 | run/run_combat.gd:1401
+rule.armor.name | run/run_data.gd:349
+rule.armor.text | run/run_data.gd:349
+rule.armor.counters | run/run_data.gd:349
+rule.split.name | run/run_data.gd:350
+rule.split.text | run/run_data.gd:350
+rule.split.counters | run/run_data.gd:350
+rule.jam.name | run/run_data.gd:351
+rule.jam.text | run/run_data.gd:351
+rule.jam.counters | run/run_data.gd:351
+rule.short.name | run/run_data.gd:352
+rule.short.text | run/run_data.gd:352
+rule.short.counters | run/run_data.gd:352
+rule.brace.name | run/run_data.gd:353
+rule.brace.text | run/run_data.gd:353
+rule.brace.counters | run/run_data.gd:353
+rule.inert.name | run/run_data.gd:354
+rule.inert.text | run/run_data.gd:354
+rule.inert.counters | run/run_data.gd:354
+rule.phase.name | run/run_data.gd:355
+rule.phase.text | run/run_data.gd:355
+rule.phase.counters | run/run_data.gd:355
+rule.tax.name | run/run_data.gd:356
+rule.tax.text | run/run_data.gd:356
+rule.tax.counters | run/run_data.gd:356
+data.rule_text.2 | run/run_data.gd:548
+combat.update_escorts.1 | run/run_combat.gd:1642
+fx.draw_moves.1 | run/run_fx.gd:263
+fx.draw_moves.3 | run/run_fx.gd:269
+fx.draw_moves.4 | run/run_fx.gd:327
+skill.slab_drop | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.suppress_pulse | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.barrage | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.coma_shield | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.tail_sweep | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.circuit_cut | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.ring_quake | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.summon_ii | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.mirror_nave | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.time_dilation | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.siege_beam_ii | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+skill.echo_collapse | combat.gd:309 | Boss 招式名（战斗里 Boss 出招时显示）
+battlefield.siege_penalty | battlefield.gd:6924 | 攻城主炮预警里的提示
+main.build_growth.1 | run/run_main.gd:2067
+main.build_growth.2 | run/run_main.gd:2068
+main.build_growth.3 | run/run_main.gd:2070
+main.build_growth.4 | run/run_main.gd:2073
+main.build_growth.5 | run/run_main.gd:2108
+main.build_growth.6 | run/run_main.gd:2111, run/run_shop.gd:441, run/run_shop.gd:464
+main.build_growth.7 | run/run_main.gd:2115
+main.build_growth.8 | run/run_main.gd:2138
+profile.lock.w2.cond | run/run_profile.gd:19
+profile.lock.w6.cond | run/run_profile.gd:20
+profile.lock.w5.cond | run/run_profile.gd:21
+profile.lock.w9.cond | run/run_profile.gd:22
+profile.lock.m_parallel.cond | run/run_profile.gd:23
+profile.lock.m_capacitor.cond | run/run_profile.gd:24
+profile.lock.m_devour.cond | run/run_profile.gd:25
+profile.lock.m_lone.cond | run/run_profile.gd:26
+profile.lock.m_relay.cond | run/run_profile.gd:27
+profile.lock.m_resonator.cond | run/run_profile.gd:28
+profile.lock.m_gravshot.cond | run/run_profile.gd:29
+profile.lock.m_actuary.cond | run/run_profile.gd:30
+profile.lock.b1:2.cond | run/run_profile.gd:31
+profile.lock.b2:1.cond | run/run_profile.gd:32
+profile.lock.b2:3.cond | run/run_profile.gd:33
+profile.lock.b2:4.cond | run/run_profile.gd:34
+profile.perk.cash.name | run/run_profile.gd:39
+profile.perk.cash.text | run/run_profile.gd:39
+profile.perk.core.name | run/run_profile.gd:40
+profile.perk.core.text | run/run_profile.gd:40
+profile.perk.refresh.name | run/run_profile.gd:41
+profile.perk.refresh.text | run/run_profile.gd:41
+profile.perk.slot.name | run/run_profile.gd:42
+profile.perk.rewind.name | run/run_profile.gd:43
+profile.perk.rewind.text | run/run_profile.gd:43
+profile.perk_text.1 | run/run_profile.gd:273
+profile.perk_text.2 | run/run_profile.gd:273
+card.describe.13 | run/run_card.gd:308
+card.describe.8 | run/run_card.gd:287
+card.describe.9 | run/run_card.gd:288, run/run_cashout.gd:71, run/run_main.gd:1398
+card.describe.10 | run/run_card.gd:290
+card.draw_price_tag.1 | run/run_card.gd:830, run/run_fleet_art.gd:191
+card.draw_price_tag.2 | run/run_card.gd:848
+tag.coupon.name | run/run_data.gd:334
+tag.coupon.text | run/run_data.gd:334
+tag.cash.name | run/run_data.gd:335
+tag.cash.text | run/run_data.gd:335
+tag.repair.name | run/run_data.gd:336
+tag.repair.text | run/run_data.gd:336
+tag.module.name | run/run_data.gd:337
+tag.module.text | run/run_data.gd:337
+tag.upgrade.name | run/run_data.gd:338
+tag.upgrade.text | run/run_data.gd:338
+pack.weapon.name | run/run_data.gd:432
+pack.weapon.text | run/run_data.gd:432
+pack.module.name | run/run_data.gd:433
+pack.module.text | run/run_data.gd:433
+order.slot_gun.name | run/run_data.gd:450
+order.slot_gun.text | run/run_data.gd:450
+order.slot_chip.name | run/run_data.gd:451
+order.slot_chip.text | run/run_data.gd:451
+order.discount.name | run/run_data.gd:452
+order.discount.text | run/run_data.gd:452
+order.reroll.name | run/run_data.gd:453
+order.reroll.text | run/run_data.gd:453
+order.interest.name | run/run_data.gd:454
+order.interest.text | run/run_data.gd:454
+order.armor.name | run/run_data.gd:455
+order.armor.text | run/run_data.gd:455
+main.card_title.1 | run/run_main.gd:1373
+main.card_kind.4 | run/run_main.gd:1385
+main.build_replace.1 | run/run_main.gd:1429, run/run_shop.gd:1548
+main.build_replace.2 | run/run_main.gd:1429, run/run_shop.gd:1548
+main.build_replace.3 | run/run_main.gd:1430
+main.build_replace.4 | run/run_main.gd:1439, run/run_main.gd:1634, run/run_shop.gd:1570
+main.build_replace.5 | run/run_main.gd:1444
+main.build_replace.6 | run/run_main.gd:1446, run/run_main.gd:1638, run/run_shop.gd:1572
+shop.build.1 | run/run_shop.gd:74
+shop.build.2 | run/run_shop.gd:87
+shop.build.3 | run/run_shop.gd:88
+shop.build_owned.1 | run/run_shop.gd:210, run/run_shop.gd:225
+shop.build_owned.2 | run/run_shop.gd:210
+shop.draw_strip.1 | run/run_shop.gd:303
+shop.draw_strip.2 | run/run_shop.gd:303
+shop.draw_strip.3 | run/run_shop.gd:303
+shop.draw_strip.4 | run/run_shop.gd:349
+shop.build_panel.1 | run/run_shop.gd:397
+shop.build_panel.2 | run/run_shop.gd:397
+shop.build_panel.3 | run/run_shop.gd:398
+shop.build_panel.4 | run/run_shop.gd:398
+shop.build_panel.5 | run/run_shop.gd:399
+shop.build_panel.6 | run/run_shop.gd:399
+shop.build_panel.7 | run/run_shop.gd:413
+shop.build_panel.8 | run/run_shop.gd:421
+shop.build_panel.9 | run/run_shop.gd:422
+shop.build_panel.10 | run/run_shop.gd:441
+shop.build_panel.11 | run/run_shop.gd:444
+shop.build_panel.12 | run/run_shop.gd:471
+shop.build_panel.13 | run/run_shop.gd:481
+shop.build_state_strip.1 | run/run_shop.gd:541
+shop.build_state_strip.2 | run/run_shop.gd:546
+shop.build_state_strip.3 | run/run_shop.gd:555
+shop.draw_board.1 | run/run_shop.gd:618
+shop.draw_board.2 | run/run_shop.gd:639
+shop.deny.1 | run/run_shop.gd:897
+shop.ask_replace.3 | run/run_shop.gd:1570
+card.describe.12 | run/run_card.gd:300, run/run_card.gd:616
+pack.rare.name | run/run_data.gd:434
+pack.rare.text | run/run_data.gd:434
+shop.build_panel.14 | run/run_shop.gd:481
+shop.pack_title.1 | run/run_shop.gd:912
+shop.build.4 | run/run_shop.gd:93
+shop.build_panel.15 | run/run_shop.gd:471
+shop.fire_line.1 | run/run_shop.gd:191
+shop.fire_line.2 | run/run_shop.gd:193
+shop.build_choices.1 | run/run_shop.gd:1255
+shop.build_choices.2 | run/run_shop.gd:1258
+order.slot_body.name | run/run_data.gd:456
+order.slot_body.text | run/run_data.gd:456
+shop.build_rule2.1 | run/run_shop.gd:116
+shop.build_rule2.2 | run/run_shop.gd:116
+shop.build_rule2.3 | run/run_shop.gd:118
+shop.build_rule2.4 | run/run_shop.gd:122
+shop.build_rule2.5 | run/run_shop.gd:129
+shop.build_rule2.6 | run/run_shop.gd:129
+shop.build.5 | run/run_shop.gd:76
+shop.build.7 | run/run_shop.gd:78
+shop.build.8 | run/run_shop.gd:80
+pack.legend.name | run/run_data.gd:435
+pack.legend.text | run/run_data.gd:435
+shop.build.9 | run/run_shop.gd:82
+shop.build.10 | run/run_shop.gd:85
+scale.0 | run/run_data.gd:27
+scale.1 | run/run_data.gd:27
+scale.2 | run/run_data.gd:27
+scale.3 | run/run_data.gd:27
+scale.4 | run/run_data.gd:27
+scale.5 | run/run_data.gd:27
+scale.6 | run/run_data.gd:27
+scale.7 | run/run_data.gd:27
+scale.8 | run/run_data.gd:27
+scale.9 | run/run_data.gd:27
+main.build_leap.1 | run/run_main.gd:1514
+main.build_leap.2 | run/run_main.gd:1515
+main.build_leap.3 | run/run_main.gd:1516
+main.wire.1 | run/run_main.gd:182
+main.build_entry.1 | run/run_main.gd:280
+main.build_entry.map | run/run_main.gd:281
+main.build_entry.shop | run/run_main.gd:281, run/run_shop.gd:72
+main.build_entry.2 | run/run_main.gd:282
+main.build_entry.3 | run/run_main.gd:282
+main.build_entry.4 | run/run_main.gd:283
+main.build_entry.5 | run/run_main.gd:286
+main.build_entry.6 | run/run_main.gd:287
+main.build_entry.7 | run/run_main.gd:308
+main.build_entry.8 | run/run_main.gd:292
+main.build_entry.9 | run/run_main.gd:305
+main.build_entry.10 | run/run_main.gd:324
+main.toggle_pause.1 | run/run_main.gd:964
+main.toggle_pause.2 | run/run_main.gd:965
+main.toggle_pause.3 | run/run_main.gd:968
+main.toggle_pause.4 | run/run_main.gd:968
+main.toggle_pause.5 | run/run_main.gd:968
+main.toggle_pause.6 | run/run_main.gd:969
+save.parse.why | run/run_save.gd:127, run/run_save.gd:132, run/run_save.gd:134
+save.parse.why_2 | run/run_save.gd:129
+title.expedition.name | title_screen.gd:129 | 主菜单“远征”入口（英文另有一份，不在此处）
+title.expedition.sub | title_screen.gd:129 | 主菜单“远征”入口的副标题
+main.toggle_pause.7 | run/run_main.gd:972
+cashout.show_button.1 | run/run_cashout.gd:191
+cashout._draw.1 | run/run_cashout.gd:296
+cashout._draw.2 | run/run_cashout.gd:296
+cashout._draw.3 | run/run_cashout.gd:298
+cashout._draw.4 | run/run_cashout.gd:352
+cashout._draw.5 | run/run_cashout.gd:356
+main.on_rewound.1 | run/run_main.gd:486, run/run_main.gd:685
+main.on_rewound.2 | run/run_main.gd:487
+main.on_rewound.3 | run/run_main.gd:487
+main.build_result.1 | run/run_main.gd:1698
+main.build_result.2 | run/run_main.gd:1698
+main.build_result.3 | run/run_main.gd:1700
+main.build_result.4 | run/run_main.gd:1701
+main.build_result.5 | run/run_main.gd:1709
+main.build_result.6 | run/run_main.gd:1710
+main.build_result.7 | run/run_main.gd:1719
+main.build_result.8 | run/run_main.gd:1734
+main.build_result.9 | run/run_main.gd:1772
+main.build_result.10 | run/run_main.gd:1773
+main.build_result.11 | run/run_main.gd:1785
+main.build_result.12 | run/run_main.gd:1758
+main.build_result.13 | run/run_main.gd:1760
+main.build_result.14 | run/run_main.gd:1762
+cashout.setup.22 | run/run_cashout.gd:52
+cashout.setup.23 | run/run_cashout.gd:52
+cashout.setup.24 | run/run_cashout.gd:52
+cashout.setup.1 | run/run_cashout.gd:54
+cashout.setup.2 | run/run_cashout.gd:54, run/run_map.gd:442
+cashout.setup.3 | run/run_cashout.gd:54
+cashout.setup.4 | run/run_cashout.gd:59, run/run_cashout.gd:61
+cashout.setup.16 | run/run_cashout.gd:59
+cashout.setup.5 | run/run_cashout.gd:61
+cashout.setup.20 | run/run_cashout.gd:63
+cashout.setup.21 | run/run_cashout.gd:63
+cashout.setup.6 | run/run_cashout.gd:65
+cashout.setup.7 | run/run_cashout.gd:65
+cashout.setup.8 | run/run_cashout.gd:66
+cashout.setup.15 | run/run_cashout.gd:66, run/run_shop.gd:544
+cashout.setup.9 | run/run_cashout.gd:66
+cashout.setup.10 | run/run_cashout.gd:68
+cashout.setup.11 | run/run_cashout.gd:68
+cashout.setup.coupon | run/run_cashout.gd:71
+cashout.setup.upgrade | run/run_cashout.gd:71
+cashout.setup.module | run/run_cashout.gd:71
+cashout.setup.12 | run/run_cashout.gd:72, run/run_shop.gd:90
+cashout.setup.17 | run/run_cashout.gd:74
+cashout.setup.18 | run/run_cashout.gd:74
+cashout.setup.19 | run/run_cashout.gd:74
+cashout.setup.13 | run/run_cashout.gd:76
+cashout.setup.14 | run/run_cashout.gd:76
+cashout.setup.27 | run/run_cashout.gd:82, run/run_stake_show.gd:650
+cashout.setup.29 | run/run_cashout.gd:82
+cashout.setup.30 | run/run_cashout.gd:82
+chips._draw.1 | run/run_chips.gd:393, run/run_main.gd:1196, run/run_shop.gd:307
+chips._draw.2 | run/run_chips.gd:394, run/run_shop.gd:308
+chips._draw.3 | run/run_chips.gd:435, run/run_shop.gd:345
+chips._draw.5 | run/run_chips.gd:435, run/run_fleet_art.gd:157, run/run_fx.gd:414, run/run_shop.gd:345
+chips.draw_top.1 | run/run_chips.gd:542, run/run_combat.gd:1149
+fx.draw_turret.1 | run/run_fx.gd:525
+main.status_block.1 | run/run_main.gd:1132, run/run_stake_show.gd:828, run/run_stakes.gd:905, run/run_stakes.gd:1022
+main.status_block.2 | run/run_main.gd:1146
+main.refresh_status.1 | run/run_main.gd:1172
+main.loadout_row.1 | run/run_main.gd:1181
+main.loadout_row.2 | run/run_main.gd:1185
+main.loadout_row.3 | run/run_main.gd:1189, run/run_main.gd:1205
+main.loadout_row.4 | run/run_main.gd:1189
+main.loadout_row.5 | run/run_main.gd:1198
+main.loadout_row.6 | run/run_main.gd:1205
+main.round_title.1 | run/run_main.gd:1240, run/run_map.gd:554
+main.round_title.2 | run/run_main.gd:1241
+main.build_map.1 | run/run_main.gd:1255
+main.build_fight.1 | run/run_main.gd:1287
+main.build_fight.2 | run/run_main.gd:1293
+main.build_fight.3 | run/run_main.gd:1333
+main.build_fight.4 | run/run_main.gd:1333
+main.update_fight_hud.1 | run/run_main.gd:1344
+main.update_fight_hud.2 | run/run_main.gd:1345
+main.update_fight_hud.3 | run/run_main.gd:1351
+main.update_fight_hud.4 | run/run_main.gd:1351
+map.info_lines.1 | run/run_map.gd:398, run/run_map.gd:405
+map.info_lines.2 | run/run_map.gd:402, run/run_map.gd:564
+map.info_lines.3 | run/run_map.gd:402, run/run_map.gd:564
+map.draw_labels.1 | run/run_map.gd:442, run/run_map.gd:564
+map.draw_labels.2 | run/run_map.gd:481
+map.draw_header.1 | run/run_map.gd:559
+map.draw_header.2 | run/run_map.gd:573
+map.draw_header.4 | run/run_map.gd:575, run/run_map.gd:577
+map.draw_header.5 | run/run_map.gd:575, run/run_map.gd:577
+map.draw_header.6 | run/run_map.gd:577
+fx.draw_moves.2 | run/run_fx.gd:265, run/run_fx.gd:319
+main.show_speed.1 | run/run_main.gd:1276
+map.draw_header.7 | run/run_map.gd:575
+map.draw_header.8 | run/run_map.gd:575
+map.draw_header.9 | run/run_map.gd:575
+main.play_node.1 | run/run_main.gd:408
+main.build_fight.5 | run/run_main.gd:1292, run/run_map.gd:480
+main.update_fight_hud.5 | run/run_main.gd:1340
+main.build_prep.1 | run/run_main.gd:1909
+main.build_prep.3 | run/run_main.gd:1949
+main.build_prep.4 | run/run_main.gd:1955
+main.build_prep.5 | run/run_main.gd:1956
+map.info_lines.4 | run/run_map.gd:395
+chips._draw.7 | run/run_chips.gd:441, run/run_receipt.gd:56
+main.build_codex.1 | run/run_main.gd:1797, run/run_main.gd:2071
+main.build_codex.2 | run/run_main.gd:1798
+main.build_codex.3 | run/run_main.gd:1805
+main.build_codex.4 | run/run_main.gd:1820
+main.build_codex.5 | run/run_main.gd:1821, run/run_state.gd:1528
+main.build_codex.6 | run/run_main.gd:1835
+main.build_codex.7 | run/run_main.gd:1836, run/run_main.gd:2139
+main.codex_entry.1 | run/run_main.gd:1881
+main.build_prep.6 | run/run_main.gd:1910
+main.prep_rungs.1 | run/run_main.gd:1990
+map.info_lines.5 | run/run_map.gd:404
+main.prep_rungs.3 | run/run_main.gd:1995
+main.on_boss_retreated.1 | run/run_main.gd:686
+main.on_boss_retreated.2 | run/run_main.gd:686
+main.stake_hud.small | run/run_main.gd:555
+main.stake_hud.big | run/run_main.gd:556
+main.stake_hud.all | run/run_main.gd:556
+main.stake_hud.small_2 | run/run_main.gd:556
+main.on_staked_lost.1 | run/run_main.gd:667, run/run_shop.gd:85
+main.on_staked_lost.2 | run/run_main.gd:669, run/run_shop.gd:85
+main.stake_hud.2 | run/run_main.gd:555, run/run_stakes.gd:1031
+main.stake_hud.3 | run/run_main.gd:555
+main.stake_hud.4 | run/run_main.gd:555
+main.stake_hud.5 | run/run_main.gd:555
+main.stake_tag_text.1 | run/run_main.gd:619, run/run_main.gd:623
+main.stake_tag_text.2 | run/run_main.gd:622
+main.stake_tag_text.3 | run/run_main.gd:625
+card.describe.3 | run/run_card.gd:274, run/run_main.gd:1392, run/run_main.gd:1445
+card.chip_sub.3 | run/run_card.gd:612
+blind.small.name | run/run_data.gd:293
+blind.big.name | run/run_data.gd:294
+blind.boss.name | run/run_data.gd:295
+trait.rain.name | run/run_data.gd:342
+trait.rain.text | run/run_data.gd:342
+trait.iron.name | run/run_data.gd:343
+trait.iron.text | run/run_data.gd:343
+trait.mixed.name | run/run_data.gd:344
+trait.mixed.text | run/run_data.gd:344
+card.describe.7 | run/run_card.gd:285
+card.describe.11 | run/run_card.gd:294
+card.describe.14 | run/run_card.gd:310
+card.describe.16 | run/run_card.gd:315, run/run_state.gd:1498
+card.chip_sub.4 | run/run_card.gd:614, run/run_fleet_art.gd:191, run/run_shop.gd:912
+market.deal.text | run/run_data.gd:442
+market.surge.text | run/run_data.gd:443
+market.gift.text | run/run_data.gd:444
+data.num_text.3 | run/run_data.gd:568
+data.num_text.4 | run/run_data.gd:570
+data.num_text.5 | run/run_data.gd:572
+fleets.standard.name | run/run_data.gd:253
+fleets.slim.name | run/run_data.gd:255
+fleets.market.name | run/run_data.gd:257
+fleets.celestial.name | run/run_data.gd:259
+fleets.snowball.name | run/run_data.gd:261
+fleet_text.standard.text | run/run_data.gd:267
+fleet_text.slim.text | run/run_data.gd:268
+fleet_text.slim.cond | run/run_data.gd:268
+fleet_text.market.text | run/run_data.gd:269
+fleet_text.market.cond | run/run_data.gd:269
+fleet_text.celestial.text | run/run_data.gd:270
+fleet_text.celestial.cond | run/run_data.gd:270
+fleet_text.snowball.text | run/run_data.gd:271
+fleet_text.snowball.cond | run/run_data.gd:271
+lineage.rock.text | run/run_data.gd:222
+lineage.giant.text | run/run_data.gd:223
+lineage.made.text | run/run_data.gd:224
+lineage.star.text | run/run_data.gd:225
+lineage.dense.text | run/run_data.gd:226
+lineage.galaxy.text | run/run_data.gd:227
+lineage.cosmos.text | run/run_data.gd:228
+body_cat_names.rock | run/run_data.gd:230
+body_cat_names.giant | run/run_data.gd:230
+body_cat_names.made | run/run_data.gd:230
+body_cat_names.star | run/run_data.gd:230
+body_cat_names.dense | run/run_data.gd:230
+body_cat_names.galaxy | run/run_data.gd:230
+body_cat_names.cosmos | run/run_data.gd:230
+feedback_hub.kinds.1.1 | feedback/feedback_hub.gd:21
+feedback_hub.kinds.2.1 | feedback/feedback_hub.gd:21
+feedback_hub.kinds.3.1 | feedback/feedback_hub.gd:21
+feedback_hub.kinds.4.1 | feedback/feedback_hub.gd:21
+feedback_hub.where.1 | feedback/feedback_hub.gd:212
+feedback_hub.where.2 | feedback/feedback_hub.gd:215
+feedback_hub.log_tail.1 | feedback/feedback_hub.gd:242
+feedback_hub.log_tail.2 | feedback/feedback_hub.gd:245
+feedback_panel._ready.1 | feedback/feedback_panel.gd:61
+feedback_panel._ready.2 | feedback/feedback_panel.gd:62
+feedback_panel._ready.3 | feedback/feedback_panel.gd:105
+feedback_panel._ready.4 | feedback/feedback_panel.gd:150
+feedback_panel._ready.5 | feedback/feedback_panel.gd:156
+feedback_panel._ready.6 | feedback/feedback_panel.gd:159
+feedback_panel.show_opts.1 | feedback/feedback_panel.gd:211
+feedback_panel.show_opts.2 | feedback/feedback_panel.gd:214
+feedback_panel.send.1 | feedback/feedback_panel.gd:249
+feedback_panel.send.2 | feedback/feedback_panel.gd:256
+feedback_panel.send.3 | feedback/feedback_panel.gd:264
+feedback_panel.send.4 | feedback/feedback_panel.gd:268
+feedback_panel.send.5 | feedback/feedback_panel.gd:272
+feedback_panel.send.6 | feedback/feedback_panel.gd:274
+feedback_panel.send.7 | feedback/feedback_panel.gd:280
+fleet_art.gun_chip.1 | run/run_fleet_art.gd:128
+fleet_art.draw.1 | run/run_fleet_art.gd:158
+fleet_art.draw.2 | run/run_fleet_art.gd:166
+fleet_art.draw.3 | run/run_fleet_art.gd:172
+fleet_art.draw.4 | run/run_fleet_art.gd:191
+fleet_art.draw.5 | run/run_fleet_art.gd:192
+fleet_art.draw.6 | run/run_fleet_art.gd:218
+fleet_art.draw.7 | run/run_fleet_art.gd:219
+fleet_art.draw.8 | run/run_fleet_art.gd:237
+feedback_panel._ready.7 | feedback/feedback_panel.gd:67
+feedback_panel._ready.8 | feedback/feedback_panel.gd:67
+feedback_panel.states.open | feedback/feedback_panel.gd:284
+feedback_panel.states.done | feedback/feedback_panel.gd:284
+feedback_panel.states.fixed | feedback/feedback_panel.gd:284
+feedback_panel.states.wontfix | feedback/feedback_panel.gd:284
+feedback_panel.load_mine.1 | feedback/feedback_panel.gd:303
+feedback_panel.load_mine.2 | feedback/feedback_panel.gd:312
+feedback_panel.fill_mine.1 | feedback/feedback_panel.gd:320
+feedback_panel.mine_row.1 | feedback/feedback_panel.gd:356
+feedback_panel.mine_row.2 | feedback/feedback_panel.gd:362
+rungs.0.name | run/run_data.gd:369
+rungs.0.text | run/run_data.gd:369
+rungs.1.name | run/run_data.gd:370
+rungs.1.text | run/run_data.gd:370
+rungs.2.name | run/run_data.gd:371
+rungs.2.text | run/run_data.gd:371
+rungs.3.name | run/run_data.gd:372
+rungs.3.text | run/run_data.gd:372
+rungs.4.name | run/run_data.gd:373
+rungs.4.text | run/run_data.gd:373
+receipt.tiles_of.name | run/run_receipt.gd:41
+receipt.tiles_of.1 | run/run_receipt.gd:53
+receipt._draw.1 | run/run_receipt.gd:141
+receipt._draw.2 | run/run_receipt.gd:141
+receipt._draw.3 | run/run_receipt.gd:167
+stakes.none.name | run/run_data.gd:502
+stakes.small.name | run/run_data.gd:503
+stakes.big.name | run/run_data.gd:504
+stakes.all.name | run/run_data.gd:505
+stakes.stake_lines.2 | run/run_stakes.gd:1029
+stakes.stake_lines.4 | run/run_stakes.gd:1031
+stakes.stake_lines.6 | run/run_stakes.gd:1033
+stakes.stake_lines.8 | run/run_stakes.gd:1033
+stakes.stake_lines.9 | run/run_stakes.gd:1034
+stakes.stake_lines.10 | run/run_stakes.gd:1034
+stakes.stake_lines.11 | run/run_stakes.gd:1034
+stakes.stake_lines.12 | run/run_stakes.gd:1034
+stakes.draw_buttons.1 | run/run_stakes.gd:965, run/run_stakes.gd:1026
+stakes.price.1 | run/run_stakes.gd:974
+stakes.price.2 | run/run_stakes.gd:976
+stakes.price.3 | run/run_stakes.gd:979
+stakes.put_up.1 | run/run_stakes.gd:986
+stakes.put_up.2 | run/run_stakes.gd:989
+stakes.put_up.3 | run/run_stakes.gd:990
+stakes.stake_lines.13 | run/run_stakes.gd:1029
+stakes.stake_lines.14 | run/run_stakes.gd:1029
+stakes.stake_lines.15 | run/run_stakes.gd:1031
+stakes.stake_lines.16 | run/run_stakes.gd:1031
+stakes.stake_lines.17 | run/run_stakes.gd:1033
+stakes.stake_lines.18 | run/run_stakes.gd:1033
+stakes.put_up.6 | run/run_stakes.gd:992
+stakes.pot_list.1 | run/run_stakes.gd:1019
+stake_show._draw.1 | run/run_stake_show.gd:625, run/run_stake_show.gd:839
+stake_show.draw_titles.3 | run/run_stake_show.gd:658
+stake_show.draw_titles.4 | run/run_stake_show.gd:661
+stake_show.draw_titles.5 | run/run_stake_show.gd:663
+stake_show.draw_titles.6 | run/run_stake_show.gd:665
+stake_show.draw_titles.7 | run/run_stake_show.gd:667
+stake_show.draw_pack.1 | run/run_stake_show.gd:749
+stake_show.draw_pack.2 | run/run_stake_show.gd:749
+stake_show.draw_still.1 | run/run_stake_show.gd:836
+stake_show._draw.3 | run/run_stake_show.gd:627
+stake_show.draw_titles.8 | run/run_stake_show.gd:652
+stake_show.draw_titles.9 | run/run_stake_show.gd:654
+stake_show.draw_titles.10 | run/run_stake_show.gd:656
+stake_show.draw_titles.11 | run/run_stake_show.gd:675

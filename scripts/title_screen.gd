@@ -126,7 +126,7 @@ func refresh() -> void:
 		var index: int = game.sim.saved_stage(game.saved)
 		chapter = TranslationServer.translate(game.sim.catalog.stages[index].title) + " · " + words("第 %d 波","WAVE %d") % int(game.saved.get("wave",1))
 	# TODO 444: the expedition is the main entry; the classic campaign sits below it.
-	new_button = row("01",words("远征","Expedition"),words("新模式 · 构筑跑团  ↗","NEW · ROGUELITE  ↗"),MENU_TOP,game.open_expedition,true)
+	new_button = row("01",words("远征","Expedition"),words("新模式 · 随机构筑  ↗","NEW · ROGUELITE  ↗"),MENU_TOP,game.open_expedition,true)
 	continue_button = row("02",words("经典战役 · 继续","Classic · continue") if has_save else words("经典战役","Classic campaign"),chapter if has_save else "CLASSIC ↗",MENU_TOP + MENU_STEP,func():
 		if has_save: game.continue_game()
 		else: game.start_game())

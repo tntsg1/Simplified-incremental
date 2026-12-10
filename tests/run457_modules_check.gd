@@ -36,7 +36,7 @@ func live_enemy(sim) -> Dictionary:
 	return {}
 
 func run() -> void:
-	check(D.MODULE_POOL.size() == 24 and not "salvage" in D.MODULE_POOL, "24 modules in the pool, salvage gone")
+	check(D.MODULE_POOL.size() == 44 and not "salvage" in D.MODULE_POOL, "44 modules in the pool (24 + the six that gamble + the four engines + the ten of TODO 480), salvage gone")
 	for id in D.MODULE_POOL:
 		var m: Dictionary = D.MODULES[id]
 		check(m.has("name") and m.has("kind") and m.has("rarity") and m.has("price") and m.has("text"), "%s: name, kind, rarity, price, text" % id)
@@ -62,7 +62,7 @@ func run() -> void:
 	check(near(through(s, b, {"gripped": true}), b * D.LENS_MULT) and near(through(s, b), b), "lens: xN on a threat held by a well")
 	s.modules = ["actuary"]
 	s.money = 34
-	check(near(through(s, b), b * 1.45), "actuary: x0.15 for each 10 points held (34 -> x1.45)")
+	check(near(through(s, b), b * (1.0 + 3.0 * D.ACTUARY_STEP)), "actuary: xSTEP for each 10 points held (34 -> x%.2f)" % (1.0 + 3.0 * D.ACTUARY_STEP))
 	s.money = 4
 	check(near(through(s, b), b), "actuary: under 10 points, nothing")
 	# The order is the choice.
@@ -100,12 +100,12 @@ func run() -> void:
 	check(mark in ["swarm", "armored"], "bounty: a kind marked at the fight's start (%s)" % mark)
 	s.on_kill("nobody")
 	s.on_kill(mark)
-	check(near(through(s, b), b + 3.0) and RM.display(s, "bounty").now == "+3", "bounty: +3 for its marked kind only")
+	check(near(through(s, b), b + D.BOUNTY_STEP) and RM.display(s, "bounty").now == "+%d" % int(D.BOUNTY_STEP), "bounty: +STEP for its marked kind only")
 	s.modules = ["scrap", "warhead", "bonds"]
 	s.money = 0
 	var paid: int = RM.sell_price(s, "warhead") + RM.sell_price(s, "bonds")
 	check(s.sell_module(1) and s.sell_module(1), "scrap: two chips sold")
-	check(near(through(s, b), b + 16.0) and s.money == paid, "scrap: +8 for each chip sold (+16); the sales paid half price")
+	check(near(through(s, b), b + 2.0 * D.SCRAP_STEP) and s.money == paid, "scrap: +STEP for each chip sold (two); the sales paid half price")
 	s.modules = ["capacitor"]
 	var cap0: int = RM.sell_price(s, "capacitor")
 	s.on_fight_end(true)
@@ -123,6 +123,7 @@ func run() -> void:
 	check(s.modules.size() == 2, "devour: nothing on its right, nothing eaten")
 	# Rules.
 	s = fresh()
+	s.round_index = 1   # (the city pays no interest)
 	var cap: int = mini(D.INTEREST_CAP, int(100 / D.INTEREST_STEP))
 	s.money = 100
 	var plain: int = s.interest()
@@ -133,11 +134,14 @@ func run() -> void:
 	check(s.move_module(0, 2) and s.modules == ["b", "c", "a"] and not s.move_module(5, 0), "move_module: the strip's order changes")
 	# The odds.
 	s = fresh(11)
-	var tally: Array = [0, 0, 0]
+	var tally: Array = [0, 0, 0, 0]
 	for i in 3000:
 		var pick: Array = s.weighted(s.module_cards())
 		tally[int(D.MODULES[str(pick[0].id)].rarity)] += 1
-	check(absf(tally[0] / 3000.0 - .6) < .05 and absf(tally[1] / 3000.0 - .32) < .05 and absf(tally[2] / 3000.0 - .08) < .03, "odds: common %.2f, uncommon %.2f, rare %.2f" % [tally[0] / 3000.0, tally[1] / 3000.0, tally[2] / 3000.0])
+	var wsum: float = 0.0
+	for wv in D.RARITY_WEIGHT:
+		wsum += float(wv)
+	check(absf(tally[0] / 3000.0 - D.RARITY_WEIGHT[0] / wsum) < .05 and absf(tally[1] / 3000.0 - D.RARITY_WEIGHT[1] / wsum) < .05 and absf(tally[2] / 3000.0 - D.RARITY_WEIGHT[2] / wsum) < .03 and tally[3] / 3000.0 < .06, "odds: common %.2f, uncommon %.2f, rare %.2f, legendary %.2f" % [tally[0] / 3000.0, tally[1] / 3000.0, tally[2] / 3000.0, tally[3] / 3000.0])
 	# Prices and the readouts.
 	check(RM.sell_price(s, "warhead") == 1 and RM.sell_price(s, "relay") == 4, "sell: half the price, at least 1")
 	s.modules = ["warhead", "opener", "lone"]
@@ -270,7 +274,7 @@ func run() -> void:
 	var grow0: float = RM.grow(s, "bounty")
 	sim.apply_damage(k, 50.0, 1, 0)
 	check(fired.any(func(f): return f[0] == "chain") and fired.any(func(f): return f[0] == "aftershock"), "chain and aftershock: a kill blasts")
-	check(near(RM.grow(s, "bounty"), grow0 + 3.0), "bounty: a marked kill in the fight pays +3")
+	check(near(RM.grow(s, "bounty"), grow0 + D.BOUNTY_STEP), "bounty: a marked kill in the fight pays +STEP")
 	# The streak and a leak.
 	s.modules = ["streak"]
 	RM.state(s, "streak").grow = .5
@@ -279,6 +283,20 @@ func run() -> void:
 	# Overclock.
 	s.modules = ["overclock"]
 	check(near(sim.shot_interval(0), float(D.WEAPONS[0].interval) / 1.25), "overclock: +25% fire rate")
+	# Dash active skill: shockwave runs through RunModules.pipeline and scales with scale_power.
+	s.round_index = 2
+	sim.stage = 2
+	s.weapons = [{"idx": 0, "level": 1}, {"idx": 1, "level": 2}]
+	sim.sync_loadout()
+	s.modules = ["dash", "warhead", "full"]
+	var d_target: Dictionary = live_enemy(sim)
+	d_target.hp = 1e9
+	d_target.unit_hp = 1e9
+	var d_hp0: float = float(d_target.hp)
+	var expected_dash: float = (sim.base_shot(1) + D.WARHEAD) * (1.0 + 3.0 * D.FULL_STEP) * sim.scale_power()
+	check(sim.cast_run_skill("dash") and near(d_hp0 - float(d_target.hp), expected_dash), "dash: shockwave passes through RunModules.pipeline and scale_power (%.1f)" % (d_hp0 - float(d_target.hp)))
+	s.round_index = 0
+	sim.stage = 0
 	sim.end_fight(true)
 	# The colossus: heavy armour's fixed floor, and a kill's blast reaching it.
 	s = fresh(12)

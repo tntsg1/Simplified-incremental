@@ -21,6 +21,10 @@ config/icon="res://assets/emblem.svg"
 config/windows_native_icon="res://assets/brand/icon.ico"
 run/main_scene.web="res://scenes/web.tscn"
 
+[autoload]
+
+FeedbackHub="*res://scripts/feedback/feedback_hub.gd"
+
 [display]
 
 window/size/viewport_width=1600

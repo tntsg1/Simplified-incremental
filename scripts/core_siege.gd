@@ -1052,8 +1052,7 @@ func key(way: int) -> void:
 		picked = -1
 		lose_tier()
 		field.trauma = minf(.8, field.trauma + .14)
-		game.audio.mech("lever_slip", -4.0)
-		game.play_tone("deny")
+		game.audio.mech("code_wrong", 0.0)   # (TODO 521: the same wrong key as the core lever's code)
 
 func pick(k: int) -> void:
 	if tip == "pick":

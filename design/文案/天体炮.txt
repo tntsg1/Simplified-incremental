@@ -1,0 +1,86 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.chip_sub.2 | 天体 Lv%d
+card.draw_chip_block.1 | 期望 
+chips._draw.4 | 天体炮位
+chips._draw.6 | 天体炮 %d/%d
+body_name.1:0 | 月球 | 限 4 字
+body_name.1:1 | 空间站 | 限 4 字
+body_name.1:2 | 同步卫星 | 限 4 字
+body_name.2:0 | 水星 | 限 4 字
+body_name.2:1 | 金星 | 限 4 字
+body_name.2:2 | 火星 | 限 4 字
+body_name.2:3 | 灶神星 | 限 4 字
+body_name.2:4 | 戴森球 | 限 4 字
+body_name.3:0 | 木星 | 限 4 字
+body_name.3:1 | 土星 | 限 4 字
+body_name.3:3 | 海王星 | 限 4 字
+body_name.3:4 | 冥王星 | 限 4 字
+body_name.4:0 | 旅行者 1 号 | 限 4 字
+body_name.4:1 | 塞德娜 | 限 4 字
+body_name.4:2 | 海尔－波普彗星 | 限 4 字
+body_name.4:3 | 太阳引力透镜 | 限 4 字
+body_name.5:0 | 半人马座 α | 限 4 字
+body_name.5:1 | 天狼星 | 限 4 字
+body_name.5:3 | 织女星 | 限 4 字
+body_name.5:4 | 大角星 | 限 4 字
+body_name.6:0 | 参宿四 | 限 4 字
+body_name.6:1 | 蟹状星云脉冲星 | 限 4 字
+body_name.6:3 | 大麦哲伦云 | 限 4 字
+body_name.6:5 | 银心黑洞 | 限 4 字
+body_name.7:0 | 仙女座星系 | 限 4 字
+body_name.7:2 | 室女座星系团 | 限 4 字
+body_name.7:4 | 巨引源 | 限 4 字
+body_name.7:5 | 拉尼亚凯亚 | 限 4 字
+body_name.8:0 | 斯隆长城 | 限 4 字
+body_name.8:2 | 极远类星体 | 限 4 字
+body_name.8:3 | 宇宙微波背景 | 限 4 字
+body_name.8:4 | 宇宙微波背景冷斑 | 限 4 字
+body_name.9:0 | 第五维 | 限 4 字
+body_text.1:0 | 潮汐：潮浪推过敌群 | 限 16 字
+body_text.1:1 | 碎片云：残骸碰撞造成连锁伤害 | 限 16 字
+body_text.1:2 | 感应：电弧在相邻敌人间传导 | 限 16 字
+body_text.2:0 | 集束：多枚弹头集中攻击 | 限 16 字
+body_text.2:1 | 冲击波：多道环形冲击波向外扩散 | 限 16 字
+body_text.2:2 | 陨石：投射多块陨石 | 限 16 字
+body_text.2:3 | 蜂群：多枚导弹独立追踪 | 限 16 字
+body_text.2:4 | 日珥：发射太阳烈焰 | 限 16 字
+body_text.3:0 | 重力井：聚集敌人后将其弹开 | 限 16 字
+body_text.3:1 | 光环：环形冲击波向外扩散 | 限 16 字
+body_text.3:3 | 涡旋：旋转涡流聚敌并持续伤害 | 限 16 字
+body_text.3:4 | 双星链球：两颗相连星体扫过敌群 | 限 16 字
+body_text.4:0 | 金唱片：信号沿轴线往返扫描 | 限 16 字
+body_text.4:1 | 冰核震：冲击波震开范围内敌人 | 限 16 字
+body_text.4:2 | 彗尾：投射多块冰晶 | 限 16 字
+body_text.4:3 | 引力透镜：提高范围内敌人所受伤害 | 限 16 字
+body_text.5:0 | 三体：三颗恒星扫过敌群 | 限 16 字
+body_text.5:1 | 猎犬：电弧在敌人之间传导 | 限 16 字
+body_text.5:3 | 织机：网住敌人后收紧 | 限 16 字
+body_text.5:4 | 星震：冲击波震开范围内敌人 | 限 16 字
+body_text.6:0 | 红巨星震：冲击波震开范围内敌人 | 限 16 字
+body_text.6:1 | 脉冲串：沿直线连续发射脉冲 | 限 16 字
+body_text.6:3 | 麦哲伦：投射多块重石 | 限 16 字
+body_text.6:5 | 黑洞：聚集大量敌人后将其弹开 | 限 16 字
+body_text.7:0 | 蜂群：多枚导弹独立追踪 | 限 16 字
+body_text.7:2 | 坠落：一圈星系向一点坠落并合并 | 限 16 字
+body_text.7:4 | 引力：聚集大量敌人后将其弹开 | 限 16 字
+body_text.7:5 | 超星系团震：冲击波震开敌群 | 限 16 字
+body_text.8:0 | 长城：能量墙拦路，穿过时受伤 | 限 16 字
+body_text.8:2 | 类星体喷流：两道喷流贯穿敌群 | 限 16 字
+body_text.8:3 | 背景辐射：辐射环向外扩散 | 限 16 字
+body_text.8:4 | 冷斑：聚集大量敌人后将其弹开 | 限 16 字
+body_text.9:0 | 时间场：降低范围内敌人的速度 | 限 16 字
+main.build_entry.pick | 天体炮奖励
+main.build_pick.1 | 尺度奖励 · 选择一门天体炮
+main.build_pick.2 | 免费获得，不占普通炮位，模块效果对其生效，跃迁后保留
+main.build_pick.3 | 领取
+main.build_pick.4 | 放弃奖励
+main.take_body.1 | 天体炮位已满，请选择要替换的天体炮
+main.take_body.2 | 新天体炮：「%s」
+card.describe.15 | 天体炮
+card.describe.17 | 天体炮 · Lv%d
+card.draw_chip_block.3 | 计入芯片效果和尺度倍率
+card.draw_chip_block.4 | 克制下一尺度 Boss：
+card.draw_chip_block.5 | 克制本尺度 Boss：
+card.draw_chip_block.6 | 单发 

@@ -1,0 +1,40 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.describe.12 | 局外 · Lv%d/%d
+main.build_growth.1 | 成长
+main.build_growth.2 | 每局结束按走到哪一步给成长点。加成小而封顶；锁住的卡做到条件后，从下一局起会出现在补给站。
+main.build_growth.3 | 成长点
+main.build_growth.4 | 永久加成
+main.build_growth.5 | 已满
+main.build_growth.6 | 购买   ✦ %d
+main.build_growth.7 | 解锁图鉴
+main.build_growth.8 | 已解锁
+main.build_growth.9 | 返回   Esc
+profile.lock.w2.cond | 用导弹炮在一局里打赢 4 场
+profile.lock.w6.cond | 用天基动能棒打出 200 以上的单发
+profile.lock.w5.cond | 用引力井打倒城市的巨型威胁
+profile.lock.w9.cond | 用一门 Lv5 的炮打赢一场战斗
+profile.lock.m_parallel.cond | 用霰弹炮在一局里打赢 6 场
+profile.lock.m_capacitor.cond | 一局里手上同时攒到 25 战备点
+profile.lock.m_devour.cond | 一局里在补给站卖掉 3 块芯片
+profile.lock.m_lone.cond | 只用一门炮在一局里打赢 5 场
+profile.lock.m_relay.cond | 插满 5 块芯片打赢一场战斗
+profile.lock.m_resonator.cond | 用回响芯片打倒城市的巨型威胁
+profile.lock.m_gravshot.cond | 导弹炮和引力井同时在场打赢 6 场
+profile.lock.m_actuary.cond | 一局里手上同时攒到 45 战备点
+profile.lock.b1:2.cond | 带着天体炮打赢地球轨道的 3 场战斗
+profile.lock.b2:1.cond | 带着两门天体炮打倒地球轨道的巨型威胁
+profile.lock.b2:3.cond | 带着天体炮打赢内太阳系的 3 场战斗
+profile.lock.b2:4.cond | 带着两门天体炮打赢整场远征
+profile.perk.cash.name | 开局补给
+profile.perk.cash.text | 开局战备点 +%d
+profile.perk.core.name | 加固核心
+profile.perk.core.text | 核心上限 +%d
+profile.perk.refresh.name | 备用货单
+profile.perk.refresh.text | 每站前 %d 次刷新免费
+profile.perk.slot.name | 扩展插槽
+profile.perk.rewind.name | 时间余量
+profile.perk.rewind.text | 回溯次数 +%d
+profile.perk_text.1 | 第二尺度起模块槽 +1
+profile.perk_text.2 | 开局模块槽 +1

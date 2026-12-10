@@ -1,0 +1,31 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.warn | 单发伤害低于装甲门槛，伤害 -75%
+combat.note_leak.2 | 吞金 · 战备点 -%d
+combat.split_check.1 | 分裂护盾 · 优先击毁护卫
+rule.armor.name | 重装甲
+rule.armor.text | 单发伤害低于装甲门槛时，伤害 -75%（门槛随尺度变化）
+rule.armor.counters | 高射速、低单发伤害
+rule.split.name | 分裂护盾
+rule.split.text | Boss 每损失 15% 生命值便生成 6 个护卫；护卫存活时，Boss 受到的伤害 -70%
+rule.split.counters | 纯单体构筑
+rule.jam.name | 信号干扰
+rule.jam.text | Boss 存活期间，主动技能冷却时间翻倍
+rule.jam.counters | 技能爆发
+rule.short.name | 断路
+rule.short.text | 每 10 秒随机断开一个模块芯片的电源，持续 3 秒（提前 1 秒闪烁预警）
+rule.short.counters | 熔断吞噬、继电器、依赖单个核心模块的构筑
+rule.brace.name | 迎击护甲
+rule.brace.text | 每 10 秒内，每门炮对 Boss 的前 3 发攻击无效
+rule.brace.counters | 首发
+rule.inert.name | 惰性残骸
+rule.inert.text | Boss 附近的敌人被击毁时，不触发任何“击毁时”效果
+rule.inert.counters | 引力（余波、殉爆）
+rule.phase.name | 相位漂移
+rule.phase.text | Boss 每 8 秒进行一次相位跳动，清除对其叠加的连续命中层数，并移除集火标记
+rule.phase.counters | 集火协议、校准镜
+rule.tax.name | 吞金
+rule.tax.text | 战斗中每漏过一个敌人，扣除 2 战备点
+rule.tax.counters | 依赖战备点的构筑
+data.rule_text.2 | 单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）

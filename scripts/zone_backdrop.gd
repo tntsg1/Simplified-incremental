@@ -184,9 +184,14 @@ static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, rot: float
 		pts.append(c + Vector2(cos(t) * rx, sin(t) * ry).rotated(rot))
 	ci.draw_polyline(pts, col, width, true)
 
-static func label(ci: CanvasItem, stage: int, wave: int, kind: String, p: Vector2, r: float, a: float) -> void:
+static var hush: float = 1.0   # (TODO 518: 0 while the expedition's stake show plays over the field)
+
+static func label(ci: CanvasItem, stage: int, wave: int, kind: String, p: Vector2, r: float, a_in: float) -> void:
 	# A small chart label by the zone's body, as on the zone map: where you are.
 	if not ("font" in ci) or ci.font == null:
+		return
+	var a: float = a_in * hush
+	if a <= 0.0:
 		return
 	var ZM = load("res://scripts/zone_map.gd")
 	var name_zh: String

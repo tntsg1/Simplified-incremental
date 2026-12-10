@@ -1,0 +1,97 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.describe.8 | 抢修
+card.describe.9 | 核心 +%d
+card.describe.10 | 核心立即恢复 %d 点生命值
+card.draw_price_tag.1 | 免费
+card.draw_price_tag.2 | 还需 %d
+tag.coupon.name | 优惠券
+tag.coupon.text | 本站第一件商品免费
+tag.cash.name | 战备补给
+tag.cash.text | 立即获得 8 战备点
+tag.repair.name | 抢修
+tag.repair.text | 核心立即恢复 30 点生命值
+tag.module.name | 模块空投
+tag.module.text | 立即免费获得一个随机模块（模块槽已满时，改为获得 6 战备点）
+tag.upgrade.name | 火力校准
+tag.upgrade.text | 随机一门炮立即提升一级
+pack.weapon.name | 炮包 | 限 4 字
+pack.weapon.text | 三把炮或升级，挑 1 个
+pack.module.name | 芯片包 | 限 4 字
+pack.module.text | 四块芯片，挑 1 个
+order.slot_gun.name | 扩建炮位
+order.slot_gun.text | 炮位 +1
+order.slot_chip.name | 扩容芯片槽
+order.slot_chip.text | 模块槽 +1
+order.discount.name | 补给折扣
+order.discount.text | 补给站所有商品价格降低 1 战备点
+order.reroll.name | 常备刷新
+order.reroll.text | 刷新起价降至 1 战备点
+order.interest.name | 高息债券
+order.interest.text | 利息上限 +2
+order.armor.name | 加固核心
+order.armor.text | 核心生命值上限 +25，并立即恢复至满值
+main.card_title.1 | 修复核心
+main.card_kind.4 | ✚ 修复
+main.build_replace.1 | 炮位已满，请选择要替换的武器
+main.build_replace.2 | 模块槽已满，请选择要替换的模块
+main.build_replace.3 | 新装备：
+main.build_replace.4 | 替换
+main.build_replace.5 | ◆ 武器
+main.build_replace.6 | 取消
+shop.build.1 | 战备点 +%d
+shop.build.2 | 无损 +%d
+shop.build.3 | 利息 +%d
+shop.build_owned.1 | 卖出  ✦ %d
+shop.build_owned.2 | 不能出售最后一门炮
+shop.draw_strip.1 | 移到第 %d 位
+shop.draw_strip.2 |   ·  电流先经过左侧 %d 个芯片
+shop.draw_strip.3 |   ·  电流最先经过此芯片
+shop.draw_strip.4 | 松开鼠标购买
+shop.build_panel.1 | 出发  →  星图
+shop.build_panel.2 | 出发 → 
+shop.build_panel.3 | 刷新   ✦ %d
+shop.build_panel.4 | 刷新   免费
+shop.build_panel.5 | 抢修 · 核心 +%d   ✦ %d
+shop.build_panel.6 | 本站已抢修
+shop.build_panel.7 | 优惠券：下一件免费
+shop.build_panel.8 | 货架
+shop.build_panel.9 | 点击卡牌选中，拖入下方电路栏购买；点击卡牌右上角的锁，将商品保留至下一站
+shop.build_panel.10 | 免费领取
+shop.build_panel.11 | 拆解   ✦ %d
+shop.build_panel.12 | 补充包 · 撕开挑 1 个
+shop.build_panel.13 | 打开   ✦ %d
+shop.build_state_strip.1 | 持有战备点
+shop.build_state_strip.2 | 下一站利息
+shop.build_state_strip.3 | 每持有 %d 点可获 1 点利息 · 上限 %d
+shop.draw_board.1 | 已取走
+shop.draw_board.2 | 空
+shop.deny.1 | 战备点不足
+shop.ask_replace.3 | 替换 · 拆解获得 ✦ %d
+card.describe.12 | 永久强化
+pack.rare.name | 稀有包 | 限 4 字
+pack.rare.text | 三块稀有芯片，挑 1 个
+shop.build_panel.14 | 打开
+shop.pack_title.1 | 「%s」· 挑 1 个
+shop.build.4 | 下一尺度 Boss 规则：%s
+shop.build_panel.15 | 补充包 · 本局第一个免费
+shop.fire_line.1 | 每发 %s；每秒 %s 发
+shop.fire_line.2 | ；批量 ×%s
+shop.build_choices.1 | 点一张拿起，再点「拿走」 · 不拿也行，钱不退
+shop.build_choices.2 | 都不要 · 钱不退
+order.slot_body.name | 天体炮扩建
+order.slot_body.text | 天体炮槽 +1
+shop.build_rule2.1 | 下一尺度
+shop.build_rule2.2 | 本尺度
+shop.build_rule2.3 | %s Boss 还有第二条规则：%s（补给站不保底）
+shop.build_rule2.4 | 选一条取消，Boss 生命值 +30%
+shop.build_rule2.5 | 取消 ✓  
+shop.build_rule2.6 | 取消  
+shop.build.5 | 打崩 · 本场奖励清零 · 核心 -%d
+shop.build.7 | 时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯
+shop.build.8 | 时间回溯 · 调整后再战 · 剩余 %d 次回溯
+pack.legend.name | 全押奖励 | 限 4 字
+pack.legend.text | 最高稀有度的芯片，挑 1 个
+shop.build.9 | 押注%s +%d
+shop.build.10 | 押注输了

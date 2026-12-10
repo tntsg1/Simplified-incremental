@@ -1,0 +1,78 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.describe.7 | 抢修
+card.describe.8 | 核心 +%d
+card.describe.9 | 核心立刻恢复 %d
+card.describe.10 | 补给箱 · 三选一
+card.describe.11 | 永久强化
+card.chip_sub.4 | 补给箱 · 打开三选一
+card.draw_price_tag.1 | 免费
+card.draw_price_tag.2 | 差 %d
+tag.coupon.name | 优惠券
+tag.coupon.text | 这次补给站：第一件东西免费
+tag.cash.name | 战备补给
+tag.cash.text | 立刻 +8 战备点
+tag.repair.name | 抢修
+tag.repair.text | 核心立刻 +30
+tag.module.name | 模块空投
+tag.module.text | 立刻白送一个随机模块（槽满则换成 +6 战备点）
+tag.upgrade.name | 火力校准
+tag.upgrade.text | 随机一门炮立刻升一级
+pack.weapon.name | 武器补给箱
+pack.weapon.text | 打开后从 3 门炮或升级里挑 1 个
+pack.module.name | 模块补给箱
+pack.module.text | 打开后从 3 个模块里挑 1 个
+order.slot_gun.name | 扩建炮位
+order.slot_gun.text | 武器槽 +1
+order.slot_chip.name | 扩容芯片槽
+order.slot_chip.text | 模块槽 +1
+order.discount.name | 补给折扣
+order.discount.text | 补给站的东西都便宜 1 点
+order.reroll.name | 常备刷新
+order.reroll.text | 每次刷新的起价降到 1
+order.interest.name | 高息债券
+order.interest.text | 利息上限 +2
+order.armor.name | 加固核心
+order.armor.text | 核心上限 +25，并立刻修满
+main.card_title.1 | 修复核心
+main.card_kind.4 | ✚ 修复
+main.build_replace.1 | 武器槽已满：换掉哪一门？
+main.build_replace.2 | 模块槽已满：换掉哪一个？
+main.build_replace.3 | 换上：
+main.build_replace.4 | 换掉这个
+main.build_replace.5 | ◆ 武器
+main.build_replace.6 | 算了
+shop.build.1 | 战备点 +%d
+shop.build.2 | 无损 +%d
+shop.build.3 | 利息 +%d
+shop.build_owned.1 | 卖出  ✦ %d
+shop.build_owned.2 | 最后一门不能卖
+shop.draw_strip.1 | 移到第 %d 位
+shop.draw_strip.2 |   ·  电流先经过它左边 %d 块
+shop.draw_strip.3 |   ·  电流第一个经过它
+shop.draw_strip.4 | 松手买下
+shop.build_panel.1 | 出发  →  星图
+shop.build_panel.2 | 出发 → 
+shop.build_panel.3 | 刷新   ✦ %d
+shop.build_panel.4 | 刷新   免费
+shop.build_panel.5 | 抢修 · 核心 +%d   ✦ %d
+shop.build_panel.6 | 本站已抢修
+shop.build_panel.7 | 优惠券：下一件免费
+shop.build_panel.8 | 货架
+shop.build_panel.9 | 点一下拿起 · 拖到下方电路栏直接买下 · 卡右上角的锁：留到下一站
+shop.build_panel.10 | 免费拿走
+shop.build_panel.11 | 拆解   ✦ %d
+shop.build_panel.12 | 打开   ✦ %d
+shop.build_panel.13 | 打开
+shop.build_state_strip.1 | 存着的战备点
+shop.build_state_strip.2 | 下一站利息
+shop.build_state_strip.3 | 每存 %d 给 1 · 上限 %d
+shop.draw_board.1 | 已取走
+shop.draw_board.2 | 空
+shop.deny.1 | 钱不够
+shop.open_pack.1 | 打开了「%s」 · 挑一个
+shop.show_choices.1 | 点一张拿起，再点下面的「拿走」
+shop.ask_replace.1 | 炮位已满 · 换掉哪一门？
+shop.ask_replace.2 | 模块槽已满 · 换掉哪一个？
+shop.ask_replace.3 | 换掉它 · 拆得 ✦ %d

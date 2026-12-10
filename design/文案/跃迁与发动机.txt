@@ -1,0 +1,16 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+scale.0 | 城市
+scale.1 | 地球轨道
+scale.2 | 内太阳系
+scale.3 | 外太阳系
+scale.4 | 奥尔特云
+scale.5 | 恒星邻域
+scale.6 | 银河系
+scale.7 | 超星系团
+scale.8 | 可观测宇宙
+scale.9 | 宇宙膜
+main.build_leap.1 | 尺度跃迁 · %s → %s
+main.build_leap.2 | 敌人强度 ×%s
+main.build_leap.3 | 按 Enter 或点击跳过

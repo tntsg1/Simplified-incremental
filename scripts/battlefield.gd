@@ -89,6 +89,18 @@ const NUMBER_CAP: int = 56
 # Additive glow layer: light trails, flashes and halos drawn over the flat field.
 const GlowTexture = preload("res://assets/glow.svg")
 const ZoneBackdrop = preload("res://scripts/zone_backdrop.gd")
+
+# TODO 509: the zone's sky (the city's skyline and TV tower, the planets, the district's name) on a canvas of its
+# own under the threats' art canvases, so a threat low over the city stands in front of the buildings, as it did
+# before the threats got canvases of their own.
+class SkyLayer extends Node2D:
+	const Backdrop = preload("res://scripts/zone_backdrop.gd")
+	var font: Font                     # (the district's name needs it)
+	var args: Array = []               # [stage, wave, clock, alpha]; empty: no sky this frame
+	func _draw() -> void:
+		if args.size() == 4:
+			Backdrop.draw(self, int(args[0]), int(args[1]), float(args[2]), float(args[3]))
+var sky_layer: SkyLayer
 const COIN_CAP: int = 70
 const ULT_COIN_CAP: int = 720
 var glow: Node2D
@@ -137,6 +149,13 @@ const BODY_KICK_TIME: float = .28
 const BODY_BUILD_TIME: float = 1.15
 var body_build: Dictionary = {}
 var body_aim: Dictionary = {}
+# TODO 515: a planetary gun whose fight says where it is about to shoot (sim.body_aim_target: the expedition) turns
+# its barrel there all the time, at a turning speed, not in a jump; with nothing to aim at it eases back upright.
+# (The classic fight says nothing: its guns jump to each shot as they always did.)
+const BODY_TURN := 6.0          # radians a second, tracking
+const BODY_REST_TURN := 1.4     # ... easing back to rest
+const BODY_REST_AFTER := 1.5    # seconds with nothing to aim at before it eases back
+var body_idle: Dictionary = {}
 var body_hover: int = -1
 # Where the sim sent rounds whose target died (old id -> new id).
 var redirects: Dictionary = {}
@@ -240,6 +259,13 @@ func _ready() -> void:
 	body_layer.show_behind_parent = true
 	add_child(body_layer)
 	move_child(body_layer, grid_rect.get_index() + 1)
+	sky_layer = SkyLayer.new()
+	sky_layer.show_behind_parent = true
+	add_child(sky_layer)
+	# Under the field's own drawing, back to front: the grid, the zone's sky, the bodies, the threats (TODO 509).
+	move_child(sky_layer, grid_rect.get_index() + 1)
+	move_child(body_layer, sky_layer.get_index() + 1)
+	move_child(art_layer, body_layer.get_index() + 1)
 	# Boss energy layer: a GPU shader square that follows the boss (plasma, field
 	# light, corona) plus a particle stream; the line silhouette stays on top.
 	boss_fx = ColorRect.new()
@@ -1013,9 +1039,38 @@ func govern(real_delta: float) -> void:
 		perf_slow = 0.0
 		perf_fast = 0.0
 
+func tracks_bodies() -> bool:
+	return sim != null and sim.has_method("body_aim_target") and sim.get("run") != null
+
+func turn_bodies(dt: float) -> void:
+	# TODO 515: each planetary gun's barrel toward what it is about to shoot, at a turning speed.
+	if not tracks_bodies() or not sim.mode in ["wave", "boss"]:
+		return
+	for s in range(sim.body_reach() + 1):
+		for k in range(sim.BODIES[s].size()):
+			if not sim.body_converted_at(s, k):
+				continue
+			var key: int = s * 16 + k
+			var now: float = float(body_aim.get(key, -PI * .5))
+			var goal: Vector2 = sim.body_aim_target(s, k)
+			var want: float
+			var rate: float = BODY_TURN
+			if goal.x < INF:
+				want = (goal - sim.body_position(s, k)).angle()
+				body_idle[key] = 0.0
+			else:
+				body_idle[key] = float(body_idle.get(key, 0.0)) + dt
+				if float(body_idle[key]) < BODY_REST_AFTER:
+					continue
+				want = -PI * .5
+				rate = BODY_REST_TURN
+			var d: float = wrapf(want - now, -PI, PI)
+			body_aim[key] = now + clampf(d, -rate * dt, rate * dt)
+
 func animate(delta: float, real_delta: float = -1.0) -> void:
 	# Clarity's big moments (TODO 382): many threats breaking in one frame stop time for a breath.
 	var rd: float = real_delta if real_delta >= 0.0 else delta
+	turn_bodies(delta)
 	clear_cd = maxf(0.0, clear_cd - rd)
 	reach_dt = rd
 	clear_flash = maxf(0.0, clear_flash - rd * 1.6)
@@ -2532,7 +2587,8 @@ func body_at(point: Vector2) -> int:
 func on_body_fired(body_stage: int, slot: int, origin: Vector2, destination: Vector2, critical: bool) -> void:
 	var key: int = body_stage * 16 + slot
 	body_flash[key] = BODY_KICK_TIME
-	body_aim[key] = (destination - origin).angle()
+	if not tracks_bodies():
+		body_aim[key] = (destination - origin).angle()   # (the classic: the barrel jumps to the shot)
 	var style: int = int(sim.BODIES[body_stage][slot].get("style", body_stage % 6))
 	var radius: float = body_visual_radius(body_stage, slot)
 	var scale: float = body_visual_scale(body_stage, slot)
@@ -3035,7 +3091,7 @@ func draw_form(form: String, at: Vector2, r: float, lit: float, k: int, big: boo
 					ring(at + Vector2(side * r * .45, 0), r * .35, col, w)
 			elif k == 0:
 				pen_line(at - Vector2(r * .55, 0), at + Vector2(r * .55, 0), col, w * 2, true)
-		"potato", "tilted", "trident", "binary", "probe", "sedna", "comet", "lens", "ice", "trinary", "pulsar", "globular", "cluster", "attractor", "wall", "quasar", "cmb", "void", "calabi":
+		"potato", "tilted", "trident", "binary", "probe", "sedna", "comet", "lens", "ice", "trinary", "pulsar", "globular", "cluster", "attractor", "node", "wall", "quasar", "cmb", "void", "calabi":
 			glyph(form, at, r, col, w, k)
 		_:
 			var sides: int = [6, 3, 4, 5, 8, 6][k % 6]
@@ -3743,6 +3799,18 @@ func glyph(form: String, at: Vector2, r: float, col: Color, w: float, k: int, na
 				pen_line(at + dir * r * 1.4, at + dir * r * .45, Color(col, col.a * .6), w, true)
 				pen_line(at + dir * r * .45, at + dir * r * .45 + (dir.rotated(2.5)) * 4.0, col, w, true)
 			pen_circle(at, r * .25, col)
+		"node":
+			# Laniakea (TODO 468): a supercluster's web — a hub, filaments bending out to bright nodes.
+			var hub: float = r * .22
+			for j in range(5):
+				var a: float = j * TAU / 5 + k * .3 + t * .05
+				var mid: Vector2 = at + Vector2.from_angle(a + .35) * r * .7
+				var tip: Vector2 = at + Vector2.from_angle(a) * r * (1.15 + (j % 2) * .25)
+				pen_line(at + Vector2.from_angle(a) * hub, mid, col, w, true)
+				pen_line(mid, tip, Color(col, col.a * .7), w, true)
+				pen_circle(tip, 1.9 + (j % 2), col)
+				pen_circle(mid, 1.1, dim)
+			pen_circle(at, hub, col)
 		"wall":
 			for j in range(6):
 				var q: Vector2 = at + Vector2(-r * 1.2 + j * r * .48, sin(j * 1.3 + k) * r * .25)
@@ -3994,6 +4062,26 @@ func boss_shape(p: Vector2, radius: float, kind: String, flash: float, live: boo
 			draw_circle(p, radius, fill)
 			ring(p, radius, INK, 3)
 			ring(p, radius * .62, Color(GREY, .8), 1.5)
+		"asteroid":
+			# CHIRON (TODO 468): a lumpy rock, cratered and cracked, in the old line work.
+			var rock := PackedVector2Array()
+			for j in range(48):
+				var a: float = j * TAU / 48
+				var la: float = a - clock * .3
+				rock.append(p + Vector2.from_angle(a) * radius * (1.0 + .08 * sin(la * 3.0 + 1.3) + .05 * sin(la * 7.0 + .4)))
+			draw_colored_polygon(rock, fill)
+			rock.append(rock[0])
+			draw_polyline(rock, INK, 3.0, true)
+			for j in range(6):
+				var a: float = j * 2.399 + .5 - clock * .3
+				var q: Vector2 = p + Vector2.from_angle(a) * radius * (.18 + (j % 3) * .2)
+				draw_arc(q, radius * (.08 + (j % 2) * .05), 0, TAU, 16, Color(GREY, .8), 1.2, true)
+			for j in range(3):
+				var a: float = j * 2.1 + 1.0 - clock * .3
+				var root: Vector2 = p + Vector2.from_angle(a) * radius * .3
+				var mid: Vector2 = p + Vector2.from_angle(a + .25) * radius * .62
+				var tip: Vector2 = p + Vector2.from_angle(a - .1) * radius * .92
+				draw_polyline(PackedVector2Array([root, mid, tip]), Color(GREY, .75), 1.2, true)
 		"star":
 			star(p, radius * 1.1, clock * .3, fill)
 			ring(p, radius * .55, INK, 2.5)
@@ -5097,8 +5185,12 @@ func _draw_field() -> void:
 
 	var idx: int = sim.stage
 	draw_frame += 1
+	var sky_args: Array = []   # (TODO 509: the plain field's sky, drawn by sky_layer under the threats)
 	labels_left = 6 if sim.enemies.size() > 70 else 24
 	if sim.mode == "transition":
+		if sky_layer != null and not sky_layer.args.is_empty():
+			sky_layer.args = []   # (the move draws both skies itself, under its own transform)
+			sky_layer.queue_redraw()
 		# One camera pulling back (Powers of Ten): the old scale shrinks into its place inside the
 		# next one while the next one, always exactly SCALE_STEP times larger, eases back to its
 		# own size. Both follow the same log-zoom, so it reads as a single continuous move, and
@@ -5149,7 +5241,14 @@ func _draw_field() -> void:
 			bd_after_transition = false
 			bd_fade = minf(1.0, bd_fade + maxf(0.0, clock - bd_clock) * 2.0)   # half a second in
 			bd_clock = clock
-			ZoneBackdrop.draw(self, idx, 11 if sim.mode == "boss" else int(sim.wave), 0.0 if reduced_effects else clock, bd_fade * bd_fade * (3.0 - 2.0 * bd_fade))
+			sky_args = [idx, 11 if sim.mode == "boss" else int(sim.wave), 0.0 if reduced_effects else clock, bd_fade * bd_fade * (3.0 - 2.0 * bd_fade)]
+		if sky_layer != null:
+			if not sky_args.is_empty() or not sky_layer.args.is_empty():
+				sky_layer.font = font
+				sky_layer.args = sky_args
+				sky_layer.queue_redraw()
+		elif not sky_args.is_empty():
+			ZoneBackdrop.draw(self, int(sky_args[0]), int(sky_args[1]), float(sky_args[2]), float(sky_args[3]))
 		if not bare and not "scene" in skip:
 			stage_scene(idx)
 		profile_add("scene", prof)
@@ -6449,7 +6548,7 @@ func boss_aura(p: Vector2, r: float, stage: int, flash: float) -> void:
 				var k: float = fposmod(t * .5 + j / 7.0, 1.0)
 				draw_arc(contact, 12.0 + k * r * 2.2, toward - 1.0, toward + 1.0, 40, Color(ACCENT if j % 2 == 0 else INK, (1.0 - k) * .45), 1.4, true)
 			draw_circle(contact, 5.0 + sin(t * 6.0) * 1.5, Color(1, 1, 1, .8))
-		_:
+		"rift", _:
 			# THE SILENCE: cracks in space reaching out, light falling inward.
 			for j in range(9):
 				var a: float = j * TAU / 9 + sin(t * .3 + j) * .2
@@ -6523,6 +6622,12 @@ func draw_escort(e: Dictionary, p: Vector2, flash: float) -> void:
 			shape(p, s, 4, PI / 4, none, col, 1.6)
 			draw_arc(p, s * 1.5, t * 2.0, t * 2.0 + 3.6, 16, Color(INK, .6), 1.2, true)
 			draw_circle(p, 2.0, col)
+		"rift":
+			# Primordial black holes (TODO 468): a dark point, its thin ring and a bent light arc.
+			draw_circle(p, s * .75, Color(0, 0, 0, .95))
+			draw_arc(p, s * .75, 0, TAU, 20, col, 1.4, true)
+			draw_arc(p, s * 1.3, t * 3.0, t * 3.0 + 3.0, 16, Color(INK, .6), 1.2, true)
+			draw_circle(p + Vector2.from_angle(t * 3.0 + 1.5) * s * 1.3, 1.5, col)
 		_:
 			var shard := PackedVector2Array([p + dir * s * 1.6, p + dir.orthogonal() * s * .6, p - dir * s * .9, p - dir.orthogonal() * s * .5])
 			draw_colored_polygon(shard, Color(0, 0, 0, .85))
@@ -6551,7 +6656,7 @@ func on_boss_skill(event: String, kind: String, point: Vector2) -> void:
 			trauma = maxf(trauma, .75 if big else .55)
 			punch = maxf(punch, .65 if big else .5)
 			add_wave(point, 40.0, 1.4)
-			if kind == "siege_beam":
+			if kind in ["siege_beam", "siege_beam_ii"]:
 				add_feedback("flash", sim.defense_position(), 0, 260.0, .5)
 		"broken":
 			skill_pop = {"text": "成功打断！", "sub": (TranslationServer.translate("弱点暴露 · 受到伤害 ×2 · 撞击倒计时暂停") if big else name + "  ·  INTERRUPTED"), "age": 0.0, "col": INK, "above": big}
@@ -6794,7 +6899,7 @@ func draw_boss_skill() -> void:
 						var blink: float = .4 + .6 * absf(sin(t * 10.0 + i))
 						draw_line(Vector2(x, sim.spawn_rect.position.y + 10), target, Color(WARN, .12 * k), 1.0, true)
 						draw_arc(target, 10 + 6 * (1.0 - k), 0, TAU, 20, Color(WARN, blink * k), 1.5, true)
-			"tidal_shield":
+			"tidal_shield", "coma_shield":
 				var rings: int = 4
 				for j in range(rings):
 					var rr: float = r * (1.25 + j * .22)
@@ -6804,7 +6909,7 @@ func draw_boss_skill() -> void:
 					draw_arc(p, rr, spin, spin + 4.2, 48, Color(INK, (.35 + .15 * j) * (k if windup else 1.0)), 2.0, true)
 				if not windup:
 					centered("伤害 -70%", p + Vector2(0, -r - 34), 12, Color(INK, .9), true)
-			"siege_beam":
+			"siege_beam", "siege_beam_ii":
 				if windup:
 					var wobble: float = sin(t * 30.0) * 2.0 * (1.0 - k)
 					for side in [-1.0, 1.0]:
@@ -6816,7 +6921,7 @@ func draw_boss_skill() -> void:
 					var w: float = 26.0 * (1.0 - k)
 					draw_line(p, core, Color(WARN, .35 * (1.0 - k)), w * 2.0, true)
 					draw_line(p, core, Color(1, 1, 1, 1.0 - k), w * .5 + 1.0, true)
-					centered("撞击倒计时缩短 2.5 秒", core + Vector2(0, -110), 14, Color(WARN, 1.0 - k), true)
+					centered("撞击倒计时缩短 %s 秒" % ("4" if kind == "siege_beam_ii" else "2.5"), core + Vector2(0, -110), 14, Color(WARN, 1.0 - k), true)
 			"corona":
 				if windup:
 					draw_circle(p, r * (1.2 + .5 * k), Color(ACCENT, .1 + .15 * k))
@@ -6827,7 +6932,7 @@ func draw_boss_skill() -> void:
 					var rr: float = 420.0 * ease_out(k)
 					draw_arc(p, rr, 0, TAU, 128, Color(ACCENT, (1.0 - k)), 6.0 * (1.0 - k) + 1.0, true)
 					draw_arc(p, rr * .9, 0, TAU, 128, Color(1, 1, 1, (1.0 - k) * .5), 1.0, true)
-			"summon":
+			"summon", "summon_ii":
 				var portals: Array = [p + Vector2(-r * 2.6, r * .4), p + Vector2(r * 2.6, r * .4), p + Vector2(0, -r * 1.9)]
 				for q in portals:
 					var open: float = k if windup else 1.0 - k

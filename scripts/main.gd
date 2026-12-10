@@ -1458,6 +1458,7 @@ func open_expedition() -> void:
 	# The title's own glass would bend the expedition's input a second time: it has its own.
 	cockpit.set_process_input(false)
 	cockpit.hide()
+	hide()   # (TODO 520: everything of the classic screen under the expedition's own layer stops drawing)
 	expedition_pan = audio.pan_of
 	audio.pan_of = func(point: Vector2) -> float: return (run.field.get_global_transform_with_canvas() * point).x / maxf(1.0, size.x)
 	audio.menu_music = ""
@@ -1471,6 +1472,7 @@ func close_expedition() -> void:
 	expedition.hide()
 	expedition.queue_free()
 	expedition = null
+	show()
 	cockpit.set_process_input(true)
 	cockpit.show()
 	if expedition_pan.is_valid():
@@ -2580,8 +2582,7 @@ func land_last_blow() -> void:
 	field.trauma = minf(1.0, field.trauma + .6)
 	field.punch = maxf(field.punch, 1.4)
 	sim.LateGame.execute(sim)
-	audio.mech("lever_thunk", 4.0, .8)
-	audio.mech("lever_slam", 0.0, .7)
+	audio.mech("last_blow", 0.0)   # (TODO 521: its own recording; was lever_thunk + lever_slam)
 
 func fire_overload() -> void:
 	if menu != "" or not sim.LateGame.fire_overload(sim):

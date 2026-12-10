@@ -306,15 +306,15 @@ signal boss_launched(point: Vector2, count: int)
 # by dealing enough damage during the wind-up. Below half HP the boss enrages.
 signal boss_skill(event: String, kind: String, point: Vector2)
 const BOSS_SKILLS: Array[String] = ["meteor_rain", "tidal_shield", "summon", "siege_beam", "meteor_rain", "corona", "magnetic_field", "summon", "devour", "siege_beam"]
-const SKILL_NAMES: Dictionary = {"tidal_tear": "潮汐撕裂", "tidal_tear3": "潮汐撕裂", "meteor_rain": "陨石雨", "tidal_shield": "潮汐护盾", "siege_beam": "攻城主炮", "corona": "日冕物质抛射", "summon": "舰队增援", "devour": "吞噬", "magnetic_field": "磁场偏转"}
-const SKILL_WINDUP: Dictionary = {"tidal_tear": 2.2, "tidal_tear3": 2.4, "meteor_rain": 1.6, "tidal_shield": 1.2, "siege_beam": 2.4, "corona": 1.8, "summon": 1.8, "devour": 2.6, "magnetic_field": 1.4}
-const SKILL_ACTIVE: Dictionary = {"tidal_tear": .8, "tidal_tear3": 1.4, "meteor_rain": 1.2, "tidal_shield": 3.0, "siege_beam": 1.0, "corona": 1.4, "summon": 1.0, "devour": 1.2, "magnetic_field": 3.6}
+const SKILL_NAMES: Dictionary = {"tidal_tear": "潮汐撕裂", "tidal_tear3": "潮汐撕裂", "meteor_rain": "陨石雨", "tidal_shield": "潮汐护盾", "siege_beam": "攻城主炮", "corona": "日冕物质抛射", "summon": "舰队增援", "devour": "吞噬", "magnetic_field": "磁场偏转", "slab_drop": "断块坠击", "suppress_pulse": "压制脉冲", "barrage": "饱和轰炸", "coma_shield": "彗发屏蔽", "tail_sweep": "彗尾扫荡", "circuit_cut": "熔断电路", "ring_quake": "环形星震", "summon_ii": "舰队增援·二型", "mirror_nave": "镜面拱门", "time_dilation": "时间膨胀", "siege_beam_ii": "攻城主炮·二型", "echo_collapse": "碰撞共振"}
+const SKILL_WINDUP: Dictionary = {"tidal_tear": 2.2, "tidal_tear3": 2.4, "meteor_rain": 1.6, "tidal_shield": 1.2, "siege_beam": 2.4, "corona": 1.8, "summon": 1.8, "devour": 2.6, "magnetic_field": 1.4, "slab_drop": 1.8, "suppress_pulse": 2.0, "barrage": 1.6, "coma_shield": 1.2, "tail_sweep": 1.4, "circuit_cut": 1.8, "ring_quake": 1.6, "summon_ii": 1.8, "mirror_nave": 2.0, "time_dilation": 1.8, "siege_beam_ii": 3.0, "echo_collapse": 3.0}
+const SKILL_ACTIVE: Dictionary = {"tidal_tear": .8, "tidal_tear3": 1.4, "meteor_rain": 1.2, "tidal_shield": 3.0, "siege_beam": 1.0, "corona": 1.4, "summon": 1.0, "devour": 1.2, "magnetic_field": 3.6, "slab_drop": .6, "suppress_pulse": .4, "barrage": 1.2, "coma_shield": 3.0, "tail_sweep": 1.5, "circuit_cut": 4.0, "ring_quake": 1.0, "summon_ii": 1.0, "mirror_nave": 4.0, "time_dilation": 5.0, "siege_beam_ii": 1.2, "echo_collapse": .8}
 # Magnetar: while its field is up, rounds flying at it are bent away and miss.
 # Instant attacks (lances, beams, webs, waves, sweeps) are not deflected.
 const MAGNET_FIELD: float = 2.6
 const MAGNET_DEFLECT: float = 0.65
 signal shot_deflected(point: Vector2, heading: Vector2, turned: float)
-const SKILL_BREAKABLE: Array[String] = ["siege_beam", "devour"]
+const SKILL_BREAKABLE: Array[String] = ["siege_beam", "devour", "siege_beam_ii", "echo_collapse"]
 const SKILL_BREAK_SHARE: float = 0.04
 var skill: Dictionary = {}
 var skill_clock: float = 6.0
@@ -1318,7 +1318,7 @@ func update_boss_skill(delta: float) -> void:
 	if skill.is_empty():
 		skill_clock -= delta
 		if skill_clock <= 0.0:
-			var kind: String = BossMoves.next_skill(self)
+			var kind: String = pick_boss_skill()
 			skill = {"kind": kind, "phase": "windup", "age": 0.0, "hp": float(boss.hp)}
 			BossMoves.on_windup(self, kind)
 			boss_skill.emit("windup", kind, boss.pos)
@@ -1338,6 +1338,11 @@ func update_boss_skill(delta: float) -> void:
 		BossMoves.active_tick(self, boss)
 		if float(skill.age) >= float(SKILL_ACTIVE[kind]):
 			end_skill()
+
+func pick_boss_skill() -> String:
+	# The colossus's next move. (TODO 468: a hook for the expedition, which may give a scale its own
+	# moves; the campaign's choice is BossMoves'.)
+	return BossMoves.next_skill(self)
 
 func break_skill() -> void:
 	# A broken windup opens the colossus: it reels, its countdown holds and it takes double damage.
@@ -1576,6 +1581,8 @@ func fire_weapon(index: int, target: Dictionary) -> void:
 const OVERDRIVE_MAX := 8
 const OVERDRIVE_INHERITED := 1
 var volley_keep: float = 1.0  # share of a volley left to the weapon's own attack
+var quiet_fire: bool = false  # TODO 480: a batched round that only settles (no muzzle flash)
+var hit_units: float = 1.0    # TODO 480: how many logical shots the hit being settled stands for (heavy armour judges one)
 var sim_profile: Dictionary = {}  # usec per advance() section, filled only while profiling
 var profiling: bool = false
 
@@ -1650,7 +1657,8 @@ func fire_city_missile(index: int, target: Dictionary, share: float) -> void:
 	p["city_rift"] = CityBoss.available(target) and bool(target.rift_selected)
 	target.reserved = float(target.reserved) + effective
 	shots.append(p)
-	fired.emit(index,origin,destination,critical)
+	if not quiet_fire:
+		fired.emit(index,origin,destination,critical)
 
 func fire_special(mode: String, index: int, target: Dictionary) -> void:
 	var amount: float = shot_damage(index) * volley_keep
@@ -1663,7 +1671,8 @@ func fire_special(mode: String, index: int, target: Dictionary) -> void:
 	var aim: float = (destination - origin).angle()
 	var points := PackedVector2Array()
 	var dealt: float = 0.0
-	fired.emit(index, origin, destination, critical)
+	if not quiet_fire:
+		fired.emit(index, origin, destination, critical)
 	match mode:
 		"rod":
 			# A tungsten rod dropped from orbit straight down onto the target.
@@ -2344,9 +2353,14 @@ func converted_count(body_stage: int) -> int:
 
 func total_bodies() -> int:
 	var n: int = 0
-	for s in range(stage + 1):
+	for s in range(body_reach() + 1):
 		n += converted_count(s)
 	return n
+
+func body_reach() -> int:
+	# The furthest scale whose converted bodies fire here (the campaign: the one it stands in; TODO 480: the
+	# expedition's celestial fleet lets the first scale's gun fire in the city too).
+	return stage
 
 func body_cost() -> float:
 	var base: float = 80.0 if stage == 0 else float(stage_data().weapon_price) * 2.0
@@ -3919,7 +3933,7 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 			if salvo_clock >= SALVO_EVERY:
 				salvo_clock -= SALVO_EVERY
 				salvo = true
-		for s in range(stage + 1):
+		for s in range(body_reach() + 1):
 			for k in range(BODIES[s].size()):
 				if not body_converted_at(s, k):
 					continue
@@ -4046,7 +4060,9 @@ func advance_step(delta: float, visuals: bool = true) -> void:
 				if bool(p.get("proper", false)):
 					# Proper Motion: 60% more at 900 px of flight or beyond.
 					p.damage = float(p.damage) * (1.0 + minf(.6, Vector2(p.from).distance_to(target.pos) / 900.0 * .6))
+				hit_units = float(p.get("units", 1.0))
 				var spent: float = apply_damage(target, float(p.damage), int(p.coverage), int(p.weapon),bool(p.crit),false,bool(p.get("city_rift",false)))
+				hit_units = 1.0
 				landing_source = "main"
 				source_damage["turret" if p.has("turret") else ("body" if p.has("body") else "main")] += spent
 				if bool(p.get("split", false)):

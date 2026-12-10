@@ -1,0 +1,39 @@
+# 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
+# 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
+# 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+main.build_growth.1 | 成长
+main.build_growth.2 | 每局结束后，根据远征进度获得成长点。永久加成幅度较小且设有上限；达到卡牌解锁条件后，卡牌从下一局起会出现在补给站。
+main.build_growth.3 | 成长点
+main.build_growth.4 | 永久加成
+main.build_growth.5 | 已满
+main.build_growth.6 | 购买   ✦ %d
+main.build_growth.7 | 解锁图鉴
+main.build_growth.8 | 已解锁
+profile.lock.w2.cond | 单局内使用导弹炮赢得 4 场战斗
+profile.lock.w6.cond | 使用天基动能棒造成 200 以上的单发伤害
+profile.lock.w5.cond | 使用引力井击败城市的巨型威胁
+profile.lock.w9.cond | 使用一门 Lv5 的炮赢得一场战斗
+profile.lock.m_parallel.cond | 单局内使用霰弹炮赢得 6 场战斗
+profile.lock.m_capacitor.cond | 单局内持有至少 25 战备点
+profile.lock.m_devour.cond | 单局内在补给站出售 3 个芯片
+profile.lock.m_lone.cond | 单局内仅使用一门炮赢得 5 场战斗
+profile.lock.m_relay.cond | 安装满 5 个芯片并赢得一场战斗
+profile.lock.m_resonator.cond | 使用回响芯片击败城市的巨型威胁
+profile.lock.m_gravshot.cond | 同时装备导弹炮和引力井，赢得 6 场战斗
+profile.lock.m_actuary.cond | 单局内持有至少 45 战备点
+profile.lock.b1:2.cond | 装备天体炮，在地球轨道赢得 3 场战斗
+profile.lock.b2:1.cond | 装备两门天体炮，击败地球轨道的巨型威胁
+profile.lock.b2:3.cond | 装备天体炮，在内太阳系赢得 3 场战斗
+profile.lock.b2:4.cond | 装备两门天体炮并完成整场远征
+profile.perk.cash.name | 开局补给
+profile.perk.cash.text | 开局战备点 +%d
+profile.perk.core.name | 加固核心
+profile.perk.core.text | 核心生命值上限 +%d
+profile.perk.refresh.name | 备用货单
+profile.perk.refresh.text | 每个补给站的前 %d 次刷新免费
+profile.perk.slot.name | 扩展插槽
+profile.perk.rewind.name | 时间余量
+profile.perk.rewind.text | 回溯次数 +%d
+profile.perk_text.1 | 从第二个尺度起，模块槽 +1
+profile.perk_text.2 | 开局模块槽 +1
+card.describe.13 | 局外 · Lv%d/%d

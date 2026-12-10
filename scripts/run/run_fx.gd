@@ -15,6 +15,7 @@ const GOLD := Color("ffc94d")
 const HOT := Color(1, .62, .4)
 const BG := Color("101010")
 const GLOW = preload("res://assets/glow.svg")
+const GunArt = preload("res://scripts/run/run_gun_art.gd")
 
 func clk() -> float:
 	return icon_clock if not icon.is_empty() or field == null else float(field.clock)
@@ -24,8 +25,12 @@ var sim = null
 var run = null
 var font: Font
 var numbers: Array = []   # {pos, value, mult, age, drift}
+var hit_peak: float = 1.0  # the biggest hit lately (TODO 478): a number is big or huge by its share of it
+const NUMBER_CAP := 40     # numbers on screen at once (TODO 478: was 70)
+const BURST_CAP := 30
 var bursts: Array = []    # {pos, age, big, gold}
 var waves: Array = []     # {pos, age}
+var folds: Array = []     # the fold engine's strikes: {pos, sent, age} (TODO 462)
 var fire_flash: Dictionary = {}  # weapon index -> seconds of muzzle light left
 var shown: bool = true
 # Icon mode (cards, run_card.gd): draw only one thing at the origin — {"weapon": idx, "level": n}
@@ -38,6 +43,7 @@ var known_levels: Dictionary = {}   # weapon index -> level at the last fight (t
 var level_ups: Dictionary = {}      # weapon index -> {from, to, age}
 var tracers: Array = []            # {from, to, age}: a shot's bright line, gun to target
 var part_flash: Dictionary = {}     # module id -> seconds of light left on its part, on every gun
+var hand_pops: Array = []           # TODO 480: the hand's bonus paid: {pos, age, kind}
 
 func fight_started() -> void:
 	# Guns raised in the shop since the last fight pop and say so as the fight opens.
@@ -68,6 +74,7 @@ func on_hit(at_in: Vector2, amount: float, mult: float, weapon: int, killed: boo
 	if not shown:
 		return
 	var at: Vector2 = on_screen(at_in)
+	hit_peak = maxf(hit_peak * .9985, amount)
 	# One target's numbers merge for a beat: a stack reads as one growing number.
 	for n in numbers:
 		if float(n.age) < .7 and Vector2(n.get("at", n.pos)).distance_to(at) < 50.0:
@@ -78,9 +85,9 @@ func on_hit(at_in: Vector2, amount: float, mult: float, weapon: int, killed: boo
 			n.age = minf(float(n.age), .15)
 			n.pop = 1.0
 			break
-	if numbers.size() < 70 and not numbers.any(func(n): return float(n.age) < .7 and Vector2(n.get("at", n.pos)).distance_to(at) < 50.0):
+	if numbers.size() < NUMBER_CAP and not numbers.any(func(n): return float(n.age) < .7 and Vector2(n.get("at", n.pos)).distance_to(at) < 50.0):
 		numbers.append({"pos": at + Vector2(randf_range(-8, 8), -70), "at": at, "value": amount, "mult": mult, "age": 0.0, "drift": randf_range(-12, 12), "pop": 1.0})
-	if killed and bursts.size() < 40:
+	if killed and bursts.size() < BURST_CAP:
 		bursts.append({"pos": at, "age": 0.0, "big": amount > 120.0 or mult > 1.8, "gold": mult > 1.4, "seed": randi()})
 	if weapon >= 0:
 		fire_flash[weapon] = .12
@@ -90,11 +97,24 @@ func on_module(id: String, _text: String, at: Vector2) -> void:
 	if id == "chain" and waves.size() < 16:
 		waves.append({"pos": at, "age": 0.0})
 
+func on_hand(kind: String, at: Vector2) -> void:
+	# The picked target shot down paid its bonus: a "+1" rises (a point), or the crack rings out.
+	if hand_pops.size() < 8:
+		hand_pops.append({"pos": at, "age": 0.0, "kind": kind})
+
+func on_strike(kind: String, _index: int, origin: Vector2, _destination: Vector2, points: PackedVector2Array, _critical: bool) -> void:
+	# The fold engine's strike (combat.gd fold_space): where space folded, and where each threat
+	# was sent back to, in the run's gold.
+	if kind == "fold" and folds.size() < 6:
+		folds.append({"pos": origin, "sent": points, "age": 0.0})
+
 func on_fired(weapon: int, from: Vector2, to: Vector2, _critical: bool) -> void:
 	fire_flash[weapon] = .1
 	var body: int = int(sim.body_of.get(weapon, -1))
 	if body >= 0 and field.has_method("on_body_fired"):
 		field.on_body_fired(0, body, from, to, false)  # the rooftop gun turns, kicks and flashes
+	if weapon == 5 or weapon == 9:
+		return  # (the slingshot's mass and the fold draw their own way: no straight tracer)
 	if shown and tracers.size() < 24 and to.distance_to(from) > 20.0:
 		tracers.append({"weapon": weapon, "to": to, "age": 0.0})
 
@@ -113,6 +133,9 @@ func _process(delta: float) -> void:
 	for w in waves:
 		w.age = float(w.age) + delta
 	waves = waves.filter(func(w): return float(w.age) < .55)
+	for fd in folds:
+		fd.age = float(fd.age) + delta
+	folds = folds.filter(func(fd): return float(fd.age) < .7)
 	for k in level_ups.keys():
 		level_ups[k].age = float(level_ups[k].age) + delta
 		if float(level_ups[k].age) > 1.6:
@@ -120,6 +143,9 @@ func _process(delta: float) -> void:
 	for tr in tracers:
 		tr.age = float(tr.age) + delta
 	tracers = tracers.filter(func(tr): return float(tr.age) < .4)
+	for hp in hand_pops:
+		hp.age = float(hp.age) + delta
+	hand_pops = hand_pops.filter(func(hp): return float(hp.age) < 1.0)
 	for k in part_flash.keys():
 		part_flash[k] = float(part_flash[k]) - delta
 		if float(part_flash[k]) <= 0.0:
@@ -141,6 +167,20 @@ func _draw() -> void:
 		draw_battery()
 		for w in run.weapons:
 			draw_turret(int(w.idx), int(w.level))
+		draw_chapter_fx()
+		draw_moves()
+		draw_hand()
+	# The shots: each a bright line from the gun to where it hits and a flash with sparks there. (TODO 520: gathered
+	# by kind and drawn together, a few draw calls for every shot on the screen.)
+	var wide := PackedVector2Array()
+	var wide_c := PackedColorArray()
+	var core := PackedVector2Array()
+	var core_c := PackedColorArray()
+	var tip := PackedVector2Array()
+	var tip_c := PackedColorArray()
+	var spark := PackedVector2Array()
+	var spark_c := PackedColorArray()
+	var flashes: Array = []
 	for tr in tracers:
 		# A shot: a bright line from the gun to where it hits, a flash there, both gone in 0.18 s.
 		# The line lives 0.3 s (fading from its tail), the hit flash and sparks 0.4 s.
@@ -153,18 +193,30 @@ func _draw() -> void:
 			var tail: Vector2 = from.lerp(to, clampf((age - .1) / .2, 0.0, 1.0))
 			# Bright at the gun end, fading over its last 30% (the hit is the star, not the line).
 			var knee: Vector2 = tail.lerp(head, .7)
-			draw_line(tail, knee, Color(1, .8, .45, .25 * la), 5.0, true)
-			draw_line(tail, knee, Color(1, .97, .9, .9 * la), 2.0, true)
-			draw_line(knee, head, Color(1, .97, .9, .4 * la), 1.4, true)
+			wide.append_array([tail, knee])
+			wide_c.append(Color(1, .8, .45, .25 * la))
+			core.append_array([tail, knee])
+			core_c.append(Color(1, .97, .9, .9 * la))
+			tip.append_array([knee, head])
+			tip_c.append(Color(1, .97, .9, .4 * la))
 		if age > .05:
 			var hf: float = clampf(1.0 - (age - .05) / .35, 0.0, 1.0)
-			draw_texture_rect(GLOW, Rect2(to - Vector2.ONE * 30.0, Vector2.ONE * 60.0), false, Color(1, .88, .6, .75 * hf))
+			flashes.append([to, hf])
 			var seed_r := RandomNumberGenerator.new()
 			seed_r.seed = int(to.x * 13.0 + to.y * 7.0)
 			for k in 7:
 				var d := Vector2.from_angle(seed_r.randf() * TAU)
 				var q0: Vector2 = to + d * (6.0 + 26.0 * (1.0 - hf))
-				draw_line(q0, q0 + d * 5.0 * hf, Color(1, .9, .6, .9 * hf), 1.5, true)
+				spark.append_array([q0, q0 + d * 5.0 * hf])
+				spark_c.append(Color(1, .9, .6, .9 * hf))
+	if not wide.is_empty():
+		draw_multiline_colors(wide, wide_c, 5.0, true)
+		draw_multiline_colors(core, core_c, 2.0, true)
+		draw_multiline_colors(tip, tip_c, 1.4, true)
+	for f in flashes:
+		draw_texture_rect(GLOW, Rect2(Vector2(f[0]) - Vector2.ONE * 30.0, Vector2.ONE * 60.0), false, Color(1, .88, .6, .75 * float(f[1])))
+	if not spark.is_empty():
+		draw_multiline_colors(spark, spark_c, 1.5, true)
 	for wv in waves:
 		# The chain's shockwave: a thick gold ring rolling out.
 		var t: float = float(wv.age) / .55
@@ -174,8 +226,150 @@ func _draw() -> void:
 		draw_texture_rect(GLOW, Rect2(Vector2(wv.pos) - Vector2.ONE * 60.0 * (1.0 - t * .5), Vector2.ONE * 120.0 * (1.0 - t * .5)), false, Color(1, .85, .5, .45 * (1.0 - t)))
 	for b in bursts:
 		draw_burst(b)
+	# The hit numbers, by layer: the glows of the huge ones, every dark edge, every number, then the small "+N"s.
+	# (TODO 520: a number's edge and its digits come from different glyph pages: drawn number by number they
+	# split into a draw call each; by layer, a handful for all of them.)
+	var laid: Array = []
 	for n in numbers:
-		draw_number(n)
+		laid.append(number_layout(n))
+	for L in laid:
+		if bool(L.huge):
+			draw_texture_rect(GLOW, Rect2(Vector2(L.pos) + Vector2(-float(L.w) * .5 - 30.0, -int(L.size) * .9 - 20.0), Vector2(float(L.w) + 60.0, int(L.size) * 1.6 + 40.0)), false, Color(1, .85, .45, .5 * float(L.a)))
+	for L in laid:
+		draw_string_outline(font, Vector2(L.pos) - Vector2(float(L.w) * .5, 0), str(L.txt), HORIZONTAL_ALIGNMENT_LEFT, -1, int(L.size), 9, Color(0, 0, 0, .9 * float(L.a)))
+	for L in laid:
+		draw_string(font, Vector2(L.pos) - Vector2(float(L.w) * .5, 0), str(L.txt), HORIZONTAL_ALIGNMENT_LEFT, -1, int(L.size), Color(L.col, float(L.a)))
+	for L in laid:
+		if str(L.add) != "":
+			draw_string_outline(font, Vector2(L.pos) + Vector2(float(L.w) * .5 + 3.0, -int(L.size) * .55), str(L.add), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, .85 * float(L.a)))
+	for L in laid:
+		if str(L.add) != "":
+			draw_string(font, Vector2(L.pos) + Vector2(float(L.w) * .5 + 3.0, -int(L.size) * .55), str(L.add), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GOLD, float(L.a)))
+
+# --- the hand's bonuses (TODO 480, design 6): thin gold marks, no panels ---
+
+func draw_hand() -> void:
+	if sim == null or not sim.mode in ["wave", "boss"] or run == null:
+		return
+	var now: float = float(sim.elapsed)
+	var t: float = clk()
+	var cash_open: bool = int(sim.hand_cash) < int(D.HAND.cash_max)
+	var plain: float = float(sim.plain_hp())
+	for e in sim.enemies:
+		if bool(e.dead) or bool(e.boss):
+			continue
+		var at: Vector2 = Vector2(e.pos)
+		var r: float = float(e.get("radius", 12.0)) + 9.0
+		var picked: bool = int(e.id) == int(sim.priority_id)
+		if cash_open and float(e.unit_hp) * float(e.initial_members) >= float(D.HAND.big) * plain:
+			# A big one: a thin breathing ring (solid once it is picked).
+			if picked:
+				draw_arc(at, r, 0, TAU, 40, Color(GOLD, .85), 1.6, true)
+			else:
+				var b: float = .5 + .5 * sin(t * 3.2 + float(e.id))
+				draw_arc(at, r + 2.0 * b, 0, TAU, 40, Color(GOLD, .25 + .3 * b), 1.0, true)
+		if float(e.get("crack_until", -1.0)) > now:
+			# Cracked: two thin gold lines across it.
+			var left: float = clampf((float(e.crack_until) - now) / float(D.HAND.crack_time), 0.0, 1.0)
+			var a: float = .35 + .5 * left
+			var s: float = r * .8
+			draw_line(at + Vector2(-s, -s * .35), at + Vector2(s * .2, s * .1), Color(GOLD, a), 1.2, true)
+			draw_line(at + Vector2(s * .2, s * .1), at + Vector2(-s * .1, s * .7), Color(GOLD, a), 1.2, true)
+			draw_line(at + Vector2(s * .7, -s * .6), at + Vector2(s * .1, -s * .05), Color(GOLD, a * .8), 1.0, true)
+	for hp in hand_pops:
+		var k: float = float(hp.age)
+		var fade: float = clampf(1.0 - k, 0.0, 1.0)
+		if str(hp.kind) == "cash":
+			var p: Vector2 = Vector2(hp.pos) + Vector2(0, -24.0 - 40.0 * k)
+			if font != null:
+				draw_string_outline(font, p - Vector2(14, 0), "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, .8 * fade))
+				draw_string(font, p - Vector2(14, 0), "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(GOLD, fade))
+		else:
+			var e2: float = 1.0 - pow(1.0 - minf(1.0, k / .6), 3.0)
+			draw_arc(Vector2(hp.pos), 8.0 + float(D.HAND.crack_reach) * e2, 0, TAU, 48, Color(GOLD, .7 * fade), 1.4, true)
+
+# --- the colossus's moves (TODO 468): thin white and gold warnings, in the field's own space ---
+
+func draw_moves() -> void:
+	if sim == null or sim.mode != "boss":
+		return
+	var core: Vector2 = sim.defense_position()
+	var boss: Dictionary = sim.boss_actor()
+	# A gun the pulse has jammed: a gold ring that runs down.
+	for w in sim.suppress_until:
+		var at: Vector2 = sim.weapon_origin(int(w))
+		var left: float = clampf((float(sim.suppress_until[w]) - float(sim.elapsed)) / 6.0, 0.0, 1.0)
+		draw_arc(at, 30.0, -PI * .5, -PI * .5 + TAU * left, 32, Color(GOLD, .9), 2.0, true)
+		draw_string(font, at + Vector2(-30, 52), "停火", HORIZONTAL_ALIGNMENT_CENTER, 60, 13, Color(GOLD, .9))
+	if float(sim.mirror_until) > float(sim.elapsed) and not boss.is_empty():
+		draw_string(font, Vector2(core.x - 200.0, core.y + 70.0), "此时攻击 Boss，伤害将反弹至核心", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(GOLD, .95))
+	if float(sim.dilate_until) > float(sim.elapsed):
+		for j in 5:
+			draw_arc(core, 70.0 + j * 22.0, 0, TAU, 64, Color(INK, .16), 1.0, true)
+		draw_string(font, Vector2(core.x - 100.0, core.y + 70.0), "主炮射速 −%d%%" % int(round(100.0 * (1.0 - 1.0 / float(sim.dilate_k)))), HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(GOLD, .95))
+	var sk: Dictionary = sim.skill
+	if sk.is_empty() or boss.is_empty():
+		return
+	var kind: String = str(sk.kind)
+	var windup: bool = str(sk.phase) == "windup"
+	if not windup:
+		return
+	var k: float = clampf(float(sk.age) / float(sim.boss_skill_windup(kind)), 0.0, 1.0)
+	var bp: Vector2 = boss.pos
+	var a: float = .25 + .6 * k
+	match kind:
+		"slab_drop":
+			var xs: Array = sk.get("xs", [])
+			for i in mini(xs.size(), 2 if sim.enraged else 1):
+				var x: float = float(xs[i])
+				var land := Vector2(x * .85 + core.x * .15, core.y)
+				draw_line(Vector2(x, sim.spawn_rect.position.y), land, Color(INK, a * .8), 1.0, true)
+				draw_arc(land, 70.0 - 50.0 * k, 0, TAU, 32, Color(GOLD, a), 1.6, true)
+		"suppress_pulse":
+			var guns: Array = sk.get("guns", [])
+			for i in mini(guns.size(), 2 if sim.enraged else 1):
+				var at: Vector2 = sim.weapon_origin(int(guns[i]))
+				draw_line(bp, at, Color(INK, a * .7), 1.0, true)
+				draw_arc(at, 64.0 - 36.0 * k, 0, TAU, 32, Color(GOLD, a), 1.6, true)
+		"barrage":
+			var spots: Array = sk.get("spots", [])
+			for i in mini(spots.size(), 7 if sim.enraged else 5):
+				var at2: Vector2 = spots[i]
+				var blink: float = .5 + .5 * sin(clk() * 10.0 + i)
+				_dashed(bp, at2, Color(INK, a * .6))
+				draw_arc(at2, 12.0, 0, TAU, 20, Color(GOLD, a * blink), 1.6, true)
+		"tail_sweep":
+			var pts := PackedVector2Array()
+			for q in 13:
+				var u: float = float(q) / 12.0
+				var x2: float = lerpf(sim.spawn_rect.position.x + 120.0, sim.spawn_rect.end.x - 120.0, 1.0 - u if bool(sk.get("flip", false)) else u)
+				pts.append(Vector2(x2, sim.spawn_rect.position.y + 14.0 + 50.0 * sin(u * PI)))
+			draw_polyline(pts, Color(GOLD, a), 1.0 + k, true)
+		"ring_quake":
+			for q in 12:
+				var ang: float = TAU * float(q) / 12.0
+				var pt: Vector2 = core + Vector2(cos(ang) * 320.0, sin(ang) * 190.0 - 60.0)
+				draw_circle(pt, 3.0, Color(GOLD, a))
+				var nx: Vector2 = core + Vector2(cos(ang + TAU / 12.0) * 320.0, sin(ang + TAU / 12.0) * 190.0 - 60.0)
+				_dashed(pt, nx, Color(INK, a * .5))
+		"mirror_nave":
+			var r: float = float(boss.radius)
+			for j in 2:
+				draw_arc(bp, r * (1.35 + j * .3), clk() * (1.0 if j == 0 else -1.0), clk() * (1.0 if j == 0 else -1.0) + 4.2, 48, Color(GOLD if j == 0 else INK, a), 1.6, true)
+			draw_string(font, Vector2(core.x - 200.0, core.y + 70.0), "此时攻击 Boss，伤害将反弹至核心", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(GOLD, a))
+		"time_dilation":
+			for j in 6:
+				draw_arc(bp, float(boss.radius) * (1.2 + j * .25) * (1.0 + 1.2 * (1.0 - k)), 0, TAU, 64, Color(INK, .18 + .2 * k), 1.0, true)
+		"echo_collapse":
+			for j in 4:
+				draw_arc(core, (60.0 + j * 40.0) * (1.0 + 2.0 * (1.0 - k)), 0, TAU, 64, Color(GOLD if j % 2 == 0 else INK, a * .8), 1.2, true)
+			if not sim.last_moves.is_empty():
+				draw_string(font, Vector2(bp.x - 100.0, bp.y - float(boss.radius) - 30.0), "重播：" + str(sim.SKILL_NAMES.get(str(sim.last_moves.back()), "")), HORIZONTAL_ALIGNMENT_CENTER, 200, 14, Color(INK, .8))
+
+func _dashed(from: Vector2, to: Vector2, col: Color) -> void:
+	var n: int = maxi(2, int(from.distance_to(to) / 14.0))
+	for i in range(0, n, 2):
+		draw_line(from.lerp(to, float(i) / n), from.lerp(to, minf(1.0, (i + 1.0) / n)), col, 1.0, true)
 
 # --- the guns ---
 
@@ -206,6 +400,40 @@ func draw_rooftops() -> void:
 					lamp(Vector2(at.x - hw * .6 + c * hw * .4, wy), .45)
 			wy += 14.0
 			row += 1
+
+func draw_chapter_fx() -> void:
+	# The chapter guns' own projectiles are the campaign's (combat.gd slugs, sling); here they only
+	# get the run's gold light so they read at play size (TODO 462): the slingshot's mass and the
+	# orbit it gathers speed on, the driver's slug with its wake.
+	for fd in folds:
+		# Space drawn in: a gold ring closing on the fold's heart, a line out to each threat sent back.
+		var ft: float = float(fd.age) / .7
+		var fa: float = 1.0 - ft
+		var rr: float = lerpf(float(sim.FOLD_RADIUS) * 1.7, float(sim.FOLD_RADIUS) * .35, ease(ft, .5))
+		draw_texture_rect(GLOW, Rect2(Vector2(fd.pos) - Vector2.ONE * rr * 1.3, Vector2.ONE * rr * 2.6), false, Color(GOLD, .22 * fa))
+		draw_arc(fd.pos, rr, 0.0, TAU, 64, Color(GOLD, .85 * fa), 2.5, true)
+		draw_arc(fd.pos, rr * .62, 0.0, TAU, 48, Color(1, .96, .85, .5 * fa), 1.2, true)
+		for q in fd.sent:
+			draw_line(fd.pos, q, Color(GOLD, .55 * fa), 1.6, true)
+			draw_circle(q, 3.0, Color(1, .96, .85, .9 * fa))
+	if not sim.sling.is_empty():
+		var c: Vector2 = sim.defense_position()
+		var laps: float = float(sim.sling_laps())
+		var k: float = clampf(laps / float(sim.SLING_LAPS), 0.0, 1.0)
+		var p: Vector2 = sim.sling_point()
+		var a: float = laps * TAU - PI * .5
+		draw_arc(c, sim.SLING_RADIUS, 0.0, TAU, 96, Color(GOLD, .08 + .1 * k), 1.0, true)
+		draw_arc(c, sim.SLING_RADIUS, a - .4 - 1.2 * k, a, 32, Color(GOLD, .25 + .45 * k), 2.0 + 2.5 * k, true)
+		draw_texture_rect(GLOW, Rect2(p - Vector2.ONE * (24.0 + 16.0 * k), Vector2.ONE * (48.0 + 32.0 * k)), false, Color(GOLD, .5 + .35 * k))
+		draw_circle(p, 5.0 + 3.0 * k, Color(1, .96, .85))
+		for j in int(floor(minf(laps, float(sim.SLING_LAPS)))):
+			draw_circle(p + Vector2(-9.0 + j * 9.0, 16.0 + 6.0 * k), 2.2, GOLD)   # (a pip a lap gathered)
+	for s in sim.slugs:
+		var head: Vector2 = s.pos
+		var tail: Vector2 = head - Vector2(s.dir) * minf(120.0, float(s.travelled))
+		draw_line(tail, head, Color(GOLD, .3), 7.0, true)
+		draw_line(tail.lerp(head, .45), head, Color(1, .97, .9, .95), 2.4, true)
+		draw_texture_rect(GLOW, Rect2(head - Vector2.ONE * 18.0, Vector2.ONE * 36.0), false, Color(1, .86, .55, .75))
 
 func draw_battery() -> void:
 	# The guns as one battery: a faint gold band on the ground under the row (city) or a ring
@@ -244,6 +472,8 @@ const SPARE_LOOKS := {3: [[3, 0], [3, 1]], 1: [[1, 2], [1, 0], [1, 1]], 4: [[1, 
 func classic_look(index: int) -> Vector2i:
 	# Which classic body this gun is drawn as: the rooftop it would stand on if no other gun in the
 	# run wears that silhouette, else the next one in line, so no two guns look alike (TODO 459).
+	if D.GUN_LOOK.has(index):
+		return D.GUN_LOOK[index]   # its own chapter's shape, the same on the roof and out in space
 	var taken: Array = []
 	for w in run.weapons:
 		var wi: int = int(w.idx)
@@ -266,6 +496,11 @@ func draw_classic_gun(index: int, level: int, p: Vector2, aim: float, flash: flo
 	var radius: float = (float(spec.size) + 7.0) * 1.5
 	var carried: float = float(field.body_visual_radius(0, 0, int(sim.stage)))   # what a rooftop gun measures out here
 	var scale: float = carried / radius * float(field.body_scale_mult) * pop
+	if D.GUN_LOOK.has(index):
+		# A chapter gun (TODO 462): its own outline in the campaign's gun line (run_gun_art.gd), at
+		# the reach and line weight the rooftop guns beside it have at this size.
+		GunArt.draw(self, index, p, radius * scale, aim, flash)
+		return
 	field.pen = get_canvas_item()
 	field.draw_form(str(spec.form), p, radius, flash, look.y, false, Vector2.from_angle(aim), 1.0, scale, clampi(level - 1, 0, 3), "%d:%d" % [look.x, look.y])
 	field.pen = RID()
@@ -288,7 +523,11 @@ func draw_turret(index: int, level: int) -> void:
 	# The classic turret, generation by level (turret_art.gd: Mk I-V), wearing a visible part for
 	# each module the run holds (TODO 447: what was bought shows on the guns themselves).
 	var body: int = int(sim.body_of.get(index, -1))
-	if body >= 0:
+	if D.GUN_LOOK.has(index):
+		# A chapter gun (TODO 462) wears its own classic shape: on its roof in the city, round the
+		# core out in space.
+		draw_classic_gun(index, level, p, aim, flash, s)
+	elif body >= 0:
 		pass  # the classic rooftop arsenal draws this gun (battlefield draw_bodies), stars = level - 1
 	elif int(sim.stage) == 0:
 		# In the city the guns stand as the skyline does: cut out of the dusk, near-black, their
@@ -521,18 +760,45 @@ func poly_body(c: Vector2, r: float, sides: int, rot: float, edge: Color) -> voi
 
 # --- hits and kills ---
 
+func number_layout(n: Dictionary) -> Dictionary:
+	# Where and how a hit number is drawn (draw_number's sums, kept to draw all of them layer by layer).
+	var t: float = float(n.age) / 1.1
+	var v: float = float(n.value)
+	var mult: float = float(n.mult)
+	var size: int = int(clampf(18.0 + 5.0 * log(maxf(1.0, v)) / log(10.0) + (8.0 if mult > 1.4 else 0.0), 20.0, 40.0))
+	var pop: float = float(n.pop)
+	var rel: float = clampf(v / maxf(1.0, hit_peak), 0.0, 1.0)
+	var huge: bool = rel >= .5 and v >= 100.0
+	size = int(size * (1.0 + .45 * rel) * (1.0 + .35 * pop))
+	var a: float = 1.0 - smoothstep(.6, 1.0, t)
+	var pos: Vector2 = Vector2(n.pos) + Vector2(float(n.drift) * t, -30.0 * (1.0 - pow(1.0 - t, 2.0)))
+	var col: Color = INK if mult < 1.05 else (Color(1, .9, .62) if mult < 1.8 else GOLD)
+	if huge:
+		col = GOLD
+	var txt: String = D.num_text(v) if v >= 10.0 else str(int(round(v)))
+	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var add: String = ("+" + D.num_text(float(n.last))) if int(n.get("hits", 1)) > 1 else ""
+	return {"size": size, "huge": huge, "a": a, "pos": pos, "col": col, "txt": txt, "w": w, "add": add}
+
 func draw_number(n: Dictionary) -> void:
 	var t: float = float(n.age) / 1.1
 	var v: float = float(n.value)
 	var mult: float = float(n.mult)
 	var size: int = int(clampf(18.0 + 5.0 * log(maxf(1.0, v)) / log(10.0) + (8.0 if mult > 1.4 else 0.0), 20.0, 40.0))
 	var pop: float = float(n.pop)
-	size = int(size * (1.0 + .35 * pop))
+	# (TODO 478: three sizes by its share of the lately biggest hit: a huge one is bigger, gold and lit)
+	var rel: float = clampf(v / maxf(1.0, hit_peak), 0.0, 1.0)
+	var huge: bool = rel >= .5 and v >= 100.0
+	size = int(size * (1.0 + .45 * rel) * (1.0 + .35 * pop))
 	var a: float = 1.0 - smoothstep(.6, 1.0, t)
 	var pos: Vector2 = Vector2(n.pos) + Vector2(float(n.drift) * t, -30.0 * (1.0 - pow(1.0 - t, 2.0)))
 	var col: Color = INK if mult < 1.05 else (Color(1, .9, .62) if mult < 1.8 else GOLD)
-	var txt: String = sim.Catalog.number(v) if v >= 10.0 else str(int(round(v)))
+	if huge:
+		col = GOLD
+	var txt: String = D.num_text(v) if v >= 10.0 else str(int(round(v)))
 	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if huge:
+		draw_texture_rect(GLOW, Rect2(pos + Vector2(-w * .5 - 30.0, -size * .9 - 20.0), Vector2(w + 60.0, size * 1.6 + 40.0)), false, Color(1, .85, .45, .5 * a))
 	# A thick dark edge: the digits stay in front of every ring and line under them.
 	draw_string_outline(font, pos - Vector2(w * .5, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color(0, 0, 0, .9 * a))
 	draw_string(font, pos - Vector2(w * .5, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col, a))
@@ -541,7 +807,7 @@ func draw_number(n: Dictionary) -> void:
 	# only its gold.)
 	if int(n.get("hits", 1)) > 1:
 		# A running total: the last blow added rides small and gold at its top right.
-		var add: String = "+" + sim.Catalog.number(float(n.last))
+		var add: String = "+" + D.num_text(float(n.last))
 		draw_string_outline(font, pos + Vector2(right, -size * .55), add, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, .85 * a))
 		draw_string(font, pos + Vector2(right, -size * .55), add, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GOLD, a))
 
@@ -693,19 +959,8 @@ func draw_module_icon(id: String, c: Vector2, s: float, rim: Color) -> void:
 			cut(PackedVector2Array([rc2 + Vector2(-18, -5) * s, rc2 + Vector2(18, -5) * s, rc2 + Vector2(18, 5) * s, rc2 + Vector2(-18, 5) * s]), rim, .6)
 			draw_texture_rect(GLOW, Rect2(rc2 - Vector2.ONE * 22.0 * s, Vector2.ONE * 44.0 * s), false, Color(1, .5, .45, .35))
 			draw_rect(Rect2(rc2 - Vector2(3, 3) * s, Vector2(6, 6) * s), Color(1, .55, .5, .95))
-		"pack_weapon", "pack_module":  # a supply crate, its lid ajar, light inside; a stencil of what it holds
-			var bc2: Vector2 = c + Vector2(0, -2) * s
-			cut(PackedVector2Array([bc2 + Vector2(-28, 0) * s, bc2 + Vector2(-28, -30) * s, bc2 + Vector2(28, -30) * s, bc2 + Vector2(28, 0) * s]), rim, .65)
-			cut(PackedVector2Array([bc2 + Vector2(-30, -32) * s, bc2 + Vector2(26, -44) * s, bc2 + Vector2(28, -38) * s, bc2 + Vector2(-28, -30) * s]), rim, .65)
-			draw_colored_polygon(PackedVector2Array([bc2 + Vector2(-26, -31) * s, bc2 + Vector2(26, -31) * s, bc2 + Vector2(10, -70) * s, bc2 + Vector2(-14, -70) * s]), Color(1, .88, .6, .1))
-			draw_line(bc2 + Vector2(-26, -31) * s, bc2 + Vector2(26, -31) * s, Color(1, .88, .6, .8), 1.6, true)
-			if id == "pack_weapon":
-				cut(rot_box(bc2 + Vector2(-8, -12) * s, -.5, 0.0, 18.0 * s, 2.4 * s), Color(1, .85, .55), .8)
-			else:
-				draw_rect(Rect2(bc2 + Vector2(-8, -20) * s, Vector2(16, 12) * s), Color(1, .85, .55, .25))
-				draw_rect(Rect2(bc2 + Vector2(-8, -20) * s, Vector2(16, 12) * s), Color(1, .85, .55, .8), false, 1.2)
-			for k in 3:
-				lamp(bc2 + Vector2(-18 + k * 6, -6) * s, .7)
+		"pack_weapon", "pack_module", "pack_rare":  # TODO 486: the pack's line crystal (run_pack_art.gd), standing on the ground line
+			preload("res://scripts/run/run_pack_art.gd").draw(self, id, c + Vector2(0, -36) * s, 32.0 * s, 0.0, false, 1.0, SHADE)
 		"order":  # a standing order: a sealed dispatch with a gold seal
 			var oc2: Vector2 = c + Vector2(0, -26) * s
 			cut(PackedVector2Array([oc2 + Vector2(-22, -26) * s, oc2 + Vector2(22, -26) * s, oc2 + Vector2(22, 26) * s, oc2 + Vector2(-22, 26) * s]), rim, .6)

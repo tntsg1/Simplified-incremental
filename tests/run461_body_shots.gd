@@ -76,6 +76,8 @@ func run() -> void:
 	await wait(2.0)
 	await shot("b02_shop_orbit")
 	game.leave_shop()
+	if game.forge_host() != null:
+		game.forge_host().skip()   # (the engine between the scales: covered by run465)
 	check(await until_phase(game, "fight", 4.0), "into Earth orbit's first fight")
 	var fired: Array = []
 	game.sim.body_fired.connect(func(bs, k, _a, _b, _c): fired.append(bs))
@@ -83,7 +85,10 @@ func run() -> void:
 	await shot("b03_fight_orbit")
 	check(fired.has(1), "the planetary gun fires in the fight")
 	# On to the inner planets with a second one, the first carried along.
-	game.run.apply_card({"type": "body", "stage": 1, "slot": 1})
+	for k in [1, 0, 2]:
+		if game.run.body_level(1, k) == 0:
+			game.run.apply_card({"type": "body", "stage": 1, "slot": k})   # (a second socket's worth: one not held)
+			break
 	game.sim.end_fight(true)
 	await wait(.3)
 	win_boss(game)
@@ -100,6 +105,8 @@ func run() -> void:
 	await wait(1.6)
 	await shot("b05_shop_inner")
 	game.leave_shop()
+	if game.forge_host() != null:
+		game.forge_host().skip()
 	check(await until_phase(game, "fight", 4.0), "into the inner planets' first fight")
 	fired.clear()
 	await wait(4.5)

@@ -437,8 +437,7 @@ func key(direction: int) -> void:
 		code_press = 0.0
 		if neutrino:
 			game.rigs.cannon.fumble()
-		game.audio.mech("lever_slip", -4.0)
-		game.play_tone("deny")
+		game.audio.mech("code_wrong", 0.0)   # (TODO 521: its own recording; was lever_slip + the menu's deny)
 
 func key_of(keycode: int) -> int:
 	match keycode:
