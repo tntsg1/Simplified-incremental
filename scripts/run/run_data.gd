@@ -367,10 +367,10 @@ const TRAITS_ZH := {
 
 # Boss rules: one at random each scale, shown on the boss card from the start.
 const RULES_ZH := {
-	"armor": {"name": "重装甲", "text": "单发伤害低于装甲门槛时，伤害 -75%（门槛随尺度变化）", "counters": "高射速、低单发伤害"},
+	"armor": {"name": "重装甲", "text": "单发伤害低于装甲门槛时，伤害 -75%", "counters": "高射速、低单发伤害"},
 	"split": {"name": "分裂护盾", "text": "Boss 每损失 15% 生命值便生成 6 个护卫；护卫存活时，Boss 受到的伤害 -70%", "counters": "纯单体构筑"},
 	"jam": {"name": "信号干扰", "text": "Boss 存活期间，主动技能冷却时间翻倍", "counters": "技能爆发"},
-	"short": {"name": "断路", "text": "每 10 秒随机断开一个模块芯片的电源，持续 3 秒（提前 1 秒闪烁预警）", "counters": "熔断吞噬、继电器、依赖单个核心模块的构筑"},
+	"short": {"name": "断路", "text": "每 10 秒随机断开一个模块芯片的电源，持续 3 秒", "counters": "熔断吞噬、继电器、依赖单个核心模块的构筑"},
 	"brace": {"name": "迎击护甲", "text": "每 10 秒内，每门炮对 Boss 的前 3 发攻击无效", "counters": "首发"},
 	"inert": {"name": "惰性残骸", "text": "Boss 附近的敌人被击毁时，不触发任何“击毁时”效果", "counters": "引力（余波、殉爆）"},
 	"phase": {"name": "相位漂移", "text": "Boss 每 8 秒进行一次相位跳动，清除对其叠加的连续命中层数，并移除集火标记", "counters": "集火协议、校准镜"},
@@ -566,7 +566,7 @@ static func rule_text(id: String, scale_i: int = 0) -> String:
 	# A boss rule's words; the heavy armour's threshold is this scale's (ARMOR_FLOOR), not a typed number.
 	if id == "armor":
 		var floor_v: float = float(ARMOR_FLOOR[clampi(scale_i, 0, ARMOR_FLOOR.size() - 1)])
-		return t("单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）") % [str(SCALE_NAMES[clampi(scale_i, 0, SCALE_NAMES.size() - 1)]), num_text(floor_v)]
+		return t("单发伤害低于装甲阈值 %s 时，伤害降低 75%%") % num_text(floor_v)   # (TODO 532: no bracketed note, the number in the sentence)
 	return str(RULES[id].text)
 
 static var force_zh: int = -1   # tests: 1 reads as Chinese, 0 as the others, -1 by the game's language

@@ -5,7 +5,7 @@ card.warn | 单发伤害低于装甲门槛，伤害 -75%
 combat.note_leak.2 | 吞金 · 战备点 -%d
 combat.split_check.1 | 分裂护盾 · 优先击毁护卫
 rule.armor.name | 重装甲
-rule.armor.text | 单发伤害低于装甲门槛时，伤害 -75%（门槛随尺度变化）
+rule.armor.text | 单发伤害低于装甲门槛时，伤害 -75%
 rule.armor.counters | 高射速、低单发伤害
 rule.split.name | 分裂护盾
 rule.split.text | Boss 每损失 15% 生命值便生成 6 个护卫；护卫存活时，Boss 受到的伤害 -70%
@@ -14,7 +14,7 @@ rule.jam.name | 信号干扰
 rule.jam.text | Boss 存活期间，主动技能冷却时间翻倍
 rule.jam.counters | 技能爆发
 rule.short.name | 断路
-rule.short.text | 每 10 秒随机断开一个模块芯片的电源，持续 3 秒（提前 1 秒闪烁预警）
+rule.short.text | 每 10 秒随机断开一个模块芯片的电源，持续 3 秒
 rule.short.counters | 熔断吞噬、继电器、依赖单个核心模块的构筑
 rule.brace.name | 迎击护甲
 rule.brace.text | 每 10 秒内，每门炮对 Boss 的前 3 发攻击无效
@@ -28,4 +28,4 @@ rule.phase.counters | 集火协议、校准镜
 rule.tax.name | 吞金
 rule.tax.text | 战斗中每漏过一个敌人，扣除 2 战备点
 rule.tax.counters | 依赖战备点的构筑
-data.rule_text.3 | 单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）
+data.rule_text.3 | 单发伤害低于装甲阈值 %s 时，伤害降低 75%%

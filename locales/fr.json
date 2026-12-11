@@ -2937,5 +2937,9 @@
  "物理": "Physical",
  "冰冻": "Frost",
  "电击": "Shock",
- "点击卡片，再点击「领取」确认。放弃领取也不退款。": "Click a card, then click \"Take\" to confirm. Skipping gives no refund."
+ "点击卡片，再点击「领取」确认。放弃领取也不退款。": "Click a card, then click \"Take\" to confirm. Skipping gives no refund.",
+ "单发伤害低于装甲门槛时，伤害 -75%": "Damage per shot below the armor threshold: damage -75%",
+ "每 10 秒随机断开一个模块芯片的电源，持续 3 秒": "Every 10 s, cuts power to a random module chip for 3 s",
+ "单发伤害低于装甲阈值 %s 时，伤害降低 75%%": "Damage per shot below the armor threshold of %s is cut by 75%%",
+ "%s Boss 第二条规则：%s": "%s Boss's second rule: %s"
 }

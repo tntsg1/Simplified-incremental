@@ -115,7 +115,7 @@ func build_rule2() -> void:
 		return
 	var which: String = D.t("下一尺度") if run.round_over() else D.t("本尺度")
 	var y: float = 156.0 if run.round_over() else 134.0   # (under the next scale's rule line when there is one)
-	label(self, D.t("%s Boss 第二条规则：%s（补给站无保底）") % [which, str(D.RULES[run.rule2].name)], Vector2(42, y), 520, 15, Color(INK, .8))
+	label(self, D.t("%s Boss 第二条规则：%s") % [which, str(D.RULES[run.rule2].name)], Vector2(42, y), 520, 15, Color(INK, .8))
 	if not run.has("waiver"):
 		return
 	var sy: float = 162.0   # (the switches: under the stop's own buttons, over the shelf's line)

@@ -2937,3 +2937,7 @@
 2936	Frost
 2937	Shock
 2938	Click a card, then click "Take" to confirm. Skipping gives no refund.
+2939	Damage per shot below the armor threshold: damage -75%
+2940	Every 10 s, cuts power to a random module chip for 3 s
+2941	Damage per shot below the armor threshold of %s is cut by 75%%
+2942	%s Boss's second rule: %s

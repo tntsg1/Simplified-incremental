@@ -58,7 +58,7 @@ shop.build.3 | 利息 +%d
 shop.build.4 | 下一尺度 Boss 规则：%s
 shop.build_rule2.1 | 下一尺度
 shop.build_rule2.2 | 本尺度
-shop.build_rule2.7 | %s Boss 第二条规则：%s（补给站无保底）
+shop.build_rule2.7 | %s Boss 第二条规则：%s
 shop.build_rule2.8 | 豁免一条规则，Boss 生命值 +30%
 shop.build_rule2.9 | 已豁免 ✓  
 shop.build_rule2.10 | 豁免  

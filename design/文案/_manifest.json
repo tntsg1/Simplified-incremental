@@ -807,8 +807,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 912,
-    "start": 40563,
-    "end": 40568,
+    "start": 40555,
+    "end": 40560,
     "q": "\""
    }
   ],
@@ -1239,8 +1239,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 544,
-    "start": 26142,
-    "end": 26152,
+    "start": 26134,
+    "end": 26144,
     "q": "\""
    }
   ],
@@ -1597,8 +1597,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 307,
-    "start": 14194,
-    "end": 14204,
+    "start": 14186,
+    "end": 14196,
     "q": "\""
    }
   ],
@@ -1619,8 +1619,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 308,
-    "start": 14347,
-    "end": 14357,
+    "start": 14339,
+    "end": 14349,
     "q": "\""
    }
   ],
@@ -1641,8 +1641,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 345,
-    "start": 16900,
-    "end": 16904,
+    "start": 16892,
+    "end": 16896,
     "q": "\""
    }
   ],
@@ -1663,8 +1663,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 345,
-    "start": 16919,
-    "end": 16925,
+    "start": 16911,
+    "end": 16917,
     "q": "\""
    }
   ],
@@ -1699,8 +1699,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 345,
-    "start": 16950,
-    "end": 16955,
+    "start": 16942,
+    "end": 16947,
     "q": "\""
    }
   ],
@@ -1721,8 +1721,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 318,
-    "start": 15117,
-    "end": 15128,
+    "start": 15109,
+    "end": 15120,
     "q": "\""
    }
   ],
@@ -5696,19 +5696,19 @@
   "text_now": "重装甲"
  },
  "rule.armor.text": {
-  "orig": "单发伤害低于装甲门槛时，伤害 -75%（门槛随尺度变化）",
+  "orig": "单发伤害低于装甲门槛时，伤害 -75%",
   "cat": "Boss规则",
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
     "line": 370,
     "start": 28856,
-    "end": 28886,
+    "end": 28877,
     "q": "\""
    }
   ],
   "func": "RULES",
-  "text_now": "单发伤害低于装甲门槛时，伤害 -75%（门槛随尺度变化）"
+  "text_now": "单发伤害低于装甲门槛时，伤害 -75%"
  },
  "rule.armor.counters": {
   "orig": "高射速、低单发伤害",
@@ -5717,8 +5717,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 370,
-    "start": 28900,
-    "end": 28911,
+    "start": 28891,
+    "end": 28902,
     "q": "\""
    }
   ],
@@ -5732,8 +5732,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 371,
-    "start": 28933,
-    "end": 28939,
+    "start": 28924,
+    "end": 28930,
     "q": "\""
    }
   ],
@@ -5747,8 +5747,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 371,
-    "start": 28949,
-    "end": 28998,
+    "start": 28940,
+    "end": 28989,
     "q": "\""
    }
   ],
@@ -5762,8 +5762,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 371,
-    "start": 29012,
-    "end": 29019,
+    "start": 29003,
+    "end": 29010,
     "q": "\""
    }
   ],
@@ -5777,8 +5777,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 372,
-    "start": 29039,
-    "end": 29045,
+    "start": 29030,
+    "end": 29036,
     "q": "\""
    }
   ],
@@ -5792,8 +5792,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 372,
-    "start": 29055,
-    "end": 29077,
+    "start": 29046,
+    "end": 29068,
     "q": "\""
    }
   ],
@@ -5807,8 +5807,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 372,
-    "start": 29091,
-    "end": 29097,
+    "start": 29082,
+    "end": 29088,
     "q": "\""
    }
   ],
@@ -5822,8 +5822,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 373,
-    "start": 29119,
-    "end": 29123,
+    "start": 29110,
+    "end": 29114,
     "q": "\""
    }
   ],
@@ -5831,19 +5831,19 @@
   "text_now": "断路"
  },
  "rule.short.text": {
-  "orig": "每 10 秒随机断开一个模块芯片的电源，持续 3 秒（提前 1 秒闪烁预警）",
+  "orig": "每 10 秒随机断开一个模块芯片的电源，持续 3 秒",
   "cat": "Boss规则",
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
     "line": 373,
-    "start": 29133,
-    "end": 29173,
+    "start": 29124,
+    "end": 29152,
     "q": "\""
    }
   ],
   "func": "RULES",
-  "text_now": "每 10 秒随机断开一个模块芯片的电源，持续 3 秒（提前 1 秒闪烁预警）"
+  "text_now": "每 10 秒随机断开一个模块芯片的电源，持续 3 秒"
  },
  "rule.short.counters": {
   "orig": "熔断吞噬、继电器、依赖单个核心模块的构筑",
@@ -5852,8 +5852,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 373,
-    "start": 29187,
-    "end": 29209,
+    "start": 29166,
+    "end": 29188,
     "q": "\""
    }
   ],
@@ -5867,8 +5867,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 374,
-    "start": 29231,
-    "end": 29237,
+    "start": 29210,
+    "end": 29216,
     "q": "\""
    }
   ],
@@ -5882,8 +5882,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 374,
-    "start": 29247,
-    "end": 29277,
+    "start": 29226,
+    "end": 29256,
     "q": "\""
    }
   ],
@@ -5897,8 +5897,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 374,
-    "start": 29291,
-    "end": 29295,
+    "start": 29270,
+    "end": 29274,
     "q": "\""
    }
   ],
@@ -5912,8 +5912,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 375,
-    "start": 29317,
-    "end": 29323,
+    "start": 29296,
+    "end": 29302,
     "q": "\""
    }
   ],
@@ -5927,8 +5927,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 375,
-    "start": 29333,
-    "end": 29362,
+    "start": 29312,
+    "end": 29341,
     "q": "\""
    }
   ],
@@ -5942,8 +5942,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 375,
-    "start": 29376,
-    "end": 29387,
+    "start": 29355,
+    "end": 29366,
     "q": "\""
    }
   ],
@@ -5957,8 +5957,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 376,
-    "start": 29409,
-    "end": 29415,
+    "start": 29388,
+    "end": 29394,
     "q": "\""
    }
   ],
@@ -5972,8 +5972,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 376,
-    "start": 29425,
-    "end": 29467,
+    "start": 29404,
+    "end": 29446,
     "q": "\""
    }
   ],
@@ -5987,8 +5987,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 376,
-    "start": 29481,
-    "end": 29491,
+    "start": 29460,
+    "end": 29470,
     "q": "\""
    }
   ],
@@ -6002,8 +6002,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 377,
-    "start": 29511,
-    "end": 29515,
+    "start": 29490,
+    "end": 29494,
     "q": "\""
    }
   ],
@@ -6017,8 +6017,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 377,
-    "start": 29525,
-    "end": 29546,
+    "start": 29504,
+    "end": 29525,
     "q": "\""
    }
   ],
@@ -6032,8 +6032,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 377,
-    "start": 29560,
-    "end": 29570,
+    "start": 29539,
+    "end": 29549,
     "q": "\""
    }
   ],
@@ -6047,8 +6047,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 390,
-    "start": 30173,
-    "end": 30179,
+    "start": 30152,
+    "end": 30158,
     "q": "\""
    }
   ],
@@ -6062,8 +6062,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 390,
-    "start": 30189,
-    "end": 30192,
+    "start": 30168,
+    "end": 30171,
     "q": "\""
    }
   ],
@@ -6077,8 +6077,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 391,
-    "start": 30205,
-    "end": 30211,
+    "start": 30184,
+    "end": 30190,
     "q": "\""
    }
   ],
@@ -6092,8 +6092,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 391,
-    "start": 30221,
-    "end": 30230,
+    "start": 30200,
+    "end": 30209,
     "q": "\""
    }
   ],
@@ -6107,8 +6107,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 392,
-    "start": 30259,
-    "end": 30265,
+    "start": 30238,
+    "end": 30244,
     "q": "\""
    }
   ],
@@ -6122,8 +6122,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 392,
-    "start": 30275,
-    "end": 30288,
+    "start": 30254,
+    "end": 30267,
     "q": "\""
    }
   ],
@@ -6137,8 +6137,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 393,
-    "start": 30320,
-    "end": 30326,
+    "start": 30299,
+    "end": 30305,
     "q": "\""
    }
   ],
@@ -6152,8 +6152,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 393,
-    "start": 30336,
-    "end": 30376,
+    "start": 30315,
+    "end": 30355,
     "q": "\""
    }
   ],
@@ -6167,8 +6167,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 394,
-    "start": 30409,
-    "end": 30415,
+    "start": 30388,
+    "end": 30394,
     "q": "\""
    }
   ],
@@ -6182,8 +6182,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 394,
-    "start": 30425,
-    "end": 30449,
+    "start": 30404,
+    "end": 30428,
     "q": "\""
    }
   ],
@@ -6197,8 +6197,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 453,
-    "start": 33813,
-    "end": 33817,
+    "start": 33792,
+    "end": 33796,
     "q": "\""
    }
   ],
@@ -6212,8 +6212,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 453,
-    "start": 33863,
-    "end": 33877,
+    "start": 33842,
+    "end": 33856,
     "q": "\""
    }
   ],
@@ -6227,8 +6227,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 454,
-    "start": 33900,
-    "end": 33905,
+    "start": 33879,
+    "end": 33884,
     "q": "\""
    }
   ],
@@ -6242,8 +6242,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 454,
-    "start": 33951,
-    "end": 33963,
+    "start": 33930,
+    "end": 33942,
     "q": "\""
    }
   ],
@@ -6257,8 +6257,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 455,
-    "start": 33984,
-    "end": 33989,
+    "start": 33963,
+    "end": 33968,
     "q": "\""
    }
   ],
@@ -6272,8 +6272,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 455,
-    "start": 34035,
-    "end": 34051,
+    "start": 34014,
+    "end": 34030,
     "q": "\""
    }
   ],
@@ -6287,8 +6287,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 456,
-    "start": 34074,
-    "end": 34080,
+    "start": 34053,
+    "end": 34059,
     "q": "\""
    }
   ],
@@ -6302,8 +6302,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 456,
-    "start": 34125,
-    "end": 34141,
+    "start": 34104,
+    "end": 34120,
     "q": "\""
    }
   ],
@@ -6317,8 +6317,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 463,
-    "start": 34557,
-    "end": 34569,
+    "start": 34536,
+    "end": 34548,
     "q": "\""
    }
   ],
@@ -6332,8 +6332,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 464,
-    "start": 34607,
-    "end": 34621,
+    "start": 34586,
+    "end": 34600,
     "q": "\""
    }
   ],
@@ -6347,8 +6347,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 465,
-    "start": 34658,
-    "end": 34672,
+    "start": 34637,
+    "end": 34651,
     "q": "\""
    }
   ],
@@ -6362,8 +6362,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 471,
-    "start": 34852,
-    "end": 34858,
+    "start": 34831,
+    "end": 34837,
     "q": "\""
    }
   ],
@@ -6377,8 +6377,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 471,
-    "start": 34880,
-    "end": 34887,
+    "start": 34859,
+    "end": 34866,
     "q": "\""
    }
   ],
@@ -6392,8 +6392,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 472,
-    "start": 34913,
-    "end": 34920,
+    "start": 34892,
+    "end": 34899,
     "q": "\""
    }
   ],
@@ -6407,8 +6407,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 472,
-    "start": 34942,
-    "end": 34950,
+    "start": 34921,
+    "end": 34929,
     "q": "\""
    }
   ],
@@ -6422,8 +6422,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 473,
-    "start": 34975,
-    "end": 34981,
+    "start": 34954,
+    "end": 34960,
     "q": "\""
    }
   ],
@@ -6437,8 +6437,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 473,
-    "start": 35003,
-    "end": 35022,
+    "start": 34982,
+    "end": 35001,
     "q": "\""
    }
   ],
@@ -6452,8 +6452,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 474,
-    "start": 35045,
-    "end": 35051,
+    "start": 35024,
+    "end": 35030,
     "q": "\""
    }
   ],
@@ -6467,8 +6467,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 474,
-    "start": 35073,
-    "end": 35087,
+    "start": 35052,
+    "end": 35066,
     "q": "\""
    }
   ],
@@ -6482,8 +6482,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 475,
-    "start": 35112,
-    "end": 35118,
+    "start": 35091,
+    "end": 35097,
     "q": "\""
    }
   ],
@@ -6497,8 +6497,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 475,
-    "start": 35140,
-    "end": 35149,
+    "start": 35119,
+    "end": 35128,
     "q": "\""
    }
   ],
@@ -6512,8 +6512,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 476,
-    "start": 35171,
-    "end": 35177,
+    "start": 35150,
+    "end": 35156,
     "q": "\""
    }
   ],
@@ -6527,8 +6527,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 476,
-    "start": 35199,
-    "end": 35221,
+    "start": 35178,
+    "end": 35200,
     "q": "\""
    }
   ],
@@ -6542,8 +6542,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 477,
-    "start": 35247,
-    "end": 35255,
+    "start": 35226,
+    "end": 35234,
     "q": "\""
    }
   ],
@@ -6557,8 +6557,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 477,
-    "start": 35278,
-    "end": 35288,
+    "start": 35257,
+    "end": 35267,
     "q": "\""
    }
   ],
@@ -6572,8 +6572,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 523,
-    "start": 39201,
-    "end": 39206,
+    "start": 39180,
+    "end": 39185,
     "q": "\""
    }
   ],
@@ -6587,8 +6587,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 524,
-    "start": 39293,
-    "end": 39297,
+    "start": 39272,
+    "end": 39276,
     "q": "\""
    }
   ],
@@ -6602,8 +6602,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 525,
-    "start": 39386,
-    "end": 39390,
+    "start": 39365,
+    "end": 39369,
     "q": "\""
    }
   ],
@@ -6617,8 +6617,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 526,
-    "start": 39479,
-    "end": 39483,
+    "start": 39458,
+    "end": 39462,
     "q": "\""
    }
   ],
@@ -6626,19 +6626,19 @@
   "text_now": "全押"
  },
  "data.rule_text.3": {
-  "orig": "单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）",
+  "orig": "单发伤害低于装甲阈值 %s 时，伤害降低 75%%",
   "cat": "Boss规则",
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
     "line": 569,
-    "start": 41599,
-    "end": 41633,
+    "start": 41578,
+    "end": 41605,
     "q": "\""
    }
   ],
   "func": "rule_text",
-  "text_now": "单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）"
+  "text_now": "单发伤害低于装甲阈值 %s 时，伤害降低 75%%"
  },
  "data.num_text.3": {
   "orig": " 万",
@@ -6647,8 +6647,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 657,
-    "start": 45258,
-    "end": 45262,
+    "start": 45228,
+    "end": 45232,
     "q": "\""
    }
   ],
@@ -6662,8 +6662,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 659,
-    "start": 45334,
-    "end": 45338,
+    "start": 45304,
+    "end": 45308,
     "q": "\""
    }
   ],
@@ -6677,8 +6677,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 661,
-    "start": 45411,
-    "end": 45415,
+    "start": 45381,
+    "end": 45385,
     "q": "\""
    }
   ],
@@ -8192,8 +8192,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1548,
-    "start": 68774,
-    "end": 68790,
+    "start": 68766,
+    "end": 68782,
     "q": "\""
    }
   ],
@@ -8214,8 +8214,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1548,
-    "start": 68850,
-    "end": 68867,
+    "start": 68842,
+    "end": 68859,
     "q": "\""
    }
   ],
@@ -8258,8 +8258,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1570,
-    "start": 69718,
-    "end": 69722,
+    "start": 69710,
+    "end": 69714,
     "q": "\""
    }
   ],
@@ -8302,8 +8302,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1572,
-    "start": 69823,
-    "end": 69827,
+    "start": 69815,
+    "end": 69819,
     "q": "\""
    }
   ],
@@ -8399,8 +8399,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1251,
-    "start": 55957,
-    "end": 55961,
+    "start": 55949,
+    "end": 55953,
     "q": "\""
    }
   ],
@@ -8436,8 +8436,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1548,
-    "start": 68812,
-    "end": 68831,
+    "start": 68804,
+    "end": 68823,
     "q": "\""
    }
   ],
@@ -9004,15 +9004,15 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 441,
-    "start": 21404,
-    "end": 21415,
+    "start": 21396,
+    "end": 21407,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 464,
-    "start": 22481,
-    "end": 22492,
+    "start": 22473,
+    "end": 22484,
     "q": "\""
    }
   ],
@@ -10110,19 +10110,19 @@
   "text_now": "本尺度"
  },
  "shop.build_rule2.7": {
-  "orig": "%s Boss 第二条规则：%s（补给站无保底）",
+  "orig": "%s Boss 第二条规则：%s",
   "cat": "商店与补给站",
   "refs": [
    {
     "file": "scripts/run/run_shop.gd",
     "line": 118,
     "start": 6156,
-    "end": 6182,
+    "end": 6174,
     "q": "\""
    }
   ],
   "func": "build_rule2",
-  "text_now": "%s Boss 第二条规则：%s（补给站无保底）"
+  "text_now": "%s Boss 第二条规则：%s"
  },
  "shop.build_rule2.8": {
   "orig": "豁免一条规则，Boss 生命值 +30%",
@@ -10131,8 +10131,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 122,
-    "start": 6414,
-    "end": 6436,
+    "start": 6406,
+    "end": 6428,
     "q": "\""
    }
   ],
@@ -10146,8 +10146,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 129,
-    "start": 6673,
-    "end": 6682,
+    "start": 6665,
+    "end": 6674,
     "q": "\""
    }
   ],
@@ -10161,8 +10161,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 129,
-    "start": 6700,
-    "end": 6706,
+    "start": 6692,
+    "end": 6698,
     "q": "\""
    }
   ],
@@ -10176,8 +10176,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 191,
-    "start": 9068,
-    "end": 9087,
+    "start": 9060,
+    "end": 9079,
     "q": "\""
    }
   ],
@@ -10191,8 +10191,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 193,
-    "start": 9201,
-    "end": 9210,
+    "start": 9193,
+    "end": 9202,
     "q": "\""
    }
   ],
@@ -10206,15 +10206,15 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 210,
-    "start": 9864,
-    "end": 9874,
+    "start": 9856,
+    "end": 9866,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 225,
-    "start": 10876,
-    "end": 10886,
+    "start": 10868,
+    "end": 10878,
     "q": "\""
    }
   ],
@@ -10228,8 +10228,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 210,
-    "start": 9901,
-    "end": 9912,
+    "start": 9893,
+    "end": 9904,
     "q": "\""
    }
   ],
@@ -10243,8 +10243,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 303,
-    "start": 13834,
-    "end": 13844,
+    "start": 13826,
+    "end": 13836,
     "q": "\""
    }
   ],
@@ -10258,8 +10258,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 303,
-    "start": 13869,
-    "end": 13890,
+    "start": 13861,
+    "end": 13882,
     "q": "\""
    }
   ],
@@ -10273,8 +10273,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 303,
-    "start": 13926,
-    "end": 13942,
+    "start": 13918,
+    "end": 13934,
     "q": "\""
    }
   ],
@@ -10288,8 +10288,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 349,
-    "start": 17221,
-    "end": 17229,
+    "start": 17213,
+    "end": 17221,
     "q": "\""
    }
   ],
@@ -10303,8 +10303,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 397,
-    "start": 18966,
-    "end": 18977,
+    "start": 18958,
+    "end": 18969,
     "q": "\""
    }
   ],
@@ -10318,8 +10318,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 397,
-    "start": 19012,
-    "end": 19019,
+    "start": 19004,
+    "end": 19011,
     "q": "\""
    }
   ],
@@ -10333,8 +10333,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 398,
-    "start": 19149,
-    "end": 19160,
+    "start": 19141,
+    "end": 19152,
     "q": "\""
    }
   ],
@@ -10348,8 +10348,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 398,
-    "start": 19221,
-    "end": 19230,
+    "start": 19213,
+    "end": 19222,
     "q": "\""
    }
   ],
@@ -10363,8 +10363,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 399,
-    "start": 19314,
-    "end": 19334,
+    "start": 19306,
+    "end": 19326,
     "q": "\""
    }
   ],
@@ -10378,8 +10378,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 399,
-    "start": 19411,
-    "end": 19418,
+    "start": 19403,
+    "end": 19410,
     "q": "\""
    }
   ],
@@ -10393,8 +10393,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 413,
-    "start": 20127,
-    "end": 20138,
+    "start": 20119,
+    "end": 20130,
     "q": "\""
    }
   ],
@@ -10408,8 +10408,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 421,
-    "start": 20557,
-    "end": 20561,
+    "start": 20549,
+    "end": 20553,
     "q": "\""
    }
   ],
@@ -10423,8 +10423,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 422,
-    "start": 20630,
-    "end": 20668,
+    "start": 20622,
+    "end": 20660,
     "q": "\""
    }
   ],
@@ -10438,8 +10438,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 441,
-    "start": 21448,
-    "end": 21454,
+    "start": 21440,
+    "end": 21446,
     "q": "\""
    }
   ],
@@ -10453,8 +10453,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 444,
-    "start": 21666,
-    "end": 21677,
+    "start": 21658,
+    "end": 21669,
     "q": "\""
    }
   ],
@@ -10468,8 +10468,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 471,
-    "start": 22732,
-    "end": 22747,
+    "start": 22724,
+    "end": 22739,
     "q": "\""
    }
   ],
@@ -10483,8 +10483,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 471,
-    "start": 22784,
-    "end": 22799,
+    "start": 22776,
+    "end": 22791,
     "q": "\""
    }
   ],
@@ -10498,8 +10498,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 481,
-    "start": 23215,
-    "end": 23226,
+    "start": 23207,
+    "end": 23218,
     "q": "\""
    }
   ],
@@ -10513,8 +10513,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 481,
-    "start": 23265,
-    "end": 23269,
+    "start": 23257,
+    "end": 23261,
     "q": "\""
    }
   ],
@@ -10528,8 +10528,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 541,
-    "start": 25900,
-    "end": 25907,
+    "start": 25892,
+    "end": 25899,
     "q": "\""
    }
   ],
@@ -10543,8 +10543,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 546,
-    "start": 26279,
-    "end": 26286,
+    "start": 26271,
+    "end": 26278,
     "q": "\""
    }
   ],
@@ -10558,8 +10558,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 555,
-    "start": 26951,
-    "end": 26977,
+    "start": 26943,
+    "end": 26969,
     "q": "\""
    }
   ],
@@ -10573,8 +10573,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 618,
-    "start": 29852,
-    "end": 29857,
+    "start": 29844,
+    "end": 29849,
     "q": "\""
    }
   ],
@@ -10588,8 +10588,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 639,
-    "start": 30994,
-    "end": 30997,
+    "start": 30986,
+    "end": 30989,
     "q": "\""
    }
   ],
@@ -10603,8 +10603,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 897,
-    "start": 40010,
-    "end": 40017,
+    "start": 40002,
+    "end": 40009,
     "q": "\""
    }
   ],
@@ -10618,8 +10618,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 912,
-    "start": 40505,
-    "end": 40519,
+    "start": 40497,
+    "end": 40511,
     "q": "\""
    }
   ],
@@ -10633,8 +10633,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1255,
-    "start": 56135,
-    "end": 56161,
+    "start": 56127,
+    "end": 56153,
     "q": "\""
    }
   ],
@@ -10648,8 +10648,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1258,
-    "start": 56423,
-    "end": 56435,
+    "start": 56415,
+    "end": 56427,
     "q": "\""
    }
   ],
@@ -10663,8 +10663,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1570,
-    "start": 69653,
-    "end": 69669,
+    "start": 69645,
+    "end": 69661,
     "q": "\""
    }
   ],
