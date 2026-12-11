@@ -5,6 +5,7 @@ card.describe.1 | 武器
 card.describe.2 | 武器 · Lv%d
 card.describe.4 | %s 升级
 card.describe.5 | 伤害 ×%s
+card.describe.19 | 星级 +1：提升伤害或射速
 card.chip_sub.1 | 升级 · Lv%d → Lv%d
 weapon.0.name | 导弹炮 | 限 6 字
 weapon.0.note | 每次发射一枚追踪导弹
@@ -32,4 +33,3 @@ weapon.9.note | 将最接近核心的敌群折回半程；无法击退 Boss，�
 weapon.9.weak | 伤害低
 main.card_kind.1 | ◆ 新武器
 main.card_kind.2 | ◆ 武器升级
-card.describe.19 | 星级 +1：提升伤害或射速

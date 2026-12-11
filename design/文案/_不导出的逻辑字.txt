@@ -1,7 +1,11 @@
 # 文件:行 | 字（代码拿它做比较或查找，不是给玩家看的）
-scripts/run/run_card.gd:984 | 算式
-scripts/run/run_card.gd:985 | 条件全满足
-scripts/run/run_main.gd:140 | 防线恢复
-scripts/run/run_main.gd:140 | 防线突破
-scripts/run/run_main.gd:140 | 尺度跃迁
-scripts/run/run_main.gd:140 | 余晖
+scripts/run/run_card.gd:997 | \n\n算式 · 一般目标（电路栏左 → 右）\n
+scripts/run/run_card.gd:998 | \n条件全满足：
+scripts/run/run_main.gd:144 | 防线恢复
+scripts/run/run_main.gd:144 | 防线突破
+scripts/run/run_main.gd:144 | 尺度跃迁
+scripts/run/run_main.gd:144 | 余晖
+scripts/run/run_main.gd:148 | 挑战完成 · 余晖奖励已结算
+scripts/run/run_main.gd:148 | 尺度跃迁 · 下一防御阶段：
+scripts/run/run_main.gd:148 | 防线突破 · 资金、升级和武器全部保留
+scripts/run/run_main.gd:148 | 第 %d 波已完成 · 防线恢复完毕

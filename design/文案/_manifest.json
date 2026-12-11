@@ -6,8 +6,8 @@
    {
     "file": "scripts/run/run_card.gd",
     "line": 21,
-    "start": 1662,
-    "end": 1666,
+    "start": 1665,
+    "end": 1669,
     "q": "\""
    }
   ],
@@ -21,8 +21,8 @@
    {
     "file": "scripts/run/run_card.gd",
     "line": 21,
-    "start": 1668,
-    "end": 1672,
+    "start": 1671,
+    "end": 1675,
     "q": "\""
    }
   ],
@@ -36,8 +36,8 @@
    {
     "file": "scripts/run/run_card.gd",
     "line": 21,
-    "start": 1674,
-    "end": 1678,
+    "start": 1677,
+    "end": 1681,
     "q": "\""
    }
   ],
@@ -51,8 +51,8 @@
    {
     "file": "scripts/run/run_card.gd",
     "line": 21,
-    "start": 1680,
-    "end": 1684,
+    "start": 1683,
+    "end": 1687,
     "q": "\""
    }
   ],
@@ -65,9 +65,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3446,
-    "end": 3450,
+    "line": 57,
+    "start": 3810,
+    "end": 3814,
     "q": "\""
    }
   ],
@@ -80,9 +80,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3460,
-    "end": 3464,
+    "line": 57,
+    "start": 3824,
+    "end": 3828,
     "q": "\""
    }
   ],
@@ -95,9 +95,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3474,
-    "end": 3480,
+    "line": 57,
+    "start": 3838,
+    "end": 3844,
     "q": "\""
    }
   ],
@@ -110,9 +110,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3490,
-    "end": 3494,
+    "line": 57,
+    "start": 3854,
+    "end": 3858,
     "q": "\""
    }
   ],
@@ -125,9 +125,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3505,
-    "end": 3509,
+    "line": 57,
+    "start": 3869,
+    "end": 3873,
     "q": "\""
    }
   ],
@@ -140,9 +140,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3519,
-    "end": 3524,
+    "line": 57,
+    "start": 3883,
+    "end": 3888,
     "q": "\""
    }
   ],
@@ -155,9 +155,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3534,
-    "end": 3538,
+    "line": 57,
+    "start": 3898,
+    "end": 3902,
     "q": "\""
    }
   ],
@@ -170,9 +170,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3547,
-    "end": 3551,
+    "line": 57,
+    "start": 3911,
+    "end": 3915,
     "q": "\""
    }
   ],
@@ -185,9 +185,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3562,
-    "end": 3566,
+    "line": 57,
+    "start": 3926,
+    "end": 3930,
     "q": "\""
    }
   ],
@@ -200,9 +200,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3578,
-    "end": 3582,
+    "line": 57,
+    "start": 3942,
+    "end": 3946,
     "q": "\""
    }
   ],
@@ -215,9 +215,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 51,
-    "start": 3592,
-    "end": 3596,
+    "line": 57,
+    "start": 3956,
+    "end": 3960,
     "q": "\""
    }
   ],
@@ -230,9 +230,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 60,
-    "start": 3999,
-    "end": 4005,
+    "line": 66,
+    "start": 4367,
+    "end": 4373,
     "q": "\""
    }
   ],
@@ -245,23 +245,23 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 88,
-    "start": 5106,
-    "end": 5112,
+    "line": 94,
+    "start": 5479,
+    "end": 5485,
     "q": "\""
    },
    {
     "file": "scripts/run/run_modules.gd",
     "line": 314,
-    "start": 14274,
-    "end": 14280,
+    "start": 14278,
+    "end": 14284,
     "q": "\""
    },
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 46,
-    "start": 1998,
-    "end": 2004,
+    "start": 2007,
+    "end": 2013,
     "q": "\""
    }
   ],
@@ -274,9 +274,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 112,
-    "start": 6262,
-    "end": 6282,
+    "line": 118,
+    "start": 6640,
+    "end": 6660,
     "q": "\""
    }
   ],
@@ -289,9 +289,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 115,
-    "start": 6375,
-    "end": 6380,
+    "line": 121,
+    "start": 6758,
+    "end": 6763,
     "q": "\""
    }
   ],
@@ -304,9 +304,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 124,
-    "start": 6780,
-    "end": 6801,
+    "line": 130,
+    "start": 7173,
+    "end": 7194,
     "q": "\""
    }
   ],
@@ -319,9 +319,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 128,
-    "start": 7073,
-    "end": 7086,
+    "line": 134,
+    "start": 7471,
+    "end": 7484,
     "q": "\""
    }
   ],
@@ -334,9 +334,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 130,
-    "start": 7226,
-    "end": 7236,
+    "line": 136,
+    "start": 7629,
+    "end": 7639,
     "q": "\""
    }
   ],
@@ -349,9 +349,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 130,
-    "start": 7262,
-    "end": 7272,
+    "line": 136,
+    "start": 7675,
+    "end": 7685,
     "q": "\""
    }
   ],
@@ -364,9 +364,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 199,
-    "start": 11113,
-    "end": 11133,
+    "line": 205,
+    "start": 11530,
+    "end": 11550,
     "q": "\""
    }
   ],
@@ -379,9 +379,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 289,
-    "start": 14462,
-    "end": 14466,
+    "line": 295,
+    "start": 14883,
+    "end": 14887,
     "q": "\""
    }
   ],
@@ -394,16 +394,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 289,
-    "start": 14506,
-    "end": 14517,
+    "line": 295,
+    "start": 14932,
+    "end": 14943,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 623,
-    "start": 27603,
-    "end": 27614,
+    "line": 629,
+    "start": 28114,
+    "end": 28125,
     "q": "\""
    }
   ],
@@ -416,23 +416,23 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 291,
-    "start": 14580,
-    "end": 14591,
+    "line": 297,
+    "start": 15011,
+    "end": 15022,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1405,
-    "start": 58583,
-    "end": 58594,
+    "line": 1423,
+    "start": 60120,
+    "end": 60131,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1458,
-    "start": 60779,
-    "end": 60790,
+    "line": 1476,
+    "start": 62356,
+    "end": 62367,
     "q": "\""
    }
   ],
@@ -445,16 +445,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 293,
-    "start": 14635,
-    "end": 14642,
+    "line": 299,
+    "start": 15071,
+    "end": 15078,
     "q": "\""
    },
    {
     "file": "scripts/run/run_state.gd",
     "line": 1492,
-    "start": 57708,
-    "end": 57715,
+    "start": 57712,
+    "end": 57719,
     "q": "\""
    }
   ],
@@ -467,16 +467,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 296,
-    "start": 14803,
-    "end": 14811,
+    "line": 302,
+    "start": 15244,
+    "end": 15252,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1407,
-    "start": 58637,
-    "end": 58645,
+    "line": 1425,
+    "start": 60179,
+    "end": 60187,
     "q": "\""
    }
   ],
@@ -489,9 +489,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 300,
-    "start": 14922,
-    "end": 14929,
+    "line": 306,
+    "start": 15368,
+    "end": 15375,
     "q": "\""
    }
   ],
@@ -504,9 +504,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 302,
-    "start": 15066,
-    "end": 15073,
+    "line": 308,
+    "start": 15517,
+    "end": 15524,
     "q": "\""
    }
   ],
@@ -519,9 +519,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 304,
-    "start": 15142,
-    "end": 15146,
+    "line": 310,
+    "start": 15598,
+    "end": 15602,
     "q": "\""
    }
   ],
@@ -534,23 +534,23 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 305,
-    "start": 15156,
-    "end": 15164,
+    "line": 311,
+    "start": 15617,
+    "end": 15625,
     "q": "\""
    },
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 71,
-    "start": 3525,
-    "end": 3533,
+    "start": 3624,
+    "end": 3632,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1411,
-    "start": 58744,
-    "end": 58752,
+    "line": 1429,
+    "start": 60291,
+    "end": 60299,
     "q": "\""
    }
   ],
@@ -563,9 +563,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 307,
-    "start": 15232,
-    "end": 15248,
+    "line": 313,
+    "start": 15698,
+    "end": 15714,
     "q": "\""
    }
   ],
@@ -578,9 +578,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 311,
-    "start": 15361,
-    "end": 15374,
+    "line": 317,
+    "start": 15832,
+    "end": 15845,
     "q": "\""
    }
   ],
@@ -593,16 +593,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 317,
-    "start": 15519,
-    "end": 15525,
+    "line": 323,
+    "start": 15995,
+    "end": 16001,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 633,
-    "start": 27981,
-    "end": 27987,
+    "line": 639,
+    "start": 28522,
+    "end": 28528,
     "q": "\""
    }
   ],
@@ -615,9 +615,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 325,
-    "start": 15807,
-    "end": 15821,
+    "line": 331,
+    "start": 16288,
+    "end": 16302,
     "q": "\""
    }
   ],
@@ -630,9 +630,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 327,
-    "start": 15965,
-    "end": 15972,
+    "line": 333,
+    "start": 16451,
+    "end": 16458,
     "q": "\""
    }
   ],
@@ -645,37 +645,37 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 332,
-    "start": 16254,
-    "end": 16259,
+    "line": 338,
+    "start": 16745,
+    "end": 16750,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1835,
-    "start": 76783,
-    "end": 76788,
+    "line": 1858,
+    "start": 78948,
+    "end": 78953,
     "q": "\""
    },
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 172,
-    "start": 6664,
-    "end": 6669,
+    "start": 6703,
+    "end": 6708,
     "q": "\""
    },
    {
     "file": "scripts/run/run_state.gd",
     "line": 1496,
-    "start": 57889,
-    "end": 57894,
+    "start": 57898,
+    "end": 57903,
     "q": "\""
    },
    {
     "file": "scripts/run/run_state.gd",
     "line": 1498,
-    "start": 57986,
-    "end": 57991,
+    "start": 58000,
+    "end": 58005,
     "q": "\""
    }
   ],
@@ -688,16 +688,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 332,
-    "start": 16265,
-    "end": 16270,
+    "line": 338,
+    "start": 16761,
+    "end": 16766,
     "q": "\""
    },
    {
     "file": "scripts/run/run_state.gd",
     "line": 1498,
-    "start": 57996,
-    "end": 58001,
+    "start": 58015,
+    "end": 58020,
     "q": "\""
    }
   ],
@@ -710,16 +710,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 333,
-    "start": 16321,
-    "end": 16333,
+    "line": 339,
+    "start": 16822,
+    "end": 16834,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 627,
-    "start": 27767,
-    "end": 27779,
+    "line": 633,
+    "start": 28288,
+    "end": 28300,
     "q": "\""
    }
   ],
@@ -732,9 +732,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 335,
-    "start": 16509,
-    "end": 16524,
+    "line": 341,
+    "start": 17015,
+    "end": 17030,
     "q": "\""
    }
   ],
@@ -747,9 +747,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 625,
-    "start": 27666,
-    "end": 27684,
+    "line": 631,
+    "start": 28182,
+    "end": 28200,
     "q": "\""
    }
   ],
@@ -762,9 +762,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 627,
-    "start": 27792,
-    "end": 27801,
+    "line": 633,
+    "start": 28318,
+    "end": 28327,
     "q": "\""
    }
   ],
@@ -777,9 +777,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 629,
-    "start": 27854,
-    "end": 27872,
+    "line": 635,
+    "start": 28385,
+    "end": 28403,
     "q": "\""
    }
   ],
@@ -792,23 +792,23 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 631,
-    "start": 27954,
-    "end": 27959,
+    "line": 637,
+    "start": 28490,
+    "end": 28495,
     "q": "\""
    },
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 191,
-    "start": 10709,
-    "end": 10714,
+    "start": 10738,
+    "end": 10743,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 912,
-    "start": 40264,
-    "end": 40269,
+    "start": 40563,
+    "end": 40568,
     "q": "\""
    }
   ],
@@ -821,9 +821,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 755,
-    "start": 36177,
-    "end": 36182,
+    "line": 767,
+    "start": 37113,
+    "end": 37118,
     "q": "\""
    }
   ],
@@ -836,9 +836,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 760,
-    "start": 36496,
-    "end": 36510,
+    "line": 772,
+    "start": 37437,
+    "end": 37451,
     "q": "\""
    }
   ],
@@ -851,9 +851,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 760,
-    "start": 36530,
-    "end": 36543,
+    "line": 772,
+    "start": 37476,
+    "end": 37489,
     "q": "\""
    }
   ],
@@ -866,23 +866,23 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 787,
-    "start": 38448,
-    "end": 38457,
+    "line": 799,
+    "start": 39399,
+    "end": 39408,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 788,
-    "start": 38588,
-    "end": 38597,
+    "line": 800,
+    "start": 39544,
+    "end": 39553,
     "q": "\""
    },
    {
     "file": "scripts/run/run_card.gd",
-    "line": 791,
-    "start": 38883,
-    "end": 38892,
+    "line": 803,
+    "start": 39849,
+    "end": 39858,
     "q": "\""
    }
   ],
@@ -895,9 +895,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 789,
-    "start": 38726,
-    "end": 38740,
+    "line": 801,
+    "start": 39687,
+    "end": 39701,
     "q": "\""
    }
   ],
@@ -910,16 +910,16 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 847,
-    "start": 42302,
-    "end": 42306,
+    "line": 859,
+    "start": 43273,
+    "end": 43277,
     "q": "\""
    },
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 191,
-    "start": 10786,
-    "end": 10790,
+    "start": 10825,
+    "end": 10829,
     "q": "\""
    }
   ],
@@ -932,9 +932,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 865,
-    "start": 43415,
-    "end": 43422,
+    "line": 877,
+    "start": 44391,
+    "end": 44398,
     "q": "\""
    }
   ],
@@ -947,9 +947,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 912,
-    "start": 46167,
-    "end": 46177,
+    "line": 924,
+    "start": 47148,
+    "end": 47158,
     "q": "\""
    }
   ],
@@ -962,9 +962,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 915,
-    "start": 46262,
-    "end": 46277,
+    "line": 927,
+    "start": 47248,
+    "end": 47263,
     "q": "\""
    }
   ],
@@ -977,9 +977,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 922,
-    "start": 46768,
-    "end": 46792,
+    "line": 934,
+    "start": 47764,
+    "end": 47788,
     "q": "\""
    }
   ],
@@ -992,9 +992,9 @@
   "refs": [
    {
     "file": "scripts/run/run_card.gd",
-    "line": 926,
-    "start": 46931,
-    "end": 46958,
+    "line": 938,
+    "start": 47932,
+    "end": 47959,
     "q": "\""
    }
   ],
@@ -1008,8 +1008,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 52,
-    "start": 2160,
-    "end": 2169,
+    "start": 2164,
+    "end": 2173,
     "q": "\""
    }
   ],
@@ -1023,8 +1023,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 52,
-    "start": 2198,
-    "end": 2216,
+    "start": 2207,
+    "end": 2225,
     "q": "\""
    }
   ],
@@ -1038,8 +1038,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 52,
-    "start": 2249,
-    "end": 2259,
+    "start": 2263,
+    "end": 2273,
     "q": "\""
    }
   ],
@@ -1053,8 +1053,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 54,
-    "start": 2323,
-    "end": 2330,
+    "start": 2342,
+    "end": 2349,
     "q": "\""
    }
   ],
@@ -1068,15 +1068,15 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 54,
-    "start": 2359,
-    "end": 2367,
+    "start": 2383,
+    "end": 2391,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 442,
-    "start": 18577,
-    "end": 18585,
+    "start": 18672,
+    "end": 18680,
     "q": "\""
    }
   ],
@@ -1090,8 +1090,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 54,
-    "start": 2401,
-    "end": 2421,
+    "start": 2430,
+    "end": 2450,
     "q": "\""
    }
   ],
@@ -1105,15 +1105,15 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 59,
-    "start": 2718,
-    "end": 2729,
+    "start": 2752,
+    "end": 2763,
     "q": "\""
    },
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 61,
-    "start": 2922,
-    "end": 2933,
+    "start": 2966,
+    "end": 2977,
     "q": "\""
    }
   ],
@@ -1127,8 +1127,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 59,
-    "start": 2746,
-    "end": 2789,
+    "start": 2785,
+    "end": 2828,
     "q": "\""
    }
   ],
@@ -1142,8 +1142,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 61,
-    "start": 2950,
-    "end": 2974,
+    "start": 2999,
+    "end": 3023,
     "q": "\""
    }
   ],
@@ -1157,8 +1157,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 63,
-    "start": 3073,
-    "end": 3079,
+    "start": 3127,
+    "end": 3133,
     "q": "\""
    }
   ],
@@ -1172,8 +1172,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 63,
-    "start": 3081,
-    "end": 3099,
+    "start": 3140,
+    "end": 3158,
     "q": "\""
    }
   ],
@@ -1187,8 +1187,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 65,
-    "start": 3182,
-    "end": 3186,
+    "start": 3246,
+    "end": 3250,
     "q": "\""
    }
   ],
@@ -1202,8 +1202,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 65,
-    "start": 3188,
-    "end": 3195,
+    "start": 3257,
+    "end": 3264,
     "q": "\""
    }
   ],
@@ -1217,8 +1217,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 66,
-    "start": 3222,
-    "end": 3226,
+    "start": 3296,
+    "end": 3300,
     "q": "\""
    }
   ],
@@ -1232,15 +1232,15 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 66,
-    "start": 3228,
-    "end": 3238,
+    "start": 3307,
+    "end": 3317,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 544,
-    "start": 25878,
-    "end": 25888,
+    "start": 26142,
+    "end": 26152,
     "q": "\""
    }
   ],
@@ -1254,8 +1254,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 66,
-    "start": 3275,
-    "end": 3293,
+    "start": 3359,
+    "end": 3377,
     "q": "\""
    }
   ],
@@ -1269,8 +1269,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 68,
-    "start": 3387,
-    "end": 3391,
+    "start": 3476,
+    "end": 3480,
     "q": "\""
    }
   ],
@@ -1284,8 +1284,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 68,
-    "start": 3393,
-    "end": 3397,
+    "start": 3487,
+    "end": 3491,
     "q": "\""
    }
   ],
@@ -1299,8 +1299,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 71,
-    "start": 3568,
-    "end": 3575,
+    "start": 3672,
+    "end": 3679,
     "q": "\""
    }
   ],
@@ -1314,8 +1314,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 71,
-    "start": 3588,
-    "end": 3598,
+    "start": 3697,
+    "end": 3707,
     "q": "\""
    }
   ],
@@ -1329,8 +1329,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 71,
-    "start": 3610,
-    "end": 3616,
+    "start": 3724,
+    "end": 3730,
     "q": "\""
    }
   ],
@@ -1344,15 +1344,15 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 72,
-    "start": 3650,
-    "end": 3658,
+    "start": 3769,
+    "end": 3777,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 90,
-    "start": 4541,
-    "end": 4549,
+    "start": 4600,
+    "end": 4608,
     "q": "\""
    }
   ],
@@ -1366,8 +1366,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 74,
-    "start": 3765,
-    "end": 3770,
+    "start": 3889,
+    "end": 3894,
     "q": "\""
    }
   ],
@@ -1381,8 +1381,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 74,
-    "start": 3772,
-    "end": 3787,
+    "start": 3901,
+    "end": 3916,
     "q": "\""
    }
   ],
@@ -1396,8 +1396,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 74,
-    "start": 3792,
-    "end": 3798,
+    "start": 3926,
+    "end": 3932,
     "q": "\""
    }
   ],
@@ -1411,8 +1411,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 76,
-    "start": 3921,
-    "end": 3925,
+    "start": 4060,
+    "end": 4064,
     "q": "\""
    }
   ],
@@ -1426,8 +1426,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 76,
-    "start": 3927,
-    "end": 3933,
+    "start": 4071,
+    "end": 4077,
     "q": "\""
    }
   ],
@@ -1441,15 +1441,15 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 82,
-    "start": 4315,
-    "end": 4324,
+    "start": 4464,
+    "end": 4473,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 650,
-    "start": 28191,
-    "end": 28200,
+    "start": 28205,
+    "end": 28214,
     "q": "\""
    }
   ],
@@ -1463,8 +1463,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 82,
-    "start": 4352,
-    "end": 4363,
+    "start": 4506,
+    "end": 4517,
     "q": "\""
    }
   ],
@@ -1478,8 +1478,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 82,
-    "start": 4424,
-    "end": 4452,
+    "start": 4583,
+    "end": 4611,
     "q": "\""
    }
   ],
@@ -1493,8 +1493,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 191,
-    "start": 8635,
-    "end": 8644,
+    "start": 8799,
+    "end": 8808,
     "q": "\""
    }
   ],
@@ -1508,8 +1508,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 296,
-    "start": 12226,
-    "end": 12235,
+    "start": 12395,
+    "end": 12404,
     "q": "\""
    }
   ],
@@ -1523,8 +1523,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 296,
-    "start": 12288,
-    "end": 12294,
+    "start": 12462,
+    "end": 12468,
     "q": "\""
    }
   ],
@@ -1538,8 +1538,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 298,
-    "start": 12508,
-    "end": 12512,
+    "start": 12687,
+    "end": 12691,
     "q": "\""
    }
   ],
@@ -1553,8 +1553,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 352,
-    "start": 15424,
-    "end": 15428,
+    "start": 15608,
+    "end": 15612,
     "q": "\""
    }
   ],
@@ -1568,8 +1568,8 @@
    {
     "file": "scripts/run/run_cashout.gd",
     "line": 356,
-    "start": 15843,
-    "end": 15849,
+    "start": 16032,
+    "end": 16038,
     "q": "\""
    }
   ],
@@ -1583,22 +1583,22 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 393,
-    "start": 15937,
-    "end": 15947,
+    "start": 15941,
+    "end": 15951,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1209,
-    "start": 50748,
-    "end": 50758,
+    "line": 1227,
+    "start": 52170,
+    "end": 52180,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 307,
-    "start": 14055,
-    "end": 14065,
+    "start": 14194,
+    "end": 14204,
     "q": "\""
    }
   ],
@@ -1612,15 +1612,15 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 394,
-    "start": 16073,
-    "end": 16083,
+    "start": 16082,
+    "end": 16092,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 308,
-    "start": 14203,
-    "end": 14213,
+    "start": 14347,
+    "end": 14357,
     "q": "\""
    }
   ],
@@ -1634,15 +1634,15 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 435,
-    "start": 18148,
-    "end": 18152,
+    "start": 18162,
+    "end": 18166,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 345,
-    "start": 16746,
-    "end": 16750,
+    "start": 16900,
+    "end": 16904,
     "q": "\""
    }
   ],
@@ -1656,15 +1656,15 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 435,
-    "start": 18162,
-    "end": 18168,
+    "start": 18181,
+    "end": 18187,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 345,
-    "start": 16760,
-    "end": 16766,
+    "start": 16919,
+    "end": 16925,
     "q": "\""
    }
   ],
@@ -1678,29 +1678,29 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 435,
-    "start": 18188,
-    "end": 18193,
+    "start": 18212,
+    "end": 18217,
     "q": "\""
    },
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 157,
-    "start": 8686,
-    "end": 8691,
+    "start": 8695,
+    "end": 8700,
     "q": "\""
    },
    {
     "file": "scripts/run/run_fx.gd",
     "line": 454,
-    "start": 22312,
-    "end": 22317,
+    "start": 22346,
+    "end": 22351,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 345,
-    "start": 16786,
-    "end": 16791,
+    "start": 16950,
+    "end": 16955,
     "q": "\""
    }
   ],
@@ -1714,15 +1714,15 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 438,
-    "start": 18433,
-    "end": 18444,
+    "start": 18462,
+    "end": 18473,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 318,
-    "start": 14968,
-    "end": 14979,
+    "start": 15117,
+    "end": 15128,
     "q": "\""
    }
   ],
@@ -1736,15 +1736,15 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 441,
-    "start": 18709,
-    "end": 18715,
+    "start": 18743,
+    "end": 18749,
     "q": "\""
    },
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 56,
-    "start": 2515,
-    "end": 2521,
+    "start": 2534,
+    "end": 2540,
     "q": "\""
    }
   ],
@@ -1758,15 +1758,15 @@
    {
     "file": "scripts/run/run_chips.gd",
     "line": 542,
-    "start": 23366,
-    "end": 23370,
+    "start": 23405,
+    "end": 23409,
     "q": "\""
    },
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1149,
-    "start": 48530,
-    "end": 48534,
+    "start": 48604,
+    "end": 48608,
     "q": "\""
    }
   ],
@@ -1780,8 +1780,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 144,
-    "start": 6981,
-    "end": 6988,
+    "start": 6985,
+    "end": 6992,
     "q": "\""
    }
   ],
@@ -1795,8 +1795,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 500,
-    "start": 19199,
-    "end": 19203,
+    "start": 19208,
+    "end": 19212,
     "q": "\""
    }
   ],
@@ -1810,8 +1810,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 504,
-    "start": 19471,
-    "end": 19485,
+    "start": 19481,
+    "end": 19495,
     "q": "\""
    }
   ],
@@ -1825,8 +1825,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 705,
-    "start": 27298,
-    "end": 27312,
+    "start": 27312,
+    "end": 27326,
     "q": "\""
    }
   ],
@@ -1840,8 +1840,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 891,
-    "start": 35553,
-    "end": 35561,
+    "start": 35572,
+    "end": 35580,
     "q": "\""
    }
   ],
@@ -1855,8 +1855,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 973,
-    "start": 39156,
-    "end": 39160,
+    "start": 39180,
+    "end": 39184,
     "q": "\""
    }
   ],
@@ -1870,8 +1870,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1065,
-    "start": 44501,
-    "end": 44509,
+    "start": 44530,
+    "end": 44538,
     "q": "\""
    }
   ],
@@ -1885,8 +1885,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1072,
-    "start": 45059,
-    "end": 45063,
+    "start": 45093,
+    "end": 45097,
     "q": "\""
    }
   ],
@@ -1900,8 +1900,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1078,
-    "start": 45265,
-    "end": 45272,
+    "start": 45304,
+    "end": 45311,
     "q": "\""
    }
   ],
@@ -1915,8 +1915,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1083,
-    "start": 45633,
-    "end": 45637,
+    "start": 45677,
+    "end": 45681,
     "q": "\""
    }
   ],
@@ -1930,8 +1930,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1087,
-    "start": 45960,
-    "end": 45964,
+    "start": 46009,
+    "end": 46013,
     "q": "\""
    }
   ],
@@ -1945,8 +1945,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1098,
-    "start": 46395,
-    "end": 46404,
+    "start": 46449,
+    "end": 46458,
     "q": "\""
    }
   ],
@@ -1960,8 +1960,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1113,
-    "start": 47100,
-    "end": 47116,
+    "start": 47159,
+    "end": 47175,
     "q": "\""
    }
   ],
@@ -1975,8 +1975,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1119,
-    "start": 47319,
-    "end": 47334,
+    "start": 47383,
+    "end": 47398,
     "q": "\""
    }
   ],
@@ -1990,8 +1990,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1122,
-    "start": 47466,
-    "end": 47480,
+    "start": 47535,
+    "end": 47549,
     "q": "\""
    }
   ],
@@ -2005,8 +2005,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1186,
-    "start": 49922,
-    "end": 49926,
+    "start": 50001,
+    "end": 50005,
     "q": "\""
    }
   ],
@@ -2020,8 +2020,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1401,
-    "start": 58336,
-    "end": 58351,
+    "start": 58416,
+    "end": 58431,
     "q": "\""
    }
   ],
@@ -2035,8 +2035,8 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1642,
-    "start": 68253,
-    "end": 68272,
+    "start": 68333,
+    "end": 68352,
     "q": "\""
    }
   ],
@@ -2050,15 +2050,15 @@
    {
     "file": "scripts/run/run_combat.gd",
     "line": 1642,
-    "start": 68328,
-    "end": 68331,
+    "start": 68412,
+    "end": 68415,
     "q": "\""
    },
    {
     "file": "scripts/run/run_state.gd",
     "line": 1528,
-    "start": 58942,
-    "end": 58945,
+    "start": 58966,
+    "end": 58969,
     "q": "\""
    }
   ],
@@ -2072,8 +2072,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2042,
-    "end": 2046,
+    "start": 2045,
+    "end": 2049,
     "q": "\""
    }
   ],
@@ -2087,8 +2087,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2048,
-    "end": 2054,
+    "start": 2051,
+    "end": 2057,
     "q": "\""
    }
   ],
@@ -2102,8 +2102,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2056,
-    "end": 2062,
+    "start": 2059,
+    "end": 2065,
     "q": "\""
    }
   ],
@@ -2117,8 +2117,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2064,
-    "end": 2070,
+    "start": 2067,
+    "end": 2073,
     "q": "\""
    }
   ],
@@ -2132,8 +2132,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2072,
-    "end": 2078,
+    "start": 2075,
+    "end": 2081,
     "q": "\""
    }
   ],
@@ -2147,8 +2147,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2080,
-    "end": 2086,
+    "start": 2083,
+    "end": 2089,
     "q": "\""
    }
   ],
@@ -2162,8 +2162,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2088,
-    "end": 2093,
+    "start": 2091,
+    "end": 2096,
     "q": "\""
    }
   ],
@@ -2177,8 +2177,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2095,
-    "end": 2101,
+    "start": 2098,
+    "end": 2104,
     "q": "\""
    }
   ],
@@ -2192,8 +2192,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2103,
-    "end": 2110,
+    "start": 2106,
+    "end": 2113,
     "q": "\""
    }
   ],
@@ -2207,8 +2207,8 @@
    {
     "file": "scripts/run/run_data.gd",
     "line": 27,
-    "start": 2112,
-    "end": 2117,
+    "start": 2115,
+    "end": 2120,
     "q": "\""
    }
   ],
@@ -2221,9 +2221,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 43,
-    "start": 3151,
-    "end": 3156,
+    "line": 64,
+    "start": 4144,
+    "end": 4149,
     "q": "\""
    }
   ],
@@ -2236,9 +2236,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 44,
-    "start": 3247,
-    "end": 3259,
+    "line": 65,
+    "start": 4240,
+    "end": 4252,
     "q": "\""
    }
   ],
@@ -2251,9 +2251,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 44,
-    "start": 3269,
-    "end": 3277,
+    "line": 65,
+    "start": 4262,
+    "end": 4270,
     "q": "\""
    }
   ],
@@ -2266,9 +2266,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 45,
-    "start": 3293,
-    "end": 3298,
+    "line": 66,
+    "start": 4286,
+    "end": 4291,
     "q": "\""
    }
   ],
@@ -2281,9 +2281,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 46,
-    "start": 3386,
-    "end": 3408,
+    "line": 67,
+    "start": 4379,
+    "end": 4401,
     "q": "\""
    }
   ],
@@ -2296,9 +2296,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 46,
-    "start": 3418,
-    "end": 3431,
+    "line": 67,
+    "start": 4411,
+    "end": 4424,
     "q": "\""
    }
   ],
@@ -2311,9 +2311,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 47,
-    "start": 3447,
-    "end": 3454,
+    "line": 68,
+    "start": 4440,
+    "end": 4447,
     "q": "\""
    }
   ],
@@ -2326,9 +2326,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 48,
-    "start": 3542,
-    "end": 3567,
+    "line": 69,
+    "start": 4535,
+    "end": 4560,
     "q": "\""
    }
   ],
@@ -2341,9 +2341,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 48,
-    "start": 3577,
-    "end": 3582,
+    "line": 69,
+    "start": 4570,
+    "end": 4575,
     "q": "\""
    }
   ],
@@ -2356,9 +2356,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 49,
-    "start": 3598,
-    "end": 3603,
+    "line": 70,
+    "start": 4591,
+    "end": 4596,
     "q": "\""
    }
   ],
@@ -2371,9 +2371,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 50,
-    "start": 3691,
-    "end": 3716,
+    "line": 71,
+    "start": 4684,
+    "end": 4709,
     "q": "\""
    }
   ],
@@ -2386,9 +2386,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 50,
-    "start": 3726,
-    "end": 3733,
+    "line": 71,
+    "start": 4719,
+    "end": 4726,
     "q": "\""
    }
   ],
@@ -2401,9 +2401,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 52,
-    "start": 3851,
-    "end": 3858,
+    "line": 73,
+    "start": 4844,
+    "end": 4851,
     "q": "\""
    }
   ],
@@ -2416,9 +2416,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 53,
-    "start": 3945,
-    "end": 3971,
+    "line": 74,
+    "start": 4938,
+    "end": 4964,
     "q": "\""
    }
   ],
@@ -2431,9 +2431,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 53,
-    "start": 3981,
-    "end": 3993,
+    "line": 74,
+    "start": 4974,
+    "end": 4986,
     "q": "\""
    }
   ],
@@ -2446,9 +2446,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 54,
-    "start": 4009,
-    "end": 4015,
+    "line": 75,
+    "start": 5002,
+    "end": 5008,
     "q": "\""
    }
   ],
@@ -2461,9 +2461,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 55,
-    "start": 4108,
-    "end": 4153,
+    "line": 76,
+    "start": 5101,
+    "end": 5146,
     "q": "\""
    }
   ],
@@ -2476,9 +2476,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 55,
-    "start": 4163,
-    "end": 4170,
+    "line": 76,
+    "start": 5156,
+    "end": 5163,
     "q": "\""
    }
   ],
@@ -2491,9 +2491,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 56,
-    "start": 4186,
-    "end": 4193,
+    "line": 77,
+    "start": 5179,
+    "end": 5186,
     "q": "\""
    }
   ],
@@ -2506,9 +2506,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 57,
-    "start": 4286,
-    "end": 4332,
+    "line": 78,
+    "start": 5279,
+    "end": 5325,
     "q": "\""
    }
   ],
@@ -2521,9 +2521,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 57,
-    "start": 4342,
-    "end": 4353,
+    "line": 78,
+    "start": 5335,
+    "end": 5346,
     "q": "\""
    }
   ],
@@ -2536,9 +2536,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 58,
-    "start": 4369,
-    "end": 4377,
+    "line": 79,
+    "start": 5362,
+    "end": 5370,
     "q": "\""
    }
   ],
@@ -2551,9 +2551,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 59,
-    "start": 4464,
-    "end": 4502,
+    "line": 80,
+    "start": 5457,
+    "end": 5495,
     "q": "\""
    }
   ],
@@ -2566,9 +2566,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 59,
-    "start": 4512,
-    "end": 4517,
+    "line": 80,
+    "start": 5505,
+    "end": 5510,
     "q": "\""
    }
   ],
@@ -2581,9 +2581,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6317,
-    "end": 6321,
+    "line": 103,
+    "start": 7313,
+    "end": 7317,
     "q": "\""
    }
   ],
@@ -2596,9 +2596,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6330,
-    "end": 6335,
+    "line": 103,
+    "start": 7326,
+    "end": 7331,
     "q": "\""
    }
   ],
@@ -2611,9 +2611,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6344,
-    "end": 6350,
+    "line": 103,
+    "start": 7340,
+    "end": 7346,
     "q": "\""
    }
   ],
@@ -2626,9 +2626,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6359,
-    "end": 6363,
+    "line": 103,
+    "start": 7355,
+    "end": 7359,
     "q": "\""
    }
   ],
@@ -2641,9 +2641,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6372,
-    "end": 6376,
+    "line": 103,
+    "start": 7368,
+    "end": 7372,
     "q": "\""
    }
   ],
@@ -2656,9 +2656,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6385,
-    "end": 6389,
+    "line": 103,
+    "start": 7381,
+    "end": 7385,
     "q": "\""
    }
   ],
@@ -2671,9 +2671,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6398,
-    "end": 6403,
+    "line": 103,
+    "start": 7394,
+    "end": 7399,
     "q": "\""
    }
   ],
@@ -2686,9 +2686,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 82,
-    "start": 6412,
-    "end": 6417,
+    "line": 103,
+    "start": 7408,
+    "end": 7413,
     "q": "\""
    }
   ],
@@ -2701,9 +2701,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 83,
-    "start": 6427,
-    "end": 6431,
+    "line": 104,
+    "start": 7423,
+    "end": 7427,
     "q": "\""
    }
   ],
@@ -2716,9 +2716,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 83,
-    "start": 6440,
-    "end": 6444,
+    "line": 104,
+    "start": 7436,
+    "end": 7440,
     "q": "\""
    }
   ],
@@ -2731,9 +2731,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 83,
-    "start": 6453,
-    "end": 6458,
+    "line": 104,
+    "start": 7449,
+    "end": 7454,
     "q": "\""
    }
   ],
@@ -2746,9 +2746,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 83,
-    "start": 6467,
-    "end": 6472,
+    "line": 104,
+    "start": 7463,
+    "end": 7468,
     "q": "\""
    }
   ],
@@ -2761,9 +2761,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 84,
-    "start": 6482,
-    "end": 6491,
+    "line": 105,
+    "start": 7478,
+    "end": 7487,
     "q": "\""
    }
   ],
@@ -2776,9 +2776,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 84,
-    "start": 6500,
-    "end": 6505,
+    "line": 105,
+    "start": 7496,
+    "end": 7501,
     "q": "\""
    }
   ],
@@ -2791,9 +2791,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 84,
-    "start": 6514,
-    "end": 6523,
+    "line": 105,
+    "start": 7510,
+    "end": 7519,
     "q": "\""
    }
   ],
@@ -2806,9 +2806,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 84,
-    "start": 6532,
-    "end": 6540,
+    "line": 105,
+    "start": 7528,
+    "end": 7536,
     "q": "\""
    }
   ],
@@ -2821,9 +2821,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 85,
-    "start": 6550,
-    "end": 6558,
+    "line": 106,
+    "start": 7546,
+    "end": 7554,
     "q": "\""
    }
   ],
@@ -2836,9 +2836,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 85,
-    "start": 6567,
-    "end": 6572,
+    "line": 106,
+    "start": 7563,
+    "end": 7568,
     "q": "\""
    }
   ],
@@ -2851,9 +2851,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 85,
-    "start": 6581,
-    "end": 6586,
+    "line": 106,
+    "start": 7577,
+    "end": 7582,
     "q": "\""
    }
   ],
@@ -2866,9 +2866,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 85,
-    "start": 6595,
-    "end": 6600,
+    "line": 106,
+    "start": 7591,
+    "end": 7596,
     "q": "\""
    }
   ],
@@ -2881,9 +2881,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 86,
-    "start": 6610,
-    "end": 6615,
+    "line": 107,
+    "start": 7606,
+    "end": 7611,
     "q": "\""
    }
   ],
@@ -2896,9 +2896,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 86,
-    "start": 6624,
-    "end": 6633,
+    "line": 107,
+    "start": 7620,
+    "end": 7629,
     "q": "\""
    }
   ],
@@ -2911,9 +2911,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 86,
-    "start": 6642,
-    "end": 6649,
+    "line": 107,
+    "start": 7638,
+    "end": 7645,
     "q": "\""
    }
   ],
@@ -2926,9 +2926,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 86,
-    "start": 6658,
-    "end": 6664,
+    "line": 107,
+    "start": 7654,
+    "end": 7660,
     "q": "\""
    }
   ],
@@ -2941,9 +2941,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 87,
-    "start": 6674,
-    "end": 6681,
+    "line": 108,
+    "start": 7670,
+    "end": 7677,
     "q": "\""
    }
   ],
@@ -2956,9 +2956,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 87,
-    "start": 6690,
-    "end": 6698,
+    "line": 108,
+    "start": 7686,
+    "end": 7694,
     "q": "\""
    }
   ],
@@ -2971,9 +2971,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 87,
-    "start": 6707,
-    "end": 6712,
+    "line": 108,
+    "start": 7703,
+    "end": 7708,
     "q": "\""
    }
   ],
@@ -2986,9 +2986,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 87,
-    "start": 6721,
-    "end": 6728,
+    "line": 108,
+    "start": 7717,
+    "end": 7724,
     "q": "\""
    }
   ],
@@ -3001,9 +3001,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 88,
-    "start": 6738,
-    "end": 6744,
+    "line": 109,
+    "start": 7734,
+    "end": 7740,
     "q": "\""
    }
   ],
@@ -3016,9 +3016,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 88,
-    "start": 6753,
-    "end": 6760,
+    "line": 109,
+    "start": 7749,
+    "end": 7756,
     "q": "\""
    }
   ],
@@ -3031,9 +3031,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 88,
-    "start": 6769,
-    "end": 6777,
+    "line": 109,
+    "start": 7765,
+    "end": 7773,
     "q": "\""
    }
   ],
@@ -3046,9 +3046,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 88,
-    "start": 6786,
-    "end": 6796,
+    "line": 109,
+    "start": 7782,
+    "end": 7792,
     "q": "\""
    }
   ],
@@ -3061,9 +3061,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 89,
-    "start": 6806,
-    "end": 6811,
+    "line": 110,
+    "start": 7802,
+    "end": 7807,
     "q": "\""
    }
   ],
@@ -3076,9 +3076,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 90,
-    "start": 6840,
-    "end": 6851,
+    "line": 111,
+    "start": 7839,
+    "end": 7850,
     "q": "\""
    }
   ],
@@ -3091,9 +3091,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 90,
-    "start": 6860,
-    "end": 6876,
+    "line": 111,
+    "start": 7859,
+    "end": 7875,
     "q": "\""
    }
   ],
@@ -3106,9 +3106,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 90,
-    "start": 6885,
-    "end": 6900,
+    "line": 111,
+    "start": 7884,
+    "end": 7899,
     "q": "\""
    }
   ],
@@ -3121,9 +3121,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 91,
-    "start": 6910,
-    "end": 6923,
+    "line": 112,
+    "start": 7909,
+    "end": 7922,
     "q": "\""
    }
   ],
@@ -3136,9 +3136,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 91,
-    "start": 6932,
-    "end": 6949,
+    "line": 112,
+    "start": 7931,
+    "end": 7948,
     "q": "\""
    }
   ],
@@ -3151,9 +3151,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 91,
-    "start": 6958,
-    "end": 6969,
+    "line": 112,
+    "start": 7957,
+    "end": 7968,
     "q": "\""
    }
   ],
@@ -3166,9 +3166,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 92,
-    "start": 6979,
-    "end": 6992,
+    "line": 113,
+    "start": 7978,
+    "end": 7991,
     "q": "\""
    }
   ],
@@ -3181,9 +3181,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 92,
-    "start": 7001,
-    "end": 7012,
+    "line": 113,
+    "start": 8000,
+    "end": 8011,
     "q": "\""
    }
   ],
@@ -3196,9 +3196,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 93,
-    "start": 7022,
-    "end": 7037,
+    "line": 114,
+    "start": 8021,
+    "end": 8036,
     "q": "\""
    }
   ],
@@ -3211,9 +3211,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 93,
-    "start": 7046,
-    "end": 7060,
+    "line": 114,
+    "start": 8045,
+    "end": 8059,
     "q": "\""
    }
   ],
@@ -3226,9 +3226,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 93,
-    "start": 7069,
-    "end": 7085,
+    "line": 114,
+    "start": 8068,
+    "end": 8084,
     "q": "\""
    }
   ],
@@ -3241,9 +3241,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 93,
-    "start": 7094,
-    "end": 7111,
+    "line": 114,
+    "start": 8093,
+    "end": 8110,
     "q": "\""
    }
   ],
@@ -3256,9 +3256,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 94,
-    "start": 7121,
-    "end": 7136,
+    "line": 115,
+    "start": 8120,
+    "end": 8135,
     "q": "\""
    }
   ],
@@ -3271,9 +3271,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 94,
-    "start": 7145,
-    "end": 7161,
+    "line": 115,
+    "start": 8144,
+    "end": 8160,
     "q": "\""
    }
   ],
@@ -3286,9 +3286,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 94,
-    "start": 7170,
-    "end": 7181,
+    "line": 115,
+    "start": 8169,
+    "end": 8180,
     "q": "\""
    }
   ],
@@ -3301,9 +3301,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 94,
-    "start": 7190,
-    "end": 7208,
+    "line": 115,
+    "start": 8189,
+    "end": 8207,
     "q": "\""
    }
   ],
@@ -3316,9 +3316,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 95,
-    "start": 7218,
-    "end": 7231,
+    "line": 116,
+    "start": 8217,
+    "end": 8230,
     "q": "\""
    }
   ],
@@ -3331,9 +3331,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 95,
-    "start": 7240,
-    "end": 7254,
+    "line": 116,
+    "start": 8239,
+    "end": 8253,
     "q": "\""
    }
   ],
@@ -3346,9 +3346,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 95,
-    "start": 7263,
-    "end": 7275,
+    "line": 116,
+    "start": 8262,
+    "end": 8274,
     "q": "\""
    }
   ],
@@ -3361,9 +3361,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 95,
-    "start": 7284,
-    "end": 7299,
+    "line": 116,
+    "start": 8283,
+    "end": 8298,
     "q": "\""
    }
   ],
@@ -3376,9 +3376,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 96,
-    "start": 7309,
-    "end": 7326,
+    "line": 117,
+    "start": 8308,
+    "end": 8325,
     "q": "\""
    }
   ],
@@ -3391,9 +3391,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 96,
-    "start": 7335,
-    "end": 7350,
+    "line": 117,
+    "start": 8334,
+    "end": 8349,
     "q": "\""
    }
   ],
@@ -3406,9 +3406,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 96,
-    "start": 7359,
-    "end": 7371,
+    "line": 117,
+    "start": 8358,
+    "end": 8370,
     "q": "\""
    }
   ],
@@ -3421,9 +3421,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 96,
-    "start": 7380,
-    "end": 7396,
+    "line": 117,
+    "start": 8379,
+    "end": 8395,
     "q": "\""
    }
   ],
@@ -3436,9 +3436,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 97,
-    "start": 7406,
-    "end": 7419,
+    "line": 118,
+    "start": 8405,
+    "end": 8418,
     "q": "\""
    }
   ],
@@ -3451,9 +3451,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 97,
-    "start": 7428,
-    "end": 7445,
+    "line": 118,
+    "start": 8427,
+    "end": 8444,
     "q": "\""
    }
   ],
@@ -3466,9 +3466,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 97,
-    "start": 7454,
-    "end": 7470,
+    "line": 118,
+    "start": 8453,
+    "end": 8469,
     "q": "\""
    }
   ],
@@ -3481,9 +3481,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 97,
-    "start": 7479,
-    "end": 7494,
+    "line": 118,
+    "start": 8478,
+    "end": 8493,
     "q": "\""
    }
   ],
@@ -3496,9 +3496,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 98,
-    "start": 7504,
-    "end": 7520,
+    "line": 119,
+    "start": 8503,
+    "end": 8519,
     "q": "\""
    }
   ],
@@ -3511,9 +3511,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 98,
-    "start": 7529,
-    "end": 7545,
+    "line": 119,
+    "start": 8528,
+    "end": 8544,
     "q": "\""
    }
   ],
@@ -3526,9 +3526,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 98,
-    "start": 7554,
-    "end": 7568,
+    "line": 119,
+    "start": 8553,
+    "end": 8567,
     "q": "\""
    }
   ],
@@ -3541,9 +3541,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 98,
-    "start": 7577,
-    "end": 7593,
+    "line": 119,
+    "start": 8576,
+    "end": 8592,
     "q": "\""
    }
   ],
@@ -3556,9 +3556,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 99,
-    "start": 7603,
-    "end": 7619,
+    "line": 120,
+    "start": 8602,
+    "end": 8618,
     "q": "\""
    }
   ],
@@ -3571,9 +3571,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 106,
-    "start": 8023,
-    "end": 8029,
+    "line": 127,
+    "start": 9025,
+    "end": 9031,
     "q": "\""
    }
   ],
@@ -3586,9 +3586,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 106,
-    "start": 8079,
-    "end": 8089,
+    "line": 127,
+    "start": 9081,
+    "end": 9091,
     "q": "\""
    }
   ],
@@ -3601,9 +3601,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 107,
-    "start": 8115,
-    "end": 8121,
+    "line": 128,
+    "start": 9117,
+    "end": 9123,
     "q": "\""
    }
   ],
@@ -3616,9 +3616,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 107,
-    "start": 8172,
-    "end": 8184,
+    "line": 128,
+    "start": 9174,
+    "end": 9186,
     "q": "\""
    }
   ],
@@ -3631,9 +3631,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 108,
-    "start": 8206,
-    "end": 8211,
+    "line": 129,
+    "start": 9208,
+    "end": 9213,
     "q": "\""
    }
   ],
@@ -3646,9 +3646,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 108,
-    "start": 8261,
-    "end": 8284,
+    "line": 129,
+    "start": 9263,
+    "end": 9286,
     "q": "\""
    }
   ],
@@ -3661,9 +3661,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 109,
-    "start": 8307,
-    "end": 8311,
+    "line": 130,
+    "start": 9309,
+    "end": 9313,
     "q": "\""
    }
   ],
@@ -3676,9 +3676,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 109,
-    "start": 8363,
-    "end": 8385,
+    "line": 130,
+    "start": 9365,
+    "end": 9387,
     "q": "\""
    }
   ],
@@ -3691,9 +3691,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 110,
-    "start": 8412,
-    "end": 8416,
+    "line": 131,
+    "start": 9414,
+    "end": 9418,
     "q": "\""
    }
   ],
@@ -3706,9 +3706,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 110,
-    "start": 8467,
-    "end": 8525,
+    "line": 131,
+    "start": 9469,
+    "end": 9527,
     "q": "\""
    }
   ],
@@ -3721,9 +3721,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 111,
-    "start": 8547,
-    "end": 8553,
+    "line": 132,
+    "start": 9549,
+    "end": 9555,
     "q": "\""
    }
   ],
@@ -3736,9 +3736,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 111,
-    "start": 8604,
-    "end": 8613,
+    "line": 132,
+    "start": 9606,
+    "end": 9615,
     "q": "\""
    }
   ],
@@ -3751,9 +3751,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 112,
-    "start": 8639,
-    "end": 8645,
+    "line": 133,
+    "start": 9641,
+    "end": 9647,
     "q": "\""
    }
   ],
@@ -3766,9 +3766,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 112,
-    "start": 8696,
-    "end": 8715,
+    "line": 133,
+    "start": 9698,
+    "end": 9717,
     "q": "\""
    }
   ],
@@ -3781,9 +3781,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 113,
-    "start": 8737,
-    "end": 8743,
+    "line": 134,
+    "start": 9739,
+    "end": 9745,
     "q": "\""
    }
   ],
@@ -3796,9 +3796,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 113,
-    "start": 8794,
-    "end": 8821,
+    "line": 134,
+    "start": 9796,
+    "end": 9823,
     "q": "\""
    }
   ],
@@ -3811,9 +3811,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 114,
-    "start": 8843,
-    "end": 8849,
+    "line": 135,
+    "start": 9845,
+    "end": 9851,
     "q": "\""
    }
   ],
@@ -3826,9 +3826,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 114,
-    "start": 8900,
-    "end": 8944,
+    "line": 135,
+    "start": 9902,
+    "end": 9946,
     "q": "\""
    }
   ],
@@ -3841,9 +3841,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 115,
-    "start": 8965,
-    "end": 8969,
+    "line": 136,
+    "start": 9967,
+    "end": 9971,
     "q": "\""
    }
   ],
@@ -3856,9 +3856,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 115,
-    "start": 9020,
-    "end": 9035,
+    "line": 136,
+    "start": 10022,
+    "end": 10037,
     "q": "\""
    }
   ],
@@ -3871,9 +3871,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 116,
-    "start": 9056,
-    "end": 9060,
+    "line": 137,
+    "start": 10058,
+    "end": 10062,
     "q": "\""
    }
   ],
@@ -3886,9 +3886,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 116,
-    "start": 9111,
-    "end": 9145,
+    "line": 137,
+    "start": 10113,
+    "end": 10147,
     "q": "\""
    }
   ],
@@ -3901,9 +3901,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 117,
-    "start": 9167,
-    "end": 9173,
+    "line": 138,
+    "start": 10169,
+    "end": 10175,
     "q": "\""
    }
   ],
@@ -3916,9 +3916,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 117,
-    "start": 9224,
-    "end": 9284,
+    "line": 138,
+    "start": 10226,
+    "end": 10286,
     "q": "\""
    }
   ],
@@ -3931,9 +3931,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 118,
-    "start": 9305,
-    "end": 9311,
+    "line": 139,
+    "start": 10307,
+    "end": 10313,
     "q": "\""
    }
   ],
@@ -3946,9 +3946,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 118,
-    "start": 9362,
-    "end": 9405,
+    "line": 139,
+    "start": 10364,
+    "end": 10407,
     "q": "\""
    }
   ],
@@ -3961,9 +3961,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 119,
-    "start": 9426,
-    "end": 9430,
+    "line": 140,
+    "start": 10428,
+    "end": 10432,
     "q": "\""
    }
   ],
@@ -3976,9 +3976,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 119,
-    "start": 9482,
-    "end": 9512,
+    "line": 140,
+    "start": 10484,
+    "end": 10514,
     "q": "\""
    }
   ],
@@ -3991,9 +3991,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 120,
-    "start": 9537,
-    "end": 9543,
+    "line": 141,
+    "start": 10539,
+    "end": 10545,
     "q": "\""
    }
   ],
@@ -4006,9 +4006,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 120,
-    "start": 9594,
-    "end": 9623,
+    "line": 141,
+    "start": 10596,
+    "end": 10625,
     "q": "\""
    }
   ],
@@ -4021,9 +4021,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 121,
-    "start": 9646,
-    "end": 9652,
+    "line": 142,
+    "start": 10648,
+    "end": 10654,
     "q": "\""
    }
   ],
@@ -4036,9 +4036,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 121,
-    "start": 9703,
-    "end": 9742,
+    "line": 142,
+    "start": 10705,
+    "end": 10744,
     "q": "\""
    }
   ],
@@ -4051,9 +4051,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 122,
-    "start": 9765,
-    "end": 9770,
+    "line": 143,
+    "start": 10767,
+    "end": 10772,
     "q": "\""
    }
   ],
@@ -4066,9 +4066,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 122,
-    "start": 9821,
-    "end": 9856,
+    "line": 143,
+    "start": 10823,
+    "end": 10858,
     "q": "\""
    }
   ],
@@ -4081,9 +4081,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 123,
-    "start": 9880,
-    "end": 9886,
+    "line": 144,
+    "start": 10882,
+    "end": 10888,
     "q": "\""
    }
   ],
@@ -4096,9 +4096,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 123,
-    "start": 9937,
-    "end": 9959,
+    "line": 144,
+    "start": 10939,
+    "end": 10961,
     "q": "\""
    }
   ],
@@ -4111,9 +4111,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 124,
-    "start": 9981,
-    "end": 9986,
+    "line": 145,
+    "start": 10983,
+    "end": 10988,
     "q": "\""
    }
   ],
@@ -4126,9 +4126,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 124,
-    "start": 10036,
-    "end": 10047,
+    "line": 145,
+    "start": 11038,
+    "end": 11049,
     "q": "\""
    }
   ],
@@ -4141,9 +4141,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 125,
-    "start": 10070,
-    "end": 10076,
+    "line": 146,
+    "start": 11072,
+    "end": 11078,
     "q": "\""
    }
   ],
@@ -4156,9 +4156,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 125,
-    "start": 10127,
-    "end": 10166,
+    "line": 146,
+    "start": 11129,
+    "end": 11168,
     "q": "\""
    }
   ],
@@ -4171,9 +4171,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 126,
-    "start": 10192,
-    "end": 10197,
+    "line": 147,
+    "start": 11194,
+    "end": 11199,
     "q": "\""
    }
   ],
@@ -4186,9 +4186,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 126,
-    "start": 10248,
-    "end": 10274,
+    "line": 147,
+    "start": 11250,
+    "end": 11276,
     "q": "\""
    }
   ],
@@ -4201,9 +4201,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 127,
-    "start": 10299,
-    "end": 10304,
+    "line": 148,
+    "start": 11301,
+    "end": 11306,
     "q": "\""
    }
   ],
@@ -4216,9 +4216,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 127,
-    "start": 10355,
-    "end": 10391,
+    "line": 148,
+    "start": 11357,
+    "end": 11393,
     "q": "\""
    }
   ],
@@ -4231,9 +4231,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 130,
-    "start": 10613,
-    "end": 10619,
+    "line": 151,
+    "start": 11615,
+    "end": 11621,
     "q": "\""
    }
   ],
@@ -4246,9 +4246,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 130,
-    "start": 10672,
-    "end": 10685,
+    "line": 151,
+    "start": 11674,
+    "end": 11687,
     "q": "\""
    }
   ],
@@ -4261,9 +4261,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 130,
-    "start": 10697,
-    "end": 10711,
+    "line": 151,
+    "start": 11699,
+    "end": 11713,
     "q": "\""
    }
   ],
@@ -4276,9 +4276,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 131,
-    "start": 10736,
-    "end": 10740,
+    "line": 152,
+    "start": 11738,
+    "end": 11742,
     "q": "\""
    }
   ],
@@ -4291,9 +4291,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 131,
-    "start": 10793,
-    "end": 10808,
+    "line": 152,
+    "start": 11795,
+    "end": 11810,
     "q": "\""
    }
   ],
@@ -4306,9 +4306,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 131,
-    "start": 10820,
-    "end": 10834,
+    "line": 152,
+    "start": 11822,
+    "end": 11836,
     "q": "\""
    }
   ],
@@ -4321,9 +4321,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 132,
-    "start": 10858,
-    "end": 10862,
+    "line": 153,
+    "start": 11860,
+    "end": 11864,
     "q": "\""
    }
   ],
@@ -4336,9 +4336,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 132,
-    "start": 10915,
-    "end": 10928,
+    "line": 153,
+    "start": 11917,
+    "end": 11930,
     "q": "\""
    }
   ],
@@ -4351,9 +4351,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 132,
-    "start": 10940,
-    "end": 10954,
+    "line": 153,
+    "start": 11942,
+    "end": 11956,
     "q": "\""
    }
   ],
@@ -4366,9 +4366,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 133,
-    "start": 10975,
-    "end": 10981,
+    "line": 154,
+    "start": 11977,
+    "end": 11983,
     "q": "\""
    }
   ],
@@ -4381,9 +4381,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 133,
-    "start": 11034,
-    "end": 11047,
+    "line": 154,
+    "start": 12036,
+    "end": 12049,
     "q": "\""
    }
   ],
@@ -4396,9 +4396,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 133,
-    "start": 11059,
-    "end": 11071,
+    "line": 154,
+    "start": 12061,
+    "end": 12073,
     "q": "\""
    }
   ],
@@ -4411,9 +4411,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 134,
-    "start": 11092,
-    "end": 11096,
+    "line": 155,
+    "start": 12094,
+    "end": 12098,
     "q": "\""
    }
   ],
@@ -4426,9 +4426,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 134,
-    "start": 11149,
-    "end": 11162,
+    "line": 155,
+    "start": 12151,
+    "end": 12164,
     "q": "\""
    }
   ],
@@ -4441,9 +4441,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 134,
-    "start": 11174,
-    "end": 11189,
+    "line": 155,
+    "start": 12176,
+    "end": 12191,
     "q": "\""
    }
   ],
@@ -4456,9 +4456,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 135,
-    "start": 11213,
-    "end": 11217,
+    "line": 156,
+    "start": 12215,
+    "end": 12219,
     "q": "\""
    }
   ],
@@ -4471,9 +4471,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 135,
-    "start": 11270,
-    "end": 11283,
+    "line": 156,
+    "start": 12272,
+    "end": 12285,
     "q": "\""
    }
   ],
@@ -4486,9 +4486,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 135,
-    "start": 11295,
-    "end": 11309,
+    "line": 156,
+    "start": 12297,
+    "end": 12311,
     "q": "\""
    }
   ],
@@ -4501,9 +4501,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 137,
-    "start": 11439,
-    "end": 11444,
+    "line": 158,
+    "start": 12441,
+    "end": 12446,
     "q": "\""
    }
   ],
@@ -4516,9 +4516,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 137,
-    "start": 11495,
-    "end": 11523,
+    "line": 158,
+    "start": 12497,
+    "end": 12525,
     "q": "\""
    }
   ],
@@ -4531,9 +4531,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 138,
-    "start": 11546,
-    "end": 11551,
+    "line": 159,
+    "start": 12548,
+    "end": 12553,
     "q": "\""
    }
   ],
@@ -4546,9 +4546,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 138,
-    "start": 11602,
-    "end": 11627,
+    "line": 159,
+    "start": 12604,
+    "end": 12629,
     "q": "\""
    }
   ],
@@ -4561,9 +4561,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 139,
-    "start": 11652,
-    "end": 11658,
+    "line": 160,
+    "start": 12654,
+    "end": 12660,
     "q": "\""
    }
   ],
@@ -4576,9 +4576,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 139,
-    "start": 11710,
-    "end": 11762,
+    "line": 160,
+    "start": 12712,
+    "end": 12764,
     "q": "\""
    }
   ],
@@ -4591,9 +4591,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 140,
-    "start": 11787,
-    "end": 11791,
+    "line": 161,
+    "start": 12789,
+    "end": 12793,
     "q": "\""
    }
   ],
@@ -4606,9 +4606,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 140,
-    "start": 11843,
-    "end": 11886,
+    "line": 161,
+    "start": 12845,
+    "end": 12888,
     "q": "\""
    }
   ],
@@ -4621,9 +4621,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 141,
-    "start": 11907,
-    "end": 11913,
+    "line": 162,
+    "start": 12909,
+    "end": 12915,
     "q": "\""
    }
   ],
@@ -4636,9 +4636,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 141,
-    "start": 11965,
-    "end": 12011,
+    "line": 162,
+    "start": 12967,
+    "end": 13013,
     "q": "\""
    }
   ],
@@ -4651,9 +4651,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 142,
-    "start": 12033,
-    "end": 12039,
+    "line": 163,
+    "start": 13035,
+    "end": 13041,
     "q": "\""
    }
   ],
@@ -4666,9 +4666,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 142,
-    "start": 12091,
-    "end": 12128,
+    "line": 163,
+    "start": 13093,
+    "end": 13130,
     "q": "\""
    }
   ],
@@ -4681,9 +4681,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 144,
-    "start": 12253,
-    "end": 12259,
+    "line": 165,
+    "start": 13255,
+    "end": 13261,
     "q": "\""
    }
   ],
@@ -4696,9 +4696,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 144,
-    "start": 12310,
-    "end": 12347,
+    "line": 165,
+    "start": 13312,
+    "end": 13349,
     "q": "\""
    }
   ],
@@ -4711,9 +4711,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 145,
-    "start": 12371,
-    "end": 12377,
+    "line": 166,
+    "start": 13373,
+    "end": 13379,
     "q": "\""
    }
   ],
@@ -4726,9 +4726,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 145,
-    "start": 12428,
-    "end": 12488,
+    "line": 166,
+    "start": 13430,
+    "end": 13490,
     "q": "\""
    }
   ],
@@ -4741,9 +4741,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 146,
-    "start": 12512,
-    "end": 12518,
+    "line": 167,
+    "start": 13514,
+    "end": 13520,
     "q": "\""
    }
   ],
@@ -4756,9 +4756,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 146,
-    "start": 12569,
-    "end": 12623,
+    "line": 167,
+    "start": 13571,
+    "end": 13625,
     "q": "\""
    }
   ],
@@ -4771,9 +4771,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 147,
-    "start": 12645,
-    "end": 12651,
+    "line": 168,
+    "start": 13647,
+    "end": 13653,
     "q": "\""
    }
   ],
@@ -4786,9 +4786,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 147,
-    "start": 12702,
-    "end": 12732,
+    "line": 168,
+    "start": 13704,
+    "end": 13734,
     "q": "\""
    }
   ],
@@ -4801,9 +4801,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 148,
-    "start": 12755,
-    "end": 12760,
+    "line": 169,
+    "start": 13757,
+    "end": 13762,
     "q": "\""
    }
   ],
@@ -4816,9 +4816,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 148,
-    "start": 12812,
-    "end": 12844,
+    "line": 169,
+    "start": 13814,
+    "end": 13846,
     "q": "\""
    }
   ],
@@ -4831,9 +4831,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 149,
-    "start": 12865,
-    "end": 12871,
+    "line": 170,
+    "start": 13867,
+    "end": 13873,
     "q": "\""
    }
   ],
@@ -4846,9 +4846,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 149,
-    "start": 12921,
-    "end": 12975,
+    "line": 170,
+    "start": 13923,
+    "end": 13977,
     "q": "\""
    }
   ],
@@ -4861,9 +4861,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 150,
-    "start": 12998,
-    "end": 13004,
+    "line": 171,
+    "start": 14000,
+    "end": 14006,
     "q": "\""
    }
   ],
@@ -4876,9 +4876,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 150,
-    "start": 13055,
-    "end": 13155,
+    "line": 171,
+    "start": 14057,
+    "end": 14157,
     "q": "\""
    }
   ],
@@ -4891,9 +4891,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 152,
-    "start": 13229,
-    "end": 13235,
+    "line": 173,
+    "start": 14231,
+    "end": 14237,
     "q": "\""
    }
   ],
@@ -4906,9 +4906,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 152,
-    "start": 13286,
-    "end": 13319,
+    "line": 173,
+    "start": 14288,
+    "end": 14321,
     "q": "\""
    }
   ],
@@ -4921,9 +4921,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 153,
-    "start": 13339,
-    "end": 13345,
+    "line": 174,
+    "start": 14341,
+    "end": 14347,
     "q": "\""
    }
   ],
@@ -4936,9 +4936,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 153,
-    "start": 13396,
-    "end": 13466,
+    "line": 174,
+    "start": 14398,
+    "end": 14468,
     "q": "\""
    }
   ],
@@ -4951,9 +4951,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 154,
-    "start": 13489,
-    "end": 13495,
+    "line": 175,
+    "start": 14491,
+    "end": 14497,
     "q": "\""
    }
   ],
@@ -4966,9 +4966,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 154,
-    "start": 13545,
-    "end": 13623,
+    "line": 175,
+    "start": 14547,
+    "end": 14625,
     "q": "\""
    }
   ],
@@ -4981,9 +4981,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 222,
-    "start": 17050,
-    "end": 17060,
+    "line": 243,
+    "start": 18055,
+    "end": 18065,
     "q": "\""
    }
   ],
@@ -4996,9 +4996,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 223,
-    "start": 17095,
-    "end": 17104,
+    "line": 244,
+    "start": 18100,
+    "end": 18109,
     "q": "\""
    }
   ],
@@ -5011,9 +5011,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 224,
-    "start": 17142,
-    "end": 17155,
+    "line": 245,
+    "start": 18147,
+    "end": 18160,
     "q": "\""
    }
   ],
@@ -5026,9 +5026,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 225,
-    "start": 17198,
-    "end": 17210,
+    "line": 246,
+    "start": 18203,
+    "end": 18215,
     "q": "\""
    }
   ],
@@ -5041,9 +5041,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 226,
-    "start": 17268,
-    "end": 17288,
+    "line": 247,
+    "start": 18273,
+    "end": 18293,
     "q": "\""
    }
   ],
@@ -5056,9 +5056,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 227,
-    "start": 17325,
-    "end": 17342,
+    "line": 248,
+    "start": 18330,
+    "end": 18347,
     "q": "\""
    }
   ],
@@ -5071,9 +5071,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 228,
-    "start": 17398,
-    "end": 17420,
+    "line": 249,
+    "start": 18403,
+    "end": 18425,
     "q": "\""
    }
   ],
@@ -5086,9 +5086,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17458,
-    "end": 17462,
+    "line": 251,
+    "start": 18466,
+    "end": 18470,
     "q": "\""
    }
   ],
@@ -5101,9 +5101,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17473,
-    "end": 17478,
+    "line": 251,
+    "start": 18481,
+    "end": 18486,
     "q": "\""
    }
   ],
@@ -5116,9 +5116,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17488,
-    "end": 17493,
+    "line": 251,
+    "start": 18496,
+    "end": 18501,
     "q": "\""
    }
   ],
@@ -5131,9 +5131,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17503,
-    "end": 17507,
+    "line": 251,
+    "start": 18511,
+    "end": 18515,
     "q": "\""
    }
   ],
@@ -5146,9 +5146,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17518,
-    "end": 17524,
+    "line": 251,
+    "start": 18526,
+    "end": 18532,
     "q": "\""
    }
   ],
@@ -5161,9 +5161,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17536,
-    "end": 17540,
+    "line": 251,
+    "start": 18544,
+    "end": 18548,
     "q": "\""
    }
   ],
@@ -5176,9 +5176,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 230,
-    "start": 17552,
-    "end": 17558,
+    "line": 251,
+    "start": 18560,
+    "end": 18566,
     "q": "\""
    }
   ],
@@ -5191,9 +5191,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 253,
-    "start": 19593,
-    "end": 19599,
+    "line": 274,
+    "start": 20604,
+    "end": 20610,
     "q": "\""
    }
   ],
@@ -5206,9 +5206,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 255,
-    "start": 19914,
-    "end": 19920,
+    "line": 276,
+    "start": 20925,
+    "end": 20931,
     "q": "\""
    }
   ],
@@ -5221,9 +5221,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 257,
-    "start": 20253,
-    "end": 20259,
+    "line": 278,
+    "start": 21264,
+    "end": 21270,
     "q": "\""
    }
   ],
@@ -5236,9 +5236,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 259,
-    "start": 20577,
-    "end": 20583,
+    "line": 280,
+    "start": 21588,
+    "end": 21594,
     "q": "\""
    }
   ],
@@ -5251,9 +5251,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 261,
-    "start": 20908,
-    "end": 20915,
+    "line": 282,
+    "start": 21919,
+    "end": 21926,
     "q": "\""
    }
   ],
@@ -5266,9 +5266,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 267,
-    "start": 21452,
-    "end": 21478,
+    "line": 288,
+    "start": 22466,
+    "end": 22492,
     "q": "\""
    }
   ],
@@ -5281,9 +5281,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 268,
-    "start": 21511,
-    "end": 21545,
+    "line": 289,
+    "start": 22525,
+    "end": 22559,
     "q": "\""
    }
   ],
@@ -5296,9 +5296,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 268,
-    "start": 21555,
-    "end": 21574,
+    "line": 289,
+    "start": 22569,
+    "end": 22588,
     "q": "\""
    }
   ],
@@ -5311,9 +5311,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 269,
-    "start": 21597,
-    "end": 21627,
+    "line": 290,
+    "start": 22611,
+    "end": 22641,
     "q": "\""
    }
   ],
@@ -5326,9 +5326,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 269,
-    "start": 21637,
-    "end": 21659,
+    "line": 290,
+    "start": 22651,
+    "end": 22673,
     "q": "\""
    }
   ],
@@ -5341,9 +5341,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 270,
-    "start": 21685,
-    "end": 21718,
+    "line": 291,
+    "start": 22699,
+    "end": 22732,
     "q": "\""
    }
   ],
@@ -5356,9 +5356,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 270,
-    "start": 21728,
-    "end": 21746,
+    "line": 291,
+    "start": 22742,
+    "end": 22760,
     "q": "\""
    }
   ],
@@ -5371,9 +5371,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 271,
-    "start": 21771,
-    "end": 21812,
+    "line": 292,
+    "start": 22785,
+    "end": 22826,
     "q": "\""
    }
   ],
@@ -5386,9 +5386,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 271,
-    "start": 21822,
-    "end": 21847,
+    "line": 292,
+    "start": 22836,
+    "end": 22861,
     "q": "\""
    }
   ],
@@ -5401,9 +5401,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 293,
-    "start": 22996,
-    "end": 23001,
+    "line": 314,
+    "start": 24013,
+    "end": 24018,
     "q": "\""
    }
   ],
@@ -5416,9 +5416,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 294,
-    "start": 23055,
-    "end": 23060,
+    "line": 315,
+    "start": 24072,
+    "end": 24077,
     "q": "\""
    }
   ],
@@ -5431,9 +5431,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 295,
-    "start": 23206,
-    "end": 23212,
+    "line": 316,
+    "start": 24223,
+    "end": 24229,
     "q": "\""
    }
   ],
@@ -5446,9 +5446,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 334,
-    "start": 27213,
-    "end": 27218,
+    "line": 355,
+    "start": 28233,
+    "end": 28238,
     "q": "\""
    }
   ],
@@ -5461,9 +5461,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 334,
-    "start": 27228,
-    "end": 27239,
+    "line": 355,
+    "start": 28248,
+    "end": 28259,
     "q": "\""
    }
   ],
@@ -5476,9 +5476,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 335,
-    "start": 27260,
-    "end": 27266,
+    "line": 356,
+    "start": 28280,
+    "end": 28286,
     "q": "\""
    }
   ],
@@ -5491,9 +5491,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 335,
-    "start": 27276,
-    "end": 27288,
+    "line": 356,
+    "start": 28296,
+    "end": 28308,
     "q": "\""
    }
   ],
@@ -5506,9 +5506,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 336,
-    "start": 27311,
-    "end": 27315,
+    "line": 357,
+    "start": 28331,
+    "end": 28335,
     "q": "\""
    }
   ],
@@ -5521,9 +5521,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 336,
-    "start": 27325,
-    "end": 27341,
+    "line": 357,
+    "start": 28345,
+    "end": 28361,
     "q": "\""
    }
   ],
@@ -5536,9 +5536,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 337,
-    "start": 27364,
-    "end": 27370,
+    "line": 358,
+    "start": 28384,
+    "end": 28390,
     "q": "\""
    }
   ],
@@ -5551,9 +5551,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 337,
-    "start": 27380,
-    "end": 27413,
+    "line": 358,
+    "start": 28400,
+    "end": 28433,
     "q": "\""
    }
   ],
@@ -5566,9 +5566,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 338,
-    "start": 27437,
-    "end": 27443,
+    "line": 359,
+    "start": 28457,
+    "end": 28463,
     "q": "\""
    }
   ],
@@ -5581,9 +5581,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 338,
-    "start": 27453,
-    "end": 27466,
+    "line": 359,
+    "start": 28473,
+    "end": 28486,
     "q": "\""
    }
   ],
@@ -5596,9 +5596,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 342,
-    "start": 27575,
-    "end": 27580,
+    "line": 363,
+    "start": 28598,
+    "end": 28603,
     "q": "\""
    }
   ],
@@ -5611,9 +5611,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 342,
-    "start": 27590,
-    "end": 27602,
+    "line": 363,
+    "start": 28613,
+    "end": 28625,
     "q": "\""
    }
   ],
@@ -5626,9 +5626,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 343,
-    "start": 27623,
-    "end": 27628,
+    "line": 364,
+    "start": 28646,
+    "end": 28651,
     "q": "\""
    }
   ],
@@ -5641,9 +5641,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 343,
-    "start": 27638,
-    "end": 27654,
+    "line": 364,
+    "start": 28661,
+    "end": 28677,
     "q": "\""
    }
   ],
@@ -5656,9 +5656,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 344,
-    "start": 27676,
-    "end": 27680,
+    "line": 365,
+    "start": 28699,
+    "end": 28703,
     "q": "\""
    }
   ],
@@ -5671,9 +5671,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 344,
-    "start": 27690,
-    "end": 27694,
+    "line": 365,
+    "start": 28713,
+    "end": 28717,
     "q": "\""
    }
   ],
@@ -5686,9 +5686,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 349,
-    "start": 27815,
-    "end": 27820,
+    "line": 370,
+    "start": 28841,
+    "end": 28846,
     "q": "\""
    }
   ],
@@ -5701,9 +5701,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 349,
-    "start": 27830,
-    "end": 27860,
+    "line": 370,
+    "start": 28856,
+    "end": 28886,
     "q": "\""
    }
   ],
@@ -5716,9 +5716,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 349,
-    "start": 27874,
-    "end": 27885,
+    "line": 370,
+    "start": 28900,
+    "end": 28911,
     "q": "\""
    }
   ],
@@ -5731,9 +5731,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 350,
-    "start": 27907,
-    "end": 27913,
+    "line": 371,
+    "start": 28933,
+    "end": 28939,
     "q": "\""
    }
   ],
@@ -5746,9 +5746,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 350,
-    "start": 27923,
-    "end": 27972,
+    "line": 371,
+    "start": 28949,
+    "end": 28998,
     "q": "\""
    }
   ],
@@ -5761,9 +5761,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 350,
-    "start": 27986,
-    "end": 27993,
+    "line": 371,
+    "start": 29012,
+    "end": 29019,
     "q": "\""
    }
   ],
@@ -5776,9 +5776,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 351,
-    "start": 28013,
-    "end": 28019,
+    "line": 372,
+    "start": 29039,
+    "end": 29045,
     "q": "\""
    }
   ],
@@ -5791,9 +5791,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 351,
-    "start": 28029,
-    "end": 28051,
+    "line": 372,
+    "start": 29055,
+    "end": 29077,
     "q": "\""
    }
   ],
@@ -5806,9 +5806,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 351,
-    "start": 28065,
-    "end": 28071,
+    "line": 372,
+    "start": 29091,
+    "end": 29097,
     "q": "\""
    }
   ],
@@ -5821,9 +5821,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 352,
-    "start": 28093,
-    "end": 28097,
+    "line": 373,
+    "start": 29119,
+    "end": 29123,
     "q": "\""
    }
   ],
@@ -5836,9 +5836,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 352,
-    "start": 28107,
-    "end": 28147,
+    "line": 373,
+    "start": 29133,
+    "end": 29173,
     "q": "\""
    }
   ],
@@ -5851,9 +5851,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 352,
-    "start": 28161,
-    "end": 28183,
+    "line": 373,
+    "start": 29187,
+    "end": 29209,
     "q": "\""
    }
   ],
@@ -5866,9 +5866,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 353,
-    "start": 28205,
-    "end": 28211,
+    "line": 374,
+    "start": 29231,
+    "end": 29237,
     "q": "\""
    }
   ],
@@ -5881,9 +5881,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 353,
-    "start": 28221,
-    "end": 28251,
+    "line": 374,
+    "start": 29247,
+    "end": 29277,
     "q": "\""
    }
   ],
@@ -5896,9 +5896,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 353,
-    "start": 28265,
-    "end": 28269,
+    "line": 374,
+    "start": 29291,
+    "end": 29295,
     "q": "\""
    }
   ],
@@ -5911,9 +5911,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 354,
-    "start": 28291,
-    "end": 28297,
+    "line": 375,
+    "start": 29317,
+    "end": 29323,
     "q": "\""
    }
   ],
@@ -5926,9 +5926,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 354,
-    "start": 28307,
-    "end": 28336,
+    "line": 375,
+    "start": 29333,
+    "end": 29362,
     "q": "\""
    }
   ],
@@ -5941,9 +5941,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 354,
-    "start": 28350,
-    "end": 28361,
+    "line": 375,
+    "start": 29376,
+    "end": 29387,
     "q": "\""
    }
   ],
@@ -5956,9 +5956,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 355,
-    "start": 28383,
-    "end": 28389,
+    "line": 376,
+    "start": 29409,
+    "end": 29415,
     "q": "\""
    }
   ],
@@ -5971,9 +5971,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 355,
-    "start": 28399,
-    "end": 28441,
+    "line": 376,
+    "start": 29425,
+    "end": 29467,
     "q": "\""
    }
   ],
@@ -5986,9 +5986,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 355,
-    "start": 28455,
-    "end": 28465,
+    "line": 376,
+    "start": 29481,
+    "end": 29491,
     "q": "\""
    }
   ],
@@ -6001,9 +6001,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 356,
-    "start": 28485,
-    "end": 28489,
+    "line": 377,
+    "start": 29511,
+    "end": 29515,
     "q": "\""
    }
   ],
@@ -6016,9 +6016,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 356,
-    "start": 28499,
-    "end": 28520,
+    "line": 377,
+    "start": 29525,
+    "end": 29546,
     "q": "\""
    }
   ],
@@ -6031,9 +6031,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 356,
-    "start": 28534,
-    "end": 28544,
+    "line": 377,
+    "start": 29560,
+    "end": 29570,
     "q": "\""
    }
   ],
@@ -6046,9 +6046,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 369,
-    "start": 29144,
-    "end": 29150,
+    "line": 390,
+    "start": 30173,
+    "end": 30179,
     "q": "\""
    }
   ],
@@ -6061,9 +6061,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 369,
-    "start": 29160,
-    "end": 29163,
+    "line": 390,
+    "start": 30189,
+    "end": 30192,
     "q": "\""
    }
   ],
@@ -6076,9 +6076,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 370,
-    "start": 29176,
-    "end": 29182,
+    "line": 391,
+    "start": 30205,
+    "end": 30211,
     "q": "\""
    }
   ],
@@ -6091,9 +6091,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 370,
-    "start": 29192,
-    "end": 29201,
+    "line": 391,
+    "start": 30221,
+    "end": 30230,
     "q": "\""
    }
   ],
@@ -6106,9 +6106,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 371,
-    "start": 29230,
-    "end": 29236,
+    "line": 392,
+    "start": 30259,
+    "end": 30265,
     "q": "\""
    }
   ],
@@ -6121,9 +6121,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 371,
-    "start": 29246,
-    "end": 29259,
+    "line": 392,
+    "start": 30275,
+    "end": 30288,
     "q": "\""
    }
   ],
@@ -6136,9 +6136,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 372,
-    "start": 29291,
-    "end": 29297,
+    "line": 393,
+    "start": 30320,
+    "end": 30326,
     "q": "\""
    }
   ],
@@ -6151,9 +6151,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 372,
-    "start": 29307,
-    "end": 29347,
+    "line": 393,
+    "start": 30336,
+    "end": 30376,
     "q": "\""
    }
   ],
@@ -6166,9 +6166,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 373,
-    "start": 29380,
-    "end": 29386,
+    "line": 394,
+    "start": 30409,
+    "end": 30415,
     "q": "\""
    }
   ],
@@ -6181,9 +6181,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 373,
-    "start": 29396,
-    "end": 29420,
+    "line": 394,
+    "start": 30425,
+    "end": 30449,
     "q": "\""
    }
   ],
@@ -6196,9 +6196,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 432,
-    "start": 32781,
-    "end": 32785,
+    "line": 453,
+    "start": 33813,
+    "end": 33817,
     "q": "\""
    }
   ],
@@ -6211,9 +6211,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 432,
-    "start": 32831,
-    "end": 32845,
+    "line": 453,
+    "start": 33863,
+    "end": 33877,
     "q": "\""
    }
   ],
@@ -6226,9 +6226,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 433,
-    "start": 32868,
-    "end": 32873,
+    "line": 454,
+    "start": 33900,
+    "end": 33905,
     "q": "\""
    }
   ],
@@ -6241,9 +6241,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 433,
-    "start": 32919,
-    "end": 32931,
+    "line": 454,
+    "start": 33951,
+    "end": 33963,
     "q": "\""
    }
   ],
@@ -6256,9 +6256,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 434,
-    "start": 32952,
-    "end": 32957,
+    "line": 455,
+    "start": 33984,
+    "end": 33989,
     "q": "\""
    }
   ],
@@ -6271,9 +6271,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 434,
-    "start": 33003,
-    "end": 33019,
+    "line": 455,
+    "start": 34035,
+    "end": 34051,
     "q": "\""
    }
   ],
@@ -6286,9 +6286,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 435,
-    "start": 33042,
-    "end": 33048,
+    "line": 456,
+    "start": 34074,
+    "end": 34080,
     "q": "\""
    }
   ],
@@ -6301,9 +6301,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 435,
-    "start": 33093,
-    "end": 33109,
+    "line": 456,
+    "start": 34125,
+    "end": 34141,
     "q": "\""
    }
   ],
@@ -6316,9 +6316,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 442,
-    "start": 33522,
-    "end": 33534,
+    "line": 463,
+    "start": 34557,
+    "end": 34569,
     "q": "\""
    }
   ],
@@ -6331,9 +6331,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 443,
-    "start": 33572,
-    "end": 33586,
+    "line": 464,
+    "start": 34607,
+    "end": 34621,
     "q": "\""
    }
   ],
@@ -6346,9 +6346,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 444,
-    "start": 33623,
-    "end": 33637,
+    "line": 465,
+    "start": 34658,
+    "end": 34672,
     "q": "\""
    }
   ],
@@ -6361,9 +6361,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 450,
-    "start": 33814,
-    "end": 33820,
+    "line": 471,
+    "start": 34852,
+    "end": 34858,
     "q": "\""
    }
   ],
@@ -6376,9 +6376,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 450,
-    "start": 33842,
-    "end": 33849,
+    "line": 471,
+    "start": 34880,
+    "end": 34887,
     "q": "\""
    }
   ],
@@ -6391,9 +6391,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 451,
-    "start": 33875,
-    "end": 33882,
+    "line": 472,
+    "start": 34913,
+    "end": 34920,
     "q": "\""
    }
   ],
@@ -6406,9 +6406,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 451,
-    "start": 33904,
-    "end": 33912,
+    "line": 472,
+    "start": 34942,
+    "end": 34950,
     "q": "\""
    }
   ],
@@ -6421,9 +6421,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 452,
-    "start": 33937,
-    "end": 33943,
+    "line": 473,
+    "start": 34975,
+    "end": 34981,
     "q": "\""
    }
   ],
@@ -6436,9 +6436,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 452,
-    "start": 33965,
-    "end": 33984,
+    "line": 473,
+    "start": 35003,
+    "end": 35022,
     "q": "\""
    }
   ],
@@ -6451,9 +6451,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 453,
-    "start": 34007,
-    "end": 34013,
+    "line": 474,
+    "start": 35045,
+    "end": 35051,
     "q": "\""
    }
   ],
@@ -6466,9 +6466,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 453,
-    "start": 34035,
-    "end": 34049,
+    "line": 474,
+    "start": 35073,
+    "end": 35087,
     "q": "\""
    }
   ],
@@ -6481,9 +6481,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 454,
-    "start": 34074,
-    "end": 34080,
+    "line": 475,
+    "start": 35112,
+    "end": 35118,
     "q": "\""
    }
   ],
@@ -6496,9 +6496,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 454,
-    "start": 34102,
-    "end": 34111,
+    "line": 475,
+    "start": 35140,
+    "end": 35149,
     "q": "\""
    }
   ],
@@ -6511,9 +6511,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 455,
-    "start": 34133,
-    "end": 34139,
+    "line": 476,
+    "start": 35171,
+    "end": 35177,
     "q": "\""
    }
   ],
@@ -6526,9 +6526,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 455,
-    "start": 34161,
-    "end": 34183,
+    "line": 476,
+    "start": 35199,
+    "end": 35221,
     "q": "\""
    }
   ],
@@ -6541,9 +6541,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 456,
-    "start": 34209,
-    "end": 34217,
+    "line": 477,
+    "start": 35247,
+    "end": 35255,
     "q": "\""
    }
   ],
@@ -6556,9 +6556,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 456,
-    "start": 34240,
-    "end": 34250,
+    "line": 477,
+    "start": 35278,
+    "end": 35288,
     "q": "\""
    }
   ],
@@ -6571,9 +6571,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 502,
-    "start": 38160,
-    "end": 38165,
+    "line": 523,
+    "start": 39201,
+    "end": 39206,
     "q": "\""
    }
   ],
@@ -6586,9 +6586,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 503,
-    "start": 38252,
-    "end": 38256,
+    "line": 524,
+    "start": 39293,
+    "end": 39297,
     "q": "\""
    }
   ],
@@ -6601,9 +6601,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 504,
-    "start": 38345,
-    "end": 38349,
+    "line": 525,
+    "start": 39386,
+    "end": 39390,
     "q": "\""
    }
   ],
@@ -6616,9 +6616,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 505,
-    "start": 38438,
-    "end": 38442,
+    "line": 526,
+    "start": 39479,
+    "end": 39483,
     "q": "\""
    }
   ],
@@ -6631,9 +6631,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 548,
-    "start": 40556,
-    "end": 40590,
+    "line": 569,
+    "start": 41599,
+    "end": 41633,
     "q": "\""
    }
   ],
@@ -6646,9 +6646,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 568,
-    "start": 41513,
-    "end": 41517,
+    "line": 657,
+    "start": 45258,
+    "end": 45262,
     "q": "\""
    }
   ],
@@ -6661,9 +6661,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 570,
-    "start": 41586,
-    "end": 41590,
+    "line": 659,
+    "start": 45334,
+    "end": 45338,
     "q": "\""
    }
   ],
@@ -6676,9 +6676,9 @@
   "refs": [
    {
     "file": "scripts/run/run_data.gd",
-    "line": 572,
-    "start": 41660,
-    "end": 41664,
+    "line": 661,
+    "start": 45411,
+    "end": 45415,
     "q": "\""
    }
   ],
@@ -6692,8 +6692,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 128,
-    "start": 7119,
-    "end": 7124,
+    "start": 7123,
+    "end": 7128,
     "q": "\""
    }
   ],
@@ -6707,8 +6707,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 158,
-    "start": 8737,
-    "end": 8753,
+    "start": 8751,
+    "end": 8767,
     "q": "\""
    }
   ],
@@ -6722,8 +6722,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 166,
-    "start": 9121,
-    "end": 9125,
+    "start": 9140,
+    "end": 9144,
     "q": "\""
    }
   ],
@@ -6737,8 +6737,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 172,
-    "start": 9564,
-    "end": 9580,
+    "start": 9588,
+    "end": 9604,
     "q": "\""
    }
   ],
@@ -6752,8 +6752,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 191,
-    "start": 10730,
-    "end": 10734,
+    "start": 10764,
+    "end": 10768,
     "q": "\""
    }
   ],
@@ -6767,8 +6767,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 192,
-    "start": 10837,
-    "end": 10860,
+    "start": 10881,
+    "end": 10904,
     "q": "\""
    }
   ],
@@ -6782,8 +6782,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 218,
-    "start": 12264,
-    "end": 12278,
+    "start": 12313,
+    "end": 12327,
     "q": "\""
    }
   ],
@@ -6797,8 +6797,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 219,
-    "start": 12315,
-    "end": 12335,
+    "start": 12369,
+    "end": 12389,
     "q": "\""
    }
   ],
@@ -6812,8 +6812,8 @@
    {
     "file": "scripts/run/run_fleet_art.gd",
     "line": 237,
-    "start": 13238,
-    "end": 13260,
+    "start": 13297,
+    "end": 13319,
     "q": "\""
    }
   ],
@@ -6827,8 +6827,8 @@
    {
     "file": "scripts/run/run_fx.gd",
     "line": 303,
-    "start": 14226,
-    "end": 14230,
+    "start": 14230,
+    "end": 14234,
     "q": "\""
    }
   ],
@@ -6842,15 +6842,15 @@
    {
     "file": "scripts/run/run_fx.gd",
     "line": 305,
-    "start": 14420,
-    "end": 14440,
+    "start": 14429,
+    "end": 14449,
     "q": "\""
    },
    {
     "file": "scripts/run/run_fx.gd",
     "line": 359,
-    "start": 17138,
-    "end": 17158,
+    "start": 17157,
+    "end": 17177,
     "q": "\""
    }
   ],
@@ -6864,8 +6864,8 @@
    {
     "file": "scripts/run/run_fx.gd",
     "line": 309,
-    "start": 14697,
-    "end": 14709,
+    "start": 14711,
+    "end": 14723,
     "q": "\""
    }
   ],
@@ -6879,8 +6879,8 @@
    {
     "file": "scripts/run/run_fx.gd",
     "line": 367,
-    "start": 17659,
-    "end": 17664,
+    "start": 17683,
+    "end": 17688,
     "q": "\""
    }
   ],
@@ -6894,8 +6894,8 @@
    {
     "file": "scripts/run/run_fx.gd",
     "line": 565,
-    "start": 28709,
-    "end": 28714,
+    "start": 28748,
+    "end": 28753,
     "q": "\""
    }
   ],
@@ -6908,9 +6908,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1731,
-    "end": 1735,
+    "line": 42,
+    "start": 1990,
+    "end": 1994,
     "q": "\""
    }
   ],
@@ -6923,9 +6923,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1745,
-    "end": 1749,
+    "line": 42,
+    "start": 2004,
+    "end": 2008,
     "q": "\""
    }
   ],
@@ -6938,9 +6938,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1759,
-    "end": 1765,
+    "line": 42,
+    "start": 2018,
+    "end": 2024,
     "q": "\""
    }
   ],
@@ -6953,9 +6953,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1775,
-    "end": 1779,
+    "line": 42,
+    "start": 2034,
+    "end": 2038,
     "q": "\""
    }
   ],
@@ -6968,9 +6968,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1790,
-    "end": 1796,
+    "line": 42,
+    "start": 2049,
+    "end": 2055,
     "q": "\""
    }
   ],
@@ -6983,9 +6983,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1806,
-    "end": 1811,
+    "line": 42,
+    "start": 2065,
+    "end": 2070,
     "q": "\""
    }
   ],
@@ -6998,9 +6998,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1821,
-    "end": 1825,
+    "line": 42,
+    "start": 2080,
+    "end": 2084,
     "q": "\""
    }
   ],
@@ -7013,9 +7013,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1834,
-    "end": 1838,
+    "line": 42,
+    "start": 2093,
+    "end": 2097,
     "q": "\""
    }
   ],
@@ -7028,9 +7028,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1849,
-    "end": 1853,
+    "line": 42,
+    "start": 2108,
+    "end": 2112,
     "q": "\""
    }
   ],
@@ -7043,9 +7043,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1865,
-    "end": 1869,
+    "line": 42,
+    "start": 2124,
+    "end": 2128,
     "q": "\""
    }
   ],
@@ -7058,9 +7058,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 38,
-    "start": 1879,
-    "end": 1883,
+    "line": 42,
+    "start": 2138,
+    "end": 2142,
     "q": "\""
    }
   ],
@@ -7073,9 +7073,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 182,
-    "start": 7951,
-    "end": 7955,
+    "line": 194,
+    "start": 8642,
+    "end": 8646,
     "q": "\""
    }
   ],
@@ -7088,9 +7088,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 280,
-    "start": 11508,
-    "end": 11512,
+    "line": 292,
+    "start": 12204,
+    "end": 12208,
     "q": "\""
    }
   ],
@@ -7103,9 +7103,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 281,
-    "start": 11608,
-    "end": 11612,
+    "line": 293,
+    "start": 12309,
+    "end": 12313,
     "q": "\""
    }
   ],
@@ -7118,9 +7118,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 281,
-    "start": 11622,
-    "end": 11629,
+    "line": 293,
+    "start": 12328,
+    "end": 12335,
     "q": "\""
    }
   ],
@@ -7133,16 +7133,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 281,
-    "start": 11639,
-    "end": 11644,
+    "line": 293,
+    "start": 12350,
+    "end": 12355,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 72,
-    "start": 3365,
-    "end": 3370,
+    "start": 3369,
+    "end": 3374,
     "q": "\""
    }
   ],
@@ -7155,9 +7155,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 282,
-    "start": 11693,
-    "end": 11704,
+    "line": 294,
+    "start": 12409,
+    "end": 12420,
     "q": "\""
    }
   ],
@@ -7170,9 +7170,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 282,
-    "start": 11743,
-    "end": 11761,
+    "line": 294,
+    "start": 12464,
+    "end": 12482,
     "q": "\""
    }
   ],
@@ -7185,9 +7185,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 283,
-    "start": 11823,
-    "end": 11839,
+    "line": 295,
+    "start": 12549,
+    "end": 12565,
     "q": "\""
    }
   ],
@@ -7200,9 +7200,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 286,
-    "start": 12130,
-    "end": 12153,
+    "line": 298,
+    "start": 12861,
+    "end": 12884,
     "q": "\""
    }
   ],
@@ -7215,9 +7215,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 287,
-    "start": 12204,
-    "end": 12210,
+    "line": 299,
+    "start": 12940,
+    "end": 12946,
     "q": "\""
    }
   ],
@@ -7230,9 +7230,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 292,
-    "start": 12383,
-    "end": 12397,
+    "line": 304,
+    "start": 13124,
+    "end": 13138,
     "q": "\""
    }
   ],
@@ -7245,9 +7245,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 305,
-    "start": 12755,
-    "end": 12767,
+    "line": 317,
+    "start": 13501,
+    "end": 13513,
     "q": "\""
    }
   ],
@@ -7260,9 +7260,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 308,
-    "start": 12919,
-    "end": 12924,
+    "line": 320,
+    "start": 13670,
+    "end": 13675,
     "q": "\""
    }
   ],
@@ -7275,9 +7275,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 324,
-    "start": 13468,
-    "end": 13481,
+    "line": 336,
+    "start": 14224,
+    "end": 14237,
     "q": "\""
    }
   ],
@@ -7290,9 +7290,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 408,
-    "start": 15794,
-    "end": 15815,
+    "line": 420,
+    "start": 16555,
+    "end": 16576,
     "q": "\""
    }
   ],
@@ -7305,16 +7305,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 486,
-    "start": 19516,
-    "end": 19522,
+    "line": 498,
+    "start": 20282,
+    "end": 20288,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 698,
-    "start": 29107,
-    "end": 29113,
+    "line": 710,
+    "start": 29958,
+    "end": 29964,
     "q": "\""
    }
   ],
@@ -7327,9 +7327,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 487,
-    "start": 19608,
-    "end": 19630,
+    "line": 499,
+    "start": 20379,
+    "end": 20401,
     "q": "\""
    }
   ],
@@ -7342,9 +7342,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 487,
-    "start": 19656,
-    "end": 19686,
+    "line": 499,
+    "start": 20432,
+    "end": 20462,
     "q": "\""
    }
   ],
@@ -7357,9 +7357,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22356,
-    "end": 22371,
+    "line": 568,
+    "start": 23137,
+    "end": 23152,
     "q": "\""
    }
   ],
@@ -7372,16 +7372,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22381,
-    "end": 22400,
+    "line": 568,
+    "start": 23167,
+    "end": 23186,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1031,
-    "start": 45957,
-    "end": 45976,
+    "line": 1044,
+    "start": 46702,
+    "end": 46721,
     "q": "\""
    }
   ],
@@ -7394,9 +7394,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22415,
-    "end": 22428,
+    "line": 568,
+    "start": 23206,
+    "end": 23219,
     "q": "\""
    }
   ],
@@ -7409,9 +7409,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22439,
-    "end": 22467,
+    "line": 568,
+    "start": 23235,
+    "end": 23263,
     "q": "\""
    }
   ],
@@ -7424,9 +7424,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 556,
-    "start": 22482,
-    "end": 22504,
+    "line": 568,
+    "start": 23283,
+    "end": 23305,
     "q": "\""
    }
   ],
@@ -7439,9 +7439,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 557,
-    "start": 22549,
-    "end": 22568,
+    "line": 569,
+    "start": 23355,
+    "end": 23374,
     "q": "\""
    }
   ],
@@ -7454,9 +7454,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 557,
-    "start": 22577,
-    "end": 22595,
+    "line": 569,
+    "start": 23388,
+    "end": 23406,
     "q": "\""
    }
   ],
@@ -7469,9 +7469,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 557,
-    "start": 22604,
-    "end": 22613,
+    "line": 569,
+    "start": 23420,
+    "end": 23429,
     "q": "\""
    }
   ],
@@ -7484,16 +7484,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 620,
-    "start": 25545,
-    "end": 25560,
+    "line": 632,
+    "start": 26366,
+    "end": 26381,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 624,
-    "start": 25717,
-    "end": 25732,
+    "line": 636,
+    "start": 26548,
+    "end": 26563,
     "q": "\""
    }
   ],
@@ -7506,9 +7506,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 623,
-    "start": 25641,
-    "end": 25657,
+    "line": 635,
+    "start": 26467,
+    "end": 26483,
     "q": "\""
    }
   ],
@@ -7521,9 +7521,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 626,
-    "start": 25779,
-    "end": 25795,
+    "line": 638,
+    "start": 26615,
+    "end": 26631,
     "q": "\""
    }
   ],
@@ -7536,16 +7536,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 680,
-    "start": 28354,
-    "end": 28370,
+    "line": 692,
+    "start": 29195,
+    "end": 29211,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 85,
-    "start": 4191,
-    "end": 4207,
+    "start": 4225,
+    "end": 4241,
     "q": "\""
    }
   ],
@@ -7558,16 +7558,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 682,
-    "start": 28436,
-    "end": 28453,
+    "line": 694,
+    "start": 29282,
+    "end": 29299,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 85,
-    "start": 4260,
-    "end": 4277,
+    "start": 4299,
+    "end": 4316,
     "q": "\""
    }
   ],
@@ -7580,9 +7580,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 699,
-    "start": 29211,
-    "end": 29237,
+    "line": 711,
+    "start": 30067,
+    "end": 30093,
     "q": "\""
    }
   ],
@@ -7595,9 +7595,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 699,
-    "start": 29263,
-    "end": 29297,
+    "line": 711,
+    "start": 30124,
+    "end": 30158,
     "q": "\""
    }
   ],
@@ -7610,9 +7610,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 977,
-    "start": 40571,
-    "end": 40575,
+    "line": 989,
+    "start": 41452,
+    "end": 41456,
     "q": "\""
    }
   ],
@@ -7625,9 +7625,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 978,
-    "start": 40647,
-    "end": 40658,
+    "line": 990,
+    "start": 41533,
+    "end": 41544,
     "q": "\""
    }
   ],
@@ -7640,9 +7640,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 981,
-    "start": 40918,
-    "end": 40939,
+    "line": 993,
+    "start": 41809,
+    "end": 41830,
     "q": "\""
    }
   ],
@@ -7655,9 +7655,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 981,
-    "start": 40964,
-    "end": 40971,
+    "line": 993,
+    "start": 41860,
+    "end": 41867,
     "q": "\""
    }
   ],
@@ -7670,9 +7670,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 981,
-    "start": 40975,
-    "end": 40990,
+    "line": 993,
+    "start": 41876,
+    "end": 41891,
     "q": "\""
    }
   ],
@@ -7685,9 +7685,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 982,
-    "start": 41088,
-    "end": 41102,
+    "line": 994,
+    "start": 41994,
+    "end": 42008,
     "q": "\""
    }
   ],
@@ -7700,9 +7700,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 985,
-    "start": 41269,
-    "end": 41279,
+    "line": 997,
+    "start": 42180,
+    "end": 42190,
     "q": "\""
    }
   ],
@@ -7715,30 +7715,30 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1145,
-    "start": 47858,
-    "end": 47862,
+    "line": 1159,
+    "start": 48997,
+    "end": 49001,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 828,
-    "start": 37349,
-    "end": 37353,
+    "start": 37423,
+    "end": 37427,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stakes.gd",
     "line": 905,
-    "start": 39584,
-    "end": 39588,
+    "start": 39588,
+    "end": 39592,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1022,
-    "start": 45689,
-    "end": 45693,
+    "line": 1035,
+    "start": 46404,
+    "end": 46408,
     "q": "\""
    }
   ],
@@ -7751,9 +7751,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1159,
-    "start": 48499,
-    "end": 48504,
+    "line": 1175,
+    "start": 49811,
+    "end": 49816,
+    "q": "\""
+   },
+   {
+    "file": "scripts/run/run_main.gd",
+    "line": 1177,
+    "start": 49891,
+    "end": 49896,
     "q": "\""
    }
   ],
@@ -7766,9 +7773,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1185,
-    "start": 49666,
-    "end": 49671,
+    "line": 1203,
+    "start": 51063,
+    "end": 51068,
     "q": "\""
    }
   ],
@@ -7781,9 +7788,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1194,
-    "start": 50003,
-    "end": 50013,
+    "line": 1212,
+    "start": 51405,
+    "end": 51415,
     "q": "\""
    }
   ],
@@ -7796,9 +7803,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1198,
-    "start": 50303,
-    "end": 50315,
+    "line": 1216,
+    "start": 51710,
+    "end": 51722,
     "q": "\""
    }
   ],
@@ -7811,16 +7818,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1202,
-    "start": 50436,
-    "end": 50444,
+    "line": 1220,
+    "start": 51848,
+    "end": 51856,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1218,
-    "start": 51221,
-    "end": 51229,
+    "line": 1236,
+    "start": 52653,
+    "end": 52661,
     "q": "\""
    }
   ],
@@ -7833,9 +7840,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1202,
-    "start": 50566,
-    "end": 50572,
+    "line": 1220,
+    "start": 51983,
+    "end": 51989,
     "q": "\""
    }
   ],
@@ -7848,9 +7855,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1211,
-    "start": 50884,
-    "end": 50891,
+    "line": 1229,
+    "start": 52311,
+    "end": 52318,
     "q": "\""
    }
   ],
@@ -7863,9 +7870,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1218,
-    "start": 51301,
-    "end": 51307,
+    "line": 1236,
+    "start": 52738,
+    "end": 52744,
     "q": "\""
    }
   ],
@@ -7878,16 +7885,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1253,
-    "start": 52505,
-    "end": 52512,
+    "line": 1271,
+    "start": 53947,
+    "end": 53954,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 554,
-    "start": 24511,
-    "end": 24518,
+    "start": 24621,
+    "end": 24628,
     "q": "\""
    }
   ],
@@ -7900,9 +7907,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1254,
-    "start": 52606,
-    "end": 52626,
+    "line": 1272,
+    "start": 54053,
+    "end": 54073,
     "q": "\""
    }
   ],
@@ -7915,9 +7922,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1268,
-    "start": 53183,
-    "end": 53193,
+    "line": 1286,
+    "start": 54635,
+    "end": 54645,
     "q": "\""
    }
   ],
@@ -7930,9 +7937,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1289,
-    "start": 53930,
-    "end": 53949,
+    "line": 1307,
+    "start": 55387,
+    "end": 55406,
     "q": "\""
    }
   ],
@@ -7945,9 +7952,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1300,
-    "start": 54266,
-    "end": 54275,
+    "line": 1318,
+    "start": 55728,
+    "end": 55737,
     "q": "\""
    }
   ],
@@ -7960,16 +7967,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1305,
-    "start": 54539,
-    "end": 54546,
+    "line": 1323,
+    "start": 56006,
+    "end": 56013,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 480,
-    "start": 20664,
-    "end": 20671,
+    "start": 20764,
+    "end": 20771,
     "q": "\""
    }
   ],
@@ -7982,9 +7989,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1306,
-    "start": 54599,
-    "end": 54604,
+    "line": 1324,
+    "start": 56071,
+    "end": 56076,
     "q": "\""
    }
   ],
@@ -7997,9 +8004,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1346,
-    "start": 56288,
-    "end": 56300,
+    "line": 1364,
+    "start": 57765,
+    "end": 57777,
     "q": "\""
    }
   ],
@@ -8012,9 +8019,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1346,
-    "start": 56304,
-    "end": 56330,
+    "line": 1364,
+    "start": 57786,
+    "end": 57812,
     "q": "\""
    }
   ],
@@ -8027,9 +8034,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1353,
-    "start": 56591,
-    "end": 56603,
+    "line": 1371,
+    "start": 58078,
+    "end": 58090,
     "q": "\""
    }
   ],
@@ -8042,9 +8049,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1357,
-    "start": 56820,
-    "end": 56836,
+    "line": 1375,
+    "start": 58312,
+    "end": 58328,
     "q": "\""
    }
   ],
@@ -8057,9 +8064,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1358,
-    "start": 56943,
-    "end": 56950,
+    "line": 1376,
+    "start": 58440,
+    "end": 58447,
     "q": "\""
    }
   ],
@@ -8072,9 +8079,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1364,
-    "start": 57306,
-    "end": 57318,
+    "line": 1382,
+    "start": 58808,
+    "end": 58820,
     "q": "\""
    }
   ],
@@ -8087,9 +8094,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1364,
-    "start": 57357,
-    "end": 57390,
+    "line": 1382,
+    "start": 58864,
+    "end": 58897,
     "q": "\""
    }
   ],
@@ -8102,9 +8109,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1386,
-    "start": 58164,
-    "end": 58170,
+    "line": 1404,
+    "start": 59676,
+    "end": 59682,
     "q": "\""
    }
   ],
@@ -8117,9 +8124,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1392,
-    "start": 58272,
-    "end": 58279,
+    "line": 1410,
+    "start": 59789,
+    "end": 59796,
     "q": "\""
    }
   ],
@@ -8132,9 +8139,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1394,
-    "start": 58303,
-    "end": 58311,
+    "line": 1412,
+    "start": 59825,
+    "end": 59833,
     "q": "\""
    }
   ],
@@ -8147,9 +8154,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1396,
-    "start": 58334,
-    "end": 58343,
+    "line": 1414,
+    "start": 59861,
+    "end": 59870,
     "q": "\""
    }
   ],
@@ -8162,9 +8169,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1398,
-    "start": 58427,
-    "end": 58433,
+    "line": 1416,
+    "start": 59959,
+    "end": 59965,
     "q": "\""
    }
   ],
@@ -8177,16 +8184,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1442,
-    "start": 59876,
-    "end": 59892,
+    "line": 1460,
+    "start": 61428,
+    "end": 61444,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1548,
-    "start": 68455,
-    "end": 68471,
+    "start": 68774,
+    "end": 68790,
     "q": "\""
    }
   ],
@@ -8199,16 +8206,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1442,
-    "start": 59908,
-    "end": 59925,
+    "line": 1460,
+    "start": 61465,
+    "end": 61482,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1548,
-    "start": 68521,
-    "end": 68538,
+    "start": 68850,
+    "end": 68867,
     "q": "\""
    }
   ],
@@ -8221,9 +8228,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1443,
-    "start": 60001,
-    "end": 60007,
+    "line": 1461,
+    "start": 61563,
+    "end": 61569,
     "q": "\""
    }
   ],
@@ -8236,23 +8243,23 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1452,
-    "start": 60535,
-    "end": 60539,
+    "line": 1470,
+    "start": 62102,
+    "end": 62106,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1647,
-    "start": 68521,
-    "end": 68525,
+    "line": 1665,
+    "start": 70153,
+    "end": 70157,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1570,
-    "start": 69379,
-    "end": 69383,
+    "start": 69718,
+    "end": 69722,
     "q": "\""
    }
   ],
@@ -8265,9 +8272,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1457,
-    "start": 60747,
-    "end": 60753,
+    "line": 1475,
+    "start": 62319,
+    "end": 62325,
     "q": "\""
    }
   ],
@@ -8280,23 +8287,23 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1459,
-    "start": 60875,
-    "end": 60879,
+    "line": 1477,
+    "start": 62457,
+    "end": 62461,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1651,
-    "start": 68636,
-    "end": 68640,
+    "line": 1669,
+    "start": 70273,
+    "end": 70277,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1572,
-    "start": 69479,
-    "end": 69483,
+    "start": 69823,
+    "end": 69827,
     "q": "\""
    }
   ],
@@ -8309,9 +8316,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1527,
-    "start": 63060,
-    "end": 63076,
+    "line": 1545,
+    "start": 64647,
+    "end": 64663,
     "q": "\""
    }
   ],
@@ -8324,9 +8331,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1528,
-    "start": 63191,
-    "end": 63201,
+    "line": 1546,
+    "start": 64783,
+    "end": 64793,
     "q": "\""
    }
   ],
@@ -8339,9 +8346,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1529,
-    "start": 63301,
-    "end": 63316,
+    "line": 1547,
+    "start": 64898,
+    "end": 64913,
     "q": "\""
    }
   ],
@@ -8354,9 +8361,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1559,
-    "start": 64404,
-    "end": 64420,
+    "line": 1577,
+    "start": 66006,
+    "end": 66022,
     "q": "\""
    }
   ],
@@ -8369,9 +8376,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1560,
-    "start": 64495,
-    "end": 64523,
+    "line": 1578,
+    "start": 66102,
+    "end": 66130,
     "q": "\""
    }
   ],
@@ -8384,16 +8391,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1561,
-    "start": 64611,
-    "end": 64615,
+    "line": 1579,
+    "start": 66223,
+    "end": 66227,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1251,
-    "start": 55653,
-    "end": 55657,
+    "start": 55957,
+    "end": 55961,
     "q": "\""
    }
   ],
@@ -8406,9 +8413,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1562,
-    "start": 64678,
-    "end": 64684,
+    "line": 1580,
+    "start": 66295,
+    "end": 66301,
     "q": "\""
    }
   ],
@@ -8421,16 +8428,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1642,
-    "start": 68121,
-    "end": 68140,
+    "line": 1660,
+    "start": 69743,
+    "end": 69762,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1548,
-    "start": 68488,
-    "end": 68507,
+    "start": 68812,
+    "end": 68831,
     "q": "\""
    }
   ],
@@ -8443,9 +8450,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1643,
-    "start": 68215,
-    "end": 68226,
+    "line": 1661,
+    "start": 69842,
+    "end": 69853,
     "q": "\""
    }
   ],
@@ -8458,9 +8465,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1711,
-    "start": 70615,
-    "end": 70636,
+    "line": 1729,
+    "start": 72257,
+    "end": 72278,
     "q": "\""
    }
   ],
@@ -8473,9 +8480,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1711,
-    "start": 70665,
-    "end": 70672,
+    "line": 1729,
+    "start": 72312,
+    "end": 72319,
     "q": "\""
    }
   ],
@@ -8488,9 +8495,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1713,
-    "start": 70797,
-    "end": 70806,
+    "line": 1731,
+    "start": 72449,
+    "end": 72458,
     "q": "\""
    }
   ],
@@ -8503,9 +8510,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1714,
-    "start": 70924,
-    "end": 70966,
+    "line": 1732,
+    "start": 72581,
+    "end": 72623,
     "q": "\""
    }
   ],
@@ -8518,9 +8525,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1722,
-    "start": 71397,
-    "end": 71404,
+    "line": 1740,
+    "start": 73059,
+    "end": 73066,
     "q": "\""
    }
   ],
@@ -8533,9 +8540,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1723,
-    "start": 71536,
-    "end": 71547,
+    "line": 1741,
+    "start": 73203,
+    "end": 73214,
     "q": "\""
    }
   ],
@@ -8548,9 +8555,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1732,
-    "start": 72152,
-    "end": 72174,
+    "line": 1750,
+    "start": 73824,
+    "end": 73846,
     "q": "\""
    }
   ],
@@ -8563,9 +8570,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1747,
-    "start": 72739,
-    "end": 72744,
+    "line": 1765,
+    "start": 74416,
+    "end": 74421,
     "q": "\""
    }
   ],
@@ -8578,9 +8585,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1771,
-    "start": 73757,
-    "end": 73765,
+    "line": 1789,
+    "start": 75439,
+    "end": 75447,
     "q": "\""
    }
   ],
@@ -8593,9 +8600,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1773,
-    "start": 73906,
-    "end": 73913,
+    "line": 1791,
+    "start": 75598,
+    "end": 75605,
     "q": "\""
    }
   ],
@@ -8608,9 +8615,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1775,
-    "start": 74023,
-    "end": 74036,
+    "line": 1793,
+    "start": 75720,
+    "end": 75733,
     "q": "\""
    }
   ],
@@ -8623,9 +8630,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1785,
-    "start": 74501,
-    "end": 74511,
+    "line": 1803,
+    "start": 76203,
+    "end": 76213,
     "q": "\""
    }
   ],
@@ -8638,9 +8645,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1786,
-    "start": 74616,
-    "end": 74627,
+    "line": 1804,
+    "start": 76323,
+    "end": 76334,
     "q": "\""
    }
   ],
@@ -8653,9 +8660,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1798,
-    "start": 75156,
-    "end": 75163,
+    "line": 1816,
+    "start": 76868,
+    "end": 76875,
     "q": "\""
    }
   ],
@@ -8668,16 +8675,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1810,
-    "start": 75712,
-    "end": 75716,
+    "line": 1828,
+    "start": 77429,
+    "end": 77433,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2084,
-    "start": 87523,
-    "end": 87527,
+    "line": 2114,
+    "start": 90173,
+    "end": 90177,
     "q": "\""
    }
   ],
@@ -8690,9 +8697,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1811,
-    "start": 75791,
-    "end": 75843,
+    "line": 1829,
+    "start": 77525,
+    "end": 77577,
     "q": "\""
    }
   ],
@@ -8705,9 +8712,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1818,
-    "start": 76044,
-    "end": 76048,
+    "line": 1839,
+    "start": 78004,
+    "end": 78008,
     "q": "\""
    }
   ],
@@ -8720,9 +8727,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1833,
-    "start": 76634,
-    "end": 76638,
+    "line": 1856,
+    "start": 78789,
+    "end": 78793,
     "q": "\""
    }
   ],
@@ -8735,16 +8742,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1834,
-    "start": 76708,
-    "end": 76712,
+    "line": 1857,
+    "start": 78868,
+    "end": 78872,
     "q": "\""
    },
    {
     "file": "scripts/run/run_state.gd",
     "line": 1528,
-    "start": 58965,
-    "end": 58969,
+    "start": 58994,
+    "end": 58998,
     "q": "\""
    }
   ],
@@ -8757,9 +8764,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1848,
-    "start": 77387,
-    "end": 77400,
+    "line": 1871,
+    "start": 79589,
+    "end": 79602,
     "q": "\""
    }
   ],
@@ -8772,16 +8779,16 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1849,
-    "start": 77503,
-    "end": 77513,
+    "line": 1872,
+    "start": 79710,
+    "end": 79720,
     "q": "\""
    },
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2152,
-    "start": 90608,
-    "end": 90618,
+    "line": 2182,
+    "start": 93288,
+    "end": 93298,
     "q": "\""
    }
   ],
@@ -8794,9 +8801,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1894,
-    "start": 78961,
-    "end": 78969,
+    "line": 1918,
+    "start": 81300,
+    "end": 81308,
     "q": "\""
    }
   ],
@@ -8809,9 +8816,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1922,
-    "start": 80088,
-    "end": 80094,
+    "line": 1952,
+    "start": 82688,
+    "end": 82694,
     "q": "\""
    }
   ],
@@ -8824,9 +8831,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1923,
-    "start": 80168,
-    "end": 80177,
+    "line": 1953,
+    "start": 82773,
+    "end": 82782,
     "q": "\""
    }
   ],
@@ -8839,9 +8846,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1962,
-    "start": 81921,
-    "end": 81926,
+    "line": 1992,
+    "start": 84531,
+    "end": 84536,
     "q": "\""
    }
   ],
@@ -8854,9 +8861,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1968,
-    "start": 82191,
-    "end": 82195,
+    "line": 1998,
+    "start": 84806,
+    "end": 84810,
     "q": "\""
    }
   ],
@@ -8869,9 +8876,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 1969,
-    "start": 82260,
-    "end": 82270,
+    "line": 1999,
+    "start": 84880,
+    "end": 84890,
     "q": "\""
    }
   ],
@@ -8884,9 +8891,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2003,
-    "start": 83722,
-    "end": 83730,
+    "line": 2033,
+    "start": 86347,
+    "end": 86355,
     "q": "\""
    }
   ],
@@ -8899,9 +8906,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2008,
-    "start": 83990,
-    "end": 84001,
+    "line": 2038,
+    "start": 86620,
+    "end": 86631,
     "q": "\""
    }
   ],
@@ -8914,9 +8921,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2080,
-    "start": 87134,
-    "end": 87138,
+    "line": 2110,
+    "start": 89769,
+    "end": 89773,
     "q": "\""
    }
   ],
@@ -8929,9 +8936,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2081,
-    "start": 87213,
-    "end": 87272,
+    "line": 2111,
+    "start": 89853,
+    "end": 89912,
     "q": "\""
    }
   ],
@@ -8944,9 +8951,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2083,
-    "start": 87437,
-    "end": 87442,
+    "line": 2113,
+    "start": 90082,
+    "end": 90087,
     "q": "\""
    }
   ],
@@ -8959,9 +8966,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2086,
-    "start": 87650,
-    "end": 87656,
+    "line": 2116,
+    "start": 90305,
+    "end": 90311,
     "q": "\""
    }
   ],
@@ -8974,9 +8981,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2121,
-    "start": 88983,
-    "end": 88987,
+    "line": 2151,
+    "start": 91643,
+    "end": 91647,
     "q": "\""
    }
   ],
@@ -8989,23 +8996,23 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2124,
-    "start": 89131,
-    "end": 89142,
+    "line": 2154,
+    "start": 91796,
+    "end": 91807,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 441,
-    "start": 21185,
-    "end": 21196,
+    "start": 21404,
+    "end": 21415,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 464,
-    "start": 22247,
-    "end": 22258,
+    "start": 22481,
+    "end": 22492,
     "q": "\""
    }
   ],
@@ -9018,9 +9025,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2128,
-    "start": 89411,
-    "end": 89417,
+    "line": 2158,
+    "start": 92081,
+    "end": 92087,
     "q": "\""
    }
   ],
@@ -9033,9 +9040,9 @@
   "refs": [
    {
     "file": "scripts/run/run_main.gd",
-    "line": 2151,
-    "start": 90531,
-    "end": 90536,
+    "line": 2181,
+    "start": 93206,
+    "end": 93211,
     "q": "\""
    }
   ],
@@ -9049,8 +9056,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 395,
-    "start": 16230,
-    "end": 16257,
+    "start": 16285,
+    "end": 16312,
     "q": "\""
    }
   ],
@@ -9064,15 +9071,15 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 398,
-    "start": 16382,
-    "end": 16391,
+    "start": 16447,
+    "end": 16456,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 405,
-    "start": 16840,
-    "end": 16849,
+    "start": 16925,
+    "end": 16934,
     "q": "\""
    }
   ],
@@ -9086,15 +9093,15 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 402,
-    "start": 16634,
-    "end": 16639,
+    "start": 16704,
+    "end": 16709,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 564,
-    "start": 25096,
-    "end": 25101,
+    "start": 25226,
+    "end": 25231,
     "q": "\""
    }
   ],
@@ -9108,15 +9115,15 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 402,
-    "start": 16654,
-    "end": 16659,
+    "start": 16729,
+    "end": 16734,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 564,
-    "start": 25079,
-    "end": 25084,
+    "start": 25204,
+    "end": 25209,
     "q": "\""
    }
   ],
@@ -9130,8 +9137,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 404,
-    "start": 16754,
-    "end": 16787,
+    "start": 16834,
+    "end": 16867,
     "q": "\""
    }
   ],
@@ -9145,15 +9152,15 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 442,
-    "start": 18559,
-    "end": 18563,
+    "start": 18649,
+    "end": 18653,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 564,
-    "start": 25115,
-    "end": 25119,
+    "start": 25250,
+    "end": 25254,
     "q": "\""
    }
   ],
@@ -9167,8 +9174,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 481,
-    "start": 20751,
-    "end": 20760,
+    "start": 20856,
+    "end": 20865,
     "q": "\""
    }
   ],
@@ -9182,8 +9189,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 559,
-    "start": 24717,
-    "end": 24757,
+    "start": 24832,
+    "end": 24872,
     "q": "\""
    }
   ],
@@ -9197,8 +9204,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 573,
-    "start": 25628,
-    "end": 25645,
+    "start": 25768,
+    "end": 25785,
     "q": "\""
    }
   ],
@@ -9212,8 +9219,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 575,
-    "start": 25700,
-    "end": 25705,
+    "start": 25845,
+    "end": 25850,
     "q": "\""
    }
   ],
@@ -9227,8 +9234,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 575,
-    "start": 25739,
-    "end": 25744,
+    "start": 25889,
+    "end": 25894,
     "q": "\""
    }
   ],
@@ -9242,8 +9249,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 575,
-    "start": 25748,
-    "end": 25762,
+    "start": 25903,
+    "end": 25917,
     "q": "\""
    }
   ],
@@ -9257,15 +9264,15 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 575,
-    "start": 25843,
-    "end": 25876,
+    "start": 26003,
+    "end": 26036,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 577,
-    "start": 26028,
-    "end": 26061,
+    "start": 26203,
+    "end": 26236,
     "q": "\""
    }
   ],
@@ -9279,15 +9286,15 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 575,
-    "start": 25912,
-    "end": 25925,
+    "start": 26077,
+    "end": 26090,
     "q": "\""
    },
    {
     "file": "scripts/run/run_map.gd",
     "line": 577,
-    "start": 26097,
-    "end": 26110,
+    "start": 26277,
+    "end": 26290,
     "q": "\""
    }
   ],
@@ -9301,8 +9308,8 @@
    {
     "file": "scripts/run/run_map.gd",
     "line": 577,
-    "start": 25984,
-    "end": 25997,
+    "start": 26154,
+    "end": 26167,
     "q": "\""
    }
   ],
@@ -9316,8 +9323,8 @@
    {
     "file": "scripts/run/run_modules.gd",
     "line": 441,
-    "start": 20023,
-    "end": 20043,
+    "start": 20032,
+    "end": 20052,
     "q": "\""
    }
   ],
@@ -9331,22 +9338,22 @@
    {
     "file": "scripts/run/run_modules.gd",
     "line": 443,
-    "start": 20164,
-    "end": 20174,
+    "start": 20178,
+    "end": 20188,
     "q": "\""
    },
    {
     "file": "scripts/run/run_modules.gd",
     "line": 446,
-    "start": 20273,
-    "end": 20283,
+    "start": 20292,
+    "end": 20302,
     "q": "\""
    },
    {
     "file": "scripts/run/run_modules.gd",
     "line": 462,
-    "start": 20938,
-    "end": 20948,
+    "start": 20977,
+    "end": 20987,
     "q": "\""
    }
   ],
@@ -9360,8 +9367,8 @@
    {
     "file": "scripts/run/run_modules.gd",
     "line": 446,
-    "start": 20363,
-    "end": 20374,
+    "start": 20387,
+    "end": 20398,
     "q": "\""
    }
   ],
@@ -9375,8 +9382,8 @@
    {
     "file": "scripts/run/run_modules.gd",
     "line": 448,
-    "start": 20399,
-    "end": 20409,
+    "start": 20428,
+    "end": 20438,
     "q": "\""
    }
   ],
@@ -9390,8 +9397,8 @@
    {
     "file": "scripts/run/run_modules.gd",
     "line": 452,
-    "start": 20572,
-    "end": 20578,
+    "start": 20606,
+    "end": 20612,
     "q": "\""
    }
   ],
@@ -9405,8 +9412,8 @@
    {
     "file": "scripts/run/run_modules.gd",
     "line": 469,
-    "start": 21233,
-    "end": 21240,
+    "start": 21277,
+    "end": 21284,
     "q": "\""
    }
   ],
@@ -9419,9 +9426,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 19,
-    "start": 1155,
-    "end": 1173,
+    "line": 24,
+    "start": 1445,
+    "end": 1463,
     "q": "\""
    }
   ],
@@ -9434,9 +9441,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 20,
-    "start": 1198,
-    "end": 1221,
+    "line": 25,
+    "start": 1488,
+    "end": 1511,
     "q": "\""
    }
   ],
@@ -9449,9 +9456,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 21,
-    "start": 1246,
-    "end": 1262,
+    "line": 26,
+    "start": 1536,
+    "end": 1552,
     "q": "\""
    }
   ],
@@ -9464,9 +9471,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 22,
-    "start": 1287,
-    "end": 1306,
+    "line": 27,
+    "start": 1577,
+    "end": 1596,
     "q": "\""
    }
   ],
@@ -9479,9 +9486,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 23,
-    "start": 1339,
-    "end": 1357,
+    "line": 28,
+    "start": 1629,
+    "end": 1647,
     "q": "\""
    }
   ],
@@ -9494,9 +9501,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 24,
-    "start": 1391,
-    "end": 1407,
+    "line": 29,
+    "start": 1681,
+    "end": 1697,
     "q": "\""
    }
   ],
@@ -9509,9 +9516,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 25,
-    "start": 1438,
-    "end": 1455,
+    "line": 30,
+    "start": 1728,
+    "end": 1745,
     "q": "\""
    }
   ],
@@ -9524,9 +9531,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 26,
-    "start": 1484,
-    "end": 1503,
+    "line": 31,
+    "start": 1774,
+    "end": 1793,
     "q": "\""
    }
   ],
@@ -9539,9 +9546,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 27,
-    "start": 1533,
-    "end": 1551,
+    "line": 32,
+    "start": 1823,
+    "end": 1841,
     "q": "\""
    }
   ],
@@ -9554,9 +9561,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 28,
-    "start": 1585,
-    "end": 1602,
+    "line": 33,
+    "start": 1875,
+    "end": 1892,
     "q": "\""
    }
   ],
@@ -9569,9 +9576,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 29,
-    "start": 1635,
-    "end": 1657,
+    "line": 34,
+    "start": 1925,
+    "end": 1947,
     "q": "\""
    }
   ],
@@ -9584,9 +9591,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 30,
-    "start": 1689,
-    "end": 1705,
+    "line": 35,
+    "start": 1979,
+    "end": 1995,
     "q": "\""
    }
   ],
@@ -9599,9 +9606,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 31,
-    "start": 1732,
-    "end": 1753,
+    "line": 36,
+    "start": 2022,
+    "end": 2043,
     "q": "\""
    }
   ],
@@ -9614,9 +9621,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 32,
-    "start": 1780,
-    "end": 1801,
+    "line": 37,
+    "start": 2070,
+    "end": 2091,
     "q": "\""
    }
   ],
@@ -9629,9 +9636,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 33,
-    "start": 1828,
-    "end": 1849,
+    "line": 38,
+    "start": 2118,
+    "end": 2139,
     "q": "\""
    }
   ],
@@ -9644,9 +9651,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 34,
-    "start": 1876,
-    "end": 1892,
+    "line": 39,
+    "start": 2166,
+    "end": 2182,
     "q": "\""
    }
   ],
@@ -9659,9 +9666,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 39,
-    "start": 1996,
-    "end": 2002,
+    "line": 44,
+    "start": 2289,
+    "end": 2295,
     "q": "\""
    }
   ],
@@ -9674,9 +9681,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 39,
-    "start": 2012,
-    "end": 2023,
+    "line": 44,
+    "start": 2305,
+    "end": 2316,
     "q": "\""
    }
   ],
@@ -9689,9 +9696,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 40,
-    "start": 2094,
-    "end": 2100,
+    "line": 45,
+    "start": 2387,
+    "end": 2393,
     "q": "\""
    }
   ],
@@ -9704,9 +9711,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 40,
-    "start": 2110,
-    "end": 2123,
+    "line": 45,
+    "start": 2403,
+    "end": 2416,
     "q": "\""
    }
   ],
@@ -9719,9 +9726,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 41,
-    "start": 2198,
-    "end": 2204,
+    "line": 46,
+    "start": 2491,
+    "end": 2497,
     "q": "\""
    }
   ],
@@ -9734,9 +9741,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 41,
-    "start": 2214,
-    "end": 2232,
+    "line": 46,
+    "start": 2507,
+    "end": 2525,
     "q": "\""
    }
   ],
@@ -9749,9 +9756,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 42,
-    "start": 2299,
-    "end": 2305,
+    "line": 47,
+    "start": 2592,
+    "end": 2598,
     "q": "\""
    }
   ],
@@ -9764,9 +9771,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 43,
-    "start": 2386,
-    "end": 2392,
+    "line": 48,
+    "start": 2679,
+    "end": 2685,
     "q": "\""
    }
   ],
@@ -9779,9 +9786,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 43,
-    "start": 2402,
-    "end": 2412,
+    "line": 48,
+    "start": 2695,
+    "end": 2705,
     "q": "\""
    }
   ],
@@ -9794,9 +9801,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 273,
-    "start": 10003,
-    "end": 10019,
+    "line": 278,
+    "start": 10300,
+    "end": 10316,
     "q": "\""
    }
   ],
@@ -9809,9 +9816,9 @@
   "refs": [
    {
     "file": "scripts/run/run_profile.gd",
-    "line": 273,
-    "start": 10036,
-    "end": 10046,
+    "line": 278,
+    "start": 10338,
+    "end": 10348,
     "q": "\""
    }
   ],
@@ -9825,8 +9832,8 @@
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 41,
-    "start": 1738,
-    "end": 1744,
+    "start": 1742,
+    "end": 1748,
     "q": "\""
    }
   ],
@@ -9840,8 +9847,8 @@
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 53,
-    "start": 2356,
-    "end": 2360,
+    "start": 2370,
+    "end": 2374,
     "q": "\""
    }
   ],
@@ -9855,8 +9862,8 @@
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 141,
-    "start": 4977,
-    "end": 4990,
+    "start": 5001,
+    "end": 5014,
     "q": "\""
    }
   ],
@@ -9870,8 +9877,8 @@
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 141,
-    "start": 5010,
-    "end": 5021,
+    "start": 5039,
+    "end": 5050,
     "q": "\""
    }
   ],
@@ -9885,8 +9892,8 @@
    {
     "file": "scripts/run/run_receipt.gd",
     "line": 167,
-    "start": 6508,
-    "end": 6518,
+    "start": 6542,
+    "end": 6552,
     "q": "\""
    }
   ],
@@ -9900,22 +9907,22 @@
    {
     "file": "scripts/run/run_save.gd",
     "line": 127,
-    "start": 4932,
-    "end": 4945,
+    "start": 4936,
+    "end": 4949,
     "q": "\""
    },
    {
     "file": "scripts/run/run_save.gd",
     "line": 132,
-    "start": 5218,
-    "end": 5231,
+    "start": 5232,
+    "end": 5245,
     "q": "\""
    },
    {
     "file": "scripts/run/run_save.gd",
     "line": 134,
-    "start": 5287,
-    "end": 5300,
+    "start": 5306,
+    "end": 5319,
     "q": "\""
    }
   ],
@@ -9929,8 +9936,8 @@
    {
     "file": "scripts/run/run_save.gd",
     "line": 129,
-    "start": 5022,
-    "end": 5037,
+    "start": 5031,
+    "end": 5046,
     "q": "\""
    }
   ],
@@ -9944,8 +9951,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 74,
-    "start": 3466,
-    "end": 3475,
+    "start": 3475,
+    "end": 3484,
     "q": "\""
    }
   ],
@@ -9959,8 +9966,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 76,
-    "start": 3553,
-    "end": 3579,
+    "start": 3567,
+    "end": 3593,
     "q": "\""
    }
   ],
@@ -9974,8 +9981,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 78,
-    "start": 3695,
-    "end": 3728,
+    "start": 3714,
+    "end": 3747,
     "q": "\""
    }
   ],
@@ -9989,8 +9996,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 80,
-    "start": 3835,
-    "end": 3863,
+    "start": 3859,
+    "end": 3887,
     "q": "\""
    }
   ],
@@ -10004,8 +10011,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 82,
-    "start": 3968,
-    "end": 3981,
+    "start": 3997,
+    "end": 4010,
     "q": "\""
    }
   ],
@@ -10019,8 +10026,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 85,
-    "start": 4352,
-    "end": 4358,
+    "start": 4396,
+    "end": 4402,
     "q": "\""
    }
   ],
@@ -10034,8 +10041,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 87,
-    "start": 4410,
-    "end": 4418,
+    "start": 4459,
+    "end": 4467,
     "q": "\""
    }
   ],
@@ -10049,8 +10056,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 88,
-    "start": 4451,
-    "end": 4459,
+    "start": 4505,
+    "end": 4513,
     "q": "\""
    }
   ],
@@ -10064,8 +10071,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 93,
-    "start": 4740,
-    "end": 4757,
+    "start": 4804,
+    "end": 4821,
     "q": "\""
    }
   ],
@@ -10079,8 +10086,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 116,
-    "start": 5916,
-    "end": 5922,
+    "start": 5985,
+    "end": 5991,
     "q": "\""
    }
   ],
@@ -10094,8 +10101,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 116,
-    "start": 5948,
-    "end": 5953,
+    "start": 6022,
+    "end": 6027,
     "q": "\""
    }
   ],
@@ -10109,8 +10116,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 118,
-    "start": 6077,
-    "end": 6103,
+    "start": 6156,
+    "end": 6182,
     "q": "\""
    }
   ],
@@ -10124,8 +10131,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 122,
-    "start": 6330,
-    "end": 6352,
+    "start": 6414,
+    "end": 6436,
     "q": "\""
    }
   ],
@@ -10139,8 +10146,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 129,
-    "start": 6584,
-    "end": 6593,
+    "start": 6673,
+    "end": 6682,
     "q": "\""
    }
   ],
@@ -10154,8 +10161,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 129,
-    "start": 6606,
-    "end": 6612,
+    "start": 6700,
+    "end": 6706,
     "q": "\""
    }
   ],
@@ -10169,8 +10176,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 191,
-    "start": 8969,
-    "end": 8988,
+    "start": 9068,
+    "end": 9087,
     "q": "\""
    }
   ],
@@ -10184,8 +10191,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 193,
-    "start": 9097,
-    "end": 9106,
+    "start": 9201,
+    "end": 9210,
     "q": "\""
    }
   ],
@@ -10199,15 +10206,15 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 210,
-    "start": 9755,
-    "end": 9765,
+    "start": 9864,
+    "end": 9874,
     "q": "\""
    },
    {
     "file": "scripts/run/run_shop.gd",
     "line": 225,
-    "start": 10757,
-    "end": 10767,
+    "start": 10876,
+    "end": 10886,
     "q": "\""
    }
   ],
@@ -10221,8 +10228,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 210,
-    "start": 9787,
-    "end": 9798,
+    "start": 9901,
+    "end": 9912,
     "q": "\""
    }
   ],
@@ -10236,8 +10243,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 303,
-    "start": 13710,
-    "end": 13720,
+    "start": 13834,
+    "end": 13844,
     "q": "\""
    }
   ],
@@ -10251,8 +10258,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 303,
-    "start": 13740,
-    "end": 13761,
+    "start": 13869,
+    "end": 13890,
     "q": "\""
    }
   ],
@@ -10266,8 +10273,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 303,
-    "start": 13792,
-    "end": 13808,
+    "start": 13926,
+    "end": 13942,
     "q": "\""
    }
   ],
@@ -10281,8 +10288,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 349,
-    "start": 17052,
-    "end": 17060,
+    "start": 17221,
+    "end": 17229,
     "q": "\""
    }
   ],
@@ -10296,8 +10303,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 397,
-    "start": 18792,
-    "end": 18803,
+    "start": 18966,
+    "end": 18977,
     "q": "\""
    }
   ],
@@ -10311,8 +10318,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 397,
-    "start": 18833,
-    "end": 18840,
+    "start": 19012,
+    "end": 19019,
     "q": "\""
    }
   ],
@@ -10326,8 +10333,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 398,
-    "start": 18965,
-    "end": 18976,
+    "start": 19149,
+    "end": 19160,
     "q": "\""
    }
   ],
@@ -10341,8 +10348,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 398,
-    "start": 19032,
-    "end": 19041,
+    "start": 19221,
+    "end": 19230,
     "q": "\""
    }
   ],
@@ -10356,8 +10363,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 399,
-    "start": 19120,
-    "end": 19140,
+    "start": 19314,
+    "end": 19334,
     "q": "\""
    }
   ],
@@ -10371,8 +10378,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 399,
-    "start": 19212,
-    "end": 19219,
+    "start": 19411,
+    "end": 19418,
     "q": "\""
    }
   ],
@@ -10386,8 +10393,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 413,
-    "start": 19923,
-    "end": 19934,
+    "start": 20127,
+    "end": 20138,
     "q": "\""
    }
   ],
@@ -10401,8 +10408,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 421,
-    "start": 20348,
-    "end": 20352,
+    "start": 20557,
+    "end": 20561,
     "q": "\""
    }
   ],
@@ -10416,8 +10423,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 422,
-    "start": 20416,
-    "end": 20454,
+    "start": 20630,
+    "end": 20668,
     "q": "\""
    }
   ],
@@ -10431,8 +10438,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 441,
-    "start": 21224,
-    "end": 21230,
+    "start": 21448,
+    "end": 21454,
     "q": "\""
    }
   ],
@@ -10446,8 +10453,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 444,
-    "start": 21437,
-    "end": 21448,
+    "start": 21666,
+    "end": 21677,
     "q": "\""
    }
   ],
@@ -10461,8 +10468,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 471,
-    "start": 22493,
-    "end": 22508,
+    "start": 22732,
+    "end": 22747,
     "q": "\""
    }
   ],
@@ -10476,8 +10483,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 471,
-    "start": 22540,
-    "end": 22555,
+    "start": 22784,
+    "end": 22799,
     "q": "\""
    }
   ],
@@ -10491,8 +10498,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 481,
-    "start": 22966,
-    "end": 22977,
+    "start": 23215,
+    "end": 23226,
     "q": "\""
    }
   ],
@@ -10506,8 +10513,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 481,
-    "start": 23011,
-    "end": 23015,
+    "start": 23265,
+    "end": 23269,
     "q": "\""
    }
   ],
@@ -10521,8 +10528,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 541,
-    "start": 25641,
-    "end": 25648,
+    "start": 25900,
+    "end": 25907,
     "q": "\""
    }
   ],
@@ -10536,8 +10543,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 546,
-    "start": 26010,
-    "end": 26017,
+    "start": 26279,
+    "end": 26286,
     "q": "\""
    }
   ],
@@ -10551,8 +10558,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 555,
-    "start": 26677,
-    "end": 26703,
+    "start": 26951,
+    "end": 26977,
     "q": "\""
    }
   ],
@@ -10566,8 +10573,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 618,
-    "start": 29573,
-    "end": 29578,
+    "start": 29852,
+    "end": 29857,
     "q": "\""
    }
   ],
@@ -10581,8 +10588,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 639,
-    "start": 30710,
-    "end": 30713,
+    "start": 30994,
+    "end": 30997,
     "q": "\""
    }
   ],
@@ -10596,8 +10603,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 897,
-    "start": 39721,
-    "end": 39728,
+    "start": 40010,
+    "end": 40017,
     "q": "\""
    }
   ],
@@ -10611,8 +10618,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 912,
-    "start": 40211,
-    "end": 40225,
+    "start": 40505,
+    "end": 40519,
     "q": "\""
    }
   ],
@@ -10620,19 +10627,19 @@
   "text_now": "「%s」· 任选 1 项"
  },
  "shop.build_choices.3": {
-  "orig": "点击卡片，再点击「拿走」确认。放弃领取也不退款。",
+  "orig": "点击卡片，再点击「领取」确认。放弃领取也不退款。",
   "cat": "商店与补给站",
   "refs": [
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1255,
-    "start": 55826,
-    "end": 55852,
+    "start": 56135,
+    "end": 56161,
     "q": "\""
    }
   ],
   "func": "build_choices",
-  "text_now": "点击卡片，再点击「拿走」确认。放弃领取也不退款。"
+  "text_now": "点击卡片，再点击「领取」确认。放弃领取也不退款。"
  },
  "shop.build_choices.4": {
   "orig": "放弃领取 · 不退款",
@@ -10641,8 +10648,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1258,
-    "start": 56109,
-    "end": 56121,
+    "start": 56423,
+    "end": 56435,
     "q": "\""
    }
   ],
@@ -10656,8 +10663,8 @@
    {
     "file": "scripts/run/run_shop.gd",
     "line": 1570,
-    "start": 69319,
-    "end": 69335,
+    "start": 69653,
+    "end": 69669,
     "q": "\""
    }
   ],
@@ -10671,15 +10678,15 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 625,
-    "start": 27097,
-    "end": 27103,
+    "start": 27101,
+    "end": 27107,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 839,
-    "start": 38077,
-    "end": 38083,
+    "start": 38161,
+    "end": 38167,
     "q": "\""
    }
   ],
@@ -10693,8 +10700,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 627,
-    "start": 27258,
-    "end": 27278,
+    "start": 27267,
+    "end": 27287,
     "q": "\""
    }
   ],
@@ -10708,8 +10715,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 652,
-    "start": 28270,
-    "end": 28289,
+    "start": 28289,
+    "end": 28308,
     "q": "\""
    }
   ],
@@ -10723,8 +10730,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 654,
-    "start": 28382,
-    "end": 28399,
+    "start": 28406,
+    "end": 28423,
     "q": "\""
    }
   ],
@@ -10738,8 +10745,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 656,
-    "start": 28443,
-    "end": 28458,
+    "start": 28472,
+    "end": 28487,
     "q": "\""
    }
   ],
@@ -10753,8 +10760,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 658,
-    "start": 28527,
-    "end": 28536,
+    "start": 28561,
+    "end": 28570,
     "q": "\""
    }
   ],
@@ -10768,8 +10775,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 661,
-    "start": 28604,
-    "end": 28614,
+    "start": 28643,
+    "end": 28653,
     "q": "\""
    }
   ],
@@ -10783,8 +10790,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 663,
-    "start": 28662,
-    "end": 28677,
+    "start": 28706,
+    "end": 28721,
     "q": "\""
    }
   ],
@@ -10798,8 +10805,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 665,
-    "start": 28726,
-    "end": 28732,
+    "start": 28775,
+    "end": 28781,
     "q": "\""
    }
   ],
@@ -10813,8 +10820,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 667,
-    "start": 28755,
-    "end": 28775,
+    "start": 28809,
+    "end": 28829,
     "q": "\""
    }
   ],
@@ -10828,8 +10835,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 675,
-    "start": 29131,
-    "end": 29152,
+    "start": 29190,
+    "end": 29211,
     "q": "\""
    }
   ],
@@ -10843,8 +10850,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 749,
-    "start": 33428,
-    "end": 33452,
+    "start": 33492,
+    "end": 33516,
     "q": "\""
    }
   ],
@@ -10858,8 +10865,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 749,
-    "start": 33478,
-    "end": 33486,
+    "start": 33547,
+    "end": 33555,
     "q": "\""
    }
   ],
@@ -10873,8 +10880,8 @@
    {
     "file": "scripts/run/run_stake_show.gd",
     "line": 836,
-    "start": 37880,
-    "end": 37891,
+    "start": 37959,
+    "end": 37970,
     "q": "\""
    }
   ],
@@ -10887,16 +10894,16 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 965,
-    "start": 43252,
-    "end": 43281,
+    "line": 973,
+    "start": 43632,
+    "end": 43661,
     "q": "\""
    },
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1026,
-    "start": 45767,
-    "end": 45796,
+    "line": 1039,
+    "start": 46487,
+    "end": 46516,
     "q": "\""
    }
   ],
@@ -10909,9 +10916,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 974,
-    "start": 43550,
-    "end": 43558,
+    "line": 982,
+    "start": 43935,
+    "end": 43943,
     "q": "\""
    }
   ],
@@ -10924,9 +10931,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 976,
-    "start": 43647,
-    "end": 43653,
+    "line": 984,
+    "start": 44037,
+    "end": 44043,
     "q": "\""
    }
   ],
@@ -10939,9 +10946,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 979,
-    "start": 43706,
-    "end": 43717,
+    "line": 987,
+    "start": 44101,
+    "end": 44112,
     "q": "\""
    }
   ],
@@ -10954,9 +10961,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 986,
-    "start": 43876,
-    "end": 43889,
+    "line": 994,
+    "start": 44276,
+    "end": 44289,
     "q": "\""
    }
   ],
@@ -10969,9 +10976,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 989,
-    "start": 43955,
-    "end": 43966,
+    "line": 997,
+    "start": 44360,
+    "end": 44371,
     "q": "\""
    }
   ],
@@ -10984,9 +10991,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 990,
-    "start": 44020,
-    "end": 44036,
+    "line": 998,
+    "start": 44430,
+    "end": 44446,
     "q": "\""
    }
   ],
@@ -10999,9 +11006,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 992,
-    "start": 44056,
-    "end": 44063,
+    "line": 1000,
+    "start": 44471,
+    "end": 44478,
     "q": "\""
    }
   ],
@@ -11014,9 +11021,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1019,
-    "start": 45572,
-    "end": 45582,
+    "line": 1032,
+    "start": 46282,
+    "end": 46292,
     "q": "\""
    }
   ],
@@ -11029,9 +11036,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1029,
-    "start": 45830,
-    "end": 45852,
+    "line": 1042,
+    "start": 46555,
+    "end": 46577,
     "q": "\""
    }
   ],
@@ -11044,9 +11051,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1029,
-    "start": 45854,
-    "end": 45881,
+    "line": 1042,
+    "start": 46584,
+    "end": 46611,
     "q": "\""
    }
   ],
@@ -11059,9 +11066,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1029,
-    "start": 45883,
-    "end": 45903,
+    "line": 1042,
+    "start": 46618,
+    "end": 46638,
     "q": "\""
    }
   ],
@@ -11074,9 +11081,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1031,
-    "start": 45931,
-    "end": 45954,
+    "line": 1044,
+    "start": 46671,
+    "end": 46694,
     "q": "\""
    }
   ],
@@ -11089,9 +11096,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1031,
-    "start": 45998,
-    "end": 46021,
+    "line": 1044,
+    "start": 46748,
+    "end": 46771,
     "q": "\""
    }
   ],
@@ -11104,9 +11111,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1031,
-    "start": 46024,
-    "end": 46043,
+    "line": 1044,
+    "start": 46779,
+    "end": 46798,
     "q": "\""
    }
   ],
@@ -11119,9 +11126,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1033,
-    "start": 46071,
-    "end": 46103,
+    "line": 1046,
+    "start": 46831,
+    "end": 46863,
     "q": "\""
    }
   ],
@@ -11134,9 +11141,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1033,
-    "start": 46106,
-    "end": 46135,
+    "line": 1046,
+    "start": 46871,
+    "end": 46900,
     "q": "\""
    }
   ],
@@ -11149,9 +11156,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1033,
-    "start": 46157,
-    "end": 46183,
+    "line": 1046,
+    "start": 46927,
+    "end": 46953,
     "q": "\""
    }
   ],
@@ -11164,9 +11171,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1033,
-    "start": 46186,
-    "end": 46200,
+    "line": 1046,
+    "start": 46961,
+    "end": 46975,
     "q": "\""
    }
   ],
@@ -11179,9 +11186,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1034,
-    "start": 46217,
-    "end": 46223,
+    "line": 1047,
+    "start": 46997,
+    "end": 47003,
     "q": "\""
    }
   ],
@@ -11194,9 +11201,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1034,
-    "start": 46225,
-    "end": 46234,
+    "line": 1047,
+    "start": 47010,
+    "end": 47019,
     "q": "\""
    }
   ],
@@ -11209,9 +11216,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1034,
-    "start": 46236,
-    "end": 46247,
+    "line": 1047,
+    "start": 47026,
+    "end": 47037,
     "q": "\""
    }
   ],
@@ -11224,9 +11231,9 @@
   "refs": [
    {
     "file": "scripts/run/run_stakes.gd",
-    "line": 1034,
-    "start": 46285,
-    "end": 46299,
+    "line": 1047,
+    "start": 47080,
+    "end": 47094,
     "q": "\""
    }
   ],
@@ -11239,9 +11246,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 21,
-    "start": 1445,
-    "end": 1449,
+    "line": 26,
+    "start": 1779,
+    "end": 1783,
     "q": "\""
    }
   ],
@@ -11254,9 +11261,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 21,
-    "start": 1464,
-    "end": 1470,
+    "line": 26,
+    "start": 1798,
+    "end": 1804,
     "q": "\""
    }
   ],
@@ -11269,9 +11276,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 21,
-    "start": 1481,
-    "end": 1485,
+    "line": 26,
+    "start": 1815,
+    "end": 1819,
     "q": "\""
    }
   ],
@@ -11284,9 +11291,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 21,
-    "start": 1498,
-    "end": 1502,
+    "line": 26,
+    "start": 1832,
+    "end": 1836,
     "q": "\""
    }
   ],
@@ -11299,9 +11306,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 212,
-    "start": 7575,
-    "end": 7587,
+    "line": 217,
+    "start": 7913,
+    "end": 7925,
     "q": "\""
    }
   ],
@@ -11314,9 +11321,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 215,
-    "start": 7714,
-    "end": 7736,
+    "line": 220,
+    "start": 8057,
+    "end": 8079,
     "q": "\""
    }
   ],
@@ -11329,9 +11336,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 242,
-    "start": 8959,
-    "end": 9017,
+    "line": 247,
+    "start": 9303,
+    "end": 9361,
     "q": "\""
    }
   ],
@@ -11344,9 +11351,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_hub.gd",
-    "line": 245,
-    "start": 9276,
-    "end": 9288,
+    "line": 250,
+    "start": 9620,
+    "end": 9632,
     "q": "\""
    }
   ],
@@ -11359,9 +11366,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 61,
-    "start": 2042,
-    "end": 2046,
+    "line": 70,
+    "start": 2645,
+    "end": 2649,
     "q": "\""
    }
   ],
@@ -11374,9 +11381,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 62,
-    "start": 2079,
-    "end": 2107,
+    "line": 71,
+    "start": 2687,
+    "end": 2715,
     "q": "\""
    }
   ],
@@ -11389,9 +11396,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 67,
-    "start": 2311,
-    "end": 2316,
+    "line": 76,
+    "start": 2924,
+    "end": 2929,
     "q": "\""
    }
   ],
@@ -11404,9 +11411,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 67,
-    "start": 2328,
-    "end": 2334,
+    "line": 76,
+    "start": 2946,
+    "end": 2952,
     "q": "\""
    }
   ],
@@ -11419,9 +11426,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 105,
-    "start": 3614,
-    "end": 3646,
+    "line": 114,
+    "start": 4237,
+    "end": 4269,
     "q": "\""
    }
   ],
@@ -11434,9 +11441,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 150,
-    "start": 5434,
-    "end": 5471,
+    "line": 159,
+    "start": 6062,
+    "end": 6099,
     "q": "\""
    }
   ],
@@ -11449,9 +11456,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 156,
-    "start": 5622,
-    "end": 5640,
+    "line": 165,
+    "start": 6255,
+    "end": 6273,
     "q": "\""
    }
   ],
@@ -11464,9 +11471,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 159,
-    "start": 5740,
-    "end": 5751,
+    "line": 168,
+    "start": 6378,
+    "end": 6389,
     "q": "\""
    }
   ],
@@ -11479,9 +11486,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 211,
-    "start": 7656,
-    "end": 7678,
+    "line": 220,
+    "start": 8299,
+    "end": 8321,
     "q": "\""
    }
   ],
@@ -11494,9 +11501,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 214,
-    "start": 7824,
-    "end": 7838,
+    "line": 223,
+    "start": 8472,
+    "end": 8486,
     "q": "\""
    }
   ],
@@ -11509,9 +11516,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 249,
-    "start": 8716,
-    "end": 8726,
+    "line": 258,
+    "start": 9369,
+    "end": 9379,
     "q": "\""
    }
   ],
@@ -11524,9 +11531,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 256,
-    "start": 8919,
-    "end": 8927,
+    "line": 265,
+    "start": 9577,
+    "end": 9585,
     "q": "\""
    }
   ],
@@ -11539,9 +11546,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 264,
-    "start": 9186,
-    "end": 9199,
+    "line": 273,
+    "start": 9849,
+    "end": 9862,
     "q": "\""
    }
   ],
@@ -11554,9 +11561,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 268,
-    "start": 9311,
-    "end": 9320,
+    "line": 277,
+    "start": 9979,
+    "end": 9988,
     "q": "\""
    }
   ],
@@ -11569,9 +11576,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 272,
-    "start": 9487,
-    "end": 9496,
+    "line": 281,
+    "start": 10160,
+    "end": 10169,
     "q": "\""
    }
   ],
@@ -11584,9 +11591,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 274,
-    "start": 9524,
-    "end": 9546,
+    "line": 283,
+    "start": 10202,
+    "end": 10224,
     "q": "\""
    }
   ],
@@ -11599,9 +11606,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 280,
-    "start": 9684,
-    "end": 9716,
+    "line": 289,
+    "start": 10367,
+    "end": 10399,
     "q": "\""
    }
   ],
@@ -11614,9 +11621,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 284,
-    "start": 9765,
-    "end": 9770,
+    "line": 297,
+    "start": 10700,
+    "end": 10705,
     "q": "\""
    }
   ],
@@ -11629,9 +11636,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 284,
-    "start": 9780,
-    "end": 9785,
+    "line": 297,
+    "start": 10715,
+    "end": 10720,
     "q": "\""
    }
   ],
@@ -11644,9 +11651,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 284,
-    "start": 9796,
-    "end": 9801,
+    "line": 297,
+    "start": 10731,
+    "end": 10736,
     "q": "\""
    }
   ],
@@ -11659,9 +11666,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 284,
-    "start": 9814,
-    "end": 9820,
+    "line": 297,
+    "start": 10749,
+    "end": 10755,
     "q": "\""
    }
   ],
@@ -11674,9 +11681,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 303,
-    "start": 10424,
-    "end": 10431,
+    "line": 316,
+    "start": 11363,
+    "end": 11370,
     "q": "\""
    }
   ],
@@ -11689,9 +11696,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 312,
-    "start": 10604,
-    "end": 10620,
+    "line": 325,
+    "start": 11548,
+    "end": 11564,
     "q": "\""
    }
   ],
@@ -11704,9 +11711,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 320,
-    "start": 10813,
-    "end": 10825,
+    "line": 333,
+    "start": 11762,
+    "end": 11774,
     "q": "\""
    }
   ],
@@ -11719,9 +11726,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 356,
-    "start": 12677,
-    "end": 12683,
+    "line": 369,
+    "start": 13631,
+    "end": 13637,
     "q": "\""
    }
   ],
@@ -11734,9 +11741,9 @@
   "refs": [
    {
     "file": "scripts/feedback/feedback_panel.gd",
-    "line": 362,
-    "start": 12933,
-    "end": 12945,
+    "line": 375,
+    "start": 13892,
+    "end": 13904,
     "q": "\""
    }
   ],
@@ -11930,8 +11937,8 @@
    {
     "file": "scripts/battlefield.gd",
     "line": 6924,
-    "start": 343935,
-    "end": 343949,
+    "start": 343986,
+    "end": 344000,
     "q": "\""
    }
   ],

@@ -68,7 +68,7 @@ func run() -> void:
 	var h1: float = float(boss.hp)
 	sim.apply_damage(boss, sim.armor_floor() * 2.0, 1, 0)
 	check(absf((h1 - float(boss.hp)) - sim.armor_floor() * 2.0) < .01, "at or over the floor: the whole hit")
-	check(D.rule_text("armor", 4).contains("-75%") and not D.rule_text("armor", 4).contains("无效"), "its words say -75%")
+	check(D.rule_text("armor", 4).contains("降低 75%") and not D.rule_text("armor", 4).contains("无效"), "its words say -75%")   # (the user's wording since TODO 525)
 	check(D.SHORT_TIME == 3.0 and str(D.RULES.short.text).contains("3 秒"), "the short circuit: 3 seconds, and its words say so")
 	var f2: Array = boss_fight("short")
 	var s2 = f2[0]

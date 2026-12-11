@@ -121,7 +121,7 @@ func close() -> void:
 func place_name(s: int, i: int) -> String:
 	if i >= 10:
 		return TranslationServer.translate(str(sim.catalog.stages[s].boss_title)).split(" · ")[0]
-	return str(PLACES[s][i][0])
+	return D.pair(PLACES[s][i])   # (TODO 525: the place in the player's language)
 
 func _process(delta: float) -> void:
 	super(delta)
@@ -556,7 +556,7 @@ func draw_header(a0: float) -> void:
 	for nd in run.path:
 		if str(nd.state) == "done":
 			done += 1
-	var sub: String = D.t("第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s") % [scale_now() + 1, D.ROUNDS, done, SPANS[mini(f, SPANS.size() - 1)][0]]
+	var sub: String = D.t("第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s") % [scale_now() + 1, D.ROUNDS, done, D.pair(SPANS[mini(f, SPANS.size() - 1)])]
 	overlay.draw_string(font, Vector2(x + 2.0, y + 32.0 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), Color(INK, .55 * a0))
 	# The key to the rings, small and quiet.
 	var lx: float = x + 8.0

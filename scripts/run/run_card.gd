@@ -655,6 +655,12 @@ func draw_title(at: Vector2, w: float, fs: int, ink: Color, line_gap: float) -> 
 	if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x <= w:
 		draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, w, small, ink)
 		return
+	if not D.is_zh():
+		# (TODO 525: in the other languages a name tries two sizes smaller still before it takes two lines)
+		for s in [small - 1, small - 2]:
+			if s >= 11 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= w:
+				draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, w, s, ink)
+				return
 	var ls: PackedStringArray = wrap_text(title, small, w)
 	for i in mini(2, ls.size()):
 		draw_string(font, at + Vector2(0, -line_gap * .5 + i * line_gap), ls[i], HORIZONTAL_ALIGNMENT_LEFT, w, small, ink)
@@ -752,7 +758,7 @@ func draw_chip_block() -> void:
 			dot(self, dp, 4.4, rarity_col(rar, 1.0 if not dim else .55))
 			dot(self, dp + Vector2(-1.2, -1.2), 1.4, Color(1, 1, 1, .45 if not dim else .2))
 	if big:
-		draw_title(Vector2(tx, top.position.y + 30), w, fs, ink, 17.0)
+		draw_title(Vector2(tx, top.position.y + 30), w - (22.0 if lockable else 0.0), fs, ink, 17.0)   # (TODO 525: clear of the lock)
 		draw_string(font, Vector2(tx, top.position.y + 50), chip_sub(), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(GOLD if on else tint.lerp(INK, .4), .9 if not dim else .5))
 		var lines: PackedStringArray = wrap_text(body_text.replace("\n", " "), 13, w)
 		if str(card.type) == "module" and mod_info(str(card.id)).has("expect"):
@@ -1122,23 +1128,68 @@ func draw_window() -> void:
 
 
 func wrap_text(text: String, fs: int, width: float) -> PackedStringArray:
+	# Chinese and Japanese break between any two characters; words written with spaces (English, Korean and the
+	# other languages, TODO 525) break only at a space, and a word wider than the line is cut where it must be.
 	var out := PackedStringArray()
 	for para in text.split("\n"):
 		var line: String = ""
-		for ch in para:
-			if font.get_string_size(line + ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width and line != "":
-				out.append(line)
-				line = ""
-			line += ch
+		for unit in wrap_units(para):
+			if line != "" and font.get_string_size((line + unit).strip_edges(false, true), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+				out.append(line.strip_edges(false, true))
+				line = unit.strip_edges(true, false)
+				while line.length() > 1 and font.get_string_size(line.strip_edges(false, true), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+					var cut: int = line.length() - 1
+					while cut > 1 and font.get_string_size(line.left(cut), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+						cut -= 1
+					out.append(line.left(cut))
+					line = line.substr(cut)
+			else:
+				line += unit
+		line = line.strip_edges(false, true)
 		if line != "":
 			out.append(line)
-			if line.length() < 3 and out.size() >= 2 and out[out.size() - 2].length() > 5:
+			if line.length() < 3 and out.size() >= 2 and out[out.size() - 2].length() > 5 and is_cjk(line.unicode_at(0)):
 				# (a stray one- or two-character line: the word's tail comes down with it)
 				var prev: String = out[out.size() - 2]
 				var take: int = 3 - line.length()
 				out[out.size() - 2] = prev.left(prev.length() - take)
 				out[out.size() - 1] = prev.right(take) + line
 	return out
+
+static func is_cjk(c: int) -> bool:
+	# Characters a line may break after: CJK ideographs, kana, full-width forms (not Hangul, which uses spaces).
+	return (c >= 0x2E80 and c < 0xA000) or (c >= 0xF900 and c < 0xFB00) or (c >= 0xFF00 and c < 0xFFF0)
+
+static func wrap_units(para: String) -> PackedStringArray:
+	# The pieces a line is made of: each CJK character on its own (a closing mark stays with the one before it),
+	# every other word with the space after it.
+	var units := PackedStringArray()
+	var word: String = ""
+	for ch in para:
+		var c: int = ch.unicode_at(0)
+		if is_cjk(c):
+			if "，。、：；！？）」』》％".contains(ch) and (word != "" or units.size() > 0):
+				if word != "":
+					word += ch
+				else:
+					units[units.size() - 1] += ch
+				continue
+			if word != "":
+				units.append(word)
+				word = ""
+			units.append(ch)
+		elif ch == " ":
+			word += ch
+			units.append(word)
+			word = ""
+		else:
+			if word.ends_with(" "):
+				units.append(word)
+				word = ""
+			word += ch
+	if word != "":
+		units.append(word)
+	return units
 
 static func relocalize() -> void:
 	# TODO 525: the tables above in the language now set.

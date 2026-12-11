@@ -207,7 +207,7 @@ func swap() -> void:
 	check(near(float(RunModules.run_through(r, 26.0, {}).value), 42.0) and near(RunModules.fire_rate(r), 1.16), "relay, warhead, swap: the copy still +16, the warhead turned")
 	var bad = fresh()
 	bad.modules = ["warhead", "relay", "swap"]
-	check(near(RunModules.fire_rate(bad), 1.0) and RunModules.display(bad, "swap").now == "左边要是加法芯片", "warhead, relay, swap: nothing turned")
+	check(near(RunModules.fire_rate(bad), 1.0) and RunModules.display(bad, "swap").now == "左侧需安装加法芯片", "warhead, relay, swap: nothing turned")
 	var cond = fresh()
 	cond.modules = ["scope", "swap"]
 	check(near(RunModules.fire_rate(cond), 1.0), "a conditional chip is not turned")

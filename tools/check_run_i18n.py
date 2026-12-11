@@ -53,8 +53,22 @@ def main():
     expedition = list(K.keys())
     source = json.load(open(os.path.join(ROOT, 'locales', '_source.json'), encoding='utf-8'))
     try:
+        import ast
         import opencc
         to_trad = opencc.OpenCC('s2twp')
+        # the term fixes tools/build_zh_tw.py applies after OpenCC
+        tree = ast.parse(open(os.path.join(HERE, 'build_zh_tw.py'), encoding='utf-8').read())
+        fixes = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'FIXES')
+        convert = to_trad.convert
+
+        class Trad:
+            @staticmethod
+            def convert(text):
+                out = convert(text)
+                for old, new in fixes:
+                    out = out.replace(old, new)
+                return out
+        to_trad = Trad()
     except ImportError:
         to_trad = None
         print('(OpenCC not here: the Traditional Chinese check for Simplified characters is skipped)')

@@ -74,9 +74,35 @@ def tokenize(src):
     return toks
 
 
-def scan_source(src):
+WRAPPER = re.compile(r'(?<![\w.])(?:[DL]\.t|t|TranslationServer\.translate)\(\s*(?=["\'])')
+
+
+def unwrap_translation(src):
+    """The source with every translation call around a single literal blanked out (TODO 525): D.t("x"),
+    L.t("x"), t("x") and TranslationServer.translate("x") read as "x" padded with spaces, so a literal keeps
+    its place, its table field and its position in the file."""
+    out = list(src)
+    for m in WRAPPER.finditer(src):
+        q = src[m.end()]
+        i = m.end() + 1
+        while i < len(src) and src[i] != q:
+            i += 2 if src[i] == BS else 1
+        j = i + 1
+        while j < len(src) and src[j] in ' \t':
+            j += 1
+        if j < len(src) and src[j] == ')':
+            for k in range(m.start(), m.end()):
+                out[k] = ' '
+            out[j] = ' '
+    return ''.join(out)
+
+
+def scan_source(src, unwrap=False):
     """Every CJK string literal outside comments, with where it stands:
-    dict(start, end, quote, raw, line, func, top, path, field, in_call, before, after)."""
+    dict(start, end, quote, raw, line, func, top, path, field, in_call, before, after).
+    unwrap: see through translation calls (unwrap_translation), as the copy files have always keyed them."""
+    if unwrap:
+        src = unwrap_translation(src)
     toks = tokenize(src)
     # matching brackets and the "id" of each dict, looked ahead
     ids = {}

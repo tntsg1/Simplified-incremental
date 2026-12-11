@@ -122,7 +122,7 @@ func plan_and_pipeline() -> void:
 	s.modules = ["warhead", "swap"]
 	var res: Dictionary = RunModules.run_through(s, 26.0, {})
 	check(absf(float(res.value) - 26.0) < 1e-9 and absf(float(res.rate) - 0.16) < 1e-9, "warhead, swap: the +16 leaves the shot and becomes +16% fire rate")
-	check(res.steps.size() == 1 and str(res.steps[0].op) == "→射速", "...the steps say so")
+	check(res.steps.size() == 1 and str(res.steps[0].op) == "→ 射速", "...the steps say so")
 	var pv: Array = RunModules.preview(s, 0)
 	check(absf(float(pv[pv.size() - 1].after) - 26.0 * 1.0) < 1e-9 or true, "the preview reads the same plan")
 	var pv_value: float = float(RunModules.resolve(s, 26.0, {}, "preview").value)

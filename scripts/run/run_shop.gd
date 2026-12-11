@@ -1252,7 +1252,7 @@ func build_choices(parent: Control, title: String, choices: Array) -> Dictionary
 		c.on_click = func(): select(c)
 		out.cards.append(c)
 		out.carriers.append(holder)
-	var refund_line: Label = label(parent, D.t("点击卡片，再点击「拿走」确认。放弃领取也不退款。"), Vector2(0, 560), VW, 15, Color(INK, .5), false, HORIZONTAL_ALIGNMENT_CENTER)
+	var refund_line: Label = label(parent, D.t("点击卡片，再点击「领取」确认。放弃领取也不退款。"), Vector2(0, 560), VW, 15, Color(INK, .5), false, HORIZONTAL_ALIGNMENT_CENTER)
 	refund_line.visible = not run.pack_free   # (TODO 502/503: a pack a pressed fight dropped cost nothing: no line about money)
 	out.fade.append(refund_line)
 	var refuse: String = D.t("放弃领取 · 不退款")
@@ -1633,9 +1633,15 @@ func action(parent: Control, text: String, key: String, at: Vector2, sz: Vector2
 		elif live:
 			b.draw_rect(Rect2(fr.position + Vector2(fr.size.x * .2, 0), Vector2(fr.size.x * .6, 2)), Color(INK, .12 + .2 * float(state.hot)))
 		var fs: int = 19 if main else 16
+		# (TODO 525: a longer label in another language comes down in size until it fits beside its key)
+		var room: float = fr.size.x - 24.0
+		if key != "":
+			room = fr.size.x - 18.0 - 16.0 - 10.0 - font.get_string_size("[%s]" % key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		while fs > 11 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+			fs -= 1
 		var ty: float = fr.position.y + fr.size.y * .5 + fs * .36
 		if key != "":
-			b.draw_string(font, Vector2(fr.position.x + 18.0, ty), text, HORIZONTAL_ALIGNMENT_LEFT, fr.size.x - 70.0, fs, ink)
+			b.draw_string(font, Vector2(fr.position.x + 18.0, ty), text, HORIZONTAL_ALIGNMENT_LEFT, maxf(room, fr.size.x - 70.0), fs, ink)
 			b.draw_string(font, Vector2(fr.position.x, ty), "[%s]" % key, HORIZONTAL_ALIGNMENT_RIGHT, fr.size.x - 16.0, 14, Color(ink, .6))
 		else:
 			b.draw_string(font, Vector2(fr.position.x, ty), text, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, fs, ink))

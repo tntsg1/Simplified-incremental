@@ -14,18 +14,36 @@ card.kind.kill | 击毁时 | 限 5 字
 card.kind.grow | 成长 | 限 5 字
 card.kind.adj | 相邻 | 限 5 字
 card.kind.count | 计数 | 限 5 字
+card.kind.gamble | 赌博 | 限 5 字
+card.kind.body | 天体 | 限 5 字
 card.mod_info.name | 尺度倍率
+card.step_text.1 | → 射速
+card.formula_text.6 | %s\t→ 射速\t射速 +%d%%
 card.formula_text.1 | （复制
 card.formula_text.2 | %s（条件）\t%s\t条件满足时生效
+card.formula_text.7 |    射速 +%d%%
 card.formula_text.3 | \n条件全满足：
+card.formula_text.5 |  → 最高 = 
 card.describe.6 | 模块 · 
 card.popup_text.1 | \n当前  %s
 card.popup_text.2 | \n进度  %d / %d
+card.popup_text.5 | \n每通关一个尺度，已积累的成长值 +10%
 card.popup_text.3 | \n\n算式 · 一般目标（电路栏左 → 右）\n
+combat.fire_body.1 | 天体炮开火
 combat.note_leak.1 | 清零
+combat.pledge_check.2 | 抵押 · 战备点 -%d
+combat.fire_weapon.2 | 回响 ×%d
+combat.fire_one.1 | 回响
 combat.apply_damage.1 | 悬赏 +%d
 combat.apply_damage.2 | 引爆
 combat.apply_damage.3 | +%d 点
+combat.apply_damage.4 | 殉爆
+combat.apply_damage.5 | 余波
+combat.spin_roulette.1 | 轮盘 · %s
+combat.draw_lottery.4 | 安慰奖 · 核心生命 +%d
+combat.draw_lottery.5 | 头奖 · 单发伤害 ×%d
+combat.draw_lottery.3 | 二奖 · 射速 +60%
+combat.pass_overflow.1 | 溢流
 combat.update_escorts.2 | 炮
 module.warhead.name | 加厚弹头 | 限 5 字
 module.warhead.text | 单发伤害 +16
@@ -71,26 +89,6 @@ module.resonator.name | 共振器 | 限 5 字
 module.resonator.text | 所有每第 N 发触发的效果，所需发射次数减少 1
 module.gravshot.name | 引力弹 | 限 5 字
 module.gravshot.text | 导弹命中时生成持续 0.8 秒的小型引力场，范围内敌人视为被引力吸引
-module.dash.name | 量子穿梭 | 限 5 字
-module.dash.text | 主动：核心进行量子跃迁，2.5 秒内敌人漏过时核心不受伤，并冲击全场敌人。冷却 20 秒
-module.salvo.name | 过载齐射 | 限 5 字
-module.salvo.text | 主动：5 秒内所有武器射速 ×3，之后 3 秒射速减半。冷却 30 秒
-main.kind.add | 加法 | 限 5 字
-main.kind.mult | 乘法 | 限 5 字
-main.kind.rule | 特殊规则 | 限 5 字
-main.kind.econ | 经济 | 限 5 字
-main.kind.skill | 主动技能 | 限 5 字
-main.kind.kill | 击毁时 | 限 5 字
-main.kind.grow | 成长 | 限 5 字
-main.kind.adj | 相邻 | 限 5 字
-main.kind.count | 计数 | 限 5 字
-main.card_kind.3 | ▣ 模块 · 
-modules.display.1 | 售价 %d
-card.kind.gamble | 赌博 | 限 5 字
-combat.apply_damage.4 | 殉爆
-combat.apply_damage.5 | 余波
-combat.spin_roulette.1 | 轮盘 · %s
-combat.draw_lottery.3 | 二奖 · 射速 +60%
 module.gambler.name | 赌徒弹头 | 限 5 字
 module.gambler.text | 每发25%概率伤害×3 | 限 13 字
 module.gambler.expect | 伤害 +58% 保底 6 | 限 11 字
@@ -109,8 +107,6 @@ module.dice.expect | 百次 +6 点 保底 40 | 限 11 字
 module.jackpot.name | 彩金 | 限 5 字
 module.jackpot.text | 胜利时25%概率+6点 | 限 13 字
 module.jackpot.expect | 每场 +2 点 保底 4 | 限 11 字
-card.formula_text.5 |  → 最高 = 
-combat.pass_overflow.1 | 溢流
 module.breeder.name | 增殖炉 | 限 5 字
 module.breeder.text | 每击毁 1 个敌人，单发伤害倍率永久 +0.0025
 module.profit.name | 利润炉 | 限 5 字
@@ -119,12 +115,10 @@ module.compound.name | 复利装药 | 限 5 字
 module.compound.text | 每获胜一场，单发伤害倍率永久 ×1.03。获得芯片时，按之前胜场的一半计算初始加成，胜场数向下取整。
 module.overflow.name | 溢流 | 限 5 字
 module.overflow.text | 击毁敌人时，多余的伤害传给最近的存活敌人，最多传递 4 次。不受惰性残骸规则影响。
-modules.display.2 | 射速 +%d%%
-card.step_text.1 | → 射速
-card.formula_text.6 | %s\t→ 射速\t射速 +%d%%
-card.formula_text.7 |    射速 +%d%%
-combat.fire_weapon.2 | 回响 ×%d
-combat.fire_one.1 | 回响
+module.dash.name | 量子穿梭 | 限 5 字
+module.dash.text | 主动：核心进行量子跃迁，2.5 秒内敌人漏过时核心不受伤，并冲击全场敌人。冷却 20 秒
+module.salvo.name | 过载齐射 | 限 5 字
+module.salvo.text | 主动：5 秒内所有武器射速 ×3，之后 3 秒射速减半。冷却 30 秒
 module.teardown.name | 拆解回炉 | 限 5 字
 module.teardown.text | 每拆解一门炮，所有炮的单发伤害倍率永久 ×1.06，最多触发 7 次。
 module.reserve.name | 战备引擎 | 限 5 字
@@ -139,21 +133,27 @@ module.swap.name | 算力转换 | 限 5 字
 module.swap.text | 将左侧相邻加法芯片的伤害加成转为射速。每 10 点单发伤害加成使所有炮射速 +10%，最多 +150%。
 module.pledge.name | 抵押防线 | 限 5 字
 module.pledge.text | 敌人突破防线时，扣除 3 点战备点，不足部分扣除核心生命值。同时对全场敌人造成突破者最大生命值 25% 的伤害，对 Boss 的伤害最多为其最大生命值的 2%。冷却 1 秒，每场最多触发 8 次。
-modules.display.3 | 本尺度 %d/%d · 累计 +%d
-card.kind.body | 天体 | 限 5 字
-combat.fire_body.1 | 天体炮开火
 module.lineage.name | 星体谱系 | 限 5 字
 module.lineage.text | 每装备一种类型的天体炮，主炮获得一种加成。相同类型不重复生效。
 module.kin.name | 同类共鸣 | 限 5 字
 module.kin.text | 装备 2 门同类天体炮时，所有主炮单发伤害 ×1.6；装备 3 门同类天体炮时 ×2.2。装备至少 2 门且类型各不相同时 ×1.15。
 module.charge.name | 天体充能 | 限 5 字
 module.charge.text | 天体炮每次开火，为左侧相邻的回响或首发芯片增加 1 次计数。若左侧没有这两种芯片，则主炮下一发伤害 ×1.15，最多叠加 4 层。每秒最多触发 4 次。
+main.kind.add | 加法 | 限 5 字
+main.kind.mult | 乘法 | 限 5 字
+main.kind.rule | 特殊规则 | 限 5 字
+main.kind.econ | 经济 | 限 5 字
+main.kind.skill | 主动技能 | 限 5 字
+main.kind.kill | 击毁时 | 限 5 字
+main.kind.grow | 成长 | 限 5 字
+main.kind.adj | 相邻 | 限 5 字
+main.kind.count | 计数 | 限 5 字
 main.kind.gamble | 赌博 | 限 5 字
 main.kind.body | 天体 | 限 5 字
-modules.display.6 | %d 类
-card.popup_text.5 | \n每通关一个尺度，已积累的成长值 +10%
-combat.pledge_check.2 | 抵押 · 战备点 -%d
-combat.draw_lottery.4 | 安慰奖 · 核心生命 +%d
-combat.draw_lottery.5 | 头奖 · 单发伤害 ×%d
+main.card_kind.3 | ▣ 模块 · 
+modules.display.3 | 本尺度 %d/%d · 累计 +%d
+modules.display.2 | 射速 +%d%%
 modules.display.7 | 左侧需安装加法芯片
 modules.display.8 | 刷新费用 -%d
+modules.display.6 | %d 类
+modules.display.1 | 售价 %d

@@ -742,7 +742,7 @@ func on_feed(id: String, gun: int, op: String, v: float) -> void:
 		chips.feed(id, gun, op, v)
 
 func zone_name(i: int) -> String:
-	return str(ZoneMap.PLACES[clampi(run.round_index, 0, D.ROUNDS - 1)][clampi(i, 0, 9)][0])
+	return D.pair(ZoneMap.PLACES[clampi(run.round_index, 0, D.ROUNDS - 1)][clampi(i, 0, 9)])   # (TODO 525)
 
 func scale_name() -> String:
 	return str(D.SCALE_NAMES[clampi(run.round_index, 0, D.ROUNDS - 1)])
@@ -1047,7 +1047,9 @@ func big(parent: Control, text: String, at: Vector2, width: float, font_size: in
 
 func para(parent: Control, text: String, at: Vector2, width: float, font_size: int, color: Color = DIM) -> Label:
 	var l := big(parent, "", at, width, font_size, color)
-	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY  # Chinese has no spaces to break at
+	# Chinese has no spaces to break at; other languages break by their own rules (TODO 525)
+	var loc: String = TranslationServer.get_locale()
+	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if loc.begins_with("zh") else TextServer.AUTOWRAP_WORD_SMART   # (Japanese: the line breaker keeps 、。 off a line start)
 	l.custom_minimum_size = Vector2(width, 0)
 	l.text = text
 	l.size = Vector2(width, 10)
@@ -1168,7 +1170,11 @@ func status_block(parent: Control) -> void:
 	hp_text = big(parent, "", Vector2(1210, 60), 250, 13, DIM)
 	rewind_text = big(parent, "", Vector2(1210, 60), 250, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	cash_text = big(parent, "", Vector2(1480, 22), 100, 30, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
-	big(parent, D.t("战备点"), Vector2(1480, 63), 100, 17, Color(INK, .92), HORIZONTAL_ALIGNMENT_RIGHT)
+	# (TODO 525: a longer word in another language comes down in size, clear of the stake pile beside it)
+	var rs: int = 17
+	while rs > 12 and get_theme_default_font().get_string_size(D.t("战备点"), HORIZONTAL_ALIGNMENT_LEFT, -1, rs).x > 58.0:
+		rs -= 1
+	big(parent, D.t("战备点"), Vector2(1480, 63), 100, rs, Color(INK, .92), HORIZONTAL_ALIGNMENT_RIGHT)
 	refresh_status()
 
 var rewind_text: Label = null
@@ -1820,7 +1826,10 @@ func build_codex() -> void:
 	layers["codex"] = p
 	RunProfile.ensure()
 	big(p, D.t("图鉴"), Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	para(p, D.t("图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。"), Vector2(64, 92), 900, 14, DIM)
+	var intro: String = D.t("图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。")
+	para(p, intro, Vector2(64, 92), 900, 14, DIM)
+	# (TODO 525: a two-line intro in another language moves the rest down a line)
+	var dy: float = 22.0 if get_theme_default_font().get_string_size(intro, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 890.0 else 0.0
 	# the fleet filter
 	var fx0: float = 64.0
 	for fid in [""] + D.FLEET_ORDER:
@@ -1828,8 +1837,10 @@ func build_codex() -> void:
 		fb.flat = true
 		fb.focus_mode = Control.FOCUS_NONE
 		fb.text = D.t("全部") if fid == "" else str(D.FLEETS[fid].name)
-		fb.position = Vector2(fx0, 124)
-		fb.size = Vector2(118, 32)
+		fb.position = Vector2(fx0, 124 + dy)
+		# (TODO 525: as wide as its name, at least the old 118)
+		var fw: float = maxf(118.0, get_theme_default_font().get_string_size(fb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 20.0)
+		fb.size = Vector2(fw, 32)
 		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 			fb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		fb.add_theme_font_size_override("font_size", 15)
@@ -1840,7 +1851,7 @@ func build_codex() -> void:
 			codex_fleet = f2
 			set_phase("codex"))
 		p.add_child(fb)
-		fx0 += 126.0
+		fx0 += fw + 8.0
 	var cols: Array = [
 		[D.t("主炮"), "g", D.WEAPON_POOL.map(func(i): return str(i)), 64.0, 1, 250.0],
 		[D.t("芯片"), "m", D.MODULE_POOL.map(func(i): return str(i)), 340.0, 4, 190.0],
@@ -1848,15 +1859,15 @@ func build_codex() -> void:
 	var total: int = 0
 	var lit: int = 0
 	for col in cols:
-		big(p, "%s %d" % [str(col[0]), Array(col[2]).size()], Vector2(float(col[3]), 172), 300, 15, Color(INK, .7))
+		big(p, "%s %d" % [str(col[0]), Array(col[2]).size()], Vector2(float(col[3]), 172 + dy), 300, 15, Color(INK, .7))
 		var ids: Array = col[2]
 		for k in ids.size():
 			var id: String = str(ids[k])
-			var at := Vector2(float(col[3]) + (k % int(col[4])) * float(col[5]), 206.0 + int(k / int(col[4])) * 50.0)
+			var at := Vector2(float(col[3]) + (k % int(col[4])) * float(col[5]), 206.0 + dy + int(k / int(col[4])) * 50.0)
 			var g: int = RunProfile.gold_of(str(col[1]), id, codex_fleet)
 			total += 1
 			lit += 1 if g >= 0 else 0
-			codex_entry(p, at, codex_name(str(col[1]), id), g, codex_locked(str(col[1]), id))
+			codex_entry(p, at, codex_name(str(col[1]), id), g, codex_locked(str(col[1]), id), float(col[5]) - 34.0)
 	big(p, D.t("已点亮 %d / %d") % [lit, total], Vector2(1240, 40), 300, 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	raised_button(p, D.t("返回   Esc"), Vector2(VW * .5 - 100, 806), Vector2(200, 50), func(): set_phase("growth"))
 
@@ -1883,7 +1894,7 @@ func codex_locked(cat: String, id: String) -> bool:
 			return RunProfile.is_locked("m_" + id)
 	return RunProfile.is_locked("b" + id)
 
-func codex_entry(p: Control, at: Vector2, title: String, g: int, shut: bool) -> void:
+func codex_entry(p: Control, at: Vector2, title: String, g: int, shut: bool, room: float = 150.0) -> void:
 	var e := Control.new()
 	e.position = at
 	e.size = Vector2(180, 44)
@@ -1903,7 +1914,14 @@ func codex_entry(p: Control, at: Vector2, title: String, g: int, shut: bool) -> 
 		)
 	p.add_child(e)
 	var col: Color = Color(INK, .25) if shut else (Color(INK, .9) if g >= 0 else Color(INK, .45))
-	big(e, (D.t("未解锁 · ") if shut else "") + title, Vector2(30, 10), 150, 13, col)
+	# (TODO 525: a longer name in another language comes down in size to its column, then trims)
+	var said: String = (D.t("未解锁 · ") if shut else "") + title
+	var efs: int = 13
+	while efs > 10 and get_theme_default_font().get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, efs).x > room:
+		efs -= 1
+	var el: Label = big(e, said, Vector2(30, 10), room, efs, col)
+	el.clip_text = true
+	el.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 # --- 出征准备 (TODO 480, design 3.6): the fleet the run sets out with ---
 

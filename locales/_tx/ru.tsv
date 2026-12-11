@@ -2048,3 +2048,892 @@
 2047	~93 млрд световых лет
 2048	за пределами наблюдаемого
 2049	Исследования: %s
+2050	Gameplay
+2051	Balance
+2052	Art
+2053	Other
+2054	Scale %d · %s
+2055	Chapter %d · Wave %d · %s
+2056	Feedback
+2057	Game paused. Here you can report problems or send suggestions to the developer.
+2058	Write feedback
+2059	My feedback
+2060	Describe the problem, where it happened and the steps to reproduce it. You can also suggest improvements.
+2061	Sent with your feedback: the last 200 log lines, game version, system and graphics card info, current mode.
+2062	Send  [Ctrl+Enter]
+2063	Cancel  [Esc]
+2064	Attach screenshot (the view before you pressed F8 or opened the menu)
+2065	Attach current Expedition save (read-only)
+2066	Please enter your feedback.
+2067	Sending...
+2068	OK  [Enter]
+2069	Sent. Thank you!
+2070	Could not connect to the server
+2071	At most 3 feedback messages per minute. Please try again later.
+2072	Send failed (%s). Your feedback is saved on this computer and will be resent automatically the next time you start the game.
+2073	Open
+2074	Handled
+2075	Fixed
+2076	Won't fix
+2077	Loading...
+2078	Could not connect to the server. Please try again later.
+2079	No feedback has been sent from this computer yet.
+2080	Developer: 
+2081	Fixed in version %s
+2082	Uncommon
+2083	Legendary
+2084	Additive
+2085	Multiplier
+2086	Special rule
+2087	Active
+2088	On kill
+2089	Growth
+2090	Adjacent
+2091	Count
+2092	Gamble
+2093	Scale multiplier
+2094	→ Fire rate
+2095	%s	→ Fire rate	Fire rate +%d%%
+2096	 (copying 
+2097	%s (conditional)	%s	Applies when the condition is met
+2098	   Fire rate +%d%%
+2099	\nAll conditions met: 
+2100	 → max = 
+2101	Damage per shot below armor threshold, damage -75%
+2102	Weapon
+2103	Weapon · Lv%d
+2104	%s\nWeakness: %s
+2105	%s upgrade
+2106	Damage ×%s
+2107	Module · 
+2108	\nExpected: 
+2109	Repair
+2110	Core +%d
+2111	Core instantly restores %d HP
+2112	Pack · pick 1
+2113	Permanent upgrade
+2114	Meta · Lv%d/%d
+2115	Maxed · 
+2116	Celestial gun
+2117	 star up
+2118	Celestial gun · Lv%d
+2119	Star +1: more damage or fire rate
+2120	Upgrade · Lv%d → Lv%d
+2121	Celestial Lv%d
+2122	Star up · Lv%d → Lv%d
+2123	Pack
+2124	Expected: 
+2125	Counters next scale's Boss: 
+2126	Counters this scale's Boss: 
+2127	Base damage per shot 
+2128	Excludes chip effects and scale multiplier
+2129	Free
+2130	Need %d more
+2131	\nCurrent  %s
+2132	\nProgress  %d / %d
+2133	\nEach scale cleared: accumulated growth +10%
+2134	\n\nFormula · normal targets (circuit bar left → right)\n
+2135	)
+2136	, 
+2137	\n%s %s: %s
+2138	Battle lost · 
+2139	Pressure %d · this battle's rewards wiped
+2140	Core HP -%d
+2141	Held · 
+2142	Stage %d
+2143	  ·  Enemies hit the core, base reward halved
+2144	%d enemies shot down
+2145	Kill reward: %d in all; %d turned into damage per shot +%d, the remaining %d went to Readiness
+2146	1 point per %d kills, up to %d
+2147	Reinforced swarm
+2148	HP +25%, count +20%
+2149	Flawless
+2150	Core undamaged
+2151	Interest
+2152	No interest at City scale
+2153	1 interest per %d held
+2154	Jackpot
+2155	Won
+2156	Next item free
+2157	One gun +1 level
+2158	One module
+2159	Reward "%s"
+2160	Snowball
+2161	Growth chips' growth +10%
+2162	%d chips
+2163	Market
+2164	Passing caravan
+2165	Stake won · 
+2166	Battle Readiness ×%s
+2167	  ·  Rare pack limit for this scale reached, %d Readiness instead
+2168	To Supply Depot  →
+2169	Boss defeated
+2170	Defense held
+2171	Total
+2172	Click to skip
+2173	Modules %d/%d
+2174	Gun slots %d/%d
+2175	Empty slot
+2176	Celestial slot
+2177	Empty gun slot
+2178	Celestial guns %d/%d
+2179	Orbital support
+2180	No power
+2181	Celestial guns fire
+2182	Reset
+2183	Gold Eater · -%d Readiness
+2184	Pledge · -%d Readiness
+2185	Echo ×%d
+2186	Echo
+2187	Bounty +%d
+2188	Detonate
+2189	+%d Readiness
+2190	Aftershock
+2191	Roulette · %s
+2192	Consolation prize · Core HP +%d
+2193	First prize · Damage per shot ×%d
+2194	Second prize · Fire rate +60%
+2195	Overflow
+2196	Split Shield · Destroy the escorts first
+2197	Suppression Pulse · %s stops firing for %d s
+2198	Gun
+2199	Earth Orbit
+2200	Missile Battery
+2201	Fires one homing missile per shot
+2202	Slow to clear swarms
+2203	Shard Cannon
+2204	Sprays pellets in a cone, hitting several enemies at once
+2205	Weak against Bosses
+2206	Orbital Rod
+2207	Drops a kinetic rod from orbit for high damage per shot and small area damage
+2208	Slow fire rate
+2209	Gravity Well
+2210	Pulls in a group of enemies, then flings them away, dealing area damage and crowd control
+2211	Low damage per shot
+2212	Mass Driver
+2213	Pierces enemies in a straight line; each enemy pierced cuts damage by 12%
+2214	Can't hit enemies off its line of fire
+2215	Orbital Slingshot
+2216	A mass circles the core three times to charge, then launches; splash damage where it lands is halved. Click the spinning mass or press Space to launch early
+2217	Long charge time
+2218	Fires four pulses in a row, stacking fatigue; at 10 stacks the target breaks apart, taking 5× damage that also hits nearby enemies
+2219	Stacks reset when switching targets
+2220	Folds the swarm nearest the core back halfway; Bosses can't be pushed back and take 1.5× damage instead
+2221	Low damage
+2222	Space Station
+2223	Geosync Satellite
+2224	Tide: a wave sweeps the enemies
+2225	Debris Cloud: collisions chain damage
+2226	Induction: arcs chain to neighbors
+2227	Cluster: warheads focus one target
+2228	Shockwave: ring waves spread out
+2229	Meteors: hurls several meteors
+2230	Swarm: many missiles, each homing
+2231	Prominence: fires solar flames
+2232	Gravity Well: pull in, fling out
+2233	Halo: a ring shockwave spreads out
+2234	Vortex: pulls in, damage over time
+2235	Binary Hammer: two linked stars sweep
+2236	Golden Record: signal sweeps to and fro
+2237	Icequake: shockwave scatters enemies
+2238	Comet Tail: hurls ice shards
+2239	Gravity Lens: raises damage taken in range
+2240	Three-Body: three stars sweep enemies
+2241	Hound: arcs jump between enemies
+2242	Loom: nets enemies, then tightens
+2243	Starquake: shockwave scatters enemies
+2244	Red Giant Quake: shockwave scatters enemies
+2245	Pulse Train: pulses fire in a line
+2246	Magellan: hurls heavy rocks
+2247	Black Hole: pulls in many, flings out
+2248	Infall: ring of galaxies falls and merges
+2249	Gravity: pulls in many, flings out
+2250	Supercluster Quake: shockwave scatters swarms
+2251	Great Wall: energy wall; crossing it hurts
+2252	Quasar Jet: two jets pierce enemies
+2253	Background Radiation: rings spread out
+2254	Cold Spot: pulls in many, flings out
+2255	Time Field: slows enemies in range
+2256	Thick Warhead
+2257	Damage per shot +16
+2258	Overclock
+2259	All guns: fire rate +25%
+2260	Tuned Scope
+2261	Against your manually marked focus target, damage per shot +20
+2262	Opener
+2263	In each battle, each gun's first 3 shots: damage ×4
+2264	When an enemy is destroyed, nearby enemies take splash damage worth 25% max HP of the destroyed enemy; Bosses in range take half the splash damage
+2265	Interest cap +3
+2266	Capacitor
+2267	After each battle, this module's sell price +1
+2268	Scrap Armor
+2269	Each chip sold at a Supply Depot permanently adds 10 damage per shot
+2270	Focus Protocol
+2271	When a gun keeps hitting the same target, damage ×1.08 per hit, up to ×1.5; resets when it switches targets
+2272	Lone Gun
+2273	Damage ×1.6 for each empty gun slot
+2274	Full Load
+2275	Damage multiplier +0.2 for each module installed (×2.0 with 5 installed)
+2276	Destroyed enemies explode, hitting nearby enemies for 45% max HP of the destroyed enemy; Bosses in range take half the blast damage
+2277	Gravity Lens
+2278	Enemies caught by gravity take damage ×2.5; with no Gravity Well installed, a small gravity well spawns every 8 s
+2279	Every 5th shot of each gun fires once more and applies on-hit chip effects again
+2280	Parallel Shot
+2281	Every Shard Cannon pellet triggers on-hit chip effects (normally only the main pellet does)
+2282	Flawless Streak
+2283	Each flawless battle: damage multiplier +0.2 (max ×2.4); letting one enemy through clears the bonus
+2284	Bounty Board
+2285	Marks one enemy type each battle; each one destroyed permanently adds 2 damage per shot
+2286	Actuary Chip
+2287	Damage multiplier +0.2 for every 10 Readiness held
+2288	Relay
+2289	Copies the effect of the chip to its right
+2290	Fuse Devourer
+2291	At the start of each battle, removes the chip to its right and permanently adds 2× its sell price to this chip's damage per shot bonus
+2292	Resonator
+2293	All every-Nth-shot effects need 1 fewer shot
+2294	Gravity Shot
+2295	Missile hits create a small gravity field for 0.8 s; enemies inside count as caught by gravity
+2296	Gambler Round
+2297	25% per shot: damage ×3
+2298	Damage +58%, max 6 misses
+2299	Roulette
+2300	50% at start: one gun fire rate +60%
+2301	All guns +11%, max 2 misses
+2302	Lottery
+2303	Draw at Boss battle start
+2304	Output +15%, max 2 misses
+2305	Mystery Fuse
+2306	Kills: 20% to explode
+2307	About 27%, max 5 misses
+2308	Dice Roll
+2309	Kills: 5% to get +1 Readiness
+2310	+6 per 100, max 40 misses
+2311	Win: 25% to get +6 Readiness
+2312	+2 per battle, max 4 misses
+2313	Breeder Reactor
+2314	Per 1 enemy destroyed: damage per shot multiplier +0.0025 permanently
+2315	Profit Reactor
+2316	Per 1 Readiness spent: all guns' fire rate +1% permanently
+2317	Compound Charge
+2318	Each win: damage per shot multiplier ×1.03 permanently. When you get this chip, it starts with the bonus for half your earlier wins, rounded down.
+2319	On a kill, excess damage passes to the nearest living enemy, up to 4 times. Not affected by the Inert Debris rule.
+2320	Quantum Dash
+2321	Active: the core makes a quantum jump; for 2.5 s, enemies that get through don't hurt it, and it strikes every enemy on the field. Cooldown 20 s
+2322	Overload Salvo
+2323	Active: all weapons fire rate ×3 for 5 s, then fire rate halved for 3 s. Cooldown 30 s
+2324	Scrap Smelter
+2325	Each gun scrapped: all guns' damage per shot multiplier ×1.06 permanently, up to 7 times.
+2326	Readiness Engine
+2327	Per 10 Readiness held: all guns' fire rate +10%, up to +60%. At the start of each battle, Readiness is cut by 10%, rounded down.
+2328	Supply Converter
+2329	At Results, each 1 point of kill reward becomes 6 permanent damage per shot. Up to 30 points per scale; the rest is still paid as Readiness.
+2330	Orbital Supply
+2331	Each celestial gun equipped: Supply Depot reroll cost -1, minimum 1.
+2332	Waiver
+2333	Ignore one extra Boss rule; that Boss gets HP +30%
+2334	Compute Swap
+2335	Turns the damage bonus of the adjacent Additive chip on its left into fire rate. Every 10 damage per shot bonus gives all guns fire rate +10%, up to +150%.
+2336	Pledged Line
+2337	When an enemy breaks the defense line, lose 3 Readiness; any shortfall comes from core HP. It also hits every enemy on the field for 25% max HP of the breacher; against a Boss, at most 2% max HP of the Boss. Cooldown 1 s, up to 8 times per battle.
+2338	Stellar Lineage
+2339	For each type of celestial gun equipped, main guns gain one bonus. The same type doesn't stack.
+2340	Kin Resonance
+2341	With 2 celestial guns of the same type, all main guns' damage per shot ×1.6; with 3 of the same type ×2.2. With at least 2, all of different types ×1.15.
+2342	Celestial Charge
+2343	Each celestial gun shot adds 1 count to the adjacent Echo or Opener chip on its left. If neither is there, the main guns' next shot deals damage ×1.15, stacking up to 4 times. Triggers at most 4 times per second.
+2344	Damage per shot +20
+2345	Fire rate +20%
+2346	Active skill cooldown -25%
+2347	Damage per shot ×1.25
+2348	Damage per shot vs Bosses ×1.25
+2349	On kill, blast radius +30%
+2350	In each battle, each gun's first 5 shots: damage ×2
+2351	Rocky
+2352	Outer planet
+2353	Artificial
+2354	Star
+2355	Compact object
+2356	Galaxy
+2357	Cosmic structure
+2358	Standard Fleet
+2359	Lean Fleet
+2360	Black Market Fleet
+2361	Celestial Fleet
+2362	Snowball Fleet
+2363	Start with 1 Missile Battery and 6 Readiness; no extra rules
+2364	Only 1 gun slot, with 7 chip slots; Lone Gun multiplier is always ×2.56
+2365	Defeat the City's Colossal Threat using only 1 gun
+2366	Start with no Readiness; 2 free rerolls at each Supply Depot; packs at half price
+2367	Reroll the shelf 8 times in one run and clear a scale
+2368	Start with 1 random celestial gun, usable from the first battle; main gun upgrades cost double
+2369	Defeat Earth Orbit's Colossal Threat with a celestial gun equipped
+2370	Start with Scrap Armor; Growth chips appear more often; growth rises a little with each scale cleared, but the first 3 battles are harder
+2371	Equip 3 Growth chips at once in one run and clear a scale
+2372	Battle
+2373	Elite battle
+2374	Coupon
+2375	First item at this depot is free
+2376	Readiness Cache
+2377	Gain 8 Readiness now
+2378	Core instantly restores 30 HP
+2379	Module Airdrop
+2380	Gain a random module for free now (if module slots are full, gain 6 Readiness instead)
+2381	Fire Calibration
+2382	A random gun gains one level now
+2383	Many enemies, low HP
+2384	More armored enemies: high defense, slow
+2385	Mixed
+2386	Heavy Armor
+2387	Damage per shot below the armor threshold: damage -75% (threshold changes with scale)
+2388	High fire rate, low damage per shot
+2389	Split Shield
+2390	The Boss spawns 6 escorts for every 15% HP lost; while escorts live, the Boss takes damage -70%
+2391	Pure single-target builds
+2392	Signal Jamming
+2393	While the Boss lives, active skill cooldowns double
+2394	Skill bursts
+2395	Short Circuit
+2396	Every 10 s, cuts power to a random module chip for 3 s (flashes 1 s before as a warning)
+2397	Fuse Devourer, Relay, builds that rely on one key module
+2398	Intercept Armor
+2399	In every 10 s, each gun's first 3 shots at the Boss have no effect
+2400	Inert Debris
+2401	Enemies destroyed near the Boss trigger no "On kill" effects
+2402	Gravity (Aftershock, Detonation)
+2403	Phase Drift
+2404	Every 8 s the Boss phase-shifts, clearing consecutive-hit stacks on it and removing focus marks
+2405	Focus Protocol, Tuned Scope
+2406	Gold Eater
+2407	Lose 2 Readiness for each enemy that gets through in battle
+2408	Readiness-reliant builds
+2409	Difficulty 0
+2410	None
+2411	Difficulty 1
+2412	Interest cap -1
+2413	Difficulty 2
+2414	Elite battles gain one extra enemy trait
+2415	Difficulty 3
+2416	Reinforced swarms appear at some locations (HP +25%, count +20%, reward +2 Readiness)
+2417	Difficulty 4
+2418	Bosses gain one extra rule; both rules apply at once
+2419	Gun pack
+2420	Three guns or upgrades, pick 1
+2421	Chip pack
+2422	Four chips, pick 1
+2423	Rare pack
+2424	3 Rare chips, pick any 1
+2425	All-in reward
+2426	Top-rarity chips, pick any 1
+2427	Sale · %s half price
+2428	Price up · %s +2
+2429	Gift · +%d Readiness
+2430	Expand gun slots
+2431	Gun slots +1
+2432	Expand chip slots
+2433	Module slots +1
+2434	Supply discount
+2435	All Supply Depot goods cost 1 Readiness less
+2436	Standing reroll
+2437	Rerolls start at 1 Readiness
+2438	High-yield bonds
+2439	Interest cap +2
+2440	Reinforced core
+2441	Core max HP +25, fully restored at once
+2442	Expand celestial slots
+2443	Celestial slots +1
+2444	No stake
+2445	Small stake
+2446	Big stake
+2447	All in
+2448	Damage per shot below the armor threshold is cut by 75%% (%s threshold: %s)
+2449	 x10^4
+2450	 x10^8
+2451	 x10^12
+2452	3 gun slots · 5 chip slots
+2453	1 gun slot · 7 chip slots
+2454	Reroll
+2455	Start with 0 Readiness · 2 free rerolls per depot
+2456	Moon · Celestial gun Lv1
+2457	Start with a celestial gun, usable from the first battle
+2458	Start +20 · Growth +10% per scale
+2459	Hold fire
+2460	Attacking the Boss now reflects damage to the core
+2461	Main gun fire rate −%d%%
+2462	Replay: 
+2463	New gear
+2464	Active skill
+2465	Challenge complete · Afterglow reward settled
+2466	Start
+2467	Expedition
+2468	Celestial gun reward
+2469	Supply Depot
+2470	%s · Between scales
+2471	%s · Stage %d / %d
+2472	Last save · %s · %s
+2473	✦ %d   ·   Core %d / %d
+2474	Continue expedition
+2475	Starting a new expedition overwrites the last save
+2476	Click again to start a new expedition
+2477	New expedition
+2478	Press Esc to return to the main menu
+2479	Mark large enemies by hand; destroying them gives an extra reward
+2480	Time Rewind
+2481	Restart this battle · %d rewinds left
+2482	Restart this battle · No rewinds left, another loss ends the expedition
+2483	Win: this battle's Readiness ×1.5
+2484	Win: Rare pack + this battle's Readiness ×2
+2485	Win: this battle's Readiness ×2
+2486	Win: pick 1 of 3 top-rarity chips + this battle's Readiness ×2.5
+2487	Win: this battle's Readiness ×2.5 (no chip reward)
+2488	Loss: use a rewind, lose half your Readiness
+2489	Loss: use a rewind, lose a chip
+2490	Loss: the expedition ends
+2491	%s · Staked ✦ %d
+2492	%s · Staked chip "%s"
+2493	%s · Everything staked ✦ %d
+2494	Stake lost · -%d Readiness
+2495	Stake lost · Chip "%s" lost
+2496	Refit at the Supply Depot and fight again · %d rewinds left
+2497	Refit at the Supply Depot and fight again · No rewinds left, another loss ends the expedition
+2498	Resume  [Esc]
+2499	Quit · First battle not over, progress not saved
+2500	Save and quit
+2501	  · back to before this battle
+2502	Abandon this expedition, return to main menu
+2503	Feedback  [F8]
+2504	Readiness
+2505	Rewind 
+2506	Weapons %d/%d
+2507	%s · Weakness: %s
+2508	Sell +%d
+2509	Sell weapon
+2510	(Not installed)
+2511	Sell module
+2512	Expedition · 
+2513	Scale %d / %d   %s
+2514	Growth  ✦ %d
+2515	Battle speed ×%d   Tab to change
+2516	Colossal Threat · 
+2517	 (waived)
+2518	Rules: 
+2519	Click an enemy to mark it for focus fire
+2520	  ·  Q / E or click a chip to use active modules
+2521	Focus bonus %d/%d
+2522	Stage %d · %s · 
+2523	%d left
+2524	Impact countdown %d s
+2525	  ·  %d escorts: the Boss takes only 30%% damage
+2526	Repair core
+2527	◆ New weapon
+2528	◆ Weapon upgrade
+2529	▣ Module · 
+2530	✚ Repair
+2531	Gun slots full. Choose a weapon to replace
+2532	Module slots full. Choose a module to replace
+2533	New gear: 
+2534	Replace
+2535	◆ Weapon
+2536	Enemy strength ×%s
+2537	Press Enter or click to skip
+2538	Scale reward · Choose a celestial gun
+2539	Free, takes no gun slot, modules apply to it, kept after jumps
+2540	Take
+2541	Skip reward
+2542	Celestial slots full. Choose a celestial gun to replace
+2543	New celestial gun: "%s"
+2544	Expedition complete · All %d scales held
+2545	Core destroyed
+2546	Expedition ended at %s
+2547	%s · %d battles won · %d Colossal Threats destroyed · %d targets destroyed
+2548	Damage share: 
+2549	Highest damage per shot %s
+2550	Growth points +%d   ·   Total ✦ %d
+2551	New unlocks
+2552	Fleets unlocked: 
+2553	Unlocked %s
+2554	%d new Codex entries lit
+2555	Play again   R
+2556	Growth   ✦ %d
+2557	Back to main menu
+2558	Codex
+2559	The Codex records the highest difficulty at which you completed an expedition with this item. Keep it equipped for at least one full scale, and still have it equipped when the expedition is completed.
+2560	All
+2561	Main guns
+2562	Chips
+2563	Locked · 
+2564	Prepare to launch
+2565	Choose fleet and difficulty
+2566	Unlock: 
+2567	Depart
+2568	Press Esc to go back
+2569	No extra restrictions
+2570	Clear %s to unlock %s
+2571	After each run you earn growth points based on how far the expedition got. Permanent bonuses are small and capped; once a card's unlock condition is met, the card appears at the Supply Depot from the next run on.
+2572	Growth points
+2573	Permanent bonuses
+2574	Maxed
+2575	Buy   ✦ %d
+2576	Unlocks
+2577	Unlocked
+2578	◆ %s (waived) · Boss HP +30%%
+2579	Reward ✦ %d
+2580	Reinforced enemies: HP +25%, count +20%, reward +2 Readiness
+2581	Final
+2582	 (hover for rules)
+2583	Scale %d / %d · %d / 7 stages held · View span %s
+2584	Scroll up to return to the current scale
+2585	Pick 1 of 3
+2586	Pick 1 of 2
+2587	: click a lit location to launch  
+2588	   ·   Scroll to see the next scale   ·   Drag to rotate
+2589	   ·   Drag to rotate
+2590	Click a lit location to depart  
+2591	◆ %s: %s
+2592	This scale %d/%d · Total +%d
+2593	Fire rate +%d%%
+2594	Needs an Additive chip on its left
+2595	Reroll cost -%d
+2596	%d types
+2597	Sells for %d
+2598	Win 4 battles with the Missile battery in one run
+2599	Deal 200 or more damage per shot with the Orbital rod
+2600	Defeat the City's Colossal Threat with the Gravity well
+2601	Win a battle with a Lv5 gun
+2602	Win 6 battles with the Shard cannon in one run
+2603	Hold at least 25 Readiness in one run
+2604	Sell 3 chips at the Supply Depot in one run
+2605	Win 5 battles using only one gun in one run
+2606	Fill all 5 chip slots and win a battle
+2607	Defeat the City's Colossal Threat with the Echo chip
+2608	Win 6 battles with the Missile battery and Gravity well both equipped
+2609	Hold at least 45 Readiness in one run
+2610	Win 3 battles in Earth Orbit with a celestial gun equipped
+2611	Defeat Earth Orbit's Colossal Threat with two celestial guns equipped
+2612	Win 3 battles in the Inner Solar System with a celestial gun equipped
+2613	Complete a whole expedition with two celestial guns equipped
+2614	Starting supplies
+2615	+%d starting Readiness
+2616	Core max HP +%d
+2617	Spare manifest
+2618	First %d rerolls free at each Supply Depot
+2619	Extra slots
+2620	Time margin
+2621	Rewinds +%d
+2622	Module slots +1 from the second scale
+2623	Module slots +1 at start
+2624	Base damage
+2625	Scale
+2626	Boss defeated · 
+2627	Best hit this battle · 
+2628	Click or press Space to skip
+2629	Expedition save was damaged and has been discarded
+2630	Expedition save is from an incompatible version and has been discarded
+2631	+%d Readiness
+2632	Battle lost · No reward this battle · Core HP -%d
+2633	Time rewind · Refit and fight the Boss again · %d rewinds left
+2634	Time rewind · Refit and fight again · %d rewinds left
+2635	Stake winnings (%s) +%d
+2636	Stake lost
+2637	Flawless +%d
+2638	Interest +%d
+2639	Next scale's Boss rule: %s
+2640	Next scale
+2641	This scale
+2642	%s Boss's second rule: %s (no guaranteed counter at the Supply Depot)
+2643	Waive one rule, Boss HP +30%
+2644	Waived ✓  
+2645	Waive  
+2646	Damage per shot %s; fire rate %s shots/s
+2647	; batch ×%s
+2648	Sell  ✦ %d
+2649	Can't sell your last gun
+2650	Move to slot %d
+2651	  ·  current passes the %d chips on its left first
+2652	  ·  current passes this chip first
+2653	Release to buy
+2654	Depart  →  Star chart
+2655	Depart → 
+2656	Reroll   ✦ %d
+2657	Reroll   Free
+2658	Repair · Core +%d   ✦ %d
+2659	Repaired at this depot
+2660	Coupon: next item free
+2661	Shelf
+2662	Click a card to select it, drag it into the circuit bar below to buy; click the lock at a card's top right to keep it for the next depot
+2663	Take for free
+2664	Scrap   ✦ %d
+2665	Packs · First one this run is free
+2666	Packs · Tear open, pick 1
+2667	Open   ✦ %d
+2668	Open
+2669	Readiness held
+2670	Interest at next depot
+2671	1 interest per %d held · Max %d
+2672	Taken
+2673	Empty
+2674	Not enough Readiness
+2675	"%s" · Pick 1
+2676	Click a card, then click "Take" to confirm. Skipping gives no refund.
+2677	Skip · No refund
+2678	Replace · Scrap for ✦ %d
+2679	Expedition over
+2680	All in lost · Readiness, chips and core lost
+2681	Battle earnings %d → %d (×%s)
+2682	Readiness returned ✦ %d · %s
+2683	Chip "%s" returned · %s
+2684	Stake lost · 
+2685	Chip "%s" lost
+2686	Staked Readiness lost ✦ %d
+2687	All in lost
+2688	Lost Readiness ✦ %d, all chips and the core
+2689	Rewound to the Supply Depot · %d rewinds left
+2690	Top-rarity chips · Pick 1 of 3 · Open at the Supply Depot
+2691	Open at the Supply Depot
+2692	 · Open at the Supply Depot
+2693	F / Shift+F change stake · Click a token to choose
+2694	Chip "%s"
+2695	One chip
+2696	✦ %d + everything
+2697	Stake: Readiness ✦ %d
+2698	Stake: chip "%s"
+2699	Stake: half your Readiness (if you have no chips)
+2700	Stake: everything
+2701	Readiness ✦ %d
+2702	Enemy HP ×1.5 · Count +20%
+2703	Win: stake returned, Readiness earned this battle ×1.5
+2704	Loss: lose the staked Readiness, use a rewind
+2705	Enemy HP ×2.25 · Count +40%
+2706	Win: Readiness earned this battle ×2, no Rare pack
+2707	Loss: lose the staked chip, use a rewind
+2708	Enemy HP ×3.4 · Count +60% · Once per scale
+2709	Win: pick 1 of 3 top-rarity chips, Readiness earned this battle ×2.5
+2710	All in this battle pays Readiness only, Readiness earned ×2.5
+2711	Loss: the expedition ends, no rewind
+2712	Normal battle
+2713	Win: normal results
+2714	Loss: use a rewind
+2715	 · All in already used this scale
+2716	Slab Drop
+2717	Suppression Pulse
+2718	Saturation Barrage
+2719	Coma Shield
+2720	Tail Sweep
+2721	Circuit Meltdown
+2722	Ring Quake
+2723	Summon Fleet · Mk II
+2724	Mirror Arch
+2725	Siege Beam · Mk II
+2726	Collision Resonance
+2727	Click to open weapon setup
+2728	Elite pack incoming
+2729	Vanguard incoming
+2730	Impact countdown -%ss
+2731	End of the playtest · The full game has 10 chapters
+2732	Vanguard
+2733	Colossal Threat destroyed · Bounty paid
+2734	Core destroyed · Practice resets automatically
+2735	Arrow keys or click to choose
+2736	Fire-rate overdrive · %d extra heavy rounds per volley
+2737	Skyguard | Industrial Front playtest
+2738	Industry trial
+2739	Speed ×1
+2740	Mute
+2741	Restart
+2742	Main menu
+2743	Withdraw to base
+2744	Auto push
+2745	Industry
+2746	Arms factory
+2747	Orbital fabrication center
+2748	Defense line
+2749	Turret volley
+2750	Armor-piercing rounds
+2751	Restart playtest
+2752	Restarting clears this run's funds, facilities and battle progress.
+2753	Continue this run
+2754	This playtest's funds, facilities and battle progress will be cleared.
+2755	Continue playtest
+2756	Complete the set
+2757	Unlocks after clearing City Outskirts
+2758	Maxed
+2759	Buy
+2760	Buy %d · $%s
+2761	Industry income +$%s / s
+2762	Speed ×%d
+2763	Resume
+2764	Bought %d, auto-built %.1f\nBuy %d more: each arms factory's output ×2
+2765	Builds %.2f arms factories per second\nBuy %d more: orbital fabrication output ×2
+2766	%.1f owned
+2767	%d owned
+2768	Fabrication centers keep building new factories, raising your income.
+2769	%d targets
+2770	Each shot intercepts one more target.
+2771	Pierces armored ships' hulls for more damage against them.
+2772	Core integrity %d%%
+2773	Base safe · Production continues
+2774	Stop the dense swarm. Turrets fire on their own; click an enemy to make it the priority target.
+2775	An armored ship is approaching. Armor-piercing rounds hit it hard; letting it through destroys the core.
+2776	Battle in progress
+2777	Earth Orbit retaken
+2778	Time %d s · Industry income $%s · Battle rewards $%s · Withdrawals %d
+2779	Playtest complete
+2780	Earth Orbit secure · This run is over
+2781	City base
+2782	Challenge 
+2783	City Outskirts held, $%s earned. Build an orbital fabrication center first, then set out to challenge Earth Orbit.
+2784	The swarm broke through the defense line; withdrawn to base. Upgrade the turrets so they intercept more targets at once.
+2785	Core destroyed; withdrawn to base. The factories are still producing: save up, upgrade the armor-piercing rounds and turrets, then try again.
+2786	Withdrawn to base; industry keeps producing. Adjust the defense line, then set out again.
+2787	Buy an arms factory first. Spend the same money on more production, or upgrade the turrets and set out.
+2788	The arms factory is producing. Now invest more, upgrade the turrets, or set out right away.
+2789	The fabrication center is building arms factories. Buy armor-piercing rounds first, or take on the armored ship right away.
+2790	 Auto launch in %d s.
+2791	Paused · Production and battle paused
+2792	Lv +%d
+2793	%s to Lv.%d
+2794	Unlock · 
+2795	%s grid
+2796	  ·  next civilization support +%d%%
+2797	Start next run
+2798	NEW · ROGUELITE  ↗
+2799	Classic · continue
+2800	Classic campaign
+2801	Industry trial
+2802	Relay Lock
+2803	When a missile's target is destroyed, missiles still in flight turn at once to the nearest other threat.
+2804	City Alarm
+2805	For 3 s after each salvo, every city gun fires 25% faster.
+2806	Bedrock Resonance
+2807	Threats hit by the shock waves stop moving for 0.4 s.
+2808	Spring Tide
+2809	Once dragged back, threats move 30% slower for 3 s when they set off again.
+2810	Kessler Cascade
+2811	Each threat the debris ring destroys keeps it up 0.5 s longer, up to twice its time.
+2812	Induction Net
+2813	Threats locked by the magnetic pulse take 25% more weapon damage.
+2814	Perihelion Heat
+2815	Each bomblet leaves a patch of searing heat where it lands; threats crossing it burn.
+2816	Acid Clouds
+2817	The wavefront eats 30% of a threat's armour and goes for its shield first.
+2818	Phobos Falls
+2819	Every fifth meteor shower, the huge moon Phobos is brought down on the field as well.
+2820	Asteroid Mining
+2821	Threats this body destroys drop 20% more funds.
+2822	Coronal Mass Ejection
+2823	Every 20 s a flare sweeps the whole screen, damaging every threat.
+2824	Great Red Spot
+2825	The longer a threat stays at the heart of the well, the more it takes each second: double every second, up to a limit.
+2826	Cassini Division
+2827	The shock ring keeps a gap; a threat in the gap under 15% health is destroyed outright.
+2828	Diamond Rain
+2829	When a crystal shatters, diamond shards fly out, and the threats they hit start growing crystals too.
+2830	Retrograde Triton
+2831	As the storm dies, Triton sweeps once round it and strikes every threat inside.
+2832	Threats the bola has wrapped move 20% slower for good.
+2833	Golden Record
+2834	Threats the path passes are marked; when a marked threat dies it explodes and hurts the threats around it.
+2835	Deep Cold
+2836	The shock waves freeze the threats they hit for 1 s.
+2837	Comet Tail
+2838	Each meteor leaves a burning tail where it lands; threats crossing it take damage.
+2839	Einstein Ring
+2840	When a threat dies inside the lens, the lens moves on to the nearest other threat.
+2841	Comet Call
+2842	Each attack has a 25% chance to call one more comet nucleus crashing in from off-screen.
+2843	Chaotic Era
+2844	Threats inside the triangle lose their bearings: their course is thrown off for 1 s.
+2845	Scent of the Hound
+2846	The white dwarf goes for elites first and deals 50% more to them.
+2847	Proper Motion
+2848	The further a missile flies, the harder it hits: up to 60% more.
+2849	Magpie Bridge
+2850	As the net closes it gathers the threats inside into one spot, so area attacks catch more of them at once.
+2851	Halo
+2852	Friendly guns inside the shock waves fire 20% faster for 4 s.
+2853	Supernova
+2854	Every tenth quake goes supernova: three times the reach.
+2855	Pulsar Timing
+2856	When every pulse of a train hits, the next train deals double damage.
+2857	Cluster Lines
+2858	Lines join where the bomblets land; threats touching the lines take damage.
+2859	Tidal Tail
+2860	The meteor shower pulls the threats in its area slowly toward its centre.
+2861	Star Stream
+2862	Each missile leaves a star stream where it hits; threats crossing it move 20% slower.
+2863	Event Horizon
+2864	Ordinary threats at the very heart of the well are destroyed at once.
+2865	Galaxy Collision
+2866	Double damage against shielded threats.
+2867	Triangulation
+2868	Each wavefront goes out in three directions at once.
+2869	Merger
+2870	After the merger flash, a small gravity well stays on the spot for 2 s.
+2871	Threats in the blast are left exposed: they take 40% more damage for 5 s.
+2872	Great Pull
+2873	Each new well pulls every threat on screen a little toward its centre.
+2874	Cosmic Flow
+2875	The shock waves knock the threats they hit back, away from the core.
+2876	Wall Reinforced
+2877	Threats held by the wall take 30% more damage, and the wall stands half as long again.
+2878	Gamma-Ray Burst
+2879	When the wavefront hits an elite it also deals 10% of the elite's current health.
+2880	The jets go through every target, with no limit.
+2881	Isotropy
+2882	Each shock ring also sets off a blast in each corner of the screen.
+2883	Supervoid
+2884	Threats inside the well lose their shields and cannot heal.
+2885	Nothingness
+2886	Threats the meteors destroy do not split or summon.
+2887	When the anchor lets go, the threats pay twice what they took while frozen.
+2888	Mirror
+2889	A hijacked threat gets a mirror twin, and the two ram together.
+2890	Self-Replication
+2891	Each jump the nanites make adds 10% to their damage, with no limit.
+2892	String Vibration
+2893	The wavefront bounces back from the edge along its path, up to twice.
+2894	Curled Dimension
+2895	The well sends the ordinary threats inside straight back to where they appeared.
+2896	Brane Collision
+2897	Where the shock ring crosses another body's attack, a further blast goes off.
+2898	18 cannon rounds, ~2.6 each, tears up deployments
+2899	Flak downs the plane; an arc tower shocks it
+2900	6 bombs, 18 each
+2901	Flak on the way in; an interceptor takes one bomb
+2902	Bursts into 14 bomblets, 12 each
+2903	Flak on the way in; intercept the canister before it bursts; an arc tower shocks bomblets
+2904	One bomb, 500, breaks their keying
+2905	Slow to fall: the easiest thing to intercept
+2906	6 rockets, 14 each, hunting deployments
+2907	Flak downs the plane; an arc tower shocks rockets
+2908	3 canisters, 12 each, fire 7 a second for 6 s
+2909	Flak downs the plane; intercept a canister
+2910	2 s warning, one shell of 380
+2911	Key the interceptor when the warning shows
+2912	12 shells, 9 each
+2913	An interceptor stops the rest of the stream
+2914	7 shells walked from front to core, 16 each
+2915	1 s ranging, a beam for 3.5 s, 115 a second
+2916	An interceptor cuts the beam
+2917	3.5 s warning, one shell of 600
+2918	The longest warning: intercept it
+2919	No damage: their keys locked for 2 s
+2920	Intercept it
+2921	14 s, a round every 0.45 s, drones first
+2922	Strafing and rocket pods tear it up
+2923	16 s, a shell every 2 s, 22 each
+2924	Intercept shells in the air; strafe the mortar
+2925	4 drones, 22 each
+2926	One interceptor takes the whole flight; turrets and arc towers shoot them
+2927	14 s, shocks drones, rockets, bomblets and a strafing plane
+2928	Rocket pods and strafing take it down
+2929	A jammed card turns red: key its new string
+2930	Their next orbital strike shows no warning and drifts
+2931	Blacked out: your next orbital strike drifts
+2932	Always there, 4 s cooldown: stops a bomb, shell, beam or a whole flight
+2933	A stop drops their overload and cools you 3 s sooner
+2934	Always there, 8 s cooldown: downs their wing on its run
+2935	Physical
+2936	Frost
+2937	Shock
+2938	Click a card, then click "Take" to confirm. Skipping gives no refund.

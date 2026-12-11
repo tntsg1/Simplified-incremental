@@ -5,8 +5,26 @@ chips._draw.1 | 模块 %d/%d
 chips._draw.2 | 炮位 %d/%d
 chips._draw.3 | 空槽
 chips._draw.5 | 空炮位
+chips._draw.7 | 轨道支援
 chips.draw_top.1 | 断电
+fx.draw_moves.2 | 此时攻击 Boss，伤害将反弹至核心
 fx.draw_turret.1 | 新装备
+main.play_node.2 | 手动标记大型敌人，击毁后可获得额外奖励
+main.stake_hud.small | 胜利：本场战备点 ×1.5
+main.stake_hud.6 | 胜利：稀有包 + 本场战备点 ×2
+main.stake_hud.7 | 胜利：本场战备点 ×2
+main.stake_hud.8 | 胜利：最高稀有度芯片三选一 + 本场战备点 ×2.5
+main.stake_hud.9 | 胜利：本场战备点 ×2.5（无芯片奖励）
+main.stake_hud.small_2 | 失败：消耗一次回溯，失去一半战备点
+main.stake_hud.big | 失败：消耗一次回溯，失去一块芯片
+main.stake_hud.all | 失败：远征结束
+main.stake_tag_text.4 | %s · 已押注 ✦ %d
+main.stake_tag_text.5 | %s · 已押注芯片「%s」
+main.stake_tag_text.6 | %s · 全部押注 ✦ %d
+main.on_staked_lost.3 | 押注失败 · 战备点 -%d
+main.on_staked_lost.4 | 押注失败 · 失去芯片「%s」
+main.on_boss_retreated.3 | 返回补给站调整舰队后再战 · 剩余 %d 次回溯
+main.on_boss_retreated.4 | 返回补给站调整舰队后再战 · 回溯次数已耗尽，再次失败将结束远征
 main.status_block.1 | 核心
 main.status_block.2 | 战备点
 main.refresh_status.1 | 回溯 
@@ -19,62 +37,44 @@ main.loadout_row.6 | 出售模块
 main.round_title.1 | 远征 · 
 main.round_title.2 | 第 %d / %d 个尺度   %s
 main.build_map.1 | 成长  ✦ %d
+main.show_speed.2 | 战斗速度 ×%d   Tab 切换
 main.build_fight.1 | 巨型威胁 · 
+main.build_fight.5 | （已豁免）
 main.build_fight.2 | 规则：
 main.build_fight.3 | 点击敌人标记集火目标
 main.build_fight.4 |   ·  按 Q / E 或点击芯片使用主动模块
+main.update_fight_hud.6 | 集火奖励 %d/%d
 main.update_fight_hud.1 | 第 %d 关 · %s · 
 main.update_fight_hud.2 | 剩余 %d
 main.update_fight_hud.3 | 撞击倒计时 %d 秒
 main.update_fight_hud.4 |   ·  护卫 %d 个：Boss 当前仅受到 30%% 伤害
-map.info_lines.1 | 奖励 ✦ %d
-map.info_lines.2 | 精英战
-map.info_lines.3 | 普通战
-map.draw_labels.1 | 终点
-map.draw_labels.2 | （悬停看规则）
-map.draw_header.1 | 第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s
-map.draw_header.2 | 向上滚动鼠标滚轮，返回当前尺度
-map.draw_header.4 |    ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转
-map.draw_header.5 |    ·   拖动旋转
-map.draw_header.6 | 点击亮起的地点出发  
-fx.draw_moves.2 | 此时攻击 Boss，伤害将反弹至核心
-map.draw_header.7 | 三选一
-map.draw_header.8 | 二选一
-main.build_fight.5 | （已豁免）
-main.build_prep.1 | 出征准备
-main.build_prep.3 | 解锁：
-main.build_prep.4 | 出发
-main.build_prep.5 | 按 Esc 返回
-map.info_lines.4 | ◆ %s（已豁免）· Boss 生命值 +30%%
-chips._draw.7 | 轨道支援
 main.build_codex.1 | 图鉴
+main.build_codex.8 | 图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。
 main.build_codex.3 | 全部
 main.build_codex.4 | 主炮
 main.build_codex.5 | 芯片
 main.build_codex.6 | 已点亮 %d / %d
 main.build_codex.7 | 返回   Esc
-main.prep_rungs.1 | 没有额外限制
-map.info_lines.5 | 强化敌群：生命值 +25%，数量 +20%，奖励 +2 战备点
-main.stake_hud.small | 胜利：本场战备点 ×1.5
-main.stake_hud.big | 失败：消耗一次回溯，失去一块芯片
-main.stake_hud.all | 失败：远征结束
-main.stake_hud.small_2 | 失败：消耗一次回溯，失去一半战备点
-main.play_node.2 | 手动标记大型敌人，击毁后可获得额外奖励
-main.stake_hud.6 | 胜利：稀有包 + 本场战备点 ×2
-main.stake_hud.7 | 胜利：本场战备点 ×2
-main.stake_hud.8 | 胜利：最高稀有度芯片三选一 + 本场战备点 ×2.5
-main.stake_hud.9 | 胜利：本场战备点 ×2.5（无芯片奖励）
-main.stake_tag_text.4 | %s · 已押注 ✦ %d
-main.stake_tag_text.5 | %s · 已押注芯片「%s」
-main.stake_tag_text.6 | %s · 全部押注 ✦ %d
-main.on_staked_lost.3 | 押注失败 · 战备点 -%d
-main.on_staked_lost.4 | 押注失败 · 失去芯片「%s」
-main.on_boss_retreated.3 | 返回补给站调整舰队后再战 · 剩余 %d 次回溯
-main.on_boss_retreated.4 | 返回补给站调整舰队后再战 · 回溯次数已耗尽，再次失败将结束远征
-main.show_speed.2 | 战斗速度 ×%d   Tab 切换
-main.update_fight_hud.6 | 集火奖励 %d/%d
-main.build_codex.8 | 图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。
 main.codex_entry.2 | 未解锁 · 
+main.build_prep.1 | 出征准备
 main.build_prep.7 | 选择舰队与难度
+main.build_prep.3 | 解锁：
+main.build_prep.4 | 出发
+main.build_prep.5 | 按 Esc 返回
+main.prep_rungs.1 | 没有额外限制
 main.prep_rungs.4 | 通关%s后解锁%s
+map.info_lines.4 | ◆ %s（已豁免）· Boss 生命值 +30%%
+map.info_lines.1 | 奖励 ✦ %d
+map.info_lines.2 | 精英战
+map.info_lines.3 | 普通战
+map.info_lines.5 | 强化敌群：生命值 +25%，数量 +20%，奖励 +2 战备点
+map.draw_labels.1 | 终点
+map.draw_labels.2 | （悬停看规则）
+map.draw_header.1 | 第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s
+map.draw_header.2 | 向上滚动鼠标滚轮，返回当前尺度
+map.draw_header.7 | 三选一
+map.draw_header.8 | 二选一
 map.draw_header.10 | ：点击亮起的地点出征  
+map.draw_header.4 |    ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转
+map.draw_header.5 |    ·   拖动旋转
+map.draw_header.6 | 点击亮起的地点出发  

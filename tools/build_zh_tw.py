@@ -9,7 +9,8 @@ import opencc
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FIXES = [("全屏", "全螢幕"), ("分形", "碎形"), ("導彈", "飛彈"), ("本地備份", "本機備份"), ("奧爾特", "歐特"), ("炮臺", "砲臺"),
-         ("天體炮", "天體砲"), ("炮位", "砲位")]   # (TODO 525: the expedition's guns, design/远征术语表.md)
+         ("天體炮", "天體砲"), ("炮位", "砲位"),   # (TODO 525: the expedition's guns, design/远征术语表.md)
+         ("重新整理", "刷新")]   # (TODO 525: 刷新 here is a reroll, not a page reload)
 convert = opencc.OpenCC("s2twp")
 source = json.load(open(os.path.join(ROOT, "locales", "_source.json"), encoding="utf-8"))
 messages = {}

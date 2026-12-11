@@ -583,6 +583,17 @@ static func is_zh() -> bool:
 static func t(text: String) -> String:
 	return TranslationServer.translate(text) if text != "" else text
 
+static func pair(p: Array) -> String:
+	# A classic ["中文", "English"] pair, read as main.gd's words() reads it: Chinese and English as written,
+	# the other languages from the catalogue (English where it has none).
+	var locale: String = TranslationServer.get_locale()
+	if locale == "zh":
+		return str(p[0])
+	if locale == "en" or p.size() < 2:
+		return str(p[1]) if p.size() > 1 else str(p[0])
+	var catalogue: Translation = TranslationServer.get_translation_object(locale)
+	return TranslationServer.translate(str(p[0])) if catalogue != null and catalogue.get_message(str(p[0])) != "" else str(p[1])
+
 static func localized(value: Variant) -> Variant:
 	# A copy of a table with every Chinese string in it read in the game's language (keys stay as they are).
 	if value is String:

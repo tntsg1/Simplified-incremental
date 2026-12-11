@@ -1,8 +1,14 @@
 # 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
 # 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
+card.describe.15 | 天体炮
+card.describe.17 | 天体炮 · Lv%d
 card.chip_sub.2 | 天体 Lv%d
 card.draw_chip_block.1 | 期望 
+card.draw_chip_block.4 | 克制下一尺度 Boss：
+card.draw_chip_block.5 | 克制本尺度 Boss：
+card.draw_chip_block.7 | 基础单发伤害 
+card.draw_chip_block.8 | 未计入芯片效果和尺度倍率
 chips._draw.4 | 天体炮位
 chips._draw.6 | 天体炮 %d/%d
 body_name.1:0 | 月球 | 限 4 字
@@ -78,9 +84,3 @@ main.build_pick.3 | 领取
 main.build_pick.4 | 放弃奖励
 main.take_body.1 | 天体炮位已满，请选择要替换的天体炮
 main.take_body.2 | 新天体炮：「%s」
-card.describe.15 | 天体炮
-card.describe.17 | 天体炮 · Lv%d
-card.draw_chip_block.4 | 克制下一尺度 Boss：
-card.draw_chip_block.5 | 克制本尺度 Boss：
-card.draw_chip_block.7 | 基础单发伤害 
-card.draw_chip_block.8 | 未计入芯片效果和尺度倍率

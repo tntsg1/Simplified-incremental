@@ -10,9 +10,9 @@ main.build_entry.3 | %s · 第 %d / %d 关
 main.build_entry.4 | 上次进度 · %s · %s
 main.build_entry.5 | ✦ %d   ·   核心 %d / %d
 main.build_entry.6 | 继续远征
-main.build_entry.7 | 新远征
 main.build_entry.8 | 开始新远征将覆盖上次存档
 main.build_entry.9 | 再次点击，开始新远征
+main.build_entry.7 | 新远征
 main.build_entry.10 | 按 Esc 返回主菜单
 main.toggle_pause.1 | 暂停
 main.toggle_pause.2 | 继续  [Esc]
@@ -20,8 +20,8 @@ main.toggle_pause.3 | 退出 · 首场战斗尚未结束，不保存进度
 main.toggle_pause.4 | 保存并退出
 main.toggle_pause.5 |   · 返回本场战斗开始前
 main.toggle_pause.6 | 放弃本局远征，返回主菜单
+main.toggle_pause.7 | 反馈  [F8]
 save.parse.why | 远征存档已损坏，已丢弃
 save.parse.why_2 | 远征存档版本不兼容，已丢弃
 title.expedition.name | 远征
 title.expedition.sub | 新模式 · 随机构筑  ↗
-main.toggle_pause.7 | 反馈  [F8]

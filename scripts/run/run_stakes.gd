@@ -960,8 +960,16 @@ func draw_buttons(id: String) -> void:
 		if spent:
 			draw_line(Vector2(x - 40, BTN_Y - 52), Vector2(x + 40, BTN_Y - 4), Color(INK, .45), 1.4, true)
 		var nm2: String = str(D.STAKES[sid].name)
-		draw_string(font, Vector2(x - 60, BTN_Y + 34.0), nm2, HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color(GOLD, 1.0) if on else Color(INK, .6 + .2 * a + .2 * h))
-		draw_string(font, Vector2(x - 66, BTN_Y + 58.0), price(sid), HORIZONTAL_ALIGNMENT_CENTER, 132, 18, Color(GOLD, .95) if on or h > .01 else Color(INK, .7 * a + .1))
+		# (TODO 525: a longer name or price in another language comes down in size, not off its pile)
+		var nfs: int = 18
+		while nfs > 12 and font.get_string_size(nm2, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 120.0:
+			nfs -= 1
+		var pt: String = price(sid)
+		var pfs: int = 18
+		while pfs > 12 and font.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x > 132.0:
+			pfs -= 1
+		draw_string(font, Vector2(x - 60, BTN_Y + 34.0), nm2, HORIZONTAL_ALIGNMENT_CENTER, 120, nfs, Color(GOLD, 1.0) if on else Color(INK, .6 + .2 * a + .2 * h))
+		draw_string(font, Vector2(x - 66, BTN_Y + 58.0), pt, HORIZONTAL_ALIGNMENT_CENTER, 132, pfs, Color(GOLD, .95) if on or h > .01 else Color(INK, .7 * a + .1))
 	draw_string(font, Vector2(700, BTN_Y + 58.0), D.t("F / Shift+F 切换押注档位 · 点击筹码选择"), HORIZONTAL_ALIGNMENT_RIGHT, float(BTN_X.none) - 62.0 - 700.0, 12, Color(INK, .45))
 
 func price(id: String) -> String:
@@ -999,6 +1007,11 @@ func draw_lines(id: String) -> void:
 	var a: float = clampf(lines_t / .25, 0.0, 1.0)
 	var lx: float = 820.0
 	var rt: float = 1430.0   # (left of the chart's list of scales)
+	# (TODO 525: longer scale names in another language push the list left; the lines keep clear of it)
+	var widest: float = 0.0
+	for nm in D.SCALE_NAMES:
+		widest = maxf(widest, font.get_string_size(str(nm), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	rt = minf(rt, 1600.0 - 78.0 - widest - 14.0)
 	draw_string(font, Vector2(lx, LINES_Y), str(lines[0]), HORIZONTAL_ALIGNMENT_RIGHT, rt - lx, 15, Color(INK, .8 * a))
 	draw_string(font, Vector2(lx, LINES_Y + 28.0), str(lines[1]), HORIZONTAL_ALIGNMENT_RIGHT, rt - lx, 19, Color(GOLD, a))
 	draw_string(df, Vector2(lx, LINES_Y + 58.0), str(lines[2]), HORIZONTAL_ALIGNMENT_RIGHT, rt - lx, 18, Color(RED if id != "none" else INK, (1.0 if id != "none" else .6) * a))

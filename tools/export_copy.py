@@ -33,7 +33,10 @@ PREFIX = {'WEAPONS': 'weapon', 'MODULES': 'module', 'BODY_NAMES': 'body_name', '
 
 # Literals the code compares or searches with although they look like text: never exported.
 LOGIC_DENY = {('scripts/run/run_main.gd', '防线恢复'), ('scripts/run/run_main.gd', '防线突破'),
-              ('scripts/run/run_main.gd', '尺度跃迁'), ('scripts/run/run_main.gd', '余晖')}
+              ('scripts/run/run_main.gd', '尺度跃迁'), ('scripts/run/run_main.gd', '余晖'),
+              # (TODO 525: the classic's own lines, looked up to filter them out of the expedition's notices)
+              ('scripts/run/run_main.gd', '挑战完成 · 余晖奖励已结算'), ('scripts/run/run_main.gd', '尺度跃迁 · 下一防御阶段：'),
+              ('scripts/run/run_main.gd', '防线突破 · 资金、升级和武器全部保留'), ('scripts/run/run_main.gd', '第 %d 波已完成 · 防线恢复完毕')}
 
 # The expedition's additions to classic files (the classic's own text is not exported).
 EXTRA_LITERALS = [
@@ -207,7 +210,10 @@ def scan_project(root, old_manifest=None):
         tag = os.path.basename(path)[:-3]
         tag = tag[4:] if tag.startswith('run_') else tag
         src = L.read_text(path)
-        for it in L.scan_source(src):
+        for it in L.scan_source(src, unwrap=True):
+            if it['top'] is not None and it['top'].endswith('_ZH'):
+                it['top'] = it['top'][:-3]   # (TODO 525: a table's Chinese original keys the copy as the table did)
+                it['chain'] = [it['top'] if c == it['top'] + '_ZH' else c for c in it['chain']]
             raw = it['raw']
             if (fr, raw) in LOGIC_DENY or L.is_logic(it):
                 skipped.append((fr, it['line'], raw))

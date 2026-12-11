@@ -4,6 +4,7 @@
 card.describe.8 | 抢修
 card.describe.9 | 核心 +%d
 card.describe.10 | 核心立即恢复 %d 点生命值
+card.describe.12 | 永久强化
 card.draw_price_tag.1 | 免费
 card.draw_price_tag.2 | 还需 %d
 tag.coupon.name | 优惠券
@@ -20,6 +21,10 @@ pack.weapon.name | 炮包 | 限 4 字
 pack.weapon.text | 三把炮或升级，挑 1 个
 pack.module.name | 芯片包 | 限 4 字
 pack.module.text | 四块芯片，挑 1 个
+pack.rare.name | 稀有包 | 限 4 字
+pack.rare.text | 3 块稀有芯片，任选 1 块
+pack.legend.name | 全押奖励 | 限 4 字
+pack.legend.text | 最高稀有度芯片，任选 1 块
 order.slot_gun.name | 扩建炮位
 order.slot_gun.text | 炮位 +1
 order.slot_chip.name | 扩容芯片槽
@@ -32,6 +37,8 @@ order.interest.name | 高息债券
 order.interest.text | 利息上限 +2
 order.armor.name | 加固核心
 order.armor.text | 核心生命值上限 +25，并立即恢复至满值
+order.slot_body.name | 扩建天体炮位
+order.slot_body.text | 天体炮槽位 +1
 main.card_title.1 | 修复核心
 main.card_kind.4 | ✚ 修复
 main.build_replace.1 | 炮位已满，请选择要替换的武器
@@ -41,8 +48,22 @@ main.build_replace.4 | 替换
 main.build_replace.5 | ◆ 武器
 main.build_replace.6 | 取消
 shop.build.1 | 战备点 +%d
+shop.build.11 | 战斗失败 · 本场奖励清零 · 核心生命 -%d
+shop.build.12 | 时间回溯 · 调整舰队后再战 Boss · 剩余 %d 次回溯
+shop.build.13 | 时间回溯 · 调整舰队后再战 · 剩余 %d 次回溯
+shop.build.14 | 押注收益（%s）+%d
+shop.build.15 | 押注失败
 shop.build.2 | 无损 +%d
 shop.build.3 | 利息 +%d
+shop.build.4 | 下一尺度 Boss 规则：%s
+shop.build_rule2.1 | 下一尺度
+shop.build_rule2.2 | 本尺度
+shop.build_rule2.7 | %s Boss 第二条规则：%s（补给站无保底）
+shop.build_rule2.8 | 豁免一条规则，Boss 生命值 +30%
+shop.build_rule2.9 | 已豁免 ✓  
+shop.build_rule2.10 | 豁免  
+shop.fire_line.3 | 单发伤害 %s；射速 %s 发/秒
+shop.fire_line.2 | ；批量 ×%s
 shop.build_owned.1 | 卖出  ✦ %d
 shop.build_owned.2 | 不能出售最后一门炮
 shop.draw_strip.1 | 移到第 %d 位
@@ -60,38 +81,17 @@ shop.build_panel.8 | 货架
 shop.build_panel.9 | 点击卡牌选中，拖入下方电路栏购买；点击卡牌右上角的锁，将商品保留至下一站
 shop.build_panel.10 | 免费领取
 shop.build_panel.11 | 拆解   ✦ %d
+shop.build_panel.15 | 补充包 · 本局第一个免费
 shop.build_panel.12 | 补充包 · 撕开挑 1 个
 shop.build_panel.13 | 打开   ✦ %d
+shop.build_panel.14 | 打开
 shop.build_state_strip.1 | 持有战备点
 shop.build_state_strip.2 | 下一站利息
 shop.build_state_strip.3 | 每持有 %d 点可获 1 点利息 · 上限 %d
 shop.draw_board.1 | 已取走
 shop.draw_board.2 | 空
 shop.deny.1 | 战备点不足
-shop.ask_replace.3 | 替换 · 拆解获得 ✦ %d
-card.describe.12 | 永久强化
-pack.rare.name | 稀有包 | 限 4 字
-pack.rare.text | 3 块稀有芯片，任选 1 块
-shop.build_panel.14 | 打开
-shop.build.4 | 下一尺度 Boss 规则：%s
-shop.build_panel.15 | 补充包 · 本局第一个免费
-shop.fire_line.2 | ；批量 ×%s
-order.slot_body.name | 扩建天体炮位
-order.slot_body.text | 天体炮槽位 +1
-shop.build_rule2.1 | 下一尺度
-shop.build_rule2.2 | 本尺度
-pack.legend.name | 全押奖励 | 限 4 字
-pack.legend.text | 最高稀有度芯片，任选 1 块
-shop.build.11 | 战斗失败 · 本场奖励清零 · 核心生命 -%d
-shop.build.12 | 时间回溯 · 调整舰队后再战 Boss · 剩余 %d 次回溯
-shop.build.13 | 时间回溯 · 调整舰队后再战 · 剩余 %d 次回溯
-shop.build.14 | 押注收益（%s）+%d
-shop.build.15 | 押注失败
-shop.build_rule2.7 | %s Boss 第二条规则：%s（补给站无保底）
-shop.build_rule2.8 | 豁免一条规则，Boss 生命值 +30%
-shop.build_rule2.9 | 已豁免 ✓  
-shop.build_rule2.10 | 豁免  
-shop.fire_line.3 | 单发伤害 %s；射速 %s 发/秒
 shop.pack_title.2 | 「%s」· 任选 1 项
-shop.build_choices.3 | 点击卡片，再点击「拿走」确认。放弃领取也不退款。
+shop.build_choices.3 | 点击卡片，再点击「领取」确认。放弃领取也不退款。
 shop.build_choices.4 | 放弃领取 · 不退款
+shop.ask_replace.3 | 替换 · 拆解获得 ✦ %d

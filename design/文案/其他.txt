@@ -2,41 +2,12 @@
 # 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
 card.describe.3 | %s\n弱点：%s
-card.chip_sub.3 | 升星 · Lv%d → Lv%d
-blind.small.name | 普通战
-blind.big.name | 精英战
-blind.boss.name | 巨型威胁
-trait.rain.name | 陨石雨
-trait.rain.text | 敌人数量多，生命值低
-trait.iron.name | 铁陨石
-trait.iron.text | 装甲敌人较多，防御高、移动慢
-trait.mixed.name | 混编
-trait.mixed.text | 普通
 card.describe.7 | \n期望 
 card.describe.11 | 补充包 · 挑 1 个
 card.describe.14 | 已满 · 
 card.describe.16 |  升星
+card.chip_sub.3 | 升星 · Lv%d → Lv%d
 card.chip_sub.4 | 补充包
-market.deal.text | 特价 · %s 半价 | 限 14 字
-market.surge.text | 涨价 · %s +2 点 | 限 14 字
-market.gift.text | 赠送 · 战备点 +%d | 限 14 字
-data.num_text.3 |  万
-data.num_text.4 |  亿
-data.num_text.5 |  兆
-fleets.standard.name | 标准舰队
-fleets.slim.name | 精简舰队
-fleets.market.name | 黑市舰队
-fleets.celestial.name | 天体舰队
-fleets.snowball.name | 滚雪球舰队
-fleet_text.standard.text | 开局拥有 1 门导弹炮和 6 战备点，无额外规则
-fleet_text.slim.text | 仅有 1 个炮位，配备 7 个芯片槽，孤炮倍率始终为 ×2.56
-fleet_text.slim.cond | 仅使用 1 门炮击败城市的巨型威胁
-fleet_text.market.text | 开局没有战备点，每座补给站可免费刷新 2 次，补充包半价
-fleet_text.market.cond | 单局累计刷新货架 8 次，并通关一个尺度
-fleet_text.celestial.text | 开局获得 1 门随机天体炮，首场战斗即可使用，主炮升级价格翻倍
-fleet_text.celestial.cond | 携带天体炮击败地球轨道的巨型威胁
-fleet_text.snowball.text | 开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难
-fleet_text.snowball.cond | 单局同时装备 3 块成长类芯片，并通关一个尺度
 lineage.rock.text | 单发伤害 +20
 lineage.giant.text | 射速 +20%
 lineage.made.text | 主动技能冷却 -25%
@@ -51,35 +22,29 @@ body_cat_names.star | 恒星
 body_cat_names.dense | 致密天体
 body_cat_names.galaxy | 星系
 body_cat_names.cosmos | 宇宙结构
-feedback_hub.kinds.1.1 | 玩法
-feedback_hub.kinds.2.1 | 数值平衡
-feedback_hub.kinds.3.1 | 美术
-feedback_hub.kinds.4.1 | 其他
-feedback_hub.where.1 | 尺度 %d · %s
-feedback_hub.where.2 | 第 %d 章 · 第 %d 波 · %s
-feedback_hub.log_tail.1 | 天穹防线 %s · Godot %s · %s · %s\n%s\n%s\n模式 %s · %s\n----\n
-feedback_hub.log_tail.2 | （没有日志文件）\n
-feedback_panel._ready.1 | 反馈
-feedback_panel._ready.5 | 发送  [Ctrl+Enter]
-feedback_panel._ready.6 | 取消  [Esc]
-feedback_panel.send.2 | 正在发送……
-feedback_panel.send.4 | 已发送，谢谢！
-fleet_art.gun_chip.1 | 导弹炮
-fleet_art.draw.1 | 3 个炮位 · 5 个芯片槽
-fleet_art.draw.2 | 孤炮
-fleet_art.draw.3 | 1 个炮位 · 7 个芯片槽
-fleet_art.draw.4 | 刷新
-fleet_art.draw.5 | 开局 0 战备点 · 每站免费刷新 2 次
-fleet_art.draw.6 | 月球 · 天体炮 Lv1
-fleet_art.draw.8 | 开局 +20 · 每个尺度成长 +10%
-feedback_panel._ready.7 | 写反馈
-feedback_panel._ready.8 | 我的反馈
-feedback_panel.states.open | 未处理
-feedback_panel.states.done | 已处理
-feedback_panel.states.fixed | 已修复
-feedback_panel.states.wontfix | 不予修改
-feedback_panel.load_mine.1 | 读取中……
-feedback_panel.mine_row.1 | 开发者：
+fleets.standard.name | 标准舰队
+fleets.slim.name | 精简舰队
+fleets.market.name | 黑市舰队
+fleets.celestial.name | 天体舰队
+fleets.snowball.name | 滚雪球舰队
+fleet_text.standard.text | 开局拥有 1 门导弹炮和 6 战备点，无额外规则
+fleet_text.slim.text | 仅有 1 个炮位，配备 7 个芯片槽，孤炮倍率始终为 ×2.56
+fleet_text.slim.cond | 仅使用 1 门炮击败城市的巨型威胁
+fleet_text.market.text | 开局没有战备点，每座补给站可免费刷新 2 次，补充包半价
+fleet_text.market.cond | 单局累计刷新货架 8 次，并通关一个尺度
+fleet_text.celestial.text | 开局获得 1 门随机天体炮，首场战斗即可使用，主炮升级价格翻倍
+fleet_text.celestial.cond | 携带天体炮击败地球轨道的巨型威胁
+fleet_text.snowball.text | 开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难
+fleet_text.snowball.cond | 单局同时装备 3 块成长类芯片，并通关一个尺度
+blind.small.name | 普通战
+blind.big.name | 精英战
+blind.boss.name | 巨型威胁
+trait.rain.name | 陨石雨
+trait.rain.text | 敌人数量多，生命值低
+trait.iron.name | 铁陨石
+trait.iron.text | 装甲敌人较多，防御高、移动慢
+trait.mixed.name | 混编
+trait.mixed.text | 普通
 rungs.0.name | 难度 0
 rungs.0.text | 无
 rungs.1.name | 难度 1
@@ -90,21 +55,31 @@ rungs.3.name | 难度 3
 rungs.3.text | 部分地点出现强化敌群（生命值 +25%，数量 +20%，奖励 +2 战备点）
 rungs.4.name | 难度 4
 rungs.4.text | Boss 增加一条附加规则，两条规则同时生效
-receipt.tiles_of.name | 基础伤害
-receipt.tiles_of.1 | 尺度
-receipt._draw.2 | 本场最强一击 · 
-receipt._draw.3 | 点击或按空格跳过
+market.deal.text | 特价 · %s 半价 | 限 14 字
+market.surge.text | 涨价 · %s +2 点 | 限 14 字
+market.gift.text | 赠送 · 战备点 +%d | 限 14 字
 stakes.none.name | 不押注
 stakes.small.name | 小注
 stakes.big.name | 大注
 stakes.all.name | 全押
-stakes.price.1 | 芯片「%s」
-stakes.price.2 | 一块芯片
-stakes.price.3 | ✦ %d + 全部
-stakes.pot_list.1 | 战备点 ✦ %d
-stake_show._draw.1 | 远征结束
+data.num_text.3 |  万
+data.num_text.4 |  亿
+data.num_text.5 |  兆
+fleet_art.gun_chip.1 | 导弹炮
+fleet_art.draw.1 | 3 个炮位 · 5 个芯片槽
+fleet_art.draw.2 | 孤炮
+fleet_art.draw.3 | 1 个炮位 · 7 个芯片槽
+fleet_art.draw.4 | 刷新
+fleet_art.draw.5 | 开局 0 战备点 · 每站免费刷新 2 次
+fleet_art.draw.6 | 月球 · 天体炮 Lv1
 fleet_art.draw.9 | 开局获得一门天体炮，首场战斗即可使用
+fleet_art.draw.8 | 开局 +20 · 每个尺度成长 +10%
+receipt.tiles_of.name | 基础伤害
+receipt.tiles_of.1 | 尺度
 receipt._draw.4 | Boss 已击败 · 
+receipt._draw.2 | 本场最强一击 · 
+receipt._draw.3 | 点击或按空格跳过
+stake_show._draw.1 | 远征结束
 stake_show._draw.4 | 全押失败 · 失去战备点、芯片和核心
 stake_show.draw_titles.12 | 本场收益 %d → %d（×%s）
 stake_show.draw_titles.13 | 返还战备点 ✦ %d · %s
@@ -119,10 +94,14 @@ stake_show.draw_pack.3 | 最高稀有度芯片 · 三选一 · 在补给站开�
 stake_show.draw_pack.4 | 在补给站开启
 stake_show.draw_still.2 |  · 在补给站开启
 stakes.draw_buttons.2 | F / Shift+F 切换押注档位 · 点击筹码选择
+stakes.price.1 | 芯片「%s」
+stakes.price.2 | 一块芯片
+stakes.price.3 | ✦ %d + 全部
 stakes.put_up.7 | 押注：战备点 ✦ %d
 stakes.put_up.8 | 押注：芯片「%s」
 stakes.put_up.9 | 押注：一半战备点（无芯片时）
 stakes.put_up.10 | 押注：全部
+stakes.pot_list.1 | 战备点 ✦ %d
 stakes.stake_lines.19 | 敌人生命值 ×1.5 · 数量 +20%
 stakes.stake_lines.20 | 胜利：返还押注的战备点，本场获得的战备点 ×1.5
 stakes.stake_lines.21 | 失败：失去押注的战备点，消耗一次回溯
@@ -137,16 +116,37 @@ stakes.stake_lines.29 | 正常开战
 stakes.stake_lines.30 | 胜利：正常结算
 stakes.stake_lines.31 | 失败：消耗一次回溯
 stakes.stake_lines.32 |  · 当前尺度已使用全押
+feedback_hub.kinds.1.1 | 玩法
+feedback_hub.kinds.2.1 | 数值平衡
+feedback_hub.kinds.3.1 | 美术
+feedback_hub.kinds.4.1 | 其他
+feedback_hub.where.1 | 尺度 %d · %s
+feedback_hub.where.2 | 第 %d 章 · 第 %d 波 · %s
+feedback_hub.log_tail.1 | 天穹防线 %s · Godot %s · %s · %s\n%s\n%s\n模式 %s · %s\n----\n
+feedback_hub.log_tail.2 | （没有日志文件）\n
+feedback_panel._ready.1 | 反馈
 feedback_panel._ready.9 | 游戏已暂停。你可以在这里向开发者反馈问题或提出建议。
+feedback_panel._ready.7 | 写反馈
+feedback_panel._ready.8 | 我的反馈
 feedback_panel._ready.10 | 请描述遇到的问题、发生的位置和复现步骤，也可以提出改进建议。
 feedback_panel._ready.11 | 随反馈发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。
+feedback_panel._ready.5 | 发送  [Ctrl+Enter]
+feedback_panel._ready.6 | 取消  [Esc]
 feedback_panel.show_opts.3 | 附带截图（按 F8 或打开菜单前的画面）
 feedback_panel.show_opts.4 | 附带当前远征存档（只读）
 feedback_panel.send.8 | 请填写反馈内容。
+feedback_panel.send.2 | 正在发送……
 feedback_panel.send.9 | 确定  [Enter]
+feedback_panel.send.4 | 已发送，谢谢！
 feedback_panel.send.10 | 无法连接服务器
 feedback_panel.send.11 | 每分钟最多发送 3 条反馈，请稍后再试。
 feedback_panel.send.12 | 发送失败（%s）。反馈已保存在本机，下次启动游戏时自动重发。
+feedback_panel.states.open | 未处理
+feedback_panel.states.done | 已处理
+feedback_panel.states.fixed | 已修复
+feedback_panel.states.wontfix | 不予修改
+feedback_panel.load_mine.1 | 读取中……
 feedback_panel.load_mine.3 | 无法连接服务器，请稍后再试。
 feedback_panel.fill_mine.2 | 本机尚未发送过反馈。
+feedback_panel.mine_row.1 | 开发者：
 feedback_panel.mine_row.3 | 已在 %s 版本修复
