@@ -720,7 +720,7 @@
   "text_now": "天体炮 · Lv%d"
  },
  "card.describe.18": {
-  "orig": "星级 +1：伤害或射速提升（同经典星级）",
+  "orig": "星级 +1：提升伤害或射速",
   "cat": "武器",
   "refs": [
    {
@@ -732,7 +732,7 @@
    }
   ],
   "func": "describe",
-  "text_now": "星级 +1：伤害或射速提升（同经典星级）"
+  "text_now": "星级 +1：提升伤害或射速"
  },
  "card.chip_sub.1": {
   "orig": "升级 · Lv%d → Lv%d",
@@ -854,7 +854,7 @@
   "text_now": "克制本尺度 Boss："
  },
  "card.draw_chip_block.4": {
-  "orig": "单发 ",
+  "orig": "基础单发伤害 ",
   "cat": "天体炮",
   "refs": [
    {
@@ -880,10 +880,10 @@
    }
   ],
   "func": "draw_chip_block",
-  "text_now": "单发 "
+  "text_now": "基础单发伤害 "
  },
  "card.draw_chip_block.5": {
-  "orig": "计入芯片效果和尺度倍率",
+  "orig": "未计入芯片效果和尺度倍率",
   "cat": "天体炮",
   "refs": [
    {
@@ -895,7 +895,7 @@
    }
   ],
   "func": "draw_chip_block",
-  "text_now": "计入芯片效果和尺度倍率"
+  "text_now": "未计入芯片效果和尺度倍率"
  },
  "card.draw_price_tag.1": {
   "orig": "免费",
@@ -965,7 +965,7 @@
   "text_now": "\\n进度  %d / %d"
  },
  "card.popup_text.3": {
-  "orig": "\\n成长 +10%/尺度，不受次数 / 额度上限限制",
+  "orig": "\\n每通关一个尺度，已积累的成长值 +10%",
   "cat": "模块",
   "refs": [
    {
@@ -977,7 +977,7 @@
    }
   ],
   "func": "popup_text",
-  "text_now": "\\n成长 +10%/尺度，不受次数 / 额度上限限制"
+  "text_now": "\\n每通关一个尺度，已积累的成长值 +10%"
  },
  "card.popup_text.4": {
   "orig": "\\n\\n算式 · 一般目标（电路栏左 → 右）\\n",
@@ -995,7 +995,7 @@
   "text_now": "\\n\\n算式 · 一般目标（电路栏左 → 右）\\n"
  },
  "cashout.setup.1": {
-  "orig": "打崩 · ",
+  "orig": "战斗失败 · ",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1007,7 +1007,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "打崩 · "
+  "text_now": "战斗失败 · "
  },
  "cashout.setup.2": {
   "orig": "加压 %d 档 · 本场奖励清零",
@@ -1025,7 +1025,7 @@
   "text_now": "加压 %d 档 · 本场奖励清零"
  },
  "cashout.setup.3": {
-  "orig": "核心 -%d",
+  "orig": "核心生命 -%d",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1037,7 +1037,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "核心 -%d"
+  "text_now": "核心生命 -%d"
  },
  "cashout.setup.4": {
   "orig": "守住 · ",
@@ -1114,7 +1114,7 @@
   "text_now": "击落 %d 个敌人"
  },
  "cashout.setup.8": {
-  "orig": "击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点",
+  "orig": "击落奖励共 %d 点：其中 %d 点转为单发伤害 +%d，剩余 %d 点计入战备点",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1126,7 +1126,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点"
+  "text_now": "击落奖励共 %d 点：其中 %d 点转为单发伤害 +%d，剩余 %d 点计入战备点"
  },
  "cashout.setup.9": {
   "orig": "每击落 %d 个获得 1 点，最多 %d 点",
@@ -1219,7 +1219,7 @@
   "text_now": "利息"
  },
  "cashout.setup.15": {
-  "orig": "城市尺度没有利息",
+  "orig": "城市尺度不计利息",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1238,7 +1238,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "城市尺度没有利息"
+  "text_now": "城市尺度不计利息"
  },
  "cashout.setup.16": {
   "orig": "每持有 %d 点获得 1 点利息",
@@ -1271,7 +1271,7 @@
   "text_now": "彩金"
  },
  "cashout.setup.18": {
-  "orig": "中了",
+  "orig": "中奖",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1283,7 +1283,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "中了"
+  "text_now": "中奖"
  },
  "cashout.setup.coupon": {
   "orig": "下一件免费",
@@ -1368,7 +1368,7 @@
   "text_now": "滚雪球"
  },
  "cashout.setup.21": {
-  "orig": "成长芯片 +10%",
+  "orig": "成长芯片的成长值 +10%",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1380,7 +1380,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "成长芯片 +10%"
+  "text_now": "成长芯片的成长值 +10%"
  },
  "cashout.setup.22": {
   "orig": "%d 块",
@@ -1413,7 +1413,7 @@
   "text_now": "行情"
  },
  "cashout.setup.24": {
-  "orig": "路过的商队",
+  "orig": "过境商队",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1425,10 +1425,10 @@
    }
   ],
   "func": "setup",
-  "text_now": "路过的商队"
+  "text_now": "过境商队"
  },
  "cashout.setup.25": {
-  "orig": "押注赢了 · ",
+  "orig": "押注胜利 · ",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1447,7 +1447,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "押注赢了 · "
+  "text_now": "押注胜利 · "
  },
  "cashout.setup.26": {
   "orig": "本场战备点 ×%s",
@@ -1465,7 +1465,7 @@
   "text_now": "本场战备点 ×%s"
  },
  "cashout.setup.27": {
-  "orig": "  ·  本尺度稀有包已满，改给 %d 点",
+  "orig": "  ·  本尺度稀有包已达上限，改发 %d 点战备点",
   "cat": "结算与提示",
   "refs": [
    {
@@ -1477,7 +1477,7 @@
    }
   ],
   "func": "setup",
-  "text_now": "  ·  本尺度稀有包已满，改给 %d 点"
+  "text_now": "  ·  本尺度稀有包已达上限，改发 %d 点战备点"
  },
  "cashout.show_button.1": {
   "orig": "去补给站  →",
@@ -1812,7 +1812,7 @@
   "text_now": "吞金 · 战备点 -%d"
  },
  "combat.pledge_check.1": {
-  "orig": "抵押 -%d",
+  "orig": "抵押 · 战备点 -%d",
   "cat": "模块",
   "refs": [
    {
@@ -1824,7 +1824,7 @@
    }
   ],
   "func": "pledge_check",
-  "text_now": "抵押 -%d"
+  "text_now": "抵押 · 战备点 -%d"
  },
  "combat.fire_weapon.1": {
   "orig": "回响 ×%d",
@@ -1947,7 +1947,7 @@
   "text_now": "轮盘 · %s"
  },
  "combat.draw_lottery.1": {
-  "orig": "安慰奖 · 核心 +%d",
+  "orig": "安慰奖 · 核心生命 +%d",
   "cat": "模块",
   "refs": [
    {
@@ -1959,10 +1959,10 @@
    }
   ],
   "func": "draw_lottery",
-  "text_now": "安慰奖 · 核心 +%d"
+  "text_now": "安慰奖 · 核心生命 +%d"
  },
  "combat.draw_lottery.2": {
-  "orig": "头奖 · 单发 ×%d",
+  "orig": "头奖 · 单发伤害 ×%d",
   "cat": "模块",
   "refs": [
    {
@@ -1974,7 +1974,7 @@
    }
   ],
   "func": "draw_lottery",
-  "text_now": "头奖 · 单发 ×%d"
+  "text_now": "头奖 · 单发伤害 ×%d"
  },
  "combat.draw_lottery.3": {
   "orig": "二奖 · 射速 +60%",
@@ -4234,7 +4234,7 @@
   "text_now": "赌徒弹头"
  },
  "module.gambler.text": {
-  "orig": "每发 25% ×3",
+  "orig": "每发25%概率伤害×3",
   "cat": "模块",
   "refs": [
    {
@@ -4246,7 +4246,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每发 25% ×3"
+  "text_now": "每发25%概率伤害×3"
  },
  "module.gambler.expect": {
   "orig": "伤害 +58% 保底 6",
@@ -4279,7 +4279,7 @@
   "text_now": "轮盘"
  },
  "module.roulette.text": {
-  "orig": "50% 一炮射速 +60%",
+  "orig": "开场50%单炮射速+60%",
   "cat": "模块",
   "refs": [
    {
@@ -4291,7 +4291,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "50% 一炮射速 +60%"
+  "text_now": "开场50%单炮射速+60%"
  },
  "module.roulette.expect": {
   "orig": "全炮 +11% 保底 2",
@@ -4324,7 +4324,7 @@
   "text_now": "彩票"
  },
  "module.lottery.text": {
-  "orig": "Boss 开场抽一签",
+  "orig": "Boss 战开始时抽奖",
   "cat": "模块",
   "refs": [
    {
@@ -4336,7 +4336,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "Boss 开场抽一签"
+  "text_now": "Boss 战开始时抽奖"
  },
  "module.lottery.expect": {
   "orig": "输出 +15% 保底 2",
@@ -4369,7 +4369,7 @@
   "text_now": "盲盒引信"
  },
  "module.fuse.text": {
-  "orig": "击毁时 20% 爆炸",
+  "orig": "击毁敌人20%概率爆炸",
   "cat": "模块",
   "refs": [
    {
@@ -4381,7 +4381,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "击毁时 20% 爆炸"
+  "text_now": "击毁敌人20%概率爆炸"
  },
  "module.fuse.expect": {
   "orig": "约 27% 保底 5",
@@ -4414,7 +4414,7 @@
   "text_now": "掷骰"
  },
  "module.dice.text": {
-  "orig": "击毁 5% +1 点",
+  "orig": "击毁敌人5%概率+1点",
   "cat": "模块",
   "refs": [
    {
@@ -4426,7 +4426,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "击毁 5% +1 点"
+  "text_now": "击毁敌人5%概率+1点"
  },
  "module.dice.expect": {
   "orig": "百次 +6 点 保底 40",
@@ -4459,7 +4459,7 @@
   "text_now": "彩金"
  },
  "module.jackpot.text": {
-  "orig": "每场胜利 25% +6 点",
+  "orig": "胜利时25%概率+6点",
   "cat": "模块",
   "refs": [
    {
@@ -4471,7 +4471,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每场胜利 25% +6 点"
+  "text_now": "胜利时25%概率+6点"
  },
  "module.jackpot.expect": {
   "orig": "每场 +2 点 保底 4",
@@ -4504,7 +4504,7 @@
   "text_now": "增殖炉"
  },
  "module.breeder.text": {
-  "orig": "每击毁 1 个敌人，单发倍率永久 +0.0025",
+  "orig": "每击毁 1 个敌人，单发伤害倍率永久 +0.0025",
   "cat": "模块",
   "refs": [
    {
@@ -4516,7 +4516,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每击毁 1 个敌人，单发倍率永久 +0.0025"
+  "text_now": "每击毁 1 个敌人，单发伤害倍率永久 +0.0025"
  },
  "module.profit.name": {
   "orig": "利润炉",
@@ -4534,7 +4534,7 @@
   "text_now": "利润炉"
  },
  "module.profit.text": {
-  "orig": "每花 1 点战备点，所有炮的射速永久 +1%",
+  "orig": "每花费 1 点战备点，所有炮的射速永久 +1%",
   "cat": "模块",
   "refs": [
    {
@@ -4546,7 +4546,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每花 1 点战备点，所有炮的射速永久 +1%"
+  "text_now": "每花费 1 点战备点，所有炮的射速永久 +1%"
  },
  "module.compound.name": {
   "orig": "复利装药",
@@ -4564,7 +4564,7 @@
   "text_now": "复利装药"
  },
  "module.compound.text": {
-  "orig": "每打赢 1 场，单发倍率永久 ×1.03；入手时按已赢场数的一半补算，向下取整",
+  "orig": "每获胜一场，单发伤害倍率永久 ×1.03。获得芯片时，按之前胜场的一半计算初始加成，胜场数向下取整。",
   "cat": "模块",
   "refs": [
    {
@@ -4576,7 +4576,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每打赢 1 场，单发倍率永久 ×1.03；入手时按已赢场数的一半补算，向下取整"
+  "text_now": "每获胜一场，单发伤害倍率永久 ×1.03。获得芯片时，按之前胜场的一半计算初始加成，胜场数向下取整。"
  },
  "module.overflow.name": {
   "orig": "溢流",
@@ -4594,7 +4594,7 @@
   "text_now": "溢流"
  },
  "module.overflow.text": {
-  "orig": "击毁敌人后，多出的伤害传给最近的目标，最多连传 4 个；不受惰性残骸影响",
+  "orig": "击毁敌人时，多余的伤害传给最近的存活敌人，最多传递 4 次。不受惰性残骸规则影响。",
   "cat": "模块",
   "refs": [
    {
@@ -4606,7 +4606,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "击毁敌人后，多出的伤害传给最近的目标，最多连传 4 个；不受惰性残骸影响"
+  "text_now": "击毁敌人时，多余的伤害传给最近的存活敌人，最多传递 4 次。不受惰性残骸规则影响。"
  },
  "module.dash.name": {
   "orig": "量子穿梭",
@@ -4684,7 +4684,7 @@
   "text_now": "拆解回炉"
  },
  "module.teardown.text": {
-  "orig": "每拆解一门炮，所有炮的单发倍率永久 ×1.06，最多拆解 7 次",
+  "orig": "每拆解一门炮，所有炮的单发伤害倍率永久 ×1.06，最多触发 7 次。",
   "cat": "模块",
   "refs": [
    {
@@ -4696,7 +4696,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每拆解一门炮，所有炮的单发倍率永久 ×1.06，最多拆解 7 次"
+  "text_now": "每拆解一门炮，所有炮的单发伤害倍率永久 ×1.06，最多触发 7 次。"
  },
  "module.reserve.name": {
   "orig": "战备引擎",
@@ -4714,7 +4714,7 @@
   "text_now": "战备引擎"
  },
  "module.reserve.text": {
-  "orig": "手里每有 10 点战备点，所有炮射速 +10%（最多 +60%）；每关开始时扣除手里战备点的 10%（向下取整）",
+  "orig": "每持有 10 点战备点，所有炮射速 +10%，最多 +60%。每场战斗开始时扣除 10% 的战备点，扣除量向下取整。",
   "cat": "模块",
   "refs": [
    {
@@ -4726,7 +4726,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "手里每有 10 点战备点，所有炮射速 +10%（最多 +60%）；每关开始时扣除手里战备点的 10%（向下取整）"
+  "text_now": "每持有 10 点战备点，所有炮射速 +10%，最多 +60%。每场战斗开始时扣除 10% 的战备点，扣除量向下取整。"
  },
  "module.convert.name": {
   "orig": "军需转化",
@@ -4744,7 +4744,7 @@
   "text_now": "军需转化"
  },
  "module.convert.text": {
-  "orig": "每场结算的击落奖励改为永久单发：每点 +6，每个尺度最多转化 30；转满后照常发战备点",
+  "orig": "结算时，每 1 点击落奖励转为 6 点永久单发伤害。每个尺度最多转化 30 点，其余奖励仍以战备点发放。",
   "cat": "模块",
   "refs": [
    {
@@ -4756,7 +4756,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每场结算的击落奖励改为永久单发：每点 +6，每个尺度最多转化 30；转满后照常发战备点"
+  "text_now": "结算时，每 1 点击落奖励转为 6 点永久单发伤害。每个尺度最多转化 30 点，其余奖励仍以战备点发放。"
  },
  "module.depot.name": {
   "orig": "轨道补给",
@@ -4774,7 +4774,7 @@
   "text_now": "轨道补给"
  },
  "module.depot.text": {
-  "orig": "每带一门天体炮，补给站刷新价 -1（最低 1）",
+  "orig": "每装备一门天体炮，补给站刷新费用 -1，最低为 1 点。",
   "cat": "模块",
   "refs": [
    {
@@ -4786,7 +4786,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "每带一门天体炮，补给站刷新价 -1（最低 1）"
+  "text_now": "每装备一门天体炮，补给站刷新费用 -1，最低为 1 点。"
  },
  "module.waiver.name": {
   "orig": "豁免令",
@@ -4834,7 +4834,7 @@
   "text_now": "算力转换"
  },
  "module.swap.text": {
-  "orig": "左边紧邻的那块加法芯片不再加单发，每 10 点折成所有炮射速 +10%（最多 +150%）",
+  "orig": "将左侧相邻加法芯片的伤害加成转为射速。每 10 点单发伤害加成使所有炮射速 +10%，最多 +150%。",
   "cat": "模块",
   "refs": [
    {
@@ -4846,7 +4846,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "左边紧邻的那块加法芯片不再加单发，每 10 点折成所有炮射速 +10%（最多 +150%）"
+  "text_now": "将左侧相邻加法芯片的伤害加成转为射速。每 10 点单发伤害加成使所有炮射速 +10%，最多 +150%。"
  },
  "module.pledge.name": {
   "orig": "抵押防线",
@@ -4864,7 +4864,7 @@
   "text_now": "抵押防线"
  },
  "module.pledge.text": {
-  "orig": "敌人漏过时不扣核心生命，改扣 3 战备点，并对全场敌人造成漏过敌人最大生命值 25% 的伤害；每场最多 8 次",
+  "orig": "敌人突破防线时，扣除 3 点战备点，不足部分扣除核心生命值。同时对全场敌人造成突破者最大生命值 25% 的伤害，对 Boss 的伤害最多为其最大生命值的 2%。冷却 1 秒，每场最多触发 8 次。",
   "cat": "模块",
   "refs": [
    {
@@ -4876,7 +4876,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "敌人漏过时不扣核心生命，改扣 3 战备点，并对全场敌人造成漏过敌人最大生命值 25% 的伤害；每场最多 8 次"
+  "text_now": "敌人突破防线时，扣除 3 点战备点，不足部分扣除核心生命值。同时对全场敌人造成突破者最大生命值 25% 的伤害，对 Boss 的伤害最多为其最大生命值的 2%。冷却 1 秒，每场最多触发 8 次。"
  },
  "module.lineage.name": {
   "orig": "星体谱系",
@@ -4894,7 +4894,7 @@
   "text_now": "星体谱系"
  },
  "module.lineage.text": {
-  "orig": "你带的每一类天体炮，各给主炮一项加成",
+  "orig": "每装备一种类型的天体炮，主炮获得一种加成。相同类型不重复生效。",
   "cat": "模块",
   "refs": [
    {
@@ -4906,7 +4906,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "你带的每一类天体炮，各给主炮一项加成"
+  "text_now": "每装备一种类型的天体炮，主炮获得一种加成。相同类型不重复生效。"
  },
  "module.kin.name": {
   "orig": "同类共鸣",
@@ -4924,7 +4924,7 @@
   "text_now": "同类共鸣"
  },
  "module.kin.text": {
-  "orig": "带的天体炮里，同类最多有 2 门时所有主炮单发 ×1.6，有 3 门时 ×2.2；没有同类时 ×1.15",
+  "orig": "装备 2 门同类天体炮时，所有主炮单发伤害 ×1.6；装备 3 门同类天体炮时 ×2.2。装备至少 2 门且类型各不相同时 ×1.15。",
   "cat": "模块",
   "refs": [
    {
@@ -4936,7 +4936,7 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "带的天体炮里，同类最多有 2 门时所有主炮单发 ×1.6，有 3 门时 ×2.2；没有同类时 ×1.15"
+  "text_now": "装备 2 门同类天体炮时，所有主炮单发伤害 ×1.6；装备 3 门同类天体炮时 ×2.2。装备至少 2 门且类型各不相同时 ×1.15。"
  },
  "module.charge.name": {
   "orig": "天体充能",
@@ -4954,7 +4954,7 @@
   "text_now": "天体充能"
  },
  "module.charge.text": {
-  "orig": "天体炮每开火一次，给左边紧邻的计数芯片（回响、首发）加 1 次计数；左边不是计数芯片时，改为主炮下一发单发 ×1.15（最多叠 4 层）",
+  "orig": "天体炮每次开火，为左侧相邻的回响或首发芯片增加 1 次计数。若左侧没有这两种芯片，则主炮下一发伤害 ×1.15，最多叠加 4 层。每秒最多触发 4 次。",
   "cat": "模块",
   "refs": [
    {
@@ -4966,10 +4966,10 @@
    }
   ],
   "func": "MODULES",
-  "text_now": "天体炮每开火一次，给左边紧邻的计数芯片（回响、首发）加 1 次计数；左边不是计数芯片时，改为主炮下一发单发 ×1.15（最多叠 4 层）"
+  "text_now": "天体炮每次开火，为左侧相邻的回响或首发芯片增加 1 次计数。若左侧没有这两种芯片，则主炮下一发伤害 ×1.15，最多叠加 4 层。每秒最多触发 4 次。"
  },
  "lineage.rock.text": {
-  "orig": "单发 +20",
+  "orig": "单发伤害 +20",
   "cat": "其他",
   "refs": [
    {
@@ -4981,7 +4981,7 @@
    }
   ],
   "func": "LINEAGE",
-  "text_now": "单发 +20"
+  "text_now": "单发伤害 +20"
  },
  "lineage.giant.text": {
   "orig": "射速 +20%",
@@ -5014,7 +5014,7 @@
   "text_now": "主动技能冷却 -25%"
  },
  "lineage.star.text": {
-  "orig": "单发 ×1.25",
+  "orig": "单发伤害 ×1.25",
   "cat": "其他",
   "refs": [
    {
@@ -5026,10 +5026,10 @@
    }
   ],
   "func": "LINEAGE",
-  "text_now": "单发 ×1.25"
+  "text_now": "单发伤害 ×1.25"
  },
  "lineage.dense.text": {
-  "orig": "对 Boss 单发 ×1.25",
+  "orig": "对 Boss 的单发伤害 ×1.25",
   "cat": "其他",
   "refs": [
    {
@@ -5041,10 +5041,10 @@
    }
   ],
   "func": "LINEAGE",
-  "text_now": "对 Boss 单发 ×1.25"
+  "text_now": "对 Boss 的单发伤害 ×1.25"
  },
  "lineage.galaxy.text": {
-  "orig": "击毁时爆炸半径 +30%",
+  "orig": "击毁敌人时，爆炸半径 +30%",
   "cat": "其他",
   "refs": [
    {
@@ -5056,10 +5056,10 @@
    }
   ],
   "func": "LINEAGE",
-  "text_now": "击毁时爆炸半径 +30%"
+  "text_now": "击毁敌人时，爆炸半径 +30%"
  },
  "lineage.cosmos.text": {
-  "orig": "每场战斗每门炮的前 5 发 ×2",
+  "orig": "每场战斗中，每门炮的前 5 发伤害 ×2",
   "cat": "其他",
   "refs": [
    {
@@ -5071,7 +5071,7 @@
    }
   ],
   "func": "LINEAGE",
-  "text_now": "每场战斗每门炮的前 5 发 ×2"
+  "text_now": "每场战斗中，每门炮的前 5 发伤害 ×2"
  },
  "body_cat_names.rock": {
   "orig": "岩质",
@@ -5254,7 +5254,7 @@
   "text_now": "滚雪球舰队"
  },
  "fleet_text.standard.text": {
-  "orig": "1 门导弹炮、6 战备点，没有额外规则",
+  "orig": "开局拥有 1 门导弹炮和 6 战备点，无额外规则",
   "cat": "其他",
   "refs": [
    {
@@ -5266,10 +5266,10 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "1 门导弹炮、6 战备点，没有额外规则"
+  "text_now": "开局拥有 1 门导弹炮和 6 战备点，无额外规则"
  },
  "fleet_text.slim.text": {
-  "orig": "只有 1 个炮位，但有 7 个芯片槽，孤炮永远 ×2.56",
+  "orig": "仅有 1 个炮位，配备 7 个芯片槽，孤炮倍率始终为 ×2.56",
   "cat": "其他",
   "refs": [
    {
@@ -5281,10 +5281,10 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "只有 1 个炮位，但有 7 个芯片槽，孤炮永远 ×2.56"
+  "text_now": "仅有 1 个炮位，配备 7 个芯片槽，孤炮倍率始终为 ×2.56"
  },
  "fleet_text.slim.cond": {
-  "orig": "用 1 门炮打倒城市的巨型威胁",
+  "orig": "仅使用 1 门炮击败城市的巨型威胁",
   "cat": "其他",
   "refs": [
    {
@@ -5296,10 +5296,10 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "用 1 门炮打倒城市的巨型威胁"
+  "text_now": "仅使用 1 门炮击败城市的巨型威胁"
  },
  "fleet_text.market.text": {
-  "orig": "没有战备点，但每站免费刷新 2 次、补充包半价",
+  "orig": "开局没有战备点，每座补给站可免费刷新 2 次，补充包半价",
   "cat": "其他",
   "refs": [
    {
@@ -5311,10 +5311,10 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "没有战备点，但每站免费刷新 2 次、补充包半价"
+  "text_now": "开局没有战备点，每座补给站可免费刷新 2 次，补充包半价"
  },
  "fleet_text.market.cond": {
-  "orig": "一局里累计刷新货架 8 次，并通关一个尺度",
+  "orig": "单局累计刷新货架 8 次，并通关一个尺度",
   "cat": "其他",
   "refs": [
    {
@@ -5326,10 +5326,10 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "一局里累计刷新货架 8 次，并通关一个尺度"
+  "text_now": "单局累计刷新货架 8 次，并通关一个尺度"
  },
  "fleet_text.celestial.text": {
-  "orig": "开局带 1 门随机天体炮，从第一场起就开火，主炮升级价格翻倍",
+  "orig": "开局获得 1 门随机天体炮，首场战斗即可使用，主炮升级价格翻倍",
   "cat": "其他",
   "refs": [
    {
@@ -5341,10 +5341,10 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "开局带 1 门随机天体炮，从第一场起就开火，主炮升级价格翻倍"
+  "text_now": "开局获得 1 门随机天体炮，首场战斗即可使用，主炮升级价格翻倍"
  },
  "fleet_text.celestial.cond": {
-  "orig": "带着天体炮打倒地球轨道的巨型威胁",
+  "orig": "携带天体炮击败地球轨道的巨型威胁",
   "cat": "其他",
   "refs": [
    {
@@ -5356,7 +5356,7 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "带着天体炮打倒地球轨道的巨型威胁"
+  "text_now": "携带天体炮击败地球轨道的巨型威胁"
  },
  "fleet_text.snowball.text": {
   "orig": "开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难",
@@ -5374,7 +5374,7 @@
   "text_now": "开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难"
  },
  "fleet_text.snowball.cond": {
-  "orig": "一局里同时装着 3 块成长类芯片，并通关一个尺度",
+  "orig": "单局同时装备 3 块成长类芯片，并通关一个尺度",
   "cat": "其他",
   "refs": [
    {
@@ -5386,7 +5386,7 @@
    }
   ],
   "func": "FLEET_TEXT",
-  "text_now": "一局里同时装着 3 块成长类芯片，并通关一个尺度"
+  "text_now": "单局同时装备 3 块成长类芯片，并通关一个尺度"
  },
  "blind.small.name": {
   "orig": "普通战",
@@ -6109,7 +6109,7 @@
   "text_now": "难度 2"
  },
  "rungs.2.text": {
-  "orig": "精英战多一条敌群词条",
+  "orig": "精英战增加一条敌群词条",
   "cat": "其他",
   "refs": [
    {
@@ -6121,7 +6121,7 @@
    }
   ],
   "func": "RUNGS",
-  "text_now": "精英战多一条敌群词条"
+  "text_now": "精英战增加一条敌群词条"
  },
  "rungs.3.name": {
   "orig": "难度 3",
@@ -6169,7 +6169,7 @@
   "text_now": "难度 4"
  },
  "rungs.4.text": {
-  "orig": "Boss 多一条附加规则（两条同时生效）",
+  "orig": "Boss 增加一条附加规则，两条规则同时生效",
   "cat": "其他",
   "refs": [
    {
@@ -6181,7 +6181,7 @@
    }
   ],
   "func": "RUNGS",
-  "text_now": "Boss 多一条附加规则（两条同时生效）"
+  "text_now": "Boss 增加一条附加规则，两条规则同时生效"
  },
  "pack.weapon.name": {
   "orig": "炮包",
@@ -6259,7 +6259,7 @@
   "text_now": "稀有包"
  },
  "pack.rare.text": {
-  "orig": "三块稀有芯片，挑 1 个",
+  "orig": "3 块稀有芯片，任选 1 块",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -6271,7 +6271,7 @@
    }
   ],
   "func": "PACKS",
-  "text_now": "三块稀有芯片，挑 1 个"
+  "text_now": "3 块稀有芯片，任选 1 块"
  },
  "pack.legend.name": {
   "orig": "全押奖励",
@@ -6289,7 +6289,7 @@
   "text_now": "全押奖励"
  },
  "pack.legend.text": {
-  "orig": "最高稀有度的芯片，挑 1 个",
+  "orig": "最高稀有度芯片，任选 1 块",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -6301,7 +6301,7 @@
    }
   ],
   "func": "PACKS",
-  "text_now": "最高稀有度的芯片，挑 1 个"
+  "text_now": "最高稀有度芯片，任选 1 块"
  },
  "market.deal.text": {
   "orig": "特价 · %s 半价",
@@ -6334,7 +6334,7 @@
   "text_now": "涨价 · %s +2 点"
  },
  "market.gift.text": {
-  "orig": "白送 · 战备点 +%d",
+  "orig": "赠送 · 战备点 +%d",
   "cat": "其他",
   "refs": [
    {
@@ -6346,7 +6346,7 @@
    }
   ],
   "func": "MARKET",
-  "text_now": "白送 · 战备点 +%d"
+  "text_now": "赠送 · 战备点 +%d"
  },
  "order.slot_gun.name": {
   "orig": "扩建炮位",
@@ -6529,7 +6529,7 @@
   "text_now": "核心生命值上限 +25，并立即恢复至满值"
  },
  "order.slot_body.name": {
-  "orig": "天体炮扩建",
+  "orig": "扩建天体炮位",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -6541,10 +6541,10 @@
    }
   ],
   "func": "ORDERS",
-  "text_now": "天体炮扩建"
+  "text_now": "扩建天体炮位"
  },
  "order.slot_body.text": {
-  "orig": "天体炮槽 +1",
+  "orig": "天体炮槽位 +1",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -6556,10 +6556,10 @@
    }
   ],
   "func": "ORDERS",
-  "text_now": "天体炮槽 +1"
+  "text_now": "天体炮槽位 +1"
  },
  "stakes.none.name": {
-  "orig": "不押",
+  "orig": "不押注",
   "cat": "其他",
   "refs": [
    {
@@ -6571,7 +6571,7 @@
    }
   ],
   "func": "STAKES",
-  "text_now": "不押"
+  "text_now": "不押注"
  },
  "stakes.small.name": {
   "orig": "小注",
@@ -6619,7 +6619,7 @@
   "text_now": "全押"
  },
  "data.rule_text.1": {
-  "orig": "单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）",
+  "orig": "单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）",
   "cat": "Boss规则",
   "refs": [
    {
@@ -6631,7 +6631,7 @@
    }
   ],
   "func": "rule_text",
-  "text_now": "单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）"
+  "text_now": "单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）"
  },
  "data.num_text.1": {
   "orig": " 万",
@@ -6784,7 +6784,7 @@
   "text_now": "月球 · 天体炮 Lv1"
  },
  "fleet_art.draw.7": {
-  "orig": "开局带一门天体炮，第一场就开火",
+  "orig": "开局获得一门天体炮，首场战斗即可使用",
   "cat": "其他",
   "refs": [
    {
@@ -6796,7 +6796,7 @@
    }
   ],
   "func": "draw",
-  "text_now": "开局带一门天体炮，第一场就开火"
+  "text_now": "开局获得一门天体炮，首场战斗即可使用"
  },
  "fleet_art.draw.8": {
   "orig": "开局 +20 · 每个尺度成长 +10%",
@@ -7278,7 +7278,7 @@
   "text_now": "按 Esc 返回主菜单"
  },
  "main.play_node.1": {
-  "orig": "点选大个子，打爆有奖励",
+  "orig": "手动标记大型敌人，击毁后可获得额外奖励",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7290,7 +7290,7 @@
    }
   ],
   "func": "play_node",
-  "text_now": "点选大个子，打爆有奖励"
+  "text_now": "手动标记大型敌人，击毁后可获得额外奖励"
  },
  "main.on_rewound.1": {
   "orig": "时间回溯",
@@ -7345,7 +7345,7 @@
   "text_now": "重新开始本场战斗 · 回溯次数已耗尽，再次失败将结束远征"
  },
  "main.stake_hud.small": {
-  "orig": "赢：本场战备点 ×1.5",
+  "orig": "胜利：本场战备点 ×1.5",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7357,10 +7357,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "赢：本场战备点 ×1.5"
+  "text_now": "胜利：本场战备点 ×1.5"
  },
  "main.stake_hud.1": {
-  "orig": "赢：稀有包 + 本场战备点 ×2",
+  "orig": "胜利：稀有包 + 本场战备点 ×2",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7379,10 +7379,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "赢：稀有包 + 本场战备点 ×2"
+  "text_now": "胜利：稀有包 + 本场战备点 ×2"
  },
  "main.stake_hud.2": {
-  "orig": "赢：本场战备点 ×2",
+  "orig": "胜利：本场战备点 ×2",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7394,10 +7394,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "赢：本场战备点 ×2"
+  "text_now": "胜利：本场战备点 ×2"
  },
  "main.stake_hud.3": {
-  "orig": "赢：最高稀有度芯片三选一 + 本场战备点 ×2.5",
+  "orig": "胜利：最高稀有度芯片三选一 + 本场战备点 ×2.5",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7409,10 +7409,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "赢：最高稀有度芯片三选一 + 本场战备点 ×2.5"
+  "text_now": "胜利：最高稀有度芯片三选一 + 本场战备点 ×2.5"
  },
  "main.stake_hud.4": {
-  "orig": "赢：本场战备点 ×2.5（这场全押只赢钱）",
+  "orig": "胜利：本场战备点 ×2.5（无芯片奖励）",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7424,10 +7424,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "赢：本场战备点 ×2.5（这场全押只赢钱）"
+  "text_now": "胜利：本场战备点 ×2.5（无芯片奖励）"
  },
  "main.stake_hud.small_2": {
-  "orig": "输：用一次回溯，丢一半战备点",
+  "orig": "失败：消耗一次回溯，失去一半战备点",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7439,10 +7439,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "输：用一次回溯，丢一半战备点"
+  "text_now": "失败：消耗一次回溯，失去一半战备点"
  },
  "main.stake_hud.big": {
-  "orig": "输：用一次回溯，丢一块芯片",
+  "orig": "失败：消耗一次回溯，失去一块芯片",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7454,10 +7454,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "输：用一次回溯，丢一块芯片"
+  "text_now": "失败：消耗一次回溯，失去一块芯片"
  },
  "main.stake_hud.all": {
-  "orig": "输：远征结束",
+  "orig": "失败：远征结束",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7469,10 +7469,10 @@
    }
   ],
   "func": "stake_hud",
-  "text_now": "输：远征结束"
+  "text_now": "失败：远征结束"
  },
  "main.stake_tag_text.1": {
-  "orig": "%s · 押在桌上 ✦ %d",
+  "orig": "%s · 已押注 ✦ %d",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7491,10 +7491,10 @@
    }
   ],
   "func": "stake_tag_text",
-  "text_now": "%s · 押在桌上 ✦ %d"
+  "text_now": "%s · 已押注 ✦ %d"
  },
  "main.stake_tag_text.2": {
-  "orig": "%s · 押在桌上 芯片「%s」",
+  "orig": "%s · 已押注芯片「%s」",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7506,10 +7506,10 @@
    }
   ],
   "func": "stake_tag_text",
-  "text_now": "%s · 押在桌上 芯片「%s」"
+  "text_now": "%s · 已押注芯片「%s」"
  },
  "main.stake_tag_text.3": {
-  "orig": "%s · 押在桌上 全部 ✦ %d",
+  "orig": "%s · 全部押注 ✦ %d",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7521,10 +7521,10 @@
    }
   ],
   "func": "stake_tag_text",
-  "text_now": "%s · 押在桌上 全部 ✦ %d"
+  "text_now": "%s · 全部押注 ✦ %d"
  },
  "main.on_staked_lost.1": {
-  "orig": "押注输了 · 战备点 -%d",
+  "orig": "押注失败 · 战备点 -%d",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7543,10 +7543,10 @@
    }
   ],
   "func": "on_staked_lost",
-  "text_now": "押注输了 · 战备点 -%d"
+  "text_now": "押注失败 · 战备点 -%d"
  },
  "main.on_staked_lost.2": {
-  "orig": "押注输了 · 失去芯片「%s」",
+  "orig": "押注失败 · 失去芯片「%s」",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7565,10 +7565,10 @@
    }
   ],
   "func": "on_staked_lost",
-  "text_now": "押注输了 · 失去芯片「%s」"
+  "text_now": "押注失败 · 失去芯片「%s」"
  },
  "main.on_boss_retreated.1": {
-  "orig": "回到补给站调整后再战 · 剩余 %d 次回溯",
+  "orig": "返回补给站调整舰队后再战 · 剩余 %d 次回溯",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7580,10 +7580,10 @@
    }
   ],
   "func": "on_boss_retreated",
-  "text_now": "回到补给站调整后再战 · 剩余 %d 次回溯"
+  "text_now": "返回补给站调整舰队后再战 · 剩余 %d 次回溯"
  },
  "main.on_boss_retreated.2": {
-  "orig": "回到补给站调整后再战 · 回溯次数已耗尽，再次失败将结束远征",
+  "orig": "返回补给站调整舰队后再战 · 回溯次数已耗尽，再次失败将结束远征",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7595,7 +7595,7 @@
    }
   ],
   "func": "on_boss_retreated",
-  "text_now": "回到补给站调整后再战 · 回溯次数已耗尽，再次失败将结束远征"
+  "text_now": "返回补给站调整舰队后再战 · 回溯次数已耗尽，再次失败将结束远征"
  },
  "main.toggle_pause.1": {
   "orig": "暂停",
@@ -7918,7 +7918,7 @@
   "text_now": "成长  ✦ %d"
  },
  "main.show_speed.1": {
-  "orig": "速度 ×%d   Tab 切换",
+  "orig": "战斗速度 ×%d   Tab 切换",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -7930,7 +7930,7 @@
    }
   ],
   "func": "show_speed",
-  "text_now": "速度 ×%d   Tab 切换"
+  "text_now": "战斗速度 ×%d   Tab 切换"
  },
  "main.build_fight.1": {
   "orig": "巨型威胁 · ",
@@ -8015,7 +8015,7 @@
   "text_now": "  ·  按 Q / E 或点击芯片使用主动模块"
  },
  "main.update_fight_hud.1": {
-  "orig": "手操 %d/%d",
+  "orig": "集火奖励 %d/%d",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -8027,7 +8027,7 @@
    }
   ],
   "func": "update_fight_hud",
-  "text_now": "手操 %d/%d"
+  "text_now": "集火奖励 %d/%d"
  },
  "main.update_fight_hud.2": {
   "orig": "第 %d 关 · %s · ",
@@ -8566,7 +8566,7 @@
   "text_now": "新解锁"
  },
  "main.build_result.9": {
-  "orig": "新舰队解锁：",
+  "orig": "已解锁舰队：",
   "cat": "结算与提示",
   "refs": [
    {
@@ -8578,10 +8578,10 @@
    }
   ],
   "func": "build_result",
-  "text_now": "新舰队解锁："
+  "text_now": "已解锁舰队："
  },
  "main.build_result.10": {
-  "orig": "开放%s",
+  "orig": "已解锁%s",
   "cat": "结算与提示",
   "refs": [
    {
@@ -8593,10 +8593,10 @@
    }
   ],
   "func": "build_result",
-  "text_now": "开放%s"
+  "text_now": "已解锁%s"
  },
  "main.build_result.11": {
-  "orig": "图鉴点亮 %d 件",
+  "orig": "图鉴新增点亮 %d 件",
   "cat": "结算与提示",
   "refs": [
    {
@@ -8608,7 +8608,7 @@
    }
   ],
   "func": "build_result",
-  "text_now": "图鉴点亮 %d 件"
+  "text_now": "图鉴新增点亮 %d 件"
  },
  "main.build_result.12": {
   "orig": "再来一局   R",
@@ -8678,7 +8678,7 @@
   "text_now": "图鉴"
  },
  "main.build_codex.2": {
-  "orig": "带着它打通整场远征时的最高难度。要在至少一个完整尺度里一直装着，并且通关时仍装着。",
+  "orig": "图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -8690,7 +8690,7 @@
    }
   ],
   "func": "build_codex",
-  "text_now": "带着它打通整场远征时的最高难度。要在至少一个完整尺度里一直装着，并且通关时仍装着。"
+  "text_now": "图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。"
  },
  "main.build_codex.3": {
   "orig": "全部",
@@ -8782,7 +8782,7 @@
   "text_now": "返回   Esc"
  },
  "main.codex_entry.1": {
-  "orig": "锁 · ",
+  "orig": "未解锁 · ",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -8794,7 +8794,7 @@
    }
   ],
   "func": "codex_entry",
-  "text_now": "锁 · "
+  "text_now": "未解锁 · "
  },
  "main.build_prep.1": {
   "orig": "出征准备",
@@ -8812,7 +8812,7 @@
   "text_now": "出征准备"
  },
  "main.build_prep.2": {
-  "orig": "选舰队 · 选难度",
+  "orig": "选择舰队与难度",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -8824,7 +8824,7 @@
    }
   ],
   "func": "build_prep",
-  "text_now": "选舰队 · 选难度"
+  "text_now": "选择舰队与难度"
  },
  "main.build_prep.3": {
   "orig": "解锁：",
@@ -8887,7 +8887,7 @@
   "text_now": "没有额外限制"
  },
  "main.prep_rungs.2": {
-  "orig": "通关%s 后开放%s",
+  "orig": "通关%s后解锁%s",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -8899,7 +8899,7 @@
    }
   ],
   "func": "prep_rungs",
-  "text_now": "通关%s 后开放%s"
+  "text_now": "通关%s后解锁%s"
  },
  "main.build_growth.1": {
   "orig": "成长",
@@ -9229,7 +9229,7 @@
   "text_now": "二选一"
  },
  "map.draw_header.5": {
-  "orig": "：点击亮起的地点出发  ",
+  "orig": "：点击亮起的地点出征  ",
   "cat": "星图与战斗界面",
   "refs": [
    {
@@ -9241,7 +9241,7 @@
    }
   ],
   "func": "draw_header",
-  "text_now": "：点击亮起的地点出发  "
+  "text_now": "：点击亮起的地点出征  "
  },
  "map.draw_header.6": {
   "orig": "   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转",
@@ -9303,7 +9303,7 @@
   "text_now": "点击亮起的地点出发  "
  },
  "modules.resolve.1": {
-  "orig": "→射速",
+  "orig": "→ 射速",
   "cat": "模块",
   "refs": [
    {
@@ -9315,7 +9315,7 @@
    }
   ],
   "func": "resolve",
-  "text_now": "→射速"
+  "text_now": "→ 射速"
  },
  "modules.display.1": {
   "orig": "本尺度 %d/%d · 累计 +%d",
@@ -9362,7 +9362,7 @@
   "text_now": "射速 +%d%%"
  },
  "modules.display.3": {
-  "orig": "左边要是加法芯片",
+  "orig": "左侧需安装加法芯片",
   "cat": "模块",
   "refs": [
    {
@@ -9374,10 +9374,10 @@
    }
   ],
   "func": "display",
-  "text_now": "左边要是加法芯片"
+  "text_now": "左侧需安装加法芯片"
  },
  "modules.display.4": {
-  "orig": "刷新 -%d",
+  "orig": "刷新费用 -%d",
   "cat": "模块",
   "refs": [
    {
@@ -9389,7 +9389,7 @@
    }
   ],
   "func": "display",
-  "text_now": "刷新 -%d"
+  "text_now": "刷新费用 -%d"
  },
  "modules.display.5": {
   "orig": "%d 类",
@@ -9857,7 +9857,7 @@
   "text_now": "尺度"
  },
  "receipt._draw.1": {
-  "orig": "Boss 倒下 · ",
+  "orig": "Boss 已击败 · ",
   "cat": "其他",
   "refs": [
    {
@@ -9869,7 +9869,7 @@
    }
   ],
   "func": "_draw",
-  "text_now": "Boss 倒下 · "
+  "text_now": "Boss 已击败 · "
  },
  "receipt._draw.2": {
   "orig": "本场最强一击 · ",
@@ -9961,7 +9961,7 @@
   "text_now": "战备点 +%d"
  },
  "shop.build.2": {
-  "orig": "打崩 · 本场奖励清零 · 核心 -%d",
+  "orig": "战斗失败 · 本场奖励清零 · 核心生命 -%d",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -9973,10 +9973,10 @@
    }
   ],
   "func": "build",
-  "text_now": "打崩 · 本场奖励清零 · 核心 -%d"
+  "text_now": "战斗失败 · 本场奖励清零 · 核心生命 -%d"
  },
  "shop.build.3": {
-  "orig": "时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯",
+  "orig": "时间回溯 · 调整舰队后再战 Boss · 剩余 %d 次回溯",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -9988,10 +9988,10 @@
    }
   ],
   "func": "build",
-  "text_now": "时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯"
+  "text_now": "时间回溯 · 调整舰队后再战 Boss · 剩余 %d 次回溯"
  },
  "shop.build.4": {
-  "orig": "时间回溯 · 调整后再战 · 剩余 %d 次回溯",
+  "orig": "时间回溯 · 调整舰队后再战 · 剩余 %d 次回溯",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10003,10 +10003,10 @@
    }
   ],
   "func": "build",
-  "text_now": "时间回溯 · 调整后再战 · 剩余 %d 次回溯"
+  "text_now": "时间回溯 · 调整舰队后再战 · 剩余 %d 次回溯"
  },
  "shop.build.5": {
-  "orig": "押注%s +%d",
+  "orig": "押注收益（%s）+%d",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10018,10 +10018,10 @@
    }
   ],
   "func": "build",
-  "text_now": "押注%s +%d"
+  "text_now": "押注收益（%s）+%d"
  },
  "shop.build.6": {
-  "orig": "押注输了",
+  "orig": "押注失败",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10033,7 +10033,7 @@
    }
   ],
   "func": "build",
-  "text_now": "押注输了"
+  "text_now": "押注失败"
  },
  "shop.build.7": {
   "orig": "无损 +%d",
@@ -10111,7 +10111,7 @@
   "text_now": "本尺度"
  },
  "shop.build_rule2.3": {
-  "orig": "%s Boss 还有第二条规则：%s（补给站不保底）",
+  "orig": "%s Boss 第二条规则：%s（补给站无保底）",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10123,10 +10123,10 @@
    }
   ],
   "func": "build_rule2",
-  "text_now": "%s Boss 还有第二条规则：%s（补给站不保底）"
+  "text_now": "%s Boss 第二条规则：%s（补给站无保底）"
  },
  "shop.build_rule2.4": {
-  "orig": "选一条取消，Boss 生命值 +30%",
+  "orig": "豁免一条规则，Boss 生命值 +30%",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10138,10 +10138,10 @@
    }
   ],
   "func": "build_rule2",
-  "text_now": "选一条取消，Boss 生命值 +30%"
+  "text_now": "豁免一条规则，Boss 生命值 +30%"
  },
  "shop.build_rule2.5": {
-  "orig": "取消 ✓  ",
+  "orig": "已豁免 ✓  ",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10153,10 +10153,10 @@
    }
   ],
   "func": "build_rule2",
-  "text_now": "取消 ✓  "
+  "text_now": "已豁免 ✓  "
  },
  "shop.build_rule2.6": {
-  "orig": "取消  ",
+  "orig": "豁免  ",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10168,10 +10168,10 @@
    }
   ],
   "func": "build_rule2",
-  "text_now": "取消  "
+  "text_now": "豁免  "
  },
  "shop.fire_line.1": {
-  "orig": "每发 %s；每秒 %s 发",
+  "orig": "单发伤害 %s；射速 %s 发/秒",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10183,7 +10183,7 @@
    }
   ],
   "func": "fire_line",
-  "text_now": "每发 %s；每秒 %s 发"
+  "text_now": "单发伤害 %s；射速 %s 发/秒"
  },
  "shop.fire_line.2": {
   "orig": "；批量 ×%s",
@@ -10613,7 +10613,7 @@
   "text_now": "战备点不足"
  },
  "shop.pack_title.1": {
-  "orig": "「%s」· 挑 1 个",
+  "orig": "「%s」· 任选 1 项",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10625,10 +10625,10 @@
    }
   ],
   "func": "pack_title",
-  "text_now": "「%s」· 挑 1 个"
+  "text_now": "「%s」· 任选 1 项"
  },
  "shop.build_choices.1": {
-  "orig": "点一张拿起，再点「拿走」 · 不拿也行，钱不退",
+  "orig": "点击卡片，再点击「拿走」确认。放弃领取也不退款。",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10640,10 +10640,10 @@
    }
   ],
   "func": "build_choices",
-  "text_now": "点一张拿起，再点「拿走」 · 不拿也行，钱不退"
+  "text_now": "点击卡片，再点击「拿走」确认。放弃领取也不退款。"
  },
  "shop.build_choices.2": {
-  "orig": "都不要 · 钱不退",
+  "orig": "放弃领取 · 不退款",
   "cat": "商店与补给站",
   "refs": [
    {
@@ -10655,7 +10655,7 @@
    }
   ],
   "func": "build_choices",
-  "text_now": "都不要 · 钱不退"
+  "text_now": "放弃领取 · 不退款"
  },
  "shop.ask_replace.1": {
   "orig": "替换 · 拆解获得 ✦ %d",
@@ -10695,7 +10695,7 @@
   "text_now": "远征结束"
  },
  "stake_show._draw.2": {
-  "orig": "全押输了 · 战备点、芯片和核心都被收走",
+  "orig": "全押失败 · 失去战备点、芯片和核心",
   "cat": "其他",
   "refs": [
    {
@@ -10707,10 +10707,10 @@
    }
   ],
   "func": "_draw",
-  "text_now": "全押输了 · 战备点、芯片和核心都被收走"
+  "text_now": "全押失败 · 失去战备点、芯片和核心"
  },
  "stake_show.draw_titles.1": {
-  "orig": "本场所得 %d → %d（×%s）",
+  "orig": "本场收益 %d → %d（×%s）",
   "cat": "其他",
   "refs": [
    {
@@ -10722,10 +10722,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "本场所得 %d → %d（×%s）"
+  "text_now": "本场收益 %d → %d（×%s）"
  },
  "stake_show.draw_titles.2": {
-  "orig": "押上的 ✦ %d 拿回 · %s",
+  "orig": "返还战备点 ✦ %d · %s",
   "cat": "其他",
   "refs": [
    {
@@ -10737,10 +10737,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "押上的 ✦ %d 拿回 · %s"
+  "text_now": "返还战备点 ✦ %d · %s"
  },
  "stake_show.draw_titles.3": {
-  "orig": "芯片「%s」拿回 · %s",
+  "orig": "返还芯片「%s」 · %s",
   "cat": "其他",
   "refs": [
    {
@@ -10752,10 +10752,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "芯片「%s」拿回 · %s"
+  "text_now": "返还芯片「%s」 · %s"
  },
  "stake_show.draw_titles.4": {
-  "orig": "押注输了 · ",
+  "orig": "押注失败 · ",
   "cat": "其他",
   "refs": [
    {
@@ -10767,10 +10767,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "押注输了 · "
+  "text_now": "押注失败 · "
  },
  "stake_show.draw_titles.5": {
-  "orig": "芯片「%s」被收走",
+  "orig": "失去芯片「%s」",
   "cat": "其他",
   "refs": [
    {
@@ -10782,10 +10782,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "芯片「%s」被收走"
+  "text_now": "失去芯片「%s」"
  },
  "stake_show.draw_titles.6": {
-  "orig": "押上的 ✦ %d 被收走",
+  "orig": "失去押注的战备点 ✦ %d",
   "cat": "其他",
   "refs": [
    {
@@ -10797,10 +10797,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "押上的 ✦ %d 被收走"
+  "text_now": "失去押注的战备点 ✦ %d"
  },
  "stake_show.draw_titles.7": {
-  "orig": "全押输了",
+  "orig": "全押失败",
   "cat": "其他",
   "refs": [
    {
@@ -10812,10 +10812,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "全押输了"
+  "text_now": "全押失败"
  },
  "stake_show.draw_titles.8": {
-  "orig": "战备点 ✦ %d、所有芯片、核心 —— 全部被收走",
+  "orig": "失去战备点 ✦ %d、全部芯片和核心",
   "cat": "其他",
   "refs": [
    {
@@ -10827,10 +10827,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "战备点 ✦ %d、所有芯片、核心 —— 全部被收走"
+  "text_now": "失去战备点 ✦ %d、全部芯片和核心"
  },
  "stake_show.draw_titles.9": {
-  "orig": "时间回溯 · 回到补给站 · 剩余 %d 次回溯",
+  "orig": "已回溯至补给站 · 剩余 %d 次回溯",
   "cat": "其他",
   "refs": [
    {
@@ -10842,10 +10842,10 @@
    }
   ],
   "func": "draw_titles",
-  "text_now": "时间回溯 · 回到补给站 · 剩余 %d 次回溯"
+  "text_now": "已回溯至补给站 · 剩余 %d 次回溯"
  },
  "stake_show.draw_pack.1": {
-  "orig": "最高稀有度 · 三选一 · 到补给站开启",
+  "orig": "最高稀有度芯片 · 三选一 · 在补给站开启",
   "cat": "其他",
   "refs": [
    {
@@ -10857,10 +10857,10 @@
    }
   ],
   "func": "draw_pack",
-  "text_now": "最高稀有度 · 三选一 · 到补给站开启"
+  "text_now": "最高稀有度芯片 · 三选一 · 在补给站开启"
  },
  "stake_show.draw_pack.2": {
-  "orig": "到补给站开启",
+  "orig": "在补给站开启",
   "cat": "其他",
   "refs": [
    {
@@ -10872,10 +10872,10 @@
    }
   ],
   "func": "draw_pack",
-  "text_now": "到补给站开启"
+  "text_now": "在补给站开启"
  },
  "stake_show.draw_still.1": {
-  "orig": " · 到补给站开启",
+  "orig": " · 在补给站开启",
   "cat": "其他",
   "refs": [
    {
@@ -10887,10 +10887,10 @@
    }
   ],
   "func": "draw_still",
-  "text_now": " · 到补给站开启"
+  "text_now": " · 在补给站开启"
  },
  "stakes.draw_buttons.1": {
-  "orig": "F / Shift+F 换档 · 点筹码选择",
+  "orig": "F / Shift+F 切换押注档位 · 点击筹码选择",
   "cat": "其他",
   "refs": [
    {
@@ -10909,7 +10909,7 @@
    }
   ],
   "func": "draw_buttons",
-  "text_now": "F / Shift+F 换档 · 点筹码选择"
+  "text_now": "F / Shift+F 切换押注档位 · 点击筹码选择"
  },
  "stakes.price.1": {
   "orig": "芯片「%s」",
@@ -10957,7 +10957,7 @@
   "text_now": "✦ %d + 全部"
  },
  "stakes.put_up.1": {
-  "orig": "押上 战备点 ✦ %d",
+  "orig": "押注：战备点 ✦ %d",
   "cat": "其他",
   "refs": [
    {
@@ -10969,10 +10969,10 @@
    }
   ],
   "func": "put_up",
-  "text_now": "押上 战备点 ✦ %d"
+  "text_now": "押注：战备点 ✦ %d"
  },
  "stakes.put_up.2": {
-  "orig": "押上 芯片「%s」",
+  "orig": "押注：芯片「%s」",
   "cat": "其他",
   "refs": [
    {
@@ -10984,10 +10984,10 @@
    }
   ],
   "func": "put_up",
-  "text_now": "押上 芯片「%s」"
+  "text_now": "押注：芯片「%s」"
  },
  "stakes.put_up.3": {
-  "orig": "押上 一半战备点（没有芯片）",
+  "orig": "押注：一半战备点（无芯片时）",
   "cat": "其他",
   "refs": [
    {
@@ -10999,10 +10999,10 @@
    }
   ],
   "func": "put_up",
-  "text_now": "押上 一半战备点（没有芯片）"
+  "text_now": "押注：一半战备点（无芯片时）"
  },
  "stakes.put_up.4": {
-  "orig": "押上 全部",
+  "orig": "押注：全部",
   "cat": "其他",
   "refs": [
    {
@@ -11014,7 +11014,7 @@
    }
   ],
   "func": "put_up",
-  "text_now": "押上 全部"
+  "text_now": "押注：全部"
  },
  "stakes.pot_list.1": {
   "orig": "战备点 ✦ %d",
@@ -11032,7 +11032,7 @@
   "text_now": "战备点 ✦ %d"
  },
  "stakes.stake_lines.1": {
-  "orig": "敌人生命 ×1.5 · 数量 +20%",
+  "orig": "敌人生命值 ×1.5 · 数量 +20%",
   "cat": "其他",
   "refs": [
    {
@@ -11044,10 +11044,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "敌人生命 ×1.5 · 数量 +20%"
+  "text_now": "敌人生命值 ×1.5 · 数量 +20%"
  },
  "stakes.stake_lines.2": {
-  "orig": "赢：押上的战备点拿回，本场战备点 ×1.5",
+  "orig": "胜利：返还押注的战备点，本场获得的战备点 ×1.5",
   "cat": "其他",
   "refs": [
    {
@@ -11059,10 +11059,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "赢：押上的战备点拿回，本场战备点 ×1.5"
+  "text_now": "胜利：返还押注的战备点，本场获得的战备点 ×1.5"
  },
  "stakes.stake_lines.3": {
-  "orig": "输：押上的战备点没了，再用一次回溯",
+  "orig": "失败：失去押注的战备点，消耗一次回溯",
   "cat": "其他",
   "refs": [
    {
@@ -11074,10 +11074,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "输：押上的战备点没了，再用一次回溯"
+  "text_now": "失败：失去押注的战备点，消耗一次回溯"
  },
  "stakes.stake_lines.4": {
-  "orig": "敌人生命 ×2.25 · 数量 +40%",
+  "orig": "敌人生命值 ×2.25 · 数量 +40%",
   "cat": "其他",
   "refs": [
    {
@@ -11089,10 +11089,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "敌人生命 ×2.25 · 数量 +40%"
+  "text_now": "敌人生命值 ×2.25 · 数量 +40%"
  },
  "stakes.stake_lines.5": {
-  "orig": "赢：本场战备点 ×2 · 这场不给稀有包",
+  "orig": "胜利：本场获得的战备点 ×2，不发放稀有包",
   "cat": "其他",
   "refs": [
    {
@@ -11104,10 +11104,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "赢：本场战备点 ×2 · 这场不给稀有包"
+  "text_now": "胜利：本场获得的战备点 ×2，不发放稀有包"
  },
  "stakes.stake_lines.6": {
-  "orig": "输：桌上这块芯片没了，再用一次回溯",
+  "orig": "失败：失去押注的芯片，消耗一次回溯",
   "cat": "其他",
   "refs": [
    {
@@ -11119,10 +11119,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "输：桌上这块芯片没了，再用一次回溯"
+  "text_now": "失败：失去押注的芯片，消耗一次回溯"
  },
  "stakes.stake_lines.7": {
-  "orig": "敌人生命 ×3.4 · 数量 +60% · 每个尺度一次",
+  "orig": "敌人生命值 ×3.4 · 数量 +60% · 每个尺度限一次",
   "cat": "其他",
   "refs": [
    {
@@ -11134,10 +11134,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "敌人生命 ×3.4 · 数量 +60% · 每个尺度一次"
+  "text_now": "敌人生命值 ×3.4 · 数量 +60% · 每个尺度限一次"
  },
  "stakes.stake_lines.8": {
-  "orig": "赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5",
+  "orig": "胜利：最高稀有度芯片三选一，本场获得的战备点 ×2.5",
   "cat": "其他",
   "refs": [
    {
@@ -11149,10 +11149,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5"
+  "text_now": "胜利：最高稀有度芯片三选一，本场获得的战备点 ×2.5"
  },
  "stakes.stake_lines.9": {
-  "orig": "这场全押只赢钱：本场战备点 ×2.5",
+  "orig": "本场全押仅提供战备点奖励，获得的战备点 ×2.5",
   "cat": "其他",
   "refs": [
    {
@@ -11164,10 +11164,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "这场全押只赢钱：本场战备点 ×2.5"
+  "text_now": "本场全押仅提供战备点奖励，获得的战备点 ×2.5"
  },
  "stakes.stake_lines.10": {
-  "orig": "输：远征直接结束，回溯也救不了",
+  "orig": "失败：远征结束，无法回溯",
   "cat": "其他",
   "refs": [
    {
@@ -11179,10 +11179,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "输：远征直接结束，回溯也救不了"
+  "text_now": "失败：远征结束，无法回溯"
  },
  "stakes.stake_lines.11": {
-  "orig": "照常开战",
+  "orig": "正常开战",
   "cat": "其他",
   "refs": [
    {
@@ -11194,10 +11194,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "照常开战"
+  "text_now": "正常开战"
  },
  "stakes.stake_lines.12": {
-  "orig": "赢：照常",
+  "orig": "胜利：正常结算",
   "cat": "其他",
   "refs": [
    {
@@ -11209,10 +11209,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "赢：照常"
+  "text_now": "胜利：正常结算"
  },
  "stakes.stake_lines.13": {
-  "orig": "输：用一次回溯（和以前一样）",
+  "orig": "失败：消耗一次回溯",
   "cat": "其他",
   "refs": [
    {
@@ -11224,10 +11224,10 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": "输：用一次回溯（和以前一样）"
+  "text_now": "失败：消耗一次回溯"
  },
  "stakes.stake_lines.14": {
-  "orig": " · 本尺度已全押过",
+  "orig": " · 当前尺度已使用全押",
   "cat": "其他",
   "refs": [
    {
@@ -11239,7 +11239,7 @@
    }
   ],
   "func": "stake_lines",
-  "text_now": " · 本尺度已全押过"
+  "text_now": " · 当前尺度已使用全押"
  },
  "feedback_hub.kinds.1.1": {
   "orig": "玩法",
@@ -11257,7 +11257,7 @@
   "text_now": "玩法"
  },
  "feedback_hub.kinds.2.1": {
-  "orig": "平衡",
+  "orig": "数值平衡",
   "cat": "其他",
   "refs": [
    {
@@ -11269,7 +11269,7 @@
    }
   ],
   "func": "KINDS",
-  "text_now": "平衡"
+  "text_now": "数值平衡"
  },
  "feedback_hub.kinds.3.1": {
   "orig": "美术",
@@ -11377,7 +11377,7 @@
   "text_now": "反馈"
  },
  "feedback_panel._ready.2": {
-  "orig": "遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。",
+  "orig": "游戏已暂停。你可以在这里向开发者反馈问题或提出建议。",
   "cat": "其他",
   "refs": [
    {
@@ -11389,7 +11389,7 @@
    }
   ],
   "func": "_ready",
-  "text_now": "遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。"
+  "text_now": "游戏已暂停。你可以在这里向开发者反馈问题或提出建议。"
  },
  "feedback_panel._ready.3": {
   "orig": "写反馈",
@@ -11422,7 +11422,7 @@
   "text_now": "我的反馈"
  },
  "feedback_panel._ready.5": {
-  "orig": "说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。",
+  "orig": "请描述遇到的问题、发生的位置和复现步骤，也可以提出改进建议。",
   "cat": "其他",
   "refs": [
    {
@@ -11434,10 +11434,10 @@
    }
   ],
   "func": "_ready",
-  "text_now": "说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。"
+  "text_now": "请描述遇到的问题、发生的位置和复现步骤，也可以提出改进建议。"
  },
  "feedback_panel._ready.6": {
-  "orig": "一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。",
+  "orig": "随反馈发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。",
   "cat": "其他",
   "refs": [
    {
@@ -11449,7 +11449,7 @@
    }
   ],
   "func": "_ready",
-  "text_now": "一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。"
+  "text_now": "随反馈发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。"
  },
  "feedback_panel._ready.7": {
   "orig": "发送  [Ctrl+Enter]",
@@ -11482,7 +11482,7 @@
   "text_now": "取消  [Esc]"
  },
  "feedback_panel.show_opts.1": {
-  "orig": "附带截图（按 F8 或打开菜单前的那一帧）",
+  "orig": "附带截图（按 F8 或打开菜单前的画面）",
   "cat": "其他",
   "refs": [
    {
@@ -11494,10 +11494,10 @@
    }
   ],
   "func": "show_opts",
-  "text_now": "附带截图（按 F8 或打开菜单前的那一帧）"
+  "text_now": "附带截图（按 F8 或打开菜单前的画面）"
  },
  "feedback_panel.show_opts.2": {
-  "orig": "附带当前远征存档（只读取，不会改动）",
+  "orig": "附带当前远征存档（只读）",
   "cat": "其他",
   "refs": [
    {
@@ -11509,10 +11509,10 @@
    }
   ],
   "func": "show_opts",
-  "text_now": "附带当前远征存档（只读取，不会改动）"
+  "text_now": "附带当前远征存档（只读）"
  },
  "feedback_panel.send.1": {
-  "orig": "先写几句再发送。",
+  "orig": "请填写反馈内容。",
   "cat": "其他",
   "refs": [
    {
@@ -11524,7 +11524,7 @@
    }
   ],
   "func": "send",
-  "text_now": "先写几句再发送。"
+  "text_now": "请填写反馈内容。"
  },
  "feedback_panel.send.2": {
   "orig": "正在发送……",
@@ -11542,7 +11542,7 @@
   "text_now": "正在发送……"
  },
  "feedback_panel.send.3": {
-  "orig": "好的  [Enter]",
+  "orig": "确定  [Enter]",
   "cat": "其他",
   "refs": [
    {
@@ -11554,7 +11554,7 @@
    }
   ],
   "func": "send",
-  "text_now": "好的  [Enter]"
+  "text_now": "确定  [Enter]"
  },
  "feedback_panel.send.4": {
   "orig": "已发送，谢谢！",
@@ -11572,7 +11572,7 @@
   "text_now": "已发送，谢谢！"
  },
  "feedback_panel.send.5": {
-  "orig": "连不上服务器",
+  "orig": "无法连接服务器",
   "cat": "其他",
   "refs": [
    {
@@ -11584,10 +11584,10 @@
    }
   ],
   "func": "send",
-  "text_now": "连不上服务器"
+  "text_now": "无法连接服务器"
  },
  "feedback_panel.send.6": {
-  "orig": "发得太快了，每分钟最多 3 条",
+  "orig": "每分钟最多发送 3 条反馈，请稍后再试。",
   "cat": "其他",
   "refs": [
    {
@@ -11599,10 +11599,10 @@
    }
   ],
   "func": "send",
-  "text_now": "发得太快了，每分钟最多 3 条"
+  "text_now": "每分钟最多发送 3 条反馈，请稍后再试。"
  },
  "feedback_panel.send.7": {
-  "orig": "没发出去（%s）。已存到本机，下次启动游戏时自动补发。",
+  "orig": "发送失败（%s）。反馈已保存在本机，下次启动游戏时自动重发。",
   "cat": "其他",
   "refs": [
    {
@@ -11614,7 +11614,7 @@
    }
   ],
   "func": "send",
-  "text_now": "没发出去（%s）。已存到本机，下次启动游戏时自动补发。"
+  "text_now": "发送失败（%s）。反馈已保存在本机，下次启动游戏时自动重发。"
  },
  "feedback_panel.states.open": {
   "orig": "未处理",
@@ -11662,7 +11662,7 @@
   "text_now": "已修复"
  },
  "feedback_panel.states.wontfix": {
-  "orig": "不改",
+  "orig": "不予修改",
   "cat": "其他",
   "refs": [
    {
@@ -11674,7 +11674,7 @@
    }
   ],
   "func": "STATES",
-  "text_now": "不改"
+  "text_now": "不予修改"
  },
  "feedback_panel.load_mine.1": {
   "orig": "读取中……",
@@ -11692,7 +11692,7 @@
   "text_now": "读取中……"
  },
  "feedback_panel.load_mine.2": {
-  "orig": "连不上服务器，稍后再看。",
+  "orig": "无法连接服务器，请稍后再试。",
   "cat": "其他",
   "refs": [
    {
@@ -11704,10 +11704,10 @@
    }
   ],
   "func": "load_mine",
-  "text_now": "连不上服务器，稍后再看。"
+  "text_now": "无法连接服务器，请稍后再试。"
  },
  "feedback_panel.fill_mine.1": {
-  "orig": "这台电脑还没有发过反馈。",
+  "orig": "本机尚未发送过反馈。",
   "cat": "其他",
   "refs": [
    {
@@ -11719,7 +11719,7 @@
    }
   ],
   "func": "fill_mine",
-  "text_now": "这台电脑还没有发过反馈。"
+  "text_now": "本机尚未发送过反馈。"
  },
  "feedback_panel.mine_row.1": {
   "orig": "开发者：",
@@ -11737,7 +11737,7 @@
   "text_now": "开发者："
  },
  "feedback_panel.mine_row.2": {
-  "orig": "在 %s 版本修复",
+  "orig": "已在 %s 版本修复",
   "cat": "其他",
   "refs": [
    {
@@ -11749,7 +11749,7 @@
    }
   ],
   "func": "mine_row",
-  "text_now": "在 %s 版本修复"
+  "text_now": "已在 %s 版本修复"
  },
  "skill.slab_drop": {
   "orig": "断块坠击",

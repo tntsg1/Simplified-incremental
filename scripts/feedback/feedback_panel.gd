@@ -1,4 +1,5 @@
 extends Control
+const L = preload("res://scripts/run/run_data.gd")   # (TODO 525: L.t / L.localized)
 # The feedback page (TODO 491): a kind, the words, what goes with them (the picture from just before, which can be
 # left out; the log; in an expedition the run's save), send. Black, white words, gold marks, no frames (the
 # Skyguard UI rule). Esc or F8 closes it, Ctrl+Enter sends. Built by FeedbackHub, which pauses the game under it.
@@ -43,8 +44,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# (TODO 525: the language's own face first, as main.gd does; the others behind it for any stray glyph)
+	var faces: Dictionary = {"ja": ["Yu Gothic UI", "Meiryo UI"], "ko": ["Malgun Gothic"], "zh_TW": ["Microsoft JhengHei UI", "Microsoft JhengHei"], "ar": ["Segoe UI", "Tahoma"]}
 	var sf := SystemFont.new()
-	sf.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"])
+	sf.font_names = PackedStringArray(faces.get(TranslationServer.get_locale(), []) + ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"])
+	var fallbacks: Array[Font] = []
+	for code in faces:
+		var face := SystemFont.new()
+		face.font_names = PackedStringArray(faces[code])
+		fallbacks.append(face)
+	sf.fallbacks = fallbacks
 	font = sf
 	var veil := ColorRect.new()
 	veil.color = Color(0, 0, 0, .95)
@@ -58,13 +67,13 @@ func _ready() -> void:
 	col.custom_minimum_size = Vector2(W, 0)
 	col.add_theme_constant_override("separation", 14)
 	center.add_child(col)
-	col.add_child(label("反馈", 34, INK))
-	col.add_child(label("遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。", 14, DIM))
+	col.add_child(label(L.t("反馈"), 34, INK))
+	col.add_child(label(L.t("游戏已暂停。你可以在这里向开发者反馈问题或提出建议。"), 14, DIM))
 	# two pages: write one, or see what became of those sent before
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	col.add_child(tabs)
-	for tk in [["write", "写反馈"], ["mine", "我的反馈"]]:
+	for tk in [["write", L.t("写反馈")], ["mine", L.t("我的反馈")]]:
 		var key: String = str(tk[0])
 		var tb := flat(str(tk[1]), func(): show_tab(key))
 		tb.custom_minimum_size = Vector2(150, 40)
@@ -102,7 +111,7 @@ func _ready() -> void:
 	# the words
 	text_in = TextEdit.new()
 	text_in.custom_minimum_size = Vector2(W, 190)
-	text_in.placeholder_text = "说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。"
+	text_in.placeholder_text = L.t("请描述遇到的问题、发生的位置和复现步骤，也可以提出改进建议。")
 	text_in.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	text_in.add_theme_font_override("font", font)
 	text_in.add_theme_font_size_override("font_size", 16)
@@ -147,16 +156,16 @@ func _ready() -> void:
 			with_save = not with_save
 			show_opts())
 		opts.add_child(save_b)
-	opts.add_child(label("一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。", 12, DIM))
+	opts.add_child(label(L.t("随反馈发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。"), 12, DIM))
 	show_opts()
 	# send
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
-	send_b = flat("发送  [Ctrl+Enter]", send, true)
+	send_b = flat(L.t("发送  [Ctrl+Enter]"), send, true)
 	send_b.custom_minimum_size = Vector2(220, 46)
 	row.add_child(send_b)
-	close_b = flat("取消  [Esc]", close)
+	close_b = flat(L.t("取消  [Esc]"), close)
 	close_b.custom_minimum_size = Vector2(160, 46)
 	row.add_child(close_b)
 	note_l = label("", 14, DIM)
@@ -208,10 +217,10 @@ func pick(k: String) -> void:
 
 func show_opts() -> void:
 	if shot_b != null:
-		shot_b.text = ("●  " if with_shot else "○  ") + "附带截图（按 F8 或打开菜单前的那一帧）"
+		shot_b.text = ("●  " if with_shot else "○  ") + L.t("附带截图（按 F8 或打开菜单前的画面）")
 		shot_b.add_theme_color_override("font_color", INK if with_shot else DIM)
 	if save_b != null:
-		save_b.text = ("●  " if with_save else "○  ") + "附带当前远征存档（只读取，不会改动）"
+		save_b.text = ("●  " if with_save else "○  ") + L.t("附带当前远征存档（只读）")
 		save_b.add_theme_color_override("font_color", INK if with_save else DIM)
 
 func typed() -> void:
@@ -246,14 +255,14 @@ func send() -> void:
 		return
 	var words: String = text_in.text.strip_edges()
 	if words == "":
-		note_l.text = "先写几句再发送。"
+		note_l.text = L.t("请填写反馈内容。")
 		note_l.add_theme_color_override("font_color", GOLD)
 		return
 	busy = true
 	send_b.disabled = true
 	close_b.disabled = true
 	note_l.add_theme_color_override("font_color", DIM)
-	note_l.text = "正在发送……"
+	note_l.text = L.t("正在发送……")
 	await get_tree().process_frame
 	var p: Dictionary = hub.payload(kind, words, with_shot, with_save and has_save)
 	var d: Dictionary = await hub.post(p)
@@ -261,27 +270,31 @@ func send() -> void:
 	send_b.disabled = false
 	close_b.disabled = false
 	text_in.editable = false
-	send_b.text = "好的  [Enter]"
+	send_b.text = L.t("确定  [Enter]")
 	if d.get("ok", false):
 		result = "sent"
 		note_l.add_theme_color_override("font_color", INK)
-		note_l.text = "已发送，谢谢！"
+		note_l.text = L.t("已发送，谢谢！")
 		get_tree().create_timer(1.6, true, false, true).timeout.connect(func(): if is_instance_valid(self): close())
 	else:
 		var e := str(d.get("error", ""))
-		var why := "连不上服务器"
+		var why := L.t("无法连接服务器")
 		if e == "rate":
-			why = "发得太快了，每分钟最多 3 条"
+			why = L.t("每分钟最多发送 3 条反馈，请稍后再试。")
 		elif e != "offline":
 			why = e
 		hub.keep(p)
 		result = "saved"
 		note_l.add_theme_color_override("font_color", GOLD)
-		note_l.text = "没发出去（%s）。已存到本机，下次启动游戏时自动补发。" % why
+		note_l.text = L.t("发送失败（%s）。反馈已保存在本机，下次启动游戏时自动重发。") % why
 
 # --- 我的反馈 ---
 
-const STATES := {"open": "未处理", "done": "已处理", "fixed": "已修复", "wontfix": "不改"}
+# TODO 525: these tables are read in the game's language: each NAME_ZH keeps the Chinese (the key),
+# the table of the same name is its translated copy, rebuilt by relocalize() when the language changes.
+static var STATES = L.localized(STATES_ZH)
+
+const STATES_ZH := {"open": "未处理", "done": "已处理", "fixed": "已修复", "wontfix": "不予修改"}
 
 func show_tab(key: String) -> void:
 	write_box.visible = key == "write"
@@ -300,7 +313,7 @@ func show_tab(key: String) -> void:
 		load_mine()
 
 func load_mine() -> void:
-	mine_note.text = "读取中……"
+	mine_note.text = L.t("读取中……")
 	fill_mine()
 	var ok: bool = await hub.fetch_mine()
 	if not is_inside_tree():
@@ -309,7 +322,7 @@ func load_mine() -> void:
 		fill_mine()
 		hub.mark_seen()
 	elif not hub.mine_heard:
-		mine_note.text = "连不上服务器，稍后再看。"
+		mine_note.text = L.t("无法连接服务器，请稍后再试。")
 	mine_loaded = true
 
 func fill_mine() -> void:
@@ -317,7 +330,7 @@ func fill_mine() -> void:
 		c.queue_free()
 	if not hub.mine_heard:
 		return
-	mine_note.text = "" if not hub.mine_items.is_empty() else "这台电脑还没有发过反馈。"
+	mine_note.text = "" if not hub.mine_items.is_empty() else L.t("本机尚未发送过反馈。")
 	var kinds := {}
 	for k in hub.KINDS:
 		kinds[str(k[0])] = str(k[1])
@@ -353,11 +366,15 @@ func mine_row(it: Dictionary, kinds: Dictionary, fresh: bool) -> Control:
 	v.add_child(hl)
 	var reply := str(it.get("reply", "")).strip_edges()
 	if reply != "":
-		var rl := label("开发者：" + reply, 15, Color(INK, .95))
+		var rl := label(L.t("开发者：") + reply, 15, Color(INK, .95))
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.custom_minimum_size = Vector2(W - 30, 0)
 		v.add_child(rl)
 	var fixed_in := str(it.get("fixed_in", ""))
 	if st == "fixed" and fixed_in != "":
-		v.add_child(label("在 %s 版本修复" % fixed_in, 13, GOLD))
+		v.add_child(label(L.t("已在 %s 版本修复") % fixed_in, 13, GOLD))
 	return box
+
+static func relocalize() -> void:
+	# TODO 525: the tables above in the language now set.
+	STATES = L.localized(STATES_ZH)

@@ -80,7 +80,7 @@ main.take_body.1 | 天体炮位已满，请选择要替换的天体炮
 main.take_body.2 | 新天体炮：「%s」
 card.describe.15 | 天体炮
 card.describe.17 | 天体炮 · Lv%d
-card.draw_chip_block.3 | 计入芯片效果和尺度倍率
 card.draw_chip_block.4 | 克制下一尺度 Boss：
 card.draw_chip_block.5 | 克制本尺度 Boss：
-card.draw_chip_block.6 | 单发 
+card.draw_chip_block.7 | 基础单发伤害 
+card.draw_chip_block.8 | 未计入芯片效果和尺度倍率

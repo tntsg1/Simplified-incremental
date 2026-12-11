@@ -15,7 +15,12 @@ const VERSION := 2   # TODO 480: 2 adds the difficulty rung, the fleets, the gol
 
 # Locked at first: the four chapter guns, eight of the harder chips (rules, economy, adjacency),
 # and half the planetary guns. Each with the one line the locked card shows (and nothing else).
-const LOCKS := [
+# TODO 525: these tables are read in the game's language: each NAME_ZH keeps the Chinese (the key),
+# the table of the same name is its translated copy, rebuilt by relocalize() when the language changes.
+static var LOCKS = D.localized(LOCKS_ZH)
+static var PERKS = D.localized(PERKS_ZH)
+
+const LOCKS_ZH := [
 	{"id": "w2", "cond": "单局内使用导弹炮赢得 4 场战斗"},
 	{"id": "w6", "cond": "使用天基动能棒造成 200 以上的单发伤害"},
 	{"id": "w5", "cond": "使用引力井击败城市的巨型威胁"},
@@ -35,7 +40,7 @@ const LOCKS := [
 ]
 
 # Perks: small, capped; price by the level being bought.
-const PERKS := [
+const PERKS_ZH := [
 	{"id": "cash", "name": "开局补给", "text": "开局战备点 +%d", "step": 1, "max": 3, "price": [20, 35, 50]},
 	{"id": "core", "name": "加固核心", "text": "核心生命值上限 +%d", "step": 10, "max": 3, "price": [20, 35, 50]},
 	{"id": "refresh", "name": "备用货单", "text": "每个补给站的前 %d 次刷新免费", "step": 1, "max": 2, "price": [30, 50]},
@@ -270,7 +275,7 @@ static func price(id: String) -> int:
 static func perk_text(id: String, lv: int) -> String:
 	var p: Dictionary = perk_def(id)
 	if id == "slot":
-		return "从第二个尺度起，模块槽 +1" if lv <= 1 else "开局模块槽 +1"
+		return D.t("从第二个尺度起，模块槽 +1") if lv <= 1 else D.t("开局模块槽 +1")
 	return str(p.text) % (int(p.step) * maxi(1, lv))
 
 static func buy(id: String) -> bool:
@@ -325,3 +330,8 @@ static func bank(run) -> Dictionary:
 		marks = note_gold(run)
 	save()
 	return {"points": pts, "unlocks": opened, "fleets": new_fleets, "gold": marks, "rung": new_rung}
+
+static func relocalize() -> void:
+	# TODO 525: the tables above in the language now set.
+	LOCKS = D.localized(LOCKS_ZH)
+	PERKS = D.localized(PERKS_ZH)

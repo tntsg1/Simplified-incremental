@@ -35,7 +35,11 @@ const SIM_STEP := 1.0 / 60.0
 const MAX_STEPS := 8
 const VW := 1600.0
 const VH := 900.0
-const KIND_NAMES := {"add": "加法", "mult": "乘法", "rule": "特殊规则", "econ": "经济", "skill": "主动技能", "kill": "击毁时", "grow": "成长", "adj": "相邻", "count": "计数", "gamble": "赌博", "body": "天体"}
+# TODO 525: these tables are read in the game's language: each NAME_ZH keeps the Chinese (the key),
+# the table of the same name is its translated copy, rebuilt by relocalize() when the language changes.
+static var KIND_NAMES = D.localized(KIND_NAMES_ZH)
+
+const KIND_NAMES_ZH := {"add": "加法", "mult": "乘法", "rule": "特殊规则", "econ": "经济", "skill": "主动技能", "kill": "击毁时", "grow": "成长", "adj": "相邻", "count": "计数", "gamble": "赌博", "body": "天体"}
 const GLYPH := {"weapon": "◆", "module": "▣", "cash": "✦", "repair": "✚", "elite": "▲"}
 
 var host: Control = null           # main.gd, for audio and fonts (null in tests that build it bare)
@@ -140,6 +144,14 @@ func wire() -> void:
 		for skip in ["防线恢复", "防线突破", "尺度跃迁", "余晖"]:
 			if text.contains(skip):
 				return
+		# (TODO 525: the same lines in the player's language; the wave's number cut out of its line)
+		for key in ["挑战完成 · 余晖奖励已结算", "尺度跃迁 · 下一防御阶段：", "防线突破 · 资金、升级和武器全部保留", "第 %d 波已完成 · 防线恢复完毕"]:
+			var longest: String = ""
+			for part in TranslationServer.translate(key).split("%d"):
+				if part.strip_edges().length() > longest.length():
+					longest = part.strip_edges()
+			if longest != "" and text.contains(longest):
+				return
 		show_notice(text))
 	sim.fired.connect(field.on_fire)
 	sim.body_fired.connect(field.on_body_fired)   # (TODO 515: the planetary guns' barrels and their muzzle flash)
@@ -179,7 +191,7 @@ func wire() -> void:
 	sim.fired.connect(fx.on_fired)
 	sim.weapon_strike.connect(fx.on_strike)
 	sim.run_skill.connect(func(id: String):
-		on_module(id, "启动", sim.defense_position())
+		on_module(id, D.t("启动"), sim.defense_position())
 		field.punch = 1.0
 		if audio != null:
 			audio.sfx("quake_boom" if id == "dash" else "upgrade", -6.0, 1.0, true))
@@ -277,19 +289,19 @@ func build_entry() -> void:
 	p.add_child(entry)
 	entry.setup(self, str(kept_run.get("fleet", "standard")), ui_motion)
 	var c: Control = entry.card
-	var title := big(entry, "远征", Vector2(0, 150), VW, 46, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var where: String = {"map": "星图", "pick": "天体炮奖励", "shop": "补给站"}.get(str(sm.place), "")
-	var at_stop: String = ("%s · 尺度之间" % sm.scale) if bool(sm.between) else ("%s · 第 %d / %d 关" % [sm.scale, int(sm.stop), int(sm.of)])
-	var line1 := big(c, "上次进度 · %s · %s" % [at_stop, where], Vector2(0, 28), c.size.x, 18, Color(INK, .8), HORIZONTAL_ALIGNMENT_CENTER)
+	var title := big(entry, D.t("远征"), Vector2(0, 150), VW, 46, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var where: String = {"map": D.t("星图"), "pick": D.t("天体炮奖励"), "shop": D.t("补给站")}.get(str(sm.place), "")
+	var at_stop: String = (D.t("%s · 尺度之间") % sm.scale) if bool(sm.between) else (D.t("%s · 第 %d / %d 关") % [sm.scale, int(sm.stop), int(sm.of)])
+	var line1 := big(c, D.t("上次进度 · %s · %s") % [at_stop, where], Vector2(0, 28), c.size.x, 18, Color(INK, .8), HORIZONTAL_ALIGNMENT_CENTER)
 	var core_now: int = int(sm.core)
 	var line2 := big(c, "", Vector2(0, 62), c.size.x, 22, GOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var count_fn: Callable = func(m: int, h: int) -> String: return "✦ %d   ·   核心 %d / %d" % [m, h, core_now]
-	var go_on := raised_button(c, "继续远征", Vector2(c.size.x * .5 - 150, 128), Vector2(300, 60), func():
+	var count_fn: Callable = func(m: int, h: int) -> String: return D.t("✦ %d   ·   核心 %d / %d") % [m, h, core_now]
+	var go_on := raised_button(c, D.t("继续远征"), Vector2(c.size.x * .5 - 150, 128), Vector2(300, 60), func():
 		entry.leave(func():
 			resume_run(entry_kept)
 			flash_in()))
 	go_on.name = "continue"
-	var warn := para(c, "开始新远征将覆盖上次存档", Vector2(0, 280), c.size.x, 14, Color(RED, .9))
+	var warn := para(c, D.t("开始新远征将覆盖上次存档"), Vector2(0, 280), c.size.x, 14, Color(RED, .9))
 	warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warn.visible = entry_sure
 	var fresh: Callable = func():
@@ -302,10 +314,10 @@ func build_entry() -> void:
 			else:
 				new_run()
 			flash_in())
-	var again := raised_button(c, "再次点击，开始新远征", Vector2(c.size.x * .5 - 150, 208), Vector2(300, 54), fresh, true)
+	var again := raised_button(c, D.t("再次点击，开始新远征"), Vector2(c.size.x * .5 - 150, 208), Vector2(300, 54), fresh, true)
 	again.name = "new_sure"
 	again.visible = entry_sure
-	var first := raised_button(c, "新远征", Vector2(c.size.x * .5 - 150, 208), Vector2(300, 54), func():
+	var first := raised_button(c, D.t("新远征"), Vector2(c.size.x * .5 - 150, 208), Vector2(300, 54), func():
 		# (asked once more, in place: the card shudders and warms, the words say what it would do)
 		entry_sure = true
 		warn.visible = true
@@ -321,7 +333,7 @@ func build_entry() -> void:
 	first.name = "new"
 	first.visible = not entry_sure
 	first_ref[0] = first
-	var hint := big(entry, "按 Esc 返回主菜单", Vector2(0, 846), VW, 12, FAINT, HORIZONTAL_ALIGNMENT_CENTER)
+	var hint := big(entry, D.t("按 Esc 返回主菜单"), Vector2(0, 846), VW, 12, FAINT, HORIZONTAL_ALIGNMENT_CENTER)
 	entry.set_parts(title, [line1, line2], [go_on, again if entry_sure else first], hint, line2, count_fn, int(sm.money), int(sm.hp))
 
 var first_ref: Array = [null]
@@ -405,7 +417,7 @@ func play_node() -> void:
 	fx.fight_started()
 	if int(run.stats.fights) == 0 and not bool(RunProfile.setting("hand_tip", false)):
 		# (TODO 480: the hand's bonus, said once)
-		show_notice("点选大个子，打爆有奖励")
+		show_notice(D.t("手动标记大型敌人，击毁后可获得额外奖励"))
 		RunProfile.set_setting("hand_tip", true)
 	# (Which step and kind it is rides under the title, not over the field: update_fight_hud.)
 
@@ -483,8 +495,8 @@ func on_rewound(left: int) -> void:
 	var p: Control = layers.get("fight")
 	if not is_instance_valid(p):
 		return
-	var t1 := big(p, "时间回溯", Vector2(0, 330), VW, 54, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var t2 := big(p, ("重新开始本场战斗 · 剩余 %d 次回溯" % left) if left > 0 else "重新开始本场战斗 · 回溯次数已耗尽，再次失败将结束远征", Vector2(0, 404), VW, 18, GOLD if left > 0 else RED, HORIZONTAL_ALIGNMENT_CENTER)
+	var t1 := big(p, D.t("时间回溯"), Vector2(0, 330), VW, 54, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var t2 := big(p, (D.t("重新开始本场战斗 · 剩余 %d 次回溯") % left) if left > 0 else D.t("重新开始本场战斗 · 回溯次数已耗尽，再次失败将结束远征"), Vector2(0, 404), VW, 18, GOLD if left > 0 else RED, HORIZONTAL_ALIGNMENT_CENTER)
 	for t in [t1, t2]:
 		t.modulate.a = 0.0
 		var tw: Tween = t.create_tween()
@@ -553,8 +565,8 @@ func stake_hud(p: Control) -> void:
 	stake_label = big(p, stake_tag_text(), Vector2(980, 124), 600, 22, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var cur: Dictionary = run.current()
 	var prize: bool = run.stake_prize_open(int(cur.get("step", 0)), str(cur.get("kind", "")))
-	var win: String = {"small": "赢：本场战备点 ×1.5", "big": ("赢：稀有包 + 本场战备点 ×2" if prize else "赢：本场战备点 ×2"), "all": ("赢：最高稀有度芯片三选一 + 本场战备点 ×2.5" if prize else "赢：本场战备点 ×2.5（这场全押只赢钱）")}.get(st, "")
-	var lose: String = {"small": "输：用一次回溯，丢一半战备点", "big": "输：用一次回溯，丢一块芯片", "all": "输：远征结束"}.get(st, "")
+	var win: String = {"small": D.t("胜利：本场战备点 ×1.5"), "big": (D.t("胜利：稀有包 + 本场战备点 ×2") if prize else D.t("胜利：本场战备点 ×2")), "all": (D.t("胜利：最高稀有度芯片三选一 + 本场战备点 ×2.5") if prize else D.t("胜利：本场战备点 ×2.5（无芯片奖励）"))}.get(st, "")
+	var lose: String = {"small": D.t("失败：消耗一次回溯，失去一半战备点"), "big": D.t("失败：消耗一次回溯，失去一块芯片"), "all": D.t("失败：远征结束")}.get(st, "")
 	stake_note = big(p, win, Vector2(42, 112), 760, 18, Color(GOLD, .95))
 	big(p, lose, Vector2(42, 140), 760, 18, Color(RED, .9))
 	# TODO 519: what is on the table, by the counter at the top right: a few of the same chips and what they are
@@ -617,13 +629,13 @@ func stake_tag_text() -> String:
 	var nm: String = str(D.STAKES[st].name) if D.STAKES.has(st) else ""
 	match st:
 		"small":
-			return "%s · 押在桌上 ✦ %d" % [nm, int(run.stake_pot)]
+			return D.t("%s · 已押注 ✦ %d") % [nm, int(run.stake_pot)]
 		"big":
 			if str(run.stake_chip) != "":
-				return "%s · 押在桌上 芯片「%s」" % [nm, str(D.MODULES[str(run.stake_chip)].name)]
-			return "%s · 押在桌上 ✦ %d" % [nm, int(run.stake_pot)]
+				return D.t("%s · 已押注芯片「%s」") % [nm, str(D.MODULES[str(run.stake_chip)].name)]
+			return D.t("%s · 已押注 ✦ %d") % [nm, int(run.stake_pot)]
 		"all":
-			return "%s · 押在桌上 全部 ✦ %d" % [nm, int(run.stake_pot)]
+			return D.t("%s · 全部押注 ✦ %d") % [nm, int(run.stake_pot)]
 	return ""
 
 func draw_stake_tag() -> void:
@@ -677,9 +689,9 @@ func on_staked_lost(kind: String, cost: Dictionary) -> void:
 		return
 	var what: String = ""
 	if int(cost.get("cash", 0)) > 0:
-		what = "押注输了 · 战备点 -%d" % int(cost.cash)
+		what = D.t("押注失败 · 战备点 -%d") % int(cost.cash)
 	elif str(cost.get("chip", "")) != "":
-		what = "押注输了 · 失去芯片「%s」" % str(D.MODULES[str(cost.chip)].name)
+		what = D.t("押注失败 · 失去芯片「%s」") % str(D.MODULES[str(cost.chip)].name)
 	if what != "":
 		big(p, what, Vector2(0, 412), VW, 18, RED, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -695,8 +707,8 @@ func on_boss_retreated(left: int) -> void:
 	field.trauma = minf(.6, field.trauma + .25)
 	var p: Control = layers.get("fight")
 	if is_instance_valid(p):
-		rewind_words = [big(p, "时间回溯", Vector2(0, 300), VW, 54, INK, HORIZONTAL_ALIGNMENT_CENTER, true)]
-		rewind_words.append(big(p, ("回到补给站调整后再战 · 剩余 %d 次回溯" % left) if left > 0 else "回到补给站调整后再战 · 回溯次数已耗尽，再次失败将结束远征", Vector2(0, 374), VW, 18, GOLD if left > 0 else RED, HORIZONTAL_ALIGNMENT_CENTER))
+		rewind_words = [big(p, D.t("时间回溯"), Vector2(0, 300), VW, 54, INK, HORIZONTAL_ALIGNMENT_CENTER, true)]
+		rewind_words.append(big(p, (D.t("返回补给站调整舰队后再战 · 剩余 %d 次回溯") % left) if left > 0 else D.t("返回补给站调整舰队后再战 · 回溯次数已耗尽，再次失败将结束远征"), Vector2(0, 374), VW, 18, GOLD if left > 0 else RED, HORIZONTAL_ALIGNMENT_CENTER))
 	refresh_status()
 	var go: Callable = func():
 		if phase == "fight":
@@ -974,15 +986,15 @@ func toggle_pause() -> void:
 	var p := veil(.62)
 	p.z_index = 200  # (over everything the stops lift: a hovered card rides at z 10-20)
 	layers["pause"] = p
-	big(p, "暂停", Vector2(0, 300), VW, 40, INK, HORIZONTAL_ALIGNMENT_CENTER)
-	button(p, "继续  [Esc]", Vector2(VW * .5 - 160, 400), Vector2(320, 52), toggle_pause, true)
+	big(p, D.t("暂停"), Vector2(0, 300), VW, 40, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	button(p, D.t("继续  [Esc]"), Vector2(VW * .5 - 160, 400), Vector2(320, 52), toggle_pause, true)
 	# TODO 466: leave with the run kept (the stop it stands at; in a fight, the stop before it).
 	var in_fight: bool = paused_from in ["fight", "cashout", "leap", "forge", "launch"]
-	button(p, ("退出 · 首场战斗尚未结束，不保存进度" if run_untouched() else "保存并退出" + ("  · 返回本场战斗开始前" if in_fight else "")), Vector2(VW * .5 - 160, 466), Vector2(320, 48), save_and_leave)
-	button(p, "放弃本局远征，返回主菜单", Vector2(VW * .5 - 160, 530), Vector2(320, 48), func():
+	button(p, (D.t("退出 · 首场战斗尚未结束，不保存进度") if run_untouched() else D.t("保存并退出") + (D.t("  · 返回本场战斗开始前") if in_fight else "")), Vector2(VW * .5 - 160, 466), Vector2(320, 48), save_and_leave)
+	button(p, D.t("放弃本局远征，返回主菜单"), Vector2(VW * .5 - 160, 530), Vector2(320, 48), func():
 		RunSave.clear()
 		exit_requested.emit())
-	preload("res://scripts/feedback/feedback_hub.gd").badge(button(p, "反馈  [F8]", Vector2(VW * .5 - 160, 594), Vector2(320, 48), func(): preload("res://scripts/feedback/feedback_hub.gd").open_from_menu()))   # (TODO 491: a gold dot while a reply waits)
+	preload("res://scripts/feedback/feedback_hub.gd").badge(button(p, D.t("反馈  [F8]"), Vector2(VW * .5 - 160, 594), Vector2(320, 48), func(): preload("res://scripts/feedback/feedback_hub.gd").open_from_menu()))   # (TODO 491: a gold dot while a reply waits)
 
 # --- small builders (no frames: fills only, per the Skyguard UI rule) ---
 
@@ -1142,7 +1154,7 @@ func show_notice(text: String) -> void:
 
 func status_block(parent: Control) -> void:
 	# Core and money, top right.
-	big(parent, "核心", Vector2(1210, 26), 80, 13, DIM)
+	big(parent, D.t("核心"), Vector2(1210, 26), 80, 13, DIM)
 	var back := ColorRect.new()
 	back.color = Color(1, 1, 1, .08)
 	back.position = Vector2(1210, 50)
@@ -1156,7 +1168,7 @@ func status_block(parent: Control) -> void:
 	hp_text = big(parent, "", Vector2(1210, 60), 250, 13, DIM)
 	rewind_text = big(parent, "", Vector2(1210, 60), 250, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	cash_text = big(parent, "", Vector2(1480, 22), 100, 30, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
-	big(parent, "战备点", Vector2(1480, 63), 100, 17, Color(INK, .92), HORIZONTAL_ALIGNMENT_RIGHT)
+	big(parent, D.t("战备点"), Vector2(1480, 63), 100, 17, Color(INK, .92), HORIZONTAL_ALIGNMENT_RIGHT)
 	refresh_status()
 
 var rewind_text: Label = null
@@ -1182,7 +1194,7 @@ func refresh_status() -> void:
 		var lamps: String = ""
 		for k in D.REWINDS:
 			lamps += "◆" if k < int(run.rewinds) else "◇"
-		rewind_text.text = "回溯 " + lamps
+		rewind_text.text = D.t("回溯 ") + lamps
 	if is_instance_valid(cash_text):
 		cash_text.text = str(run.money if cash_shown < 0 else cash_shown)
 	if is_instance_valid(stake_tag):
@@ -1191,31 +1203,31 @@ func refresh_status() -> void:
 func loadout_row(parent: Control, at: Vector2, with_sell := false) -> void:
 	# Guns, then modules; hover for what each does.
 	var x: float = at.x
-	big(parent, "武器 %d/%d" % [run.weapons.size(), run.weapon_slots()], Vector2(x, at.y - 22), 160, 12, FAINT)
+	big(parent, D.t("武器 %d/%d") % [run.weapons.size(), run.weapon_slots()], Vector2(x, at.y - 22), 160, 12, FAINT)
 	for i in run.weapons.size():
 		var w: Dictionary = run.weapons[i]
 		var info: Dictionary = D.WEAPONS[int(w.idx)]
-		var chip := chip_button(parent, "%s  Lv%d" % [info.name, int(w.level)], Vector2(x, at.y), "%s · 弱点：%s" % [info.note, info.weak])
+		var chip := chip_button(parent, "%s  Lv%d" % [info.name, int(w.level)], Vector2(x, at.y), D.t("%s · 弱点：%s") % [info.note, info.weak])
 		x += chip.size.x + 8
 		if with_sell:
 			var idx: int = i
-			var sell := chip_button(parent, "出售 +%d" % (run.sell_value({"type": "weapon", "idx": int(w.idx)}) + (int(w.level) - 1) * 2), Vector2(chip.position.x, at.y + 40), "出售武器")
+			var sell := chip_button(parent, D.t("出售 +%d") % (run.sell_value({"type": "weapon", "idx": int(w.idx)}) + (int(w.level) - 1) * 2), Vector2(chip.position.x, at.y + 40), D.t("出售武器"))
 			sell.disabled = run.weapons.size() <= 1
 			sell.pressed.connect(func():
 				if run.sell_weapon(idx):
 					sim.sync_loadout()
 					set_phase("shop"))
 	x += 26
-	big(parent, "模块 %d/%d" % [run.modules.size(), run.module_slots()], Vector2(x, at.y - 22), 160, 12, FAINT)
+	big(parent, D.t("模块 %d/%d") % [run.modules.size(), run.module_slots()], Vector2(x, at.y - 22), 160, 12, FAINT)
 	if run.modules.is_empty():
-		big(parent, "（未安装）", Vector2(x, at.y + 6), 120, 13, FAINT)
+		big(parent, D.t("（未安装）"), Vector2(x, at.y + 6), 120, 13, FAINT)
 	for i in run.modules.size():
 		var id: String = run.modules[i]
 		var m: Dictionary = D.MODULES[id]
 		var chip := chip_button(parent, str(m.name), Vector2(x, at.y), "%s · %s" % [KIND_NAMES.get(str(m.kind), ""), m.text])
 		if with_sell:
 			var mi: int = i
-			var sell := chip_button(parent, "出售 +%d" % run.sell_value({"type": "module", "id": id}), Vector2(x, at.y + 40), "出售模块")
+			var sell := chip_button(parent, D.t("出售 +%d") % run.sell_value({"type": "module", "id": id}), Vector2(x, at.y + 40), D.t("出售模块"))
 			sell.pressed.connect(func():
 				if run.sell_module(mi):
 					set_phase("shop"))
@@ -1250,8 +1262,8 @@ func chip_button(parent: Control, text: String, at: Vector2, tip: String) -> But
 	return b
 
 func round_title(parent: Control, sub: String) -> void:
-	big(parent, "远征 · " + scale_name(), Vector2(40, 20), 600, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	big(parent, "第 %d / %d 个尺度   %s" % [mini(run.round_index + 1, D.ROUNDS), D.ROUNDS, sub], Vector2(42, 70), 900, 14, DIM)
+	big(parent, D.t("远征 · ") + scale_name(), Vector2(40, 20), 600, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	big(parent, D.t("第 %d / %d 个尺度   %s") % [mini(run.round_index + 1, D.ROUNDS), D.ROUNDS, sub], Vector2(42, 70), 900, 14, DIM)
 
 # --- the route: the zone chart (TODO 445) ---
 
@@ -1265,7 +1277,7 @@ func build_map() -> void:
 	stakes.setup(self)
 	if run_untouched():
 		# Before the first fight of a run: the way into the carry-over (TODO 463-②).
-		raised_button(p, "成长  ✦ %d" % int(RunProfile.data.get("points", 0)), Vector2(1384, 128), Vector2(180, 48), open_growth)
+		raised_button(p, D.t("成长  ✦ %d") % int(RunProfile.data.get("points", 0)), Vector2(1384, 128), Vector2(180, 48), open_growth)
 	sim.stage = clampi(run.round_index, 0, D.ROUNDS - 1)
 	if not is_instance_valid(chart):
 		chart = RunMap.new()
@@ -1286,7 +1298,7 @@ func cycle_speed() -> void:
 
 func show_speed() -> void:
 	if is_instance_valid(speed_label):
-		speed_label.text = "速度 ×%d   Tab 切换" % speed
+		speed_label.text = D.t("战斗速度 ×%d   Tab 切换") % speed
 
 func fmt(v: float) -> String:
 	return ("%.1f" % v).trim_suffix(".0")
@@ -1297,13 +1309,13 @@ func build_fight() -> void:
 	var p := layer("fight")
 	var boss: bool = sim.mode == "boss"
 	var boss_name: String = TranslationServer.translate(str(sim.stage_data().boss_title)).split(" · ")[0]
-	fight_title = big(p, ("巨型威胁 · " + boss_name) if boss else zone_name(int(sim.blind.get("zone", 0))), Vector2(40, 20), 700, 30, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	fight_title = big(p, (D.t("巨型威胁 · ") + boss_name) if boss else zone_name(int(sim.blind.get("zone", 0))), Vector2(40, 20), 700, 30, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var rules_text: String = ""
 	if boss:
 		var names: Array = []
 		for r in run.all_rules():
-			names.append(str(D.RULES[r].name) + ("（已豁免）" if str(r) == run.waived() else ""))
-		rules_text = ("规则：" + " · ".join(names)) if not names.is_empty() else ""
+			names.append(str(D.RULES[r].name) + (D.t("（已豁免）") if str(r) == run.waived() else ""))
+		rules_text = (D.t("规则：") + " · ".join(names)) if not names.is_empty() else ""
 	fight_sub = big(p, rules_text, Vector2(42, 66), 900, 14, DIM)
 	speed_label = big(p, "", Vector2(42, 90), 300, 14, GOLD)
 	var speed_hit := Button.new()
@@ -1343,25 +1355,25 @@ func build_fight() -> void:
 	# (Active modules fire from their own chips in the strip: Q / E, or a click on the chip.)
 	skill_buttons.clear()
 	var skills: Array = run.skills()
-	big(p, "点击敌人标记集火目标" + ("  ·  按 Q / E 或点击芯片使用主动模块" if not skills.is_empty() else ""), Vector2(800, 706), 770, 12, FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
+	big(p, D.t("点击敌人标记集火目标") + (D.t("  ·  按 Q / E 或点击芯片使用主动模块") if not skills.is_empty() else ""), Vector2(800, 706), 770, 12, FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
 	update_fight_hud()
 
 func update_fight_hud() -> void:
 	refresh_status()
 	if is_instance_valid(hand_text):
 		var used: int = int(sim.hand_cash)
-		hand_text.text = "手操 %d/%d" % [used, int(D.HAND.cash_max)]
+		hand_text.text = D.t("集火奖励 %d/%d") % [used, int(D.HAND.cash_max)]
 		hand_text.modulate.a = .35 if used >= int(D.HAND.cash_max) else .8
 	if sim.mode == "wave" and is_instance_valid(fight_sub):
 		var nd: Dictionary = run.current()
-		var head: String = ("第 %d 关 · %s · " % [int(nd.step) + 1, D.BLINDS[str(nd.kind)].name]) if not nd.is_empty() else ""
-		fight_sub.text = head + "剩余 %d" % (int(sim.spawn_left) + sim.living_count())
+		var head: String = (D.t("第 %d 关 · %s · ") % [int(nd.step) + 1, D.BLINDS[str(nd.kind)].name]) if not nd.is_empty() else ""
+		fight_sub.text = head + D.t("剩余 %d") % (int(sim.spawn_left) + sim.living_count())
 	if is_instance_valid(boss_bar) and is_instance_valid(boss_fill):
 		var b: Dictionary = sim.boss_actor()
 		var share: float = clampf(float(b.hp) / maxf(1.0, sim.boss_max_hp()), 0.0, 1.0) if not b.is_empty() else 0.0
 		boss_fill.size.x = 600.0 * share
 		var guards: int = sim.escorts_alive()
-		boss_text.text = "撞击倒计时 %d 秒" % ceili(float(sim.boss_remaining)) + ("  ·  护卫 %d 个：Boss 当前仅受到 30%% 伤害" % guards if guards > 0 and "split" in run.rules() else "")
+		boss_text.text = D.t("撞击倒计时 %d 秒") % ceili(float(sim.boss_remaining)) + (D.t("  ·  护卫 %d 个：Boss 当前仅受到 30%% 伤害") % guards if guards > 0 and "split" in run.rules() else "")
 	for id in skill_buttons:
 		var b: Button = skill_buttons[id]
 		if not is_instance_valid(b):
@@ -1383,32 +1395,32 @@ func card_title(card: Dictionary) -> String:
 		"module":
 			return str(D.MODULES[str(card.id)].name)
 		"repair":
-			return "修复核心"
+			return D.t("修复核心")
 	return ""
 
 func card_kind(card: Dictionary) -> String:
 	match str(card.type):
 		"weapon":
-			return "◆ 新武器"
+			return D.t("◆ 新武器")
 		"upgrade":
-			return "◆ 武器升级"
+			return D.t("◆ 武器升级")
 		"module":
-			return "▣ 模块 · " + str(KIND_NAMES.get(str(D.MODULES[str(card.id)].kind), ""))
+			return D.t("▣ 模块 · ") + str(KIND_NAMES.get(str(D.MODULES[str(card.id)].kind), ""))
 		"repair":
-			return "✚ 修复"
+			return D.t("✚ 修复")
 	return ""
 
 func card_text(card: Dictionary) -> String:
 	match str(card.type):
 		"weapon":
 			var w: Dictionary = D.WEAPONS[int(card.idx)]
-			return "%s\n弱点：%s" % [w.note, w.weak]
+			return D.t("%s\n弱点：%s") % [w.note, w.weak]
 		"upgrade":
-			return "伤害 ×%s" % str(D.LEVEL_MULT)
+			return D.t("伤害 ×%s") % str(D.LEVEL_MULT)
 		"module":
 			return str(D.MODULES[str(card.id)].text)
 		"repair":
-			return "核心 +%d" % int(D.REPAIR_AMOUNT)
+			return D.t("核心 +%d") % int(D.REPAIR_AMOUNT)
 	return ""
 
 func big_card(parent: Control, card: Dictionary, at: Vector2, footer: String, callback: Callable, enabled := true) -> Button:
@@ -1439,8 +1451,8 @@ func build_replace() -> void:
 	layers["replace"] = p
 	var card: Dictionary = pending.card
 	var weapon: bool = str(card.type) == "weapon"
-	big(p, ("炮位已满，请选择要替换的武器" if weapon else "模块槽已满，请选择要替换的模块"), Vector2(0, 180), VW, 30, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	big(p, "新装备：" + card_title(card), Vector2(0, 228), VW, 16, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	big(p, (D.t("炮位已满，请选择要替换的武器") if weapon else D.t("模块槽已满，请选择要替换的模块")), Vector2(0, 180), VW, 30, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	big(p, D.t("新装备：") + card_title(card), Vector2(0, 228), VW, 16, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	var items: Array = run.weapons if weapon else run.modules
 	var n: int = items.size()
 	var x0: float = VW * .5 - (n * 300.0 + (n - 1) * 24.0) * .5
@@ -1449,14 +1461,14 @@ func build_replace() -> void:
 	for i in n:
 		var slot: int = i
 		var shown: Dictionary = {"type": "upgrade", "idx": int(items[i].idx)} if weapon else {"type": "module", "id": items[i]}
-		var b := big_card(p, shown, Vector2(x0 + i * (324.0 if n <= 4 else 272.0), 290), "替换", func(): confirm_replace(slot))
+		var b := big_card(p, shown, Vector2(x0 + i * (324.0 if n <= 4 else 272.0), 290), D.t("替换"), func(): confirm_replace(slot))
 		if n > 4:
 			b.size = Vector2(260, 300)
 		if weapon:
 			b.get_child(1).text = "%s  Lv%d" % [D.WEAPONS[int(items[i].idx)].name, int(items[i].level)]
-			b.get_child(0).text = "◆ 武器"
-			b.get_child(2).text = "%s\n弱点：%s" % [D.WEAPONS[int(items[i].idx)].note, D.WEAPONS[int(items[i].idx)].weak]
-	button(p, "取消", Vector2(VW * .5 - 90, 640), Vector2(180, 44), func():
+			b.get_child(0).text = D.t("◆ 武器")
+			b.get_child(2).text = D.t("%s\n弱点：%s") % [D.WEAPONS[int(items[i].idx)].note, D.WEAPONS[int(items[i].idx)].weak]
+	button(p, D.t("取消"), Vector2(VW * .5 - 90, 640), Vector2(180, 44), func():
 		pending = {}
 		set_phase("shop"))
 
@@ -1524,9 +1536,9 @@ func build_leap() -> void:
 	# from the old scale into the next. Enter / Space / a click skips it.
 	var p := layer("leap")
 	var from_name: String = str(D.SCALE_NAMES[clampi(run.round_index - 1, 0, D.ROUNDS - 1)])
-	var t := big(p, "尺度跃迁 · %s → %s" % [from_name, scale_name()], Vector2(0, 132), VW, 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var sub := big(p, "敌人强度 ×%s" % D.num_text(run.round_mult()), Vector2(0, 182), VW, 16, DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	big(p, "按 Enter 或点击跳过", Vector2(800, 846), 770, 12, FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var t := big(p, D.t("尺度跃迁 · %s → %s") % [from_name, scale_name()], Vector2(0, 132), VW, 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var sub := big(p, D.t("敌人强度 ×%s") % D.num_text(run.round_mult()), Vector2(0, 182), VW, 16, DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	big(p, D.t("按 Enter 或点击跳过"), Vector2(800, 846), 770, 12, FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
 	for l in [t, sub]:
 		l.modulate.a = 0.0
 		var tw: Tween = l.create_tween()
@@ -1556,10 +1568,10 @@ func build_pick() -> void:
 	dark.size = Vector2(VW, VH)
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(dark)
-	big(p, "尺度奖励 · 选择一门天体炮", Vector2(0, 170), VW, 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	big(p, "免费获得，不占普通炮位，模块效果对其生效，跃迁后保留", Vector2(0, 222), VW, 15, DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	choice_row(p, pick_cards, "领取", func(card: Dictionary, _k: int): take_body(card))
-	button(p, "放弃奖励", Vector2(VW * .5 - 90, 640), Vector2(180, 44), func(): set_phase("shop"))
+	big(p, D.t("尺度奖励 · 选择一门天体炮"), Vector2(0, 170), VW, 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	big(p, D.t("免费获得，不占普通炮位，模块效果对其生效，跃迁后保留"), Vector2(0, 222), VW, 15, DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	choice_row(p, pick_cards, D.t("领取"), func(card: Dictionary, _k: int): take_body(card))
+	button(p, D.t("放弃奖励"), Vector2(VW * .5 - 90, 640), Vector2(180, 44), func(): set_phase("shop"))
 	if audio != null:
 		get_tree().create_timer(.2).timeout.connect(func(): audio.sfx("bonus_appear", -14.0, randf_range(.62, .7), false))
 
@@ -1639,16 +1651,16 @@ func take_body(card: Dictionary) -> void:
 	dark.size = Vector2(VW, VH)
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(dark)
-	big(p, "天体炮位已满，请选择要替换的天体炮", Vector2(0, 190), VW, 30, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	big(p, "新天体炮：「%s」" % str(D.BODY_NAMES.get("%d:%d" % [int(card.stage), int(card.slot)], "")), Vector2(0, 242), VW, 15, DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	big(p, D.t("天体炮位已满，请选择要替换的天体炮"), Vector2(0, 190), VW, 30, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	big(p, D.t("新天体炮：「%s」") % str(D.BODY_NAMES.get("%d:%d" % [int(card.stage), int(card.slot)], "")), Vector2(0, 242), VW, 15, DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	var row: Array = []
 	for b in run.bodies:
 		row.append({"type": "body", "stage": int(b.stage), "slot": int(b.slot), "level": int(b.level)})
-	choice_row(p, row, "替换", func(_c: Dictionary, k: int):
+	choice_row(p, row, D.t("替换"), func(_c: Dictionary, k: int):
 		run.apply_card(card, k)
 		sim.sync_loadout()
 		set_phase("shop"))
-	button(p, "取消", Vector2(VW * .5 - 90, 640), Vector2(180, 44), func(): set_phase("shop"))
+	button(p, D.t("取消"), Vector2(VW * .5 - 90, 640), Vector2(180, 44), func(): set_phase("shop"))
 
 func leave_shop() -> void:
 	if phase != "shop":
@@ -1708,10 +1720,10 @@ func field_core_screen() -> Vector2:
 func build_result() -> void:
 	var p := veil(.82)
 	layers["result"] = p
-	var title: String = ("远征成功 · 已守住全部 %d 个尺度" % D.ROUNDS) if run.won else "核心被摧毁"
+	var title: String = (D.t("远征成功 · 已守住全部 %d 个尺度") % D.ROUNDS) if run.won else D.t("核心被摧毁")
 	big(p, title, Vector2(0, 190), VW, 40, GOLD if run.won else RED, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var reached: String = "远征终止于%s" % scale_name() if not run.won else "%s → … → %s" % [str(D.SCALE_NAMES[0]), str(D.SCALE_NAMES[D.ROUNDS - 1])]
-	big(p, "%s · 赢得 %d 场战斗 · 击毁巨型威胁 %d 次 · 击毁 %d 个目标" % [reached, int(run.stats.fights), int(run.stats.bosses), int(run.stats.kills)], Vector2(0, 256), VW, 18, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var reached: String = D.t("远征终止于%s") % scale_name() if not run.won else "%s → … → %s" % [str(D.SCALE_NAMES[0]), str(D.SCALE_NAMES[D.ROUNDS - 1])]
+	big(p, D.t("%s · 赢得 %d 场战斗 · 击毁巨型威胁 %d 次 · 击毁 %d 个目标") % [reached, int(run.stats.fights), int(run.stats.bosses), int(run.stats.kills)], Vector2(0, 256), VW, 18, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	var dmg: Array = []
 	var total: float = 0.0
 	for w in run.stats.damage:
@@ -1719,8 +1731,8 @@ func build_result() -> void:
 	for w in run.stats.damage:
 		if D.WEAPONS.has(int(w)):
 			dmg.append("%s %d%%" % [D.WEAPONS[int(w)].name, roundi(100.0 * float(run.stats.damage[w]) / maxf(1.0, total))])
-	big(p, "伤害占比：" + (" · ".join(dmg) if not dmg.is_empty() else "—"), Vector2(0, 290), VW, 15, Color(INK, .72), HORIZONTAL_ALIGNMENT_CENTER)
-	big(p, "最高单发伤害 %s" % Catalog_number(float(run.stats.best_hit)), Vector2(0, 316), VW, 15, Color(INK, .72), HORIZONTAL_ALIGNMENT_CENTER)
+	big(p, D.t("伤害占比：") + (" · ".join(dmg) if not dmg.is_empty() else "—"), Vector2(0, 290), VW, 15, Color(INK, .72), HORIZONTAL_ALIGNMENT_CENTER)
+	big(p, D.t("最高单发伤害 %s") % Catalog_number(float(run.stats.best_hit)), Vector2(0, 316), VW, 15, Color(INK, .72), HORIZONTAL_ALIGNMENT_CENTER)
 	# The carry-over (TODO 463-②): the points this run earned (counted in, as the cash-out counts),
 	# and each card it opened, arriving in gold.
 	var fresh_bank: bool = last_bank.is_empty()
@@ -1729,7 +1741,7 @@ func build_result() -> void:
 	var gained: int = int(last_bank.get("points", 0))
 	var held_pts: int = int(RunProfile.data.get("points", 0))
 	var pts: Label = big(p, "", Vector2(0, 352), VW, 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var show_pts := func(v: float): pts.text = "成长点 +%d   ·   共 ✦ %d" % [int(v), held_pts - gained + int(v)]
+	var show_pts := func(v: float): pts.text = D.t("成长点 +%d   ·   共 ✦ %d") % [int(v), held_pts - gained + int(v)]
 	if fresh_bank and ui_motion and gained > 0:
 		show_pts.call(0.0)
 		var tw := create_tween()
@@ -1744,7 +1756,7 @@ func build_result() -> void:
 		show_pts.call(float(gained))
 	var opened: Array = last_bank.get("unlocks", [])
 	if not opened.is_empty():
-		big(p, "新解锁", Vector2(0, 394), VW, 14, Color(GOLD, .8), HORIZONTAL_ALIGNMENT_CENTER)
+		big(p, D.t("新解锁"), Vector2(0, 394), VW, 14, Color(GOLD, .8), HORIZONTAL_ALIGNMENT_CENTER)
 		var cw: float = 176.0
 		var x0: float = VW * .5 - (opened.size() * cw + (opened.size() - 1) * 14.0) * .5
 		for k in opened.size():
@@ -1768,11 +1780,11 @@ func build_result() -> void:
 	var news: Array = []
 	var new_fleets: Array = last_bank.get("fleets", [])
 	if not new_fleets.is_empty():
-		news.append("新舰队解锁：" + "、".join(PackedStringArray(new_fleets.map(func(f): return str(D.FLEETS[f].name)))))
+		news.append(D.t("已解锁舰队：") + D.t("、").join(PackedStringArray(new_fleets.map(func(f): return str(D.FLEETS[f].name)))))
 	if int(last_bank.get("rung", -1)) > 0:
-		news.append("开放%s" % str(D.RUNGS[int(last_bank.rung)].name))
+		news.append(D.t("已解锁%s") % str(D.RUNGS[int(last_bank.rung)].name))
 	if not Array(last_bank.get("gold", [])).is_empty():
-		news.append("图鉴点亮 %d 件" % Array(last_bank.gold).size())
+		news.append(D.t("图鉴新增点亮 %d 件") % Array(last_bank.gold).size())
 	if not news.is_empty():
 		big(p, "   ·   ".join(PackedStringArray(news)), Vector2(0, y0 + 62), VW, 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	# (points enough for a perk: the way to spend them leads; otherwise another run does)
@@ -1782,8 +1794,8 @@ func build_result() -> void:
 		if pc >= 0:
 			cheapest = mini(cheapest, pc)
 	var spend: bool = held_pts >= cheapest
-	raised_button(p, "再来一局   R", Vector2(VW * .5 - 350, y0 + 110), Vector2(220, 50), new_run, spend)
-	var gb: Button = raised_button(p, "成长   ✦ %d" % held_pts, Vector2(VW * .5 - 110, y0 + 110), Vector2(220, 50), open_growth, not spend)
+	raised_button(p, D.t("再来一局   R"), Vector2(VW * .5 - 350, y0 + 110), Vector2(220, 50), new_run, spend)
+	var gb: Button = raised_button(p, D.t("成长   ✦ %d") % held_pts, Vector2(VW * .5 - 110, y0 + 110), Vector2(220, 50), open_growth, not spend)
 	if spend:
 		var glow := TextureRect.new()
 		glow.texture = preload("res://assets/glow.svg")
@@ -1795,7 +1807,7 @@ func build_result() -> void:
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(glow)
 		p.move_child(glow, gb.get_index())
-	raised_button(p, "回到主菜单", Vector2(VW * .5 + 130, y0 + 110), Vector2(220, 50), func(): exit_requested.emit(), true)
+	raised_button(p, D.t("回到主菜单"), Vector2(VW * .5 + 130, y0 + 110), Vector2(220, 50), func(): exit_requested.emit(), true)
 
 # --- 图鉴 (TODO 480, design section 5): the best rung each piece was worn to the end at ---
 
@@ -1807,15 +1819,15 @@ func build_codex() -> void:
 	var p := veil(.96)
 	layers["codex"] = p
 	RunProfile.ensure()
-	big(p, "图鉴", Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	para(p, "带着它打通整场远征时的最高难度。要在至少一个完整尺度里一直装着，并且通关时仍装着。", Vector2(64, 92), 900, 14, DIM)
+	big(p, D.t("图鉴"), Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	para(p, D.t("图鉴记录使用该装备通关远征的最高难度。至少在一个完整尺度内始终装备该物品，并在远征通关时仍保留装备。"), Vector2(64, 92), 900, 14, DIM)
 	# the fleet filter
 	var fx0: float = 64.0
 	for fid in [""] + D.FLEET_ORDER:
 		var fb := Button.new()
 		fb.flat = true
 		fb.focus_mode = Control.FOCUS_NONE
-		fb.text = "全部" if fid == "" else str(D.FLEETS[fid].name)
+		fb.text = D.t("全部") if fid == "" else str(D.FLEETS[fid].name)
 		fb.position = Vector2(fx0, 124)
 		fb.size = Vector2(118, 32)
 		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
@@ -1830,9 +1842,9 @@ func build_codex() -> void:
 		p.add_child(fb)
 		fx0 += 126.0
 	var cols: Array = [
-		["主炮", "g", D.WEAPON_POOL.map(func(i): return str(i)), 64.0, 1, 250.0],
-		["芯片", "m", D.MODULE_POOL.map(func(i): return str(i)), 340.0, 4, 190.0],
-		["天体炮", "b", codex_bodies(), 1130.0, 3, 140.0]]
+		[D.t("主炮"), "g", D.WEAPON_POOL.map(func(i): return str(i)), 64.0, 1, 250.0],
+		[D.t("芯片"), "m", D.MODULE_POOL.map(func(i): return str(i)), 340.0, 4, 190.0],
+		[D.t("天体炮"), "b", codex_bodies(), 1130.0, 3, 140.0]]
 	var total: int = 0
 	var lit: int = 0
 	for col in cols:
@@ -1845,8 +1857,8 @@ func build_codex() -> void:
 			total += 1
 			lit += 1 if g >= 0 else 0
 			codex_entry(p, at, codex_name(str(col[1]), id), g, codex_locked(str(col[1]), id))
-	big(p, "已点亮 %d / %d" % [lit, total], Vector2(1240, 40), 300, 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
-	raised_button(p, "返回   Esc", Vector2(VW * .5 - 100, 806), Vector2(200, 50), func(): set_phase("growth"))
+	big(p, D.t("已点亮 %d / %d") % [lit, total], Vector2(1240, 40), 300, 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	raised_button(p, D.t("返回   Esc"), Vector2(VW * .5 - 100, 806), Vector2(200, 50), func(): set_phase("growth"))
 
 func codex_bodies() -> Array:
 	var out: Array = []
@@ -1891,7 +1903,7 @@ func codex_entry(p: Control, at: Vector2, title: String, g: int, shut: bool) -> 
 		)
 	p.add_child(e)
 	var col: Color = Color(INK, .25) if shut else (Color(INK, .9) if g >= 0 else Color(INK, .45))
-	big(e, ("锁 · " if shut else "") + title, Vector2(30, 10), 150, 13, col)
+	big(e, (D.t("未解锁 · ") if shut else "") + title, Vector2(30, 10), 150, 13, col)
 
 # --- 出征准备 (TODO 480, design 3.6): the fleet the run sets out with ---
 
@@ -1919,8 +1931,8 @@ func build_prep() -> void:
 	# what opens it. The one picked has a gold line under it. Then 出发.
 	var p := veil(.96)
 	layers["prep"] = p
-	big(p, "出征准备", Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	big(p, "选舰队 · 选难度", Vector2(64, 92), 600, 15, DIM)
+	big(p, D.t("出征准备"), Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	big(p, D.t("选择舰队与难度"), Vector2(64, 92), 600, 15, DIM)
 	var open: Array = RunProfile.fleets_open()
 	var ids: Array = D.FLEET_ORDER
 	var cw: float = 262.0
@@ -1959,14 +1971,14 @@ func build_prep() -> void:
 		c.mouse_entered.connect(c.queue_redraw)
 		c.mouse_exited.connect(c.queue_redraw)
 		big(c, str(D.FLEETS[id].name), Vector2(0, 176), cw, 24, (GOLD if picked else ink), HORIZONTAL_ALIGNMENT_CENTER, true)
-		var line: String = str(D.FLEET_TEXT[id].text) if is_open else "解锁：" + str(D.FLEET_TEXT[id].cond)
+		var line: String = str(D.FLEET_TEXT[id].text) if is_open else D.t("解锁：") + str(D.FLEET_TEXT[id].cond)
 		var l: Label = para(c, line, Vector2(6, 226), cw - 12, 14, Color(INK, .72) if is_open else Color(INK, .4))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if deck != null:
 		p.add_child(deck)
 	prep_rungs(p)
-	raised_button(p, "出发", Vector2(VW - 64 - 240, 790), Vector2(240, 58), depart)
-	big(p, "按 Esc 返回", Vector2(64, 812), 300, 12, FAINT)
+	raised_button(p, D.t("出发"), Vector2(VW - 64 - 240, 790), Vector2(240, 58), depart)
+	big(p, D.t("按 Esc 返回"), Vector2(64, 812), 300, 12, FAINT)
 
 func prep_rungs(p: Control) -> void:
 	# The difficulty row (design section 4): the rungs open so far, the one picked underlined in gold, and what it
@@ -2000,12 +2012,12 @@ func prep_rungs(p: Control) -> void:
 		p.add_child(b)
 	var y: float = 662.0
 	if prep_rung == 0:
-		big(p, "没有额外限制", Vector2(0, y), VW, 14, Color(INK, .6), HORIZONTAL_ALIGNMENT_CENTER)
+		big(p, D.t("没有额外限制"), Vector2(0, y), VW, 14, Color(INK, .6), HORIZONTAL_ALIGNMENT_CENTER)
 	for k in range(1, prep_rung + 1):
 		big(p, str(D.RUNGS[k].text), Vector2(0, y), VW, 14, Color(INK, .72), HORIZONTAL_ALIGNMENT_CENTER)
 		y += 22.0
 	if open_to < D.RUNGS.size() - 1:
-		big(p, "通关%s 后开放%s" % [str(D.RUNGS[open_to].name), str(D.RUNGS[open_to + 1].name)], Vector2(0, 760), VW, 12, Color(INK, .4), HORIZONTAL_ALIGNMENT_CENTER)
+		big(p, D.t("通关%s后解锁%s") % [str(D.RUNGS[open_to].name), str(D.RUNGS[open_to + 1].name)], Vector2(0, 760), VW, 12, Color(INK, .4), HORIZONTAL_ALIGNMENT_CENTER)
 
 func fleet_icon(c: CanvasItem, id: String, at: Vector2, col: Color, deck = null) -> void:
 	# The fleet's flagship in 3D (TODO 492, run_fleet_3d.gd); headless, a small white line drawing.
@@ -2077,13 +2089,13 @@ func build_growth() -> void:
 	layers["growth"] = p
 	RunProfile.ensure()
 	var font: Font = get_theme_default_font()
-	big(p, "成长", Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	para(p, "每局结束后，根据远征进度获得成长点。永久加成幅度较小且设有上限；达到卡牌解锁条件后，卡牌从下一局起会出现在补给站。", Vector2(64, 92), 900, 14, DIM)
+	big(p, D.t("成长"), Vector2(64, 40), 400, 34, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	para(p, D.t("每局结束后，根据远征进度获得成长点。永久加成幅度较小且设有上限；达到卡牌解锁条件后，卡牌从下一局起会出现在补给站。"), Vector2(64, 92), 900, 14, DIM)
 	big(p, "✦ %d" % int(RunProfile.data.get("points", 0)), Vector2(1240, 34), 300, 34, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
-	big(p, "成长点", Vector2(1240, 82), 300, 13, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-	raised_button(p, "图鉴", Vector2(1380, 108), Vector2(160, 40), func(): set_phase("codex"), true)   # (TODO 480: the gold marks)
+	big(p, D.t("成长点"), Vector2(1240, 82), 300, 13, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	raised_button(p, D.t("图鉴"), Vector2(1380, 108), Vector2(160, 40), func(): set_phase("codex"), true)   # (TODO 480: the gold marks)
 	# Perks.
-	big(p, "永久加成", Vector2(64, 150), 300, 15, Color(INK, .7))
+	big(p, D.t("永久加成"), Vector2(64, 150), 300, 15, Color(INK, .7))
 	var n: int = RunProfile.PERKS.size()
 	var pw: float = 260.0
 	var gap: float = 22.0
@@ -2118,14 +2130,14 @@ func build_growth() -> void:
 					pips.draw_arc(at, 4.8, 0.0, TAU, 18, Color(INK, .5), 1.4, true))
 		p.add_child(pips)
 		if cost < 0:
-			big(p, "已满", Vector2(px0 + k * (pw + gap), 344), pw, 16, Color(GOLD, .7), HORIZONTAL_ALIGNMENT_CENTER)
+			big(p, D.t("已满"), Vector2(px0 + k * (pw + gap), 344), pw, 16, Color(GOLD, .7), HORIZONTAL_ALIGNMENT_CENTER)
 		else:
 			var pid: String = id
-			raised_button(p, "购买   ✦ %d" % cost, Vector2(px0 + k * (pw + gap) + pw * .5 - 85.0, 338), Vector2(170, 46), func(): buy_perk(pid, c), c.dim)
+			raised_button(p, D.t("购买   ✦ %d") % cost, Vector2(px0 + k * (pw + gap) + pw * .5 - 85.0, 338), Vector2(170, 46), func(): buy_perk(pid, c), c.dim)
 	# The cards still locked, and the ones open.
 	var locks: Array = RunProfile.LOCKS
 	var open_n: int = locks.size() - RunProfile.locked_ids().size()
-	big(p, "解锁图鉴", Vector2(64, 420), 300, 15, Color(INK, .7))
+	big(p, D.t("解锁图鉴"), Vector2(64, 420), 300, 15, Color(INK, .7))
 	big(p, "%d / %d" % [open_n, locks.size()], Vector2(160, 420), 200, 15, GOLD)
 	var cw: float = 176.0
 	var cg: float = 14.0
@@ -2148,8 +2160,8 @@ func build_growth() -> void:
 		var line: Label = para(p, str(locks[k].cond), at + Vector2(4, 70), cw - 8, 13, Color(INK, .74) if shut else Color(GOLD, .9))
 		line.add_theme_constant_override("line_spacing", 2)
 		if not shut:
-			big(p, "已解锁", at + Vector2(4, 118), cw - 8, 12, Color(GOLD, .55))
-	raised_button(p, "返回   Esc", Vector2(VW * .5 - 100, 806), Vector2(200, 50), close_growth)
+			big(p, D.t("已解锁"), at + Vector2(4, 118), cw - 8, 12, Color(GOLD, .55))
+	raised_button(p, D.t("返回   Esc"), Vector2(VW * .5 - 100, 806), Vector2(200, 50), close_growth)
 
 func buy_perk(id: String, c) -> void:
 	if not RunProfile.buy(id):
@@ -2169,3 +2181,7 @@ func Catalog_number(v: float) -> String:
 func _exit_tree() -> void:
 	if audio != null:
 		audio.muffled = false
+
+static func relocalize() -> void:
+	# TODO 525: the tables above in the language now set.
+	KIND_NAMES = D.localized(KIND_NAMES_ZH)

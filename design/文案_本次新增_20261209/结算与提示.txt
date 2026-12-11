@@ -1,23 +1,23 @@
 # 改法：只改 “ | ” 后面的文案，键（行首）不要动；UTF-8 无 BOM，LF 换行。换行写 \n；%d %s 这类占位符、\t 要原样留着。
 # 字数：行尾有 “| 限 N 字” 的，界面只有这么宽，超了会被裁掉或挤掉别的信息；没有标的会自动换行。算字数时 \n 不算、一个 %d 算 2 个字。
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
-cashout.setup.1 | 打崩 · 
+cashout.setup.1 | 战斗失败 · 
 cashout.setup.2 | 加压 %d 档 · 本场奖励清零
-cashout.setup.3 | 核心 -%d
-cashout.setup.8 | 击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点
+cashout.setup.3 | 核心生命 -%d
+cashout.setup.8 | 击落奖励共 %d 点：其中 %d 点转为单发伤害 +%d，剩余 %d 点计入战备点
 cashout.setup.10 | 强化敌群
 cashout.setup.11 | 生命值 +25%，数量 +20%
-cashout.setup.15 | 城市尺度没有利息
-cashout.setup.18 | 中了
+cashout.setup.15 | 城市尺度不计利息
+cashout.setup.18 | 中奖
 cashout.setup.19 | 奖励「%s」
 cashout.setup.20 | 滚雪球
-cashout.setup.21 | 成长芯片 +10%
+cashout.setup.21 | 成长芯片的成长值 +10%
 cashout.setup.22 | %d 块
 cashout.setup.23 | 行情
-cashout.setup.24 | 路过的商队
-cashout.setup.25 | 押注赢了 · 
+cashout.setup.24 | 过境商队
+cashout.setup.25 | 押注胜利 · 
 cashout.setup.26 | 本场战备点 ×%s
-cashout.setup.27 |   ·  本尺度稀有包已满，改给 %d 点
-main.build_result.9 | 新舰队解锁：
-main.build_result.10 | 开放%s
-main.build_result.11 | 图鉴点亮 %d 件
+cashout.setup.27 |   ·  本尺度稀有包已达上限，改发 %d 点战备点
+main.build_result.9 | 已解锁舰队：
+main.build_result.10 | 已解锁%s
+main.build_result.11 | 图鉴新增点亮 %d 件

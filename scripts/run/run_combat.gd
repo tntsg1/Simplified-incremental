@@ -141,7 +141,7 @@ func fire_body(body_stage: int, slot: int, target: Dictionary, lanes: Array[Dict
 	body_cache = -1.0
 	if body_stage > stage and not support_told:
 		support_told = true
-		notice.emit("天体炮开火")
+		notice.emit(D.t("天体炮开火"))
 	charge_on_body()
 
 func body_reach() -> int:
@@ -497,7 +497,7 @@ func note_leak(e: Dictionary) -> void:
 	run_health = health
 	if run != null and run.has("streak") and RunModules.grow(run, "streak") > 0.0:
 		run.on_leak()
-		module_fired.emit("streak", "清零", Vector2(e.pos))
+		module_fired.emit("streak", D.t("清零"), Vector2(e.pos))
 	if run != null and mode == "boss" and "tax" in run.rules() and int(run.money) > 0:
 		# The golden maw: each threat that gets through takes points off the run, now (taken, not spent).
 		run.lose_money(D.TAX)
@@ -702,7 +702,7 @@ func pledge_check(e: Dictionary) -> bool:
 	var whole: float = float(e.get("unit_hp", 0.0)) * float(e.get("initial_members", 1))
 	pledge_queue.append(whole * float(spec.share))
 	run.stats["pledged"] = int(run.stats.get("pledged", 0)) + 1
-	module_fired.emit("pledge", "抵押 -%d" % int(spec.cost), Vector2(e.pos))
+	module_fired.emit("pledge", D.t("抵押 · 战备点 -%d") % int(spec.cost), Vector2(e.pos))
 	module_progress.emit("pledge")
 	return true
 
@@ -888,7 +888,7 @@ func fire_weapon(index: int, target: Dictionary) -> void:
 			volley_keep = 1.0
 			hit_units = 1.0
 			echo_replay = false
-			module_fired.emit("echo", "回响 ×%d" % echo_owed, Vector2(again.pos))
+			module_fired.emit("echo", D.t("回响 ×%d") % echo_owed, Vector2(again.pos))
 	volley_depth -= 1
 	volley_vals.clear()
 
@@ -970,7 +970,7 @@ func fire_one(index: int, target: Dictionary) -> void:
 					volley_log.replays += 1
 				fire_one(index, again)
 				echo_replay = false
-				module_fired.emit("echo", "回响", Vector2(again.pos))
+				module_fired.emit("echo", D.t("回响"), Vector2(again.pos))
 		else:
 			write_counts()
 			module_progress.emit("echo")
@@ -1062,29 +1062,29 @@ func apply_damage(e: Dictionary, amount: float, cap: int, weapon_index: int, cri
 			return dealt  # (inert wreckage: by the colossus a kill sets nothing off)
 		if live("bounty") and arch != "" and str(RunModules.state(run, "bounty").mark) == arch:
 			run.on_kill(arch)
-			module_fired.emit("bounty", "悬赏 +%d" % int(D.BOUNTY_STEP), Vector2(e.pos))
+			module_fired.emit("bounty", D.t("悬赏 +%d") % int(D.BOUNTY_STEP), Vector2(e.pos))
 			module_progress.emit("bounty")
 		var whole: float = float(e.unit_hp) * float(e.initial_members)
 		if live("fuse") and burst_depth < 1 and RunModules.pity_roll(run, "fuse", rng):
 			# The blind fuse: a kill that goes off (the chain's blast), rolled with its floor.
 			queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": whole * D.CHAIN, "weapon": maxi(0, weapon_index), "depth": burst_depth + 1})
 			splash_boss(Vector2(e.pos), whole * D.CHAIN, weapon_index)
-			module_fired.emit("fuse", "引爆", Vector2(e.pos))
+			module_fired.emit("fuse", D.t("引爆"), Vector2(e.pos))
 		if live("fuse"):
 			module_progress.emit("fuse")
 		if live("dice"):
 			if RunModules.pity_roll(run, "dice", rng):
 				run.earn(int(D.GAMBLE.dice.cash))
-				module_fired.emit("dice", "+%d 点" % int(D.GAMBLE.dice.cash), Vector2(e.pos))
+				module_fired.emit("dice", D.t("+%d 点") % int(D.GAMBLE.dice.cash), Vector2(e.pos))
 			module_progress.emit("dice")
 		if live("chain") and burst_depth < 1:
 			queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": whole * D.CHAIN, "weapon": maxi(0, weapon_index), "depth": burst_depth + 1})
 			splash_boss(Vector2(e.pos), whole * D.CHAIN, weapon_index)
-			module_fired.emit("chain", "殉爆", Vector2(e.pos))
+			module_fired.emit("chain", D.t("殉爆"), Vector2(e.pos))
 		if live("aftershock") and burst_depth < 1:
 			queue_strike({"kind": "burst", "from": e.pos, "id": int(e.id), "amount": whole * D.AFTERSHOCK, "weapon": maxi(0, weapon_index), "depth": burst_depth + 1})
 			splash_boss(Vector2(e.pos), whole * D.AFTERSHOCK, weapon_index)
-			module_fired.emit("aftershock", "余波", Vector2(e.pos))
+			module_fired.emit("aftershock", D.t("余波"), Vector2(e.pos))
 	return dealt
 
 # --- the gambling chips (TODO 474) ---
@@ -1095,7 +1095,7 @@ func spin_roulette() -> void:
 		return
 	if RunModules.pity_roll(run, "roulette", rng):
 		roulette_gun = int(run.weapons[rng.randi() % run.weapons.size()].idx)
-		module_fired.emit("roulette", "轮盘 · %s" % str(D.WEAPONS.get(roulette_gun, {}).get("name", "")), defense_position())
+		module_fired.emit("roulette", D.t("轮盘 · %s") % str(D.WEAPONS.get(roulette_gun, {}).get("name", "")), defense_position())
 	module_progress.emit("roulette")
 
 func draw_lottery() -> void:
@@ -1110,16 +1110,16 @@ func draw_lottery() -> void:
 		st["miss"] = int(st.get("miss", 0)) + 1
 		health = minf(run.core_max, health + float(g.heal))
 		run_health = health
-		module_fired.emit("lottery", "安慰奖 · 核心 +%d" % int(g.heal), defense_position())
+		module_fired.emit("lottery", D.t("安慰奖 · 核心生命 +%d") % int(g.heal), defense_position())
 	else:
 		st["miss"] = 0
 		if prize == "jackpot":
 			lottery_until = elapsed + float(g.jackpot_time)
 			lottery_mult = float(g.jackpot)
-			module_fired.emit("lottery", "头奖 · 单发 ×%d" % int(g.jackpot), defense_position())
+			module_fired.emit("lottery", D.t("头奖 · 单发伤害 ×%d") % int(g.jackpot), defense_position())
 		else:
 			lottery_rate_until = elapsed + float(g.rate_time)
-			module_fired.emit("lottery", "二奖 · 射速 +60%", defense_position())
+			module_fired.emit("lottery", D.t("二奖 · 射速 +60%"), defense_position())
 	module_progress.emit("lottery")
 
 # --- the colossus's rules (TODO 460, design/远征难度.md section 5) ---
@@ -1146,7 +1146,7 @@ func tick_rules(delta: float) -> void:
 			if float(short_warn[id]) <= 0.0:
 				short_warn.erase(id)
 				short_off[id] = D.SHORT_TIME
-				module_fired.emit(str(id), "断电", defense_position())
+				module_fired.emit(str(id), D.t("断电"), defense_position())
 		short_clock -= delta
 		if short_clock <= 0.0:
 			short_clock = D.SHORT_EVERY
@@ -1183,7 +1183,7 @@ func pass_overflow(from: Dictionary, spare: float, weapon_index: int) -> void:
 	if best.is_empty():
 		return
 	overflow_depth += 1
-	module_fired.emit("overflow", "溢流", Vector2(best.pos))
+	module_fired.emit("overflow", D.t("溢流"), Vector2(best.pos))
 	apply_damage(best, spare, 1 << 20, maxi(0, weapon_index))
 	overflow_depth -= 1
 
@@ -1639,7 +1639,7 @@ func update_escorts(delta: float) -> void:
 		if e.has("suppress") and not bool(e.dead) and float(e.age) + delta >= float(e.lifetime):
 			var secs: float = 8.0 if enraged else 6.0
 			suppress_until[int(e.suppress)] = elapsed + secs
-			notice.emit(TranslationServer.translate("压制脉冲 · %s 停火 %d 秒") % [str(D.WEAPONS.get(int(e.suppress), {}).get("name", "炮")), int(secs)])
+			notice.emit(TranslationServer.translate("压制脉冲 · %s 停火 %d 秒") % [str(D.WEAPONS.get(int(e.suppress), {}).get("name", D.t("炮"))), int(secs)])
 	super(delta)
 
 # --- active skills ---

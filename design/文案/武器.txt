@@ -32,4 +32,4 @@ weapon.9.note | 将最接近核心的敌群折回半程；无法击退 Boss，�
 weapon.9.weak | 伤害低
 main.card_kind.1 | ◆ 新武器
 main.card_kind.2 | ◆ 武器升级
-card.describe.18 | 星级 +1：伤害或射速提升（同经典星级）
+card.describe.19 | 星级 +1：提升伤害或射速

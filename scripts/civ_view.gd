@@ -56,7 +56,7 @@ func last_node() -> int:
 
 func node_name(s: int) -> String:
 	var title: String = TranslationServer.translate(str(sim.catalog.stages[s].title))
-	return game.words("%s防御网" % title, "%s grid" % title)
+	return game.words("%s防御网", "%s grid") % title   # (TODO 525: the pair is the catalogue key, the name goes in after)
 
 func _process(delta: float) -> void:
 	position = Vector2.ZERO

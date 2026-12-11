@@ -37,6 +37,24 @@ for name in sorted(os.listdir(os.path.join(ROOT, "scripts"))):
         for zh, en in PROTOCOL_PAIR.findall(open(os.path.join(ROOT, "scripts", name), encoding="utf-8").read()):
             if re.search(r"[一-鿿]", zh) and not re.search(r"[一-鿿]", en):
                 source.setdefault(unescape(zh), unescape(en))
+# Four-string entries (TODO 525): awakenings write [name zh, name en, text zh, text en], the duel's codex notes
+# [what zh, answer zh, what en, answer en]; both are read through words() pair by pair.
+QUAD = re.compile(r'\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\]')
+CJK = re.compile(r"[一-鿿]")
+for name in sorted(os.listdir(os.path.join(ROOT, "scripts"))):
+    if name.endswith(".gd"):
+        for a, b, c, d in QUAD.findall(open(os.path.join(ROOT, "scripts", name), encoding="utf-8").read()):
+            if CJK.search(a) and not CJK.search(b) and CJK.search(c) and not CJK.search(d):
+                source.setdefault(unescape(a), unescape(b))
+                source.setdefault(unescape(c), unescape(d))
+            elif CJK.search(a) and CJK.search(b) and not CJK.search(c) and not CJK.search(d):
+                source.setdefault(unescape(a), unescape(c))
+                source.setdefault(unescape(b), unescape(d))
+# The battle report's damage kinds: two parallel arrays read through words(KIND_ZH[k], KIND_EN[k]).
+report = open(os.path.join(ROOT, "scripts", "wave_report.gd"), encoding="utf-8").read()
+kinds = [re.findall(r'"((?:[^"\\]|\\.)*)"', re.search(r"const %s: Array\[String\] = \[(.*?)\]" % n, report).group(1)) for n in ("KIND_ZH", "KIND_EN")]
+for zh, en in zip(*kinds):
+    source.setdefault(zh, en)
 # Conditional pairs the pattern above cannot read (title_screen.gd chooses between two of each).
 source.setdefault("战役已保存 · 本机进度", "Campaign saved · On this computer")
 source.setdefault("准备开始你的第一道防线。", "Your first line of defense awaits.")

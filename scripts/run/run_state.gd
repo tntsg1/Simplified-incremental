@@ -1489,13 +1489,13 @@ func card_name(card: Dictionary) -> String:
 		"weapon":
 			return D.weapon_name(int(card.idx))
 		"upgrade":
-			return "%s 升级" % D.weapon_name(int(card.idx))
+			return D.t("%s 升级") % D.weapon_name(int(card.idx))
 		"module":
 			return str(D.MODULES[str(card.id)].name)
 		"body":
-			return str(D.BODY_NAMES.get("%d:%d" % [int(card.stage), int(card.slot)], "天体炮"))
+			return str(D.BODY_NAMES.get("%d:%d" % [int(card.stage), int(card.slot)], D.t("天体炮")))
 		"body_up":
-			return str(D.BODY_NAMES.get("%d:%d" % [int(card.stage), int(card.slot)], "天体炮")) + " 升星"
+			return str(D.BODY_NAMES.get("%d:%d" % [int(card.stage), int(card.slot)], D.t("天体炮"))) + D.t(" 升星")
 	return ""
 
 func roll_market() -> void:
@@ -1525,7 +1525,7 @@ func roll_market() -> void:
 				market = {"kind": "deal", "slot": slot, "name": card_name(shop[slot].card), "used": false}
 		"surge":
 			var t: String = ["gun", "chip"][rng.randi() % 2]
-			market = {"kind": "surge", "type": t, "name": "炮" if t == "gun" else "芯片"}
+			market = {"kind": "surge", "type": t, "name": D.t("炮") if t == "gun" else D.t("芯片")}
 		"gift":
 			earn(D.MARKET_GIFT)
 			market = {"kind": "gift", "cash": D.MARKET_GIFT}

@@ -311,7 +311,7 @@ static func resolve(run, base: float, ctx: Dictionary, mode: String = "hit", met
 			continue
 		if pl.converted.has(i):
 			# (the swap chip turns this one's added shot into fire rate: it adds nothing to the shot)
-			steps.append({"id": id, "op": "→射速", "v": float(pl.converted[i]), "after": cur, "to_rate": true})
+			steps.append({"id": id, "op": D.t("→ 射速"), "v": float(pl.converted[i]), "after": cur, "to_rate": true})
 			continue
 		var source: String = id
 		if id == "relay":
@@ -438,18 +438,18 @@ static func display(run, id: String) -> Dictionary:
 		"teardown":
 			out.now = mult_text(1.0 + grow(run, id)) + " · %d/%d" % [int(state(run, id).count) if run.mod_state.has(id) else 0, int(D.ENGINE.teardown.max)]
 		"convert":
-			out.now = "本尺度 %d/%d · 累计 +%d" % [int(round(convert_gain_now(run))), int(D.ENGINE.convert.quota), int(round(grow(run, id)))]
+			out.now = D.t("本尺度 %d/%d · 累计 +%d") % [int(round(convert_gain_now(run))), int(D.ENGINE.convert.quota), int(round(grow(run, id)))]
 		"reserve":
-			out.now = "射速 +%d%%" % int(round(100.0 * reserve_rate(run)))
+			out.now = D.t("射速 +%d%%") % int(round(100.0 * reserve_rate(run)))
 		"swap":
 			var sw: Dictionary = plan(run)
-			out.now = ("射速 +%d%%" % int(round(100.0 * float(sw.swap_rate)))) if not sw.converted.is_empty() else "左边要是加法芯片"
+			out.now = (D.t("射速 +%d%%") % int(round(100.0 * float(sw.swap_rate)))) if not sw.converted.is_empty() else D.t("左侧需安装加法芯片")
 		"depot":
-			out.now = "刷新 -%d" % run.bodies.size()
+			out.now = D.t("刷新费用 -%d") % run.bodies.size()
 		"pledge":
 			out.progress = [int(state(run, id).count) if run.mod_state.has(id) else 0, int(D.ENGINE.pledge.max)]
 		"lineage":
-			out.now = "%d 类" % body_kinds(run).size()
+			out.now = D.t("%d 类") % body_kinds(run).size()
 		"kin":
 			out.now = mult_text(kin_mult(run))
 		"charge":
@@ -459,14 +459,14 @@ static func display(run, id: String) -> Dictionary:
 			else:
 				out.progress = [int(state(run, id).get("stacks", 0)) if run.mod_state.has(id) else 0, int(D.ENGINE.charge.stacks)]
 		"profit":
-			out.now = "射速 +%d%%" % int(round(100.0 * grow(run, id)))
+			out.now = D.t("射速 +%d%%") % int(round(100.0 * grow(run, id)))
 		"bounty", "scrap", "devour":
 			out.now = "+%d" % int(round(grow(run, id)))
 		"lone", "full", "actuary":
 			var ef: Dictionary = effect(run, id, {})
 			out.now = mult_text(float(ef.v)) if not ef.is_empty() else "×1.0"
 		"capacitor":
-			out.now = "售价 %d" % sell_price(run, id)
+			out.now = D.t("售价 %d") % sell_price(run, id)
 	return out
 
 static func sell_price(run, id: String) -> int:

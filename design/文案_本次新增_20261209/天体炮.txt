@@ -3,5 +3,5 @@
 # 写回：python tools/apply_copy.py（先加 --dry-run 看一遍）；以后新增了字，跑 python tools/export_copy.py，你改过的条目不会被覆盖。出现位置见 README.txt 和 _位置索引.txt。
 card.draw_chip_block.2 | 克制下一尺度 Boss：
 card.draw_chip_block.3 | 克制本尺度 Boss：
-card.draw_chip_block.4 | 单发 
-card.draw_chip_block.5 | 计入芯片效果和尺度倍率
+card.draw_chip_block.4 | 基础单发伤害 
+card.draw_chip_block.5 | 未计入芯片效果和尺度倍率

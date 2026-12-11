@@ -1,6 +1,6 @@
 # 文件:行 | 字（代码拿它做比较或查找，不是给玩家看的）
-scripts/run/run_card.gd:967 | 算式
-scripts/run/run_card.gd:968 | 条件全满足
+scripts/run/run_card.gd:984 | 算式
+scripts/run/run_card.gd:985 | 条件全满足
 scripts/run/run_main.gd:140 | 防线恢复
 scripts/run/run_main.gd:140 | 防线突破
 scripts/run/run_main.gd:140 | 尺度跃迁

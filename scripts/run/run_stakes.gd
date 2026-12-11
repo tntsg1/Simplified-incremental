@@ -902,7 +902,7 @@ func draw_core(at: Vector2, scale: float, alpha: float, named: bool = false) -> 
 	draw_polyline(hex, Color(GOLD, .9 * alpha), 1.4, true)
 	draw_circle(at, r * (.22 + .25 * beat("all")), Color(GOLD, .85 * alpha))
 	if named:
-		draw_string(font, Vector2(at.x - 40, at.y + r + 15), "核心", HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Color(INK, .85 * alpha))
+		draw_string(font, Vector2(at.x - 40, at.y + r + 15), D.t("核心"), HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Color(INK, .85 * alpha))
 
 func draw_buttons(id: String) -> void:
 	# The four piles: an empty place, a short stack, a chip-card on a chip, everything; under each its name and its
@@ -962,7 +962,7 @@ func draw_buttons(id: String) -> void:
 		var nm2: String = str(D.STAKES[sid].name)
 		draw_string(font, Vector2(x - 60, BTN_Y + 34.0), nm2, HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color(GOLD, 1.0) if on else Color(INK, .6 + .2 * a + .2 * h))
 		draw_string(font, Vector2(x - 66, BTN_Y + 58.0), price(sid), HORIZONTAL_ALIGNMENT_CENTER, 132, 18, Color(GOLD, .95) if on or h > .01 else Color(INK, .7 * a + .1))
-	draw_string(font, Vector2(700, BTN_Y + 58.0), "F / Shift+F 换档 · 点筹码选择", HORIZONTAL_ALIGNMENT_RIGHT, float(BTN_X.none) - 62.0 - 700.0, 12, Color(INK, .45))
+	draw_string(font, Vector2(700, BTN_Y + 58.0), D.t("F / Shift+F 切换押注档位 · 点击筹码选择"), HORIZONTAL_ALIGNMENT_RIGHT, float(BTN_X.none) - 62.0 - 700.0, 12, Color(INK, .45))
 
 func price(id: String) -> String:
 	# What a stake costs, under its pile.
@@ -971,25 +971,25 @@ func price(id: String) -> String:
 			return "✦ %d" % pot_of("small")
 		"big":
 			if str(run.stake_chip) != "":
-				return "芯片「%s」" % str(D.MODULES[str(run.stake_chip)].name)
+				return D.t("芯片「%s」") % str(D.MODULES[str(run.stake_chip)].name)
 			if not run.modules.is_empty():
-				return "一块芯片"
+				return D.t("一块芯片")
 			return "✦ %d" % pot_of("big")
 		"all":
-			return "✦ %d + 全部" % pot_of("all")
+			return D.t("✦ %d + 全部") % pot_of("all")
 	return "✦ 0"
 
 func put_up(id: String) -> String:
 	# What a stake has put on the table, in words, by the pot.
 	match id:
 		"small":
-			return "押上 战备点 ✦ %d" % pot_shown
+			return D.t("押注：战备点 ✦ %d") % pot_shown
 		"big":
 			if str(run.stake_chip) != "":
-				return "押上 芯片「%s」" % str(D.MODULES[str(run.stake_chip)].name)
-			return "押上 一半战备点（没有芯片）"
+				return D.t("押注：芯片「%s」") % str(D.MODULES[str(run.stake_chip)].name)
+			return D.t("押注：一半战备点（无芯片时）")
 		"all":
-			return "押上 全部"
+			return D.t("押注：全部")
 	return ""
 
 func draw_lines(id: String) -> void:
@@ -1016,22 +1016,22 @@ func pot_list(id: String) -> Array:
 	# 全押: what went on the table, one thing a line (the points, each chip-card by name, the core).
 	if id != "all":
 		return []
-	var out: Array = ["战备点 ✦ %d" % pot_shown]
+	var out: Array = [D.t("战备点 ✦ %d") % pot_shown]
 	for c in cards:
 		out.append(str(D.MODULES.get(str(c.id), {}).get("name", "")))
-	out.append("核心")
+	out.append(D.t("核心"))
 	return out
 
 func stake_lines(id: String) -> Array:
-	var keys: String = "F / Shift+F 换档 · 点筹码选择"
+	var keys: String = D.t("F / Shift+F 切换押注档位 · 点击筹码选择")
 	match id:
 		"small":
-			return ["敌人生命 ×1.5 · 数量 +20%", "赢：押上的战备点拿回，本场战备点 ×1.5", "输：押上的战备点没了，再用一次回溯", keys]
+			return [D.t("敌人生命值 ×1.5 · 数量 +20%"), D.t("胜利：返还押注的战备点，本场获得的战备点 ×1.5"), D.t("失败：失去押注的战备点，消耗一次回溯"), keys]
 		"big":
-			return ["敌人生命 ×2.25 · 数量 +40%", ("赢：稀有包 + 本场战备点 ×2" if prize_here() else "赢：本场战备点 ×2 · 这场不给稀有包"), "输：桌上这块芯片没了，再用一次回溯", keys]
+			return [D.t("敌人生命值 ×2.25 · 数量 +40%"), (D.t("胜利：稀有包 + 本场战备点 ×2") if prize_here() else D.t("胜利：本场获得的战备点 ×2，不发放稀有包")), D.t("失败：失去押注的芯片，消耗一次回溯"), keys]
 		"all":
-			return ["敌人生命 ×3.4 · 数量 +60% · 每个尺度一次", ("赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5" if prize_here() else "这场全押只赢钱：本场战备点 ×2.5"), "输：远征直接结束，回溯也救不了", keys]
-	return ["照常开战", "赢：照常", "输：用一次回溯（和以前一样）", keys + ("" if run.allin_open() else " · 本尺度已全押过")]
+			return [D.t("敌人生命值 ×3.4 · 数量 +60% · 每个尺度限一次"), (D.t("胜利：最高稀有度芯片三选一，本场获得的战备点 ×2.5") if prize_here() else D.t("本场全押仅提供战备点奖励，获得的战备点 ×2.5")), D.t("失败：远征结束，无法回溯"), keys]
+	return [D.t("正常开战"), D.t("胜利：正常结算"), D.t("失败：消耗一次回溯"), keys + ("" if run.allin_open() else D.t(" · 当前尺度已使用全押"))]
 
 func prize_here() -> bool:
 	return run.stake_prize_open()

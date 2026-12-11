@@ -24,7 +24,7 @@ const EFFECT_CAP := 70                  # effects at once (the classic allows 16
 # past the city, so a new scale opens easy and climbs fast to its colossus).
 const STEP_GROWTH := [1.22, 1.40, 1.45, 1.45, 1.45, 1.45, 1.5, 1.5, 1.5, 1.5]   # (TODO 462: Earth orbit eased, 1.40 -> 1.35; TODO 484: tightened again, back to 1.40)
 const BOSS_STEP := 6                    # the colossus stands one step past the route's last place
-const SCALE_NAMES := ["城市", "地球轨道", "内太阳系", "外太阳系", "奥尔特云", "恒星邻域", "银河系", "超星系团", "可观测宇宙", "宇宙膜"]
+const SCALE_NAMES_ZH := ["城市", "地球轨道", "内太阳系", "外太阳系", "奥尔特云", "恒星邻域", "银河系", "超星系团", "可观测宇宙", "宇宙膜"]
 const ZONES := 10
 const START_MONEY := 6
 
@@ -39,7 +39,28 @@ const STEP_COUNTS := [24, 32, 44, 66, 100, 140]
 # ... and past the city the last places' threats tougher too, by step (the guard fights the colossus brings keep theirs).
 const STEP_HP_LATE := [1.0, 1.0, 1.1, 1.35, 1.7, 2.1]
 const STEP_COUNTS_CITY := [24, 28, 34, 40, 46, 54]   # (the city, a new player's first scale: its last places gentler)
-const WEAPONS := {
+# TODO 525: these tables are read in the game's language: each NAME_ZH keeps the Chinese (the key),
+# the table of the same name is its translated copy, rebuilt by relocalize() when the language changes.
+static var WEAPONS = localized(WEAPONS_ZH)
+static var MODULES = localized(MODULES_ZH)
+static var BODY_NAMES = localized(BODY_NAMES_ZH)
+static var BODY_TEXT = localized(BODY_TEXT_ZH)
+static var RULES = localized(RULES_ZH)
+static var SCALE_NAMES = localized(SCALE_NAMES_ZH)
+static var TAGS = localized(TAGS_ZH)
+static var PACKS = localized(PACKS_ZH)
+static var ORDERS = localized(ORDERS_ZH)
+static var RUNGS = localized(RUNGS_ZH)
+static var FLEET_TEXT = localized(FLEET_TEXT_ZH)
+static var LINEAGE = localized(LINEAGE_ZH)
+static var BODY_CAT_NAMES = localized(BODY_CAT_NAMES_ZH)
+static var TRAITS = localized(TRAITS_ZH)
+static var FLEETS = localized(FLEETS_ZH)
+static var STAKES = localized(STAKES_ZH)
+static var BLINDS = localized(BLINDS_ZH)
+static var MARKET = localized(MARKET_ZH)
+
+const WEAPONS_ZH := {
 	0: {"name": "导弹炮", "en": "Missile battery", "dmg": 26.0, "interval": .72, "cover": 1, "price": 5,
 		"note": "每次发射一枚追踪导弹", "weak": "清理敌群较慢"},
 	4: {"name": "霰弹炮", "en": "Shard cannon", "dmg": 30.0, "interval": 1.5, "cover": 1, "price": 6,
@@ -79,7 +100,7 @@ const BODY_PICK := [[], [0, 1, 2], [0, 1, 2, 3, 4], [0, 1, 3, 4], [0, 1, 2, 3], 
 const BODY_MAX := 4
 const BODY_HIT := [0.0, 16.0, 48.0, 64.0, 80.0, 96.0, 112.0, 128.0, 144.0, 160.0]   # a hit per beat at level 1, by its scale (x the attack's own beats)
 const BODY_PRICE := [0, 7, 8, 8, 9, 9, 10, 10, 11, 11]
-const BODY_NAMES := {"1:0": "月球", "1:1": "空间站", "1:2": "同步卫星", "2:0": "水星", "2:1": "金星", "2:2": "火星", "2:3": "灶神星", "2:4": "戴森球",
+const BODY_NAMES_ZH := {"1:0": "月球", "1:1": "空间站", "1:2": "同步卫星", "2:0": "水星", "2:1": "金星", "2:2": "火星", "2:3": "灶神星", "2:4": "戴森球",
 	"3:0": "木星", "3:1": "土星", "3:3": "海王星", "3:4": "冥王星",
 	"4:0": "旅行者 1 号", "4:1": "塞德娜", "4:2": "海尔－波普彗星", "4:3": "太阳引力透镜",
 	"5:0": "半人马座 α", "5:1": "天狼星", "5:3": "织女星", "5:4": "大角星",
@@ -87,7 +108,7 @@ const BODY_NAMES := {"1:0": "月球", "1:1": "空间站", "1:2": "同步卫星",
 	"7:0": "仙女座星系", "7:2": "室女座星系团", "7:4": "巨引源", "7:5": "拉尼亚凯亚",
 	"8:0": "斯隆长城", "8:2": "极远类星体", "8:3": "宇宙微波背景", "8:4": "宇宙微波背景冷斑",
 	"9:0": "第五维"}
-const BODY_TEXT := {"1:0": "潮汐：潮浪推过敌群", "1:1": "碎片云：残骸碰撞造成连锁伤害", "1:2": "感应：电弧在相邻敌人间传导",
+const BODY_TEXT_ZH := {"1:0": "潮汐：潮浪推过敌群", "1:1": "碎片云：残骸碰撞造成连锁伤害", "1:2": "感应：电弧在相邻敌人间传导",
 	"2:0": "集束：多枚弹头集中攻击", "2:1": "冲击波：多道环形冲击波向外扩散", "2:2": "陨石：投射多块陨石",
 	"2:3": "蜂群：多枚导弹独立追踪", "2:4": "日珥：发射太阳烈焰",
 	"3:0": "重力井：聚集敌人后将其弹开", "3:1": "光环：环形冲击波向外扩散", "3:3": "涡旋：旋转涡流聚敌并持续伤害", "3:4": "双星链球：两颗相连星体扫过敌群",
@@ -102,7 +123,7 @@ const BODY_TEXT := {"1:0": "潮汐：潮浪推过敌群", "1:1": "碎片云：�
 # grow / adj / count (run_card.gd KIND_NAMES); rarity 0 common, 1 uncommon, 2 rare. A shot's damage
 # runs through the chips left to right (run_modules.gd pipeline): each "+N" or "×N" chip works on
 # the number as it stands, so the order of the chips is a choice.
-const MODULES := {
+const MODULES_ZH := {
 	"warhead": {"name": "加厚弹头", "kind": "add", "rarity": 0, "price": 2, "text": "单发伤害 +16"},
 	"overclock": {"name": "超频供能", "kind": "rule", "rarity": 0, "price": 3, "text": "所有炮射速 +25%"},
 	"scope": {"name": "校准镜", "kind": "add", "rarity": 0, "price": 2, "text": "攻击手动标记的集火目标时，单发伤害 +20"},
@@ -127,31 +148,31 @@ const MODULES := {
 	"gravshot": {"name": "引力弹", "kind": "rule", "rarity": 2, "price": 8, "text": "导弹命中时生成持续 0.8 秒的小型引力场，范围内敌人视为被引力吸引"},
 	# TODO 474: the chips that gamble. Each rolls its chance and has a floor: after `n` misses in a
 	# row the next one lands. The card says the expected worth ("expect"); the counter shows the floor.
-	"gambler": {"name": "赌徒弹头", "kind": "gamble", "rarity": 1, "price": 5, "text": "每发 25% ×3", "expect": "伤害 +58% 保底 6"},
-	"roulette": {"name": "轮盘", "kind": "gamble", "rarity": 1, "price": 5, "text": "50% 一炮射速 +60%", "expect": "全炮 +11% 保底 2"},
-	"lottery": {"name": "彩票", "kind": "gamble", "rarity": 2, "price": 7, "text": "Boss 开场抽一签", "expect": "输出 +15% 保底 2"},
-	"fuse": {"name": "盲盒引信", "kind": "gamble", "rarity": 0, "price": 3, "text": "击毁时 20% 爆炸", "expect": "约 27% 保底 5"},
-	"dice": {"name": "掷骰", "kind": "gamble", "rarity": 0, "price": 3, "text": "击毁 5% +1 点", "expect": "百次 +6 点 保底 40"},
-	"jackpot": {"name": "彩金", "kind": "gamble", "rarity": 1, "price": 4, "text": "每场胜利 25% +6 点", "expect": "每场 +2 点 保底 4"},
+	"gambler": {"name": "赌徒弹头", "kind": "gamble", "rarity": 1, "price": 5, "text": "每发25%概率伤害×3", "expect": "伤害 +58% 保底 6"},
+	"roulette": {"name": "轮盘", "kind": "gamble", "rarity": 1, "price": 5, "text": "开场50%单炮射速+60%", "expect": "全炮 +11% 保底 2"},
+	"lottery": {"name": "彩票", "kind": "gamble", "rarity": 2, "price": 7, "text": "Boss 战开始时抽奖", "expect": "输出 +15% 保底 2"},
+	"fuse": {"name": "盲盒引信", "kind": "gamble", "rarity": 0, "price": 3, "text": "击毁敌人20%概率爆炸", "expect": "约 27% 保底 5"},
+	"dice": {"name": "掷骰", "kind": "gamble", "rarity": 0, "price": 3, "text": "击毁敌人5%概率+1点", "expect": "百次 +6 点 保底 40"},
+	"jackpot": {"name": "彩金", "kind": "gamble", "rarity": 1, "price": 4, "text": "胜利时25%概率+6点", "expect": "每场 +2 点 保底 4"},
 	# TODO 478: the engine chips: a multiplier that only grows, with no ceiling (rarity 3 is the legendary).
-	"breeder": {"name": "增殖炉", "kind": "grow", "rarity": 2, "price": 8, "text": "每击毁 1 个敌人，单发倍率永久 +0.0025"},
-	"profit": {"name": "利润炉", "kind": "grow", "rarity": 2, "price": 8, "text": "每花 1 点战备点，所有炮的射速永久 +1%"},
-	"compound": {"name": "复利装药", "kind": "grow", "rarity": 3, "price": 10, "text": "每打赢 1 场，单发倍率永久 ×1.03；入手时按已赢场数的一半补算，向下取整"},
-	"overflow": {"name": "溢流", "kind": "rule", "rarity": 3, "price": 10, "text": "击毁敌人后，多出的伤害传给最近的目标，最多连传 4 个；不受惰性残骸影响"},
+	"breeder": {"name": "增殖炉", "kind": "grow", "rarity": 2, "price": 8, "text": "每击毁 1 个敌人，单发伤害倍率永久 +0.0025"},
+	"profit": {"name": "利润炉", "kind": "grow", "rarity": 2, "price": 8, "text": "每花费 1 点战备点，所有炮的射速永久 +1%"},
+	"compound": {"name": "复利装药", "kind": "grow", "rarity": 3, "price": 10, "text": "每获胜一场，单发伤害倍率永久 ×1.03。获得芯片时，按之前胜场的一半计算初始加成，胜场数向下取整。"},
+	"overflow": {"name": "溢流", "kind": "rule", "rarity": 3, "price": 10, "text": "击毁敌人时，多余的伤害传给最近的存活敌人，最多传递 4 次。不受惰性残骸规则影响。"},
 	"dash": {"name": "量子穿梭", "kind": "skill", "rarity": 1, "price": 6, "text": "主动：核心进行量子跃迁，2.5 秒内敌人漏过时核心不受伤，并冲击全场敌人。冷却 20 秒"},
 	"salvo": {"name": "过载齐射", "kind": "skill", "rarity": 1, "price": 6, "text": "主动：5 秒内所有武器射速 ×3，之后 3 秒射速减半。冷却 30 秒"},
 	# TODO 480 (design/远征长线内容.md 2.2, batch 1): money into the fight, and the chips that break a rule.
-	"teardown": {"name": "拆解回炉", "kind": "grow", "rarity": 2, "price": 8, "text": "每拆解一门炮，所有炮的单发倍率永久 ×1.06，最多拆解 7 次"},
-	"reserve": {"name": "战备引擎", "kind": "econ", "rarity": 1, "price": 5, "text": "手里每有 10 点战备点，所有炮射速 +10%（最多 +60%）；每关开始时扣除手里战备点的 10%（向下取整）"},
-	"convert": {"name": "军需转化", "kind": "grow", "rarity": 1, "price": 5, "text": "每场结算的击落奖励改为永久单发：每点 +6，每个尺度最多转化 30；转满后照常发战备点"},
-	"depot": {"name": "轨道补给", "kind": "econ", "rarity": 0, "price": 3, "text": "每带一门天体炮，补给站刷新价 -1（最低 1）"},
+	"teardown": {"name": "拆解回炉", "kind": "grow", "rarity": 2, "price": 8, "text": "每拆解一门炮，所有炮的单发伤害倍率永久 ×1.06，最多触发 7 次。"},
+	"reserve": {"name": "战备引擎", "kind": "econ", "rarity": 1, "price": 5, "text": "每持有 10 点战备点，所有炮射速 +10%，最多 +60%。每场战斗开始时扣除 10% 的战备点，扣除量向下取整。"},
+	"convert": {"name": "军需转化", "kind": "grow", "rarity": 1, "price": 5, "text": "结算时，每 1 点击落奖励转为 6 点永久单发伤害。每个尺度最多转化 30 点，其余奖励仍以战备点发放。"},
+	"depot": {"name": "轨道补给", "kind": "econ", "rarity": 0, "price": 3, "text": "每装备一门天体炮，补给站刷新费用 -1，最低为 1 点。"},
 	"waiver": {"name": "豁免令", "kind": "rule", "rarity": 3, "price": 10, "text": "无视一条 Boss 附加规则；该 Boss 生命值 +30%"},
-	"swap": {"name": "算力转换", "kind": "adj", "rarity": 2, "price": 8, "text": "左边紧邻的那块加法芯片不再加单发，每 10 点折成所有炮射速 +10%（最多 +150%）"},
-	"pledge": {"name": "抵押防线", "kind": "rule", "rarity": 2, "price": 9, "text": "敌人漏过时不扣核心生命，改扣 3 战备点，并对全场敌人造成漏过敌人最大生命值 25% 的伤害；每场最多 8 次"},
+	"swap": {"name": "算力转换", "kind": "adj", "rarity": 2, "price": 8, "text": "将左侧相邻加法芯片的伤害加成转为射速。每 10 点单发伤害加成使所有炮射速 +10%，最多 +150%。"},
+	"pledge": {"name": "抵押防线", "kind": "rule", "rarity": 2, "price": 9, "text": "敌人突破防线时，扣除 3 点战备点，不足部分扣除核心生命值。同时对全场敌人造成突破者最大生命值 25% 的伤害，对 Boss 的伤害最多为其最大生命值的 2%。冷却 1 秒，每场最多触发 8 次。"},
 	# TODO 480 (batch 2): the planetary guns' bonds.
-	"lineage": {"name": "星体谱系", "kind": "body", "rarity": 2, "price": 8, "text": "你带的每一类天体炮，各给主炮一项加成"},
-	"kin": {"name": "同类共鸣", "kind": "body", "rarity": 1, "price": 6, "text": "带的天体炮里，同类最多有 2 门时所有主炮单发 ×1.6，有 3 门时 ×2.2；没有同类时 ×1.15"},
-	"charge": {"name": "天体充能", "kind": "adj", "rarity": 1, "price": 5, "text": "天体炮每开火一次，给左边紧邻的计数芯片（回响、首发）加 1 次计数；左边不是计数芯片时，改为主炮下一发单发 ×1.15（最多叠 4 层）"},
+	"lineage": {"name": "星体谱系", "kind": "body", "rarity": 2, "price": 8, "text": "每装备一种类型的天体炮，主炮获得一种加成。相同类型不重复生效。"},
+	"kin": {"name": "同类共鸣", "kind": "body", "rarity": 1, "price": 6, "text": "装备 2 门同类天体炮时，所有主炮单发伤害 ×1.6；装备 3 门同类天体炮时 ×2.2。装备至少 2 门且类型各不相同时 ×1.15。"},
+	"charge": {"name": "天体充能", "kind": "adj", "rarity": 1, "price": 5, "text": "天体炮每次开火，为左侧相邻的回响或首发芯片增加 1 次计数。若左侧没有这两种芯片，则主炮下一发伤害 ×1.15，最多叠加 4 层。每秒最多触发 4 次。"},
 }
 const MODULE_POOL := ["warhead", "overclock", "scope", "opener", "aftershock", "bonds", "capacitor", "scrap",
 	"focus", "lone", "full", "chain", "lens", "echo", "parallel", "streak", "bounty", "actuary", "dash", "salvo",
@@ -218,16 +239,16 @@ const ENGINE := {
 	"charge": {"mult": 1.15, "stacks": 4, "per_second": 4},
 }
 # The lineage chip (design 2.4): what each kind of planetary gun held gives the guns, once a kind.
-const LINEAGE := {
-	"rock": {"op": "+", "v": 20.0, "text": "单发 +20"},
+const LINEAGE_ZH := {
+	"rock": {"op": "+", "v": 20.0, "text": "单发伤害 +20"},
 	"giant": {"rate": .20, "text": "射速 +20%"},
 	"made": {"skill_cd": .75, "text": "主动技能冷却 -25%"},
-	"star": {"op": "×", "v": 1.25, "text": "单发 ×1.25"},
-	"dense": {"op": "×", "v": 1.25, "boss": true, "text": "对 Boss 单发 ×1.25"},
-	"galaxy": {"blast": 1.3, "text": "击毁时爆炸半径 +30%"},
-	"cosmos": {"op": "×", "v": 2.0, "first": 5, "text": "每场战斗每门炮的前 5 发 ×2"},
+	"star": {"op": "×", "v": 1.25, "text": "单发伤害 ×1.25"},
+	"dense": {"op": "×", "v": 1.25, "boss": true, "text": "对 Boss 的单发伤害 ×1.25"},
+	"galaxy": {"blast": 1.3, "text": "击毁敌人时，爆炸半径 +30%"},
+	"cosmos": {"op": "×", "v": 2.0, "first": 5, "text": "每场战斗中，每门炮的前 5 发伤害 ×2"},
 }
-const BODY_CAT_NAMES := {"rock": "岩质", "giant": "外行星", "made": "人造物", "star": "恒星", "dense": "致密天体", "galaxy": "星系", "cosmos": "宇宙结构"}
+const BODY_CAT_NAMES_ZH := {"rock": "岩质", "giant": "外行星", "made": "人造物", "star": "恒星", "dense": "致密天体", "galaxy": "星系", "cosmos": "宇宙结构"}
 const OLD_BODY := .12              # a supply stop's chance that one shelf card is a planetary gun of an earlier scale
 const CITY_SUPPORT_MULT := 1.0     # the celestial fleet's gun in the city: its hit x this (a lever for the bots)
 const SNOWBALL := 1.1              # the snowball fleet: each scale cleared, the growth held x1.1
@@ -249,7 +270,7 @@ const GROWTH := {"scrap": "add", "bounty": "add", "devour": "add", "convert": "a
 	"breeder": "mult", "compound": "mult", "teardown": "mult", "streak": "mult", "profit": "rate"}
 const SWAP_CAP := 1.5             # the fire rate the swap chip can make of the added shot, at most (+150%)
 # The first fleets (design 3.1): what a run starts with. start_money -1: the run's own START_MONEY.
-const FLEETS := {
+const FLEETS_ZH := {
 	"standard": {"name": "标准舰队", "weapon_slots": 3, "module_slots": 5, "body_slots": 2, "lone_slots": 3, "start_modules": [], "start_money": -1,
 		"free_refresh": 0, "pack_half": false, "upgrade_mult": 1.0, "start_body": "", "city_support": false, "early_hp": 1.0, "early_fights": 0, "growth_weight": 1.0, "orders_banned": []},
 	"slim": {"name": "精简舰队", "weapon_slots": 1, "module_slots": 7, "body_slots": 2, "lone_slots": 3, "start_modules": ["lone"], "start_money": -1,
@@ -263,12 +284,12 @@ const FLEETS := {
 }
 # What a fleet's card says, and (locked) what opens it ("用 X 做到 Y"; run_profile.gd met).
 const FLEET_ORDER := ["standard", "slim", "market", "celestial", "snowball"]
-const FLEET_TEXT := {
-	"standard": {"text": "1 门导弹炮、6 战备点，没有额外规则", "cond": ""},
-	"slim": {"text": "只有 1 个炮位，但有 7 个芯片槽，孤炮永远 ×2.56", "cond": "用 1 门炮打倒城市的巨型威胁"},
-	"market": {"text": "没有战备点，但每站免费刷新 2 次、补充包半价", "cond": "一局里累计刷新货架 8 次，并通关一个尺度"},
-	"celestial": {"text": "开局带 1 门随机天体炮，从第一场起就开火，主炮升级价格翻倍", "cond": "带着天体炮打倒地球轨道的巨型威胁"},
-	"snowball": {"text": "开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难", "cond": "一局里同时装着 3 块成长类芯片，并通关一个尺度"},
+const FLEET_TEXT_ZH := {
+	"standard": {"text": "开局拥有 1 门导弹炮和 6 战备点，无额外规则", "cond": ""},
+	"slim": {"text": "仅有 1 个炮位，配备 7 个芯片槽，孤炮倍率始终为 ×2.56", "cond": "仅使用 1 门炮击败城市的巨型威胁"},
+	"market": {"text": "开局没有战备点，每座补给站可免费刷新 2 次，补充包半价", "cond": "单局累计刷新货架 8 次，并通关一个尺度"},
+	"celestial": {"text": "开局获得 1 门随机天体炮，首场战斗即可使用，主炮升级价格翻倍", "cond": "携带天体炮击败地球轨道的巨型威胁"},
+	"snowball": {"text": "开局带废料装甲、成长类芯片更常出现，每通关一个尺度成长翻一点，但前 3 场更难", "cond": "单局同时装备 3 块成长类芯片，并通关一个尺度"},
 }
 const FLEETS_READY := ["standard", "slim", "market", "celestial", "snowball"]
 # The planetary guns' kinds (design 2.1): the key is BODY_NAMES' "scale:slot".
@@ -289,7 +310,7 @@ const SALVO_SLUMP := 3.0
 # The route (TODO 445): each scale's ten places, from the zone chart, lie on a path read across the
 # chart — one place, then four forks of two, then one, then the colossus. Each fight won picks one
 # of the next two. BLINDS keeps its name: the kinds of fight on the route.
-const BLINDS := {
+const BLINDS_ZH := {
 	"small": {"name": "普通战", "cash": 2, "hp": 1.0, "count": 0},
 	"big": {"name": "精英战", "cash": 4, "hp": 1.5, "count": 3},   # (TODO 505: count 3 -> 6; TODO 510: back to 3, the elite fight's threat is its heavies)
 	"boss": {"name": "巨型威胁", "cash": 5, "hp": 2.0, "count": 0},
@@ -330,7 +351,7 @@ const CHART := [
 ]
 const CLEAN_CASH := 1            # a fight won without the core taking a hit
 # A fight's bonus for winning it (shown on the chart before choosing).
-const TAGS := {
+const TAGS_ZH := {
 	"coupon": {"name": "优惠券", "text": "本站第一件商品免费"},
 	"cash": {"name": "战备补给", "text": "立即获得 8 战备点"},
 	"repair": {"name": "抢修", "text": "核心立即恢复 30 点生命值"},
@@ -338,14 +359,14 @@ const TAGS := {
 	"upgrade": {"name": "火力校准", "text": "随机一门炮立即提升一级"},
 }
 const TAG_POOL := ["coupon", "cash", "repair", "module", "upgrade"]
-const TRAITS := {
+const TRAITS_ZH := {
 	"rain": {"name": "陨石雨", "text": "敌人数量多，生命值低"},
 	"iron": {"name": "铁陨石", "text": "装甲敌人较多，防御高、移动慢"},
 	"mixed": {"name": "混编", "text": "普通"},
 }
 
 # Boss rules: one at random each scale, shown on the boss card from the start.
-const RULES := {
+const RULES_ZH := {
 	"armor": {"name": "重装甲", "text": "单发伤害低于装甲门槛时，伤害 -75%（门槛随尺度变化）", "counters": "高射速、低单发伤害"},
 	"split": {"name": "分裂护盾", "text": "Boss 每损失 15% 生命值便生成 6 个护卫；护卫存活时，Boss 受到的伤害 -70%", "counters": "纯单体构筑"},
 	"jam": {"name": "信号干扰", "text": "Boss 存活期间，主动技能冷却时间翻倍", "counters": "技能爆发"},
@@ -365,12 +386,12 @@ static func rule_pool(scale_i: int) -> Array:
 		return RULE_POOL.filter(func(r): return not r in CITY_RULES_OFF)
 	return RULE_POOL.duplicate()
 # TODO 480 (design section 4): the difficulty rungs, each adding to the ones before it.
-const RUNGS := [
+const RUNGS_ZH := [
 	{"name": "难度 0", "text": "无"},
 	{"name": "难度 1", "text": "利息上限 -1", "interest": -1},
-	{"name": "难度 2", "text": "精英战多一条敌群词条", "elite_traits": 2},
+	{"name": "难度 2", "text": "精英战增加一条敌群词条", "elite_traits": 2},
 	{"name": "难度 3", "text": "部分地点出现强化敌群（生命值 +25%，数量 +20%，奖励 +2 战备点）", "elite_plus": true},
-	{"name": "难度 4", "text": "Boss 多一条附加规则（两条同时生效）", "boss_rules": 2},
+	{"name": "难度 4", "text": "Boss 增加一条附加规则，两条规则同时生效", "boss_rules": 2},
 ]
 const PLUS_HP := 1.25        # a strengthened place: its threats' health
 const PLUS_COUNT := 1.2      # ... their number
@@ -428,32 +449,32 @@ const SHOP_ITEMS := 3            # cards on offer at each supply stop (+ two cra
 # TODO 474: packs, like the Joker game's: each stop has one or two on its shelf at random (a gun pack,
 # a chip pack, a rare pack), thrown again with the shelf's refresh, one lockable; the choice is
 # opened by tearing the pack, one taken (or none: the money does not come back).
-const PACKS := {
+const PACKS_ZH := {
 	"weapon": {"name": "炮包", "price": 5, "n": 3, "weight": 40.0, "text": "三把炮或升级，挑 1 个"},
 	"module": {"name": "芯片包", "price": 4, "n": 4, "weight": 40.0, "text": "四块芯片，挑 1 个"},
-	"rare": {"name": "稀有包", "price": 8, "n": 3, "weight": 20.0, "text": "三块稀有芯片，挑 1 个"},
-	"legend": {"name": "全押奖励", "price": 0, "n": 3, "weight": 0.0, "text": "最高稀有度的芯片，挑 1 个"},   # (TODO 517: only won, never on a shelf)
+	"rare": {"name": "稀有包", "price": 8, "n": 3, "weight": 20.0, "text": "3 块稀有芯片，任选 1 块"},
+	"legend": {"name": "全押奖励", "price": 0, "n": 3, "weight": 0.0, "text": "最高稀有度芯片，任选 1 块"},   # (TODO 517: only won, never on a shelf)
 }
 const PACK_TWO := .4            # the chance a stop has two packs on its shelf (otherwise one)
 const LOCK_LIMIT := 1           # cards or packs a stop's lock can hold (a perk may raise it later)
 # The market's word on a stop, at most one: weights, the price cuts and rises.
-const MARKET := {
+const MARKET_ZH := {
 	"none": {"weight": 50.0, "text": ""},
 	"deal": {"weight": 20.0, "text": "特价 · %s 半价"},
 	"surge": {"weight": 15.0, "text": "涨价 · %s +2 点"},
-	"gift": {"weight": 15.0, "text": "白送 · 战备点 +%d"},
+	"gift": {"weight": 15.0, "text": "赠送 · 战备点 +%d"},
 }
 const MARKET_SURGE := 2
 const MARKET_GIFT := 3
 # Standing orders (TODO 446): one on offer each scale, kept for the rest of the run.
-const ORDERS := {
+const ORDERS_ZH := {
 	"slot_gun": {"name": "扩建炮位", "price": 9, "text": "炮位 +1"},
 	"slot_chip": {"name": "扩容芯片槽", "price": 8, "text": "模块槽 +1"},
 	"discount": {"name": "补给折扣", "price": 7, "text": "补给站所有商品价格降低 1 战备点"},
 	"reroll": {"name": "常备刷新", "price": 6, "text": "刷新起价降至 1 战备点"},
 	"interest": {"name": "高息债券", "price": 7, "text": "利息上限 +2"},
 	"armor": {"name": "加固核心", "price": 8, "text": "核心生命值上限 +25，并立即恢复至满值"},
-	"slot_body": {"name": "天体炮扩建", "price": 12, "text": "天体炮槽 +1"},
+	"slot_body": {"name": "扩建天体炮位", "price": 12, "text": "天体炮槽位 +1"},
 }
 const ORDER_POOL := ["slot_gun", "slot_chip", "discount", "reroll", "interest", "armor", "slot_body"]
 const ORDER_WEIGHT := {"slot_body": .5}   # (TODO 480: half as likely as the gun place; the rest weigh 1)
@@ -498,8 +519,8 @@ const PRESSURE := {"hp": 1.5, "count": .2, "cash": .5, "pack_at": 3, "rare_at": 
 # chart before a fight. The threats harder, the win paid more, the loss costing more. 全押 once a scale (its own
 # loss ends the run, rewinds or not); it never stays set for the next fight. A loss with no rewind left ends the run
 # whatever the stake.
-const STAKES := {
-	"none": {"name": "不押", "hp": 1.0, "count": 0.0, "cash": 1, "win": "", "loss": "rewind"},
+const STAKES_ZH := {
+	"none": {"name": "不押注", "hp": 1.0, "count": 0.0, "cash": 1, "win": "", "loss": "rewind"},
 	"small": {"name": "小注", "hp": 1.5, "count": .2, "cash": 1.5, "win": "", "loss": "half_cash"},
 	"big": {"name": "大注", "hp": 2.25, "count": .4, "cash": 2.0, "win": "rare", "loss": "chip"},
 	"all": {"name": "全押", "hp": 3.4, "count": .6, "cash": 2.5, "win": "legend", "loss": "run"},
@@ -545,7 +566,7 @@ static func rule_text(id: String, scale_i: int = 0) -> String:
 	# A boss rule's words; the heavy armour's threshold is this scale's (ARMOR_FLOOR), not a typed number.
 	if id == "armor":
 		var floor_v: float = float(ARMOR_FLOOR[clampi(scale_i, 0, ARMOR_FLOOR.size() - 1)])
-		return "单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）" % [str(SCALE_NAMES[clampi(scale_i, 0, SCALE_NAMES.size() - 1)]), num_text(floor_v)]
+		return t("单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）") % [str(SCALE_NAMES[clampi(scale_i, 0, SCALE_NAMES.size() - 1)]), num_text(floor_v)]
 	return str(RULES[id].text)
 
 static var force_zh: int = -1   # tests: 1 reads as Chinese, 0 as the others, -1 by the game's language
@@ -554,6 +575,63 @@ static func is_zh() -> bool:
 	if force_zh >= 0:
 		return force_zh == 1
 	return TranslationServer.get_locale().begins_with("zh")
+
+# --- the player's language (TODO 525) ---
+# The Chinese text is the key: t() reads it in the game's language from locales/game.<code>.translation
+# (French, German, Spanish, Portuguese, Russian and Arabic carry the English for the expedition for now).
+
+static func t(text: String) -> String:
+	return TranslationServer.translate(text) if text != "" else text
+
+static func localized(value: Variant) -> Variant:
+	# A copy of a table with every Chinese string in it read in the game's language (keys stay as they are).
+	if value is String:
+		return t(value) if _cjk_pattern().search(value) != null else value
+	if value is Dictionary:
+		var out: Dictionary = {}
+		for k in value:
+			out[k] = localized(value[k])
+		return out
+	if value is Array:
+		var list: Array = []
+		for v in value:
+			list.append(localized(v))
+		return list
+	return value
+
+static var _cjk: RegEx = null   # (made on first use: the tables at the top are translated before this line runs)
+
+static func _cjk_pattern() -> RegEx:
+	if _cjk != null:
+		return _cjk
+	var r := RegEx.new()
+	_cjk = r
+	r.compile("[\\x{4e00}-\\x{9fff}\\x{3000}-\\x{303f}\\x{ff00}-\\x{ffef}]")
+	return r
+
+static func relocalize() -> void:
+	# Every expedition table in the language now set: called when the game sets its language.
+	WEAPONS = localized(WEAPONS_ZH)
+	MODULES = localized(MODULES_ZH)
+	BODY_NAMES = localized(BODY_NAMES_ZH)
+	BODY_TEXT = localized(BODY_TEXT_ZH)
+	RULES = localized(RULES_ZH)
+	SCALE_NAMES = localized(SCALE_NAMES_ZH)
+	TAGS = localized(TAGS_ZH)
+	PACKS = localized(PACKS_ZH)
+	ORDERS = localized(ORDERS_ZH)
+	RUNGS = localized(RUNGS_ZH)
+	FLEET_TEXT = localized(FLEET_TEXT_ZH)
+	LINEAGE = localized(LINEAGE_ZH)
+	BODY_CAT_NAMES = localized(BODY_CAT_NAMES_ZH)
+	TRAITS = localized(TRAITS_ZH)
+	FLEETS = localized(FLEETS_ZH)
+	STAKES = localized(STAKES_ZH)
+	BLINDS = localized(BLINDS_ZH)
+	MARKET = localized(MARKET_ZH)
+	for path in ["res://scripts/run/run_card.gd", "res://scripts/run/run_main.gd", "res://scripts/run/run_profile.gd",
+			"res://scripts/feedback/feedback_hub.gd", "res://scripts/feedback/feedback_panel.gd"]:
+		load(path).relocalize()
 
 static func num_text(v: float, zh_override: int = -1) -> String:
 	# A big number in few characters (TODO 478): in Chinese 42, 3360, 10.1 万, 1.2 亿, 3.4 兆 (1 兆 = 1 万亿); in
@@ -565,10 +643,10 @@ static func num_text(v: float, zh_override: int = -1) -> String:
 	if v < 10000.0:
 		return str(int(roundf(v)))
 	if v < 1.0e8:
-		return ("%.1f" % (v / 1.0e4)).trim_suffix(".0") + " 万"
+		return ("%.1f" % (v / 1.0e4)).trim_suffix(".0") + t(" 万")
 	if v < 1.0e12:
-		return ("%.1f" % (v / 1.0e8)).trim_suffix(".0") + " 亿"
+		return ("%.1f" % (v / 1.0e8)).trim_suffix(".0") + t(" 亿")
 	if v < 1.0e16:
-		return ("%.1f" % (v / 1.0e12)).trim_suffix(".0") + " 兆"
+		return ("%.1f" % (v / 1.0e12)).trim_suffix(".0") + t(" 兆")
 	var exponent: int = int(floor(log(v) / log(10.0)))
 	return "%.1f×10^%d" % [v / pow(10.0, exponent), exponent]

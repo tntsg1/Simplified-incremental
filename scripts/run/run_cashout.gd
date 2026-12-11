@@ -49,37 +49,37 @@ func setup(g, use_font: Font) -> void:
 	var kind: String = str(p.get("kind", "small"))
 	if bool(p.get("collapsed", false)):
 		# TODO 500: a pressed fight that collapsed: nothing paid, the core cut (the place is behind the run).
-		add_line("打崩 · " + str(D.BLINDS[kind].name), "加压 %d 档 · 本场奖励清零" % int(p.get("pressure", 0)), 0, "核心 -%d" % int(round(float(p.get("core_cut", 0.0)))))
+		add_line(D.t("战斗失败 · ") + str(D.BLINDS[kind].name), D.t("加压 %d 档 · 本场奖励清零") % int(p.get("pressure", 0)), 0, D.t("核心生命 -%d") % int(round(float(p.get("core_cut", 0.0)))))
 	else:
-		add_line("守住 · " + str(D.BLINDS[kind].name), "第 %d 关" % (int(p.get("step", 0)) + 1) + ("  ·  敌人撞击核心，基础奖励减半" if bool(p.get("crashed", false)) else ""), int(p.get("base", 0)))
+		add_line(D.t("守住 · ") + str(D.BLINDS[kind].name), D.t("第 %d 关") % (int(p.get("step", 0)) + 1) + (D.t("  ·  敌人撞击核心，基础奖励减半") if bool(p.get("crashed", false)) else ""), int(p.get("base", 0)))
 		var turned: int = int(p.get("converted", 0))
 		if int(p.get("kills", 0)) > 0 and turned > 0:
 			# (TODO 480: the convert chip turned some of the bounty into a shot for good)
 			var bty: int = int(p.get("bounty", 0))
-			add_line("击落 %d 个敌人" % int(p.kills), "击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点" % [bty, turned, turned * int(p.get("convert_each", 6)), bty - turned], bty - turned)
+			add_line(D.t("击落 %d 个敌人") % int(p.kills), D.t("击落奖励共 %d 点：其中 %d 点转为单发伤害 +%d，剩余 %d 点计入战备点") % [bty, turned, turned * int(p.get("convert_each", 6)), bty - turned], bty - turned)
 		elif int(p.get("kills", 0)) > 0:
-			add_line("击落 %d 个敌人" % int(p.kills), "每击落 %d 个获得 1 点，最多 %d 点" % [D.KILL_STEP, D.KILL_CAP], int(p.get("bounty", 0)))
+			add_line(D.t("击落 %d 个敌人") % int(p.kills), D.t("每击落 %d 个获得 1 点，最多 %d 点") % [D.KILL_STEP, D.KILL_CAP], int(p.get("bounty", 0)))
 		if int(p.get("plus", 0)) > 0:
-			add_line("强化敌群", "生命值 +25%，数量 +20%", int(p.plus))   # (TODO 480: rung 3)
+			add_line(D.t("强化敌群"), D.t("生命值 +25%，数量 +20%"), int(p.plus))   # (TODO 480: rung 3)
 		if int(p.get("clean", 0)) > 0:
-			add_line("无损", "核心未受损", int(p.clean))
-		add_line("利息", "城市尺度没有利息" if int(p.get("scale", 1)) == 0 else "每持有 %d 点获得 1 点利息" % D.INTEREST_STEP, int(p.get("interest", 0)))
+			add_line(D.t("无损"), D.t("核心未受损"), int(p.clean))
+		add_line(D.t("利息"), D.t("城市尺度不计利息") if int(p.get("scale", 1)) == 0 else D.t("每持有 %d 点获得 1 点利息") % D.INTEREST_STEP, int(p.get("interest", 0)))
 		if int(p.get("jackpot", 0)) > 0:
-			add_line("彩金", "中了", int(p.jackpot))
+			add_line(D.t("彩金"), D.t("中奖"), int(p.jackpot))
 		if str(p.get("tag", "")) != "":
 			var tg: Dictionary = D.TAGS[str(p.tag)]
-			var note: String = {"repair": "核心 +%d" % int(D.REPAIR_AMOUNT), "coupon": "下一件免费", "upgrade": "一门炮等级 +1", "module": "一个模块"}.get(str(p.tag), "")
-			add_line("奖励「%s」" % tg.name, str(tg.text), int(p.get("tag_cash", 0)), note)
+			var note: String = {"repair": D.t("核心 +%d") % int(D.REPAIR_AMOUNT), "coupon": D.t("下一件免费"), "upgrade": D.t("一门炮等级 +1"), "module": D.t("一个模块")}.get(str(p.tag), "")
+			add_line(D.t("奖励「%s」") % tg.name, str(tg.text), int(p.get("tag_cash", 0)), note)
 		if int(p.get("snowball", 0)) > 0:
-			add_line("滚雪球", "成长芯片 +10%", 0, "%d 块" % int(p.snowball))   # (TODO 480: the snowball fleet, a scale cleared)
+			add_line(D.t("滚雪球"), D.t("成长芯片的成长值 +10%"), 0, D.t("%d 块") % int(p.snowball))   # (TODO 480: the snowball fleet, a scale cleared)
 		if int(p.get("market_cash", 0)) > 0:
-			add_line("行情", "路过的商队", int(p.market_cash))
+			add_line(D.t("行情"), D.t("过境商队"), int(p.market_cash))
 		if str(p.get("stake", "none")) != "none" and not bool(p.get("stake_shown", false)):
 			# (TODO 518: when the stake's own show has paid this already, the cash-out leaves it out)
 			# TODO 517: the stake won: the fight's own points again (x2, x3), and what it dropped.
 			var sid: String = str(p.stake)
 			var drop: String = str(p.get("drop", ""))
-			add_line("押注赢了 · " + str(D.STAKES[sid].name), "本场战备点 ×%s" % ("%.1f" % float(D.STAKES[sid].cash)).trim_suffix(".0") + ("  ·  本尺度稀有包已满，改给 %d 点" % D.RARE_CASH if bool(p.get("rare_full", false)) else ""), int(p.get("stake_cash", 0)), str(D.PACKS[drop].name) if drop != "" else "")
+			add_line(D.t("押注胜利 · ") + str(D.STAKES[sid].name), D.t("本场战备点 ×%s") % ("%.1f" % float(D.STAKES[sid].cash)).trim_suffix(".0") + (D.t("  ·  本尺度稀有包已达上限，改发 %d 点战备点") % D.RARE_CASH if bool(p.get("rare_full", false)) else ""), int(p.get("stake_cash", 0)), str(D.PACKS[drop].name) if drop != "" else "")
 	for l in lines:
 		total += int(l.amount)
 	start_cash = run.money - total
@@ -188,7 +188,7 @@ func show_button() -> void:
 		var fr := Rect2(Vector2(0, 6 if down else 0), r.size)
 		b.draw_style_box(fb, fr)
 		b.draw_rect(Rect2(fr.position + Vector2(fr.size.x * .12, 0), Vector2(fr.size.x * .76, 3)), GOLD)
-		b.draw_string(font, fr.position + Vector2(20, 36), "去补给站  →", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, GOLD)
+		b.draw_string(font, fr.position + Vector2(20, 36), D.t("去补给站  →"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, GOLD)
 		b.draw_string(font, fr.position + Vector2(0, 36), "[Enter]", HORIZONTAL_ALIGNMENT_RIGHT, fr.size.x - 16.0, 13, Color(GOLD, .6)))
 	go_button.pressed.connect(func():
 		play("ui_click", -6.0)
@@ -293,9 +293,9 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(gx, gy), Vector2(1.4, 1.4)), Color(1, 1, 1, .04))
 			gx += 22.0
 		gy += 22.0
-	var head: String = "Boss 击破" if str(run.last_pay.get("kind", "")) == "boss" else "防守成功"
+	var head: String = D.t("Boss 击破") if str(run.last_pay.get("kind", "")) == "boss" else D.t("防守成功")
 	draw_string(df, r.position + Vector2(40, 56), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, INK)
-	draw_string(font, r.position + Vector2(44 + df.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 14.0, 54), "结算", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, .45))
+	draw_string(font, r.position + Vector2(44 + df.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 14.0, 54), D.t("结算"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, .45))
 	# The bus: up the strip's right end and on to the counter at the top right.
 	var bus_top: Vector2 = Vector2(BUS_X, counter_at.y + 40.0)
 	draw_line(Vector2(BUS_X, r.end.y - 24.0), Vector2(BUS_X, r.position.y), Color(GOLD, .25), 2.0)
@@ -349,11 +349,11 @@ func _draw() -> void:
 				draw_string(font, Vector2(ex - 220.0, y + 7.0), str(l.note), HORIZONTAL_ALIGNMENT_RIGHT, 220, 18, Color(INK, .85))
 	# The counter's own line: before → after, by the counter while it fills.
 	# The total, top right of the strip (it climbs with every point).
-	draw_string(font, Vector2(BUS_X - 250.0, r.position.y + 50.0), "合计", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(INK, .6))
+	draw_string(font, Vector2(BUS_X - 250.0, r.position.y + 50.0), D.t("合计"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(INK, .6))
 	draw_string(df, Vector2(BUS_X - 200.0, r.position.y + 56.0), "✦ %d" % counted, HORIZONTAL_ALIGNMENT_RIGHT, 180, 32, Color(1, .93, .75))
 	draw_string(font, Vector2(1180, 112), "%d  →  %d" % [start_cash, run.money], HORIZONTAL_ALIGNMENT_RIGHT, 400, 15, Color(GOLD, .8))
 	if not done_counting and landed:
-		draw_string(font, Vector2(r.position.x, r.end.y + 44.0), "点击跳过", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, Color(INK, .3))
+		draw_string(font, Vector2(r.position.x, r.end.y + 44.0), D.t("点击跳过"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, Color(INK, .3))
 	# Points running to the counter, each with a short gold trail.
 	for s in sparks:
 		var u: float = clampf(float(s.t) / float(s.dur), 0.0, 1.0)

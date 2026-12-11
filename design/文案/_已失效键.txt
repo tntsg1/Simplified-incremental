@@ -1,5 +1,107 @@
 # 这些键在源码里已经没有了（文字被删或改了位置）。你的文案留在这里，需要的话手工搬走。
 # 键 | 你的文案
+card.describe.18 | 星级 +1：伤害或射速提升（同经典星级）
+combat.draw_lottery.1 | 安慰奖 · 核心 +%d
+combat.draw_lottery.2 | 头奖 · 单发 ×%d
+combat.pledge_check.1 | 抵押 -%d
+modules.resolve.1 | →射速
+modules.display.4 | 左边要是加法芯片
+modules.display.5 | 刷新 -%d
+card.popup_text.4 | \n成长 +10%/尺度，不受次数 / 额度上限限制
+card.draw_chip_block.3 | 计入芯片效果和尺度倍率
+card.draw_chip_block.6 | 单发 
+data.rule_text.2 | 单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）
+shop.pack_title.1 | 「%s」· 挑 1 个
+shop.fire_line.1 | 每发 %s；每秒 %s 发
+shop.build_choices.1 | 点一张拿起，再点「拿走」 · 不拿也行，钱不退
+shop.build_choices.2 | 都不要 · 钱不退
+shop.build_rule2.3 | %s Boss 还有第二条规则：%s（补给站不保底）
+shop.build_rule2.4 | 选一条取消，Boss 生命值 +30%
+shop.build_rule2.5 | 取消 ✓  
+shop.build_rule2.6 | 取消  
+shop.build.5 | 打崩 · 本场奖励清零 · 核心 -%d
+shop.build.7 | 时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯
+shop.build.8 | 时间回溯 · 调整后再战 · 剩余 %d 次回溯
+shop.build.9 | 押注%s +%d
+shop.build.10 | 押注输了
+main.build_result.12 | 新舰队解锁：
+main.build_result.13 | 开放%s
+main.build_result.14 | 图鉴点亮 %d 件
+cashout.setup.22 | 打崩 · 
+cashout.setup.24 | 核心 -%d
+cashout.setup.16 | 击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点
+cashout.setup.15 | 城市尺度没有利息
+cashout.setup.11 | 中了
+cashout.setup.18 | 成长芯片 +10%
+cashout.setup.14 | 路过的商队
+cashout.setup.27 | 押注赢了 · 
+cashout.setup.29 |   ·  本尺度稀有包已满，改给 %d 点
+main.show_speed.1 | 速度 ×%d   Tab 切换
+map.draw_header.9 | ：点击亮起的地点出发  
+main.play_node.1 | 点选大个子，打爆有奖励
+main.update_fight_hud.5 | 手操 %d/%d
+main.build_codex.2 | 带着它打通整场远征时的最高难度。要在至少一个完整尺度里一直装着，并且通关时仍装着。
+main.codex_entry.1 | 锁 · 
+main.build_prep.6 | 选舰队 · 选难度
+main.prep_rungs.3 | 通关%s 后开放%s
+main.on_boss_retreated.1 | 回到补给站调整后再战 · 剩余 %d 次回溯
+main.on_boss_retreated.2 | 回到补给站调整后再战 · 回溯次数已耗尽，再次失败将结束远征
+main.on_staked_lost.1 | 押注输了 · 战备点 -%d
+main.on_staked_lost.2 | 押注输了 · 失去芯片「%s」
+main.stake_hud.2 | 赢：稀有包 + 本场战备点 ×2
+main.stake_hud.3 | 赢：本场战备点 ×2
+main.stake_hud.4 | 赢：最高稀有度芯片三选一 + 本场战备点 ×2.5
+main.stake_hud.5 | 赢：本场战备点 ×2.5（这场全押只赢钱）
+main.stake_tag_text.1 | %s · 押在桌上 ✦ %d
+main.stake_tag_text.2 | %s · 押在桌上 芯片「%s」
+main.stake_tag_text.3 | %s · 押在桌上 全部 ✦ %d
+feedback_panel._ready.2 | 遇到问题或有想法，写在这里，直接发给开发者。游戏已暂停。
+feedback_panel._ready.3 | 说说你遇到了什么，在哪里，怎么出现的；或者你希望它变成什么样。
+feedback_panel._ready.4 | 一起发送：最近 200 行日志、游戏版本、系统与显卡信息、当前模式。
+feedback_panel.show_opts.1 | 附带截图（按 F8 或打开菜单前的那一帧）
+feedback_panel.show_opts.2 | 附带当前远征存档（只读取，不会改动）
+feedback_panel.send.1 | 先写几句再发送。
+feedback_panel.send.3 | 好的  [Enter]
+feedback_panel.send.5 | 连不上服务器
+feedback_panel.send.6 | 发得太快了，每分钟最多 3 条
+feedback_panel.send.7 | 没发出去（%s）。已存到本机，下次启动游戏时自动补发。
+fleet_art.draw.7 | 开局带一门天体炮，第一场就开火
+feedback_panel.load_mine.2 | 连不上服务器，稍后再看。
+feedback_panel.fill_mine.1 | 这台电脑还没有发过反馈。
+feedback_panel.mine_row.2 | 在 %s 版本修复
+receipt._draw.1 | Boss 倒下 · 
+stakes.stake_lines.2 | 敌人生命 ×1.5 · 数量 +20%
+stakes.stake_lines.4 | 敌人生命 ×2.25 · 数量 +40%
+stakes.stake_lines.6 | 敌人生命 ×3.4 · 数量 +60% · 每个尺度一次
+stakes.stake_lines.8 | 输：远征直接结束，回溯也救不了
+stakes.stake_lines.9 | 照常开战
+stakes.stake_lines.10 | 赢：照常
+stakes.stake_lines.11 | 输：用一次回溯（和以前一样）
+stakes.stake_lines.12 |  · 本尺度已全押过
+stakes.draw_buttons.1 | F / Shift+F 换档 · 点筹码选择
+stakes.put_up.1 | 押上 战备点 ✦ %d
+stakes.put_up.2 | 押上 芯片「%s」
+stakes.put_up.3 | 押上 一半战备点（没有芯片）
+stakes.stake_lines.13 | 赢：押上的战备点拿回，本场战备点 ×1.5
+stakes.stake_lines.14 | 输：押上的战备点没了，再用一次回溯
+stakes.stake_lines.15 | 赢：本场战备点 ×2 · 这场不给稀有包
+stakes.stake_lines.16 | 输：桌上这块芯片没了，再用一次回溯
+stakes.stake_lines.17 | 赢：三选一 · 最高稀有度芯片 + 战备点 ×2.5
+stakes.stake_lines.18 | 这场全押只赢钱：本场战备点 ×2.5
+stakes.put_up.6 | 押上 全部
+stake_show.draw_titles.3 | 押注输了 · 
+stake_show.draw_titles.4 | 芯片「%s」被收走
+stake_show.draw_titles.5 | 押上的 ✦ %d 被收走
+stake_show.draw_titles.6 | 全押输了
+stake_show.draw_titles.7 | 战备点 ✦ %d、所有芯片、核心 —— 全部被收走
+stake_show.draw_pack.1 | 最高稀有度 · 三选一 · 到补给站开启
+stake_show.draw_pack.2 | 到补给站开启
+stake_show.draw_still.1 |  · 到补给站开启
+stake_show._draw.3 | 全押输了 · 战备点、芯片和核心都被收走
+stake_show.draw_titles.8 | 本场所得 %d → %d（×%s）
+stake_show.draw_titles.9 | 押上的 ✦ %d 拿回 · %s
+stake_show.draw_titles.10 | 芯片「%s」拿回 · %s
+stake_show.draw_titles.11 | 时间回溯 · 回到补给站 · 剩余 %d 次回溯
 stake_show._draw.2 | 全押输了 · 筹码、芯片和核心都被收走
 stake_show.draw_titles.1 | 押上的 ✦ %d 拿回 · 本场战备点 ×%s，多得 ✦ %d
 stake_show.draw_titles.2 | 芯片「%s」拿回 · 本场战备点 ×%s，多得 ✦ %d

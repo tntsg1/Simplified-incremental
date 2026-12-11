@@ -69,28 +69,28 @@ func build() -> void:
 	buttons.clear()
 	busy = false
 	# Title and what the last fight paid (the cash-out screen comes next: TODO 446 step 2).
-	label(self, "补给站", Vector2(40, 18), 400, 34, INK, true)
+	label(self, D.t("补给站"), Vector2(40, 18), 400, 34, INK, true)
 	var pay: Dictionary = run.last_pay
-	var parts: Array = ["战备点 +%d" % int(pay.get("base", 0))]
+	var parts: Array = [D.t("战备点 +%d") % int(pay.get("base", 0))]
 	if bool(pay.get("collapsed", false)):
-		parts = ["打崩 · 本场奖励清零 · 核心 -%d" % int(round(float(pay.get("core_cut", 0.0))))]   # (TODO 500)
+		parts = [D.t("战斗失败 · 本场奖励清零 · 核心生命 -%d") % int(round(float(pay.get("core_cut", 0.0))))]   # (TODO 500)
 	if bool(pay.get("boss_retreat", false)):
-		parts = ["时间回溯 · 调整后再战 Boss · 剩余 %d 次回溯" % int(pay.get("rewinds_left", 0))]   # (TODO 503)
+		parts = [D.t("时间回溯 · 调整舰队后再战 Boss · 剩余 %d 次回溯") % int(pay.get("rewinds_left", 0))]   # (TODO 503)
 	elif bool(pay.get("fight_retreat", false)):
-		parts = ["时间回溯 · 调整后再战 · 剩余 %d 次回溯" % int(pay.get("rewinds_left", 0))]   # (TODO 507)
+		parts = [D.t("时间回溯 · 调整舰队后再战 · 剩余 %d 次回溯") % int(pay.get("rewinds_left", 0))]   # (TODO 507)
 	if int(pay.get("stake_cash", 0)) > 0:
-		parts.append("押注%s +%d" % [str(D.STAKES[str(pay.get("stake", "none"))].name), int(pay.stake_cash)])   # (TODO 517)
+		parts.append(D.t("押注收益（%s）+%d") % [str(D.STAKES[str(pay.get("stake", "none"))].name), int(pay.stake_cash)])   # (TODO 517)
 	elif not (pay.get("stake_loss", {}) as Dictionary).is_empty():
 		var lc: Dictionary = pay.stake_loss
-		parts.append(("押注输了 · 战备点 -%d" % int(lc.cash)) if int(lc.get("cash", 0)) > 0 else ("押注输了 · 失去芯片「%s」" % str(D.MODULES[str(lc.chip)].name) if str(lc.get("chip", "")) != "" else "押注输了"))
+		parts.append((D.t("押注失败 · 战备点 -%d") % int(lc.cash)) if int(lc.get("cash", 0)) > 0 else (D.t("押注失败 · 失去芯片「%s」") % str(D.MODULES[str(lc.chip)].name) if str(lc.get("chip", "")) != "" else D.t("押注失败")))
 	if int(pay.get("clean", 0)) > 0:
-		parts.append("无损 +%d" % int(pay.clean))
-	parts.append("利息 +%d" % int(pay.get("interest", 0)))
+		parts.append(D.t("无损 +%d") % int(pay.clean))
+	parts.append(D.t("利息 +%d") % int(pay.get("interest", 0)))
 	if str(pay.get("tag", "")) != "":
-		parts.append("奖励「%s」" % D.TAGS[str(pay.tag)].name)
+		parts.append(D.t("奖励「%s」") % D.TAGS[str(pay.tag)].name)
 	label(self, "  ·  ".join(parts), Vector2(42, 66), 900, 14, Color(INK, .75))
 	if run.round_over() and run.rule != "" and run.counter_rule() != "":
-		label(self, "下一尺度 Boss 规则：%s" % str(D.RULES[run.rule].name), Vector2(42, 134), 800, 15, Color(INK, .8))   # (TODO 477: known at this stop)
+		label(self, D.t("下一尺度 Boss 规则：%s") % str(D.RULES[run.rule].name), Vector2(42, 134), 800, 15, Color(INK, .8))   # (TODO 477: known at this stop)
 	build_rule2()
 	var market_line: String = run.market_text()
 	if market_line != "":
@@ -113,20 +113,20 @@ func build_rule2() -> void:
 	# waiver held, a "取消" switch by each rule picks the one it lets the colossus off (the first by default).
 	if run.rule2 == "" or (run.round_over() and run.rule_rolled_for != run.round_index):
 		return
-	var which: String = "下一尺度" if run.round_over() else "本尺度"
+	var which: String = D.t("下一尺度") if run.round_over() else D.t("本尺度")
 	var y: float = 156.0 if run.round_over() else 134.0   # (under the next scale's rule line when there is one)
-	label(self, "%s Boss 还有第二条规则：%s（补给站不保底）" % [which, str(D.RULES[run.rule2].name)], Vector2(42, y), 520, 15, Color(INK, .8))
+	label(self, D.t("%s Boss 第二条规则：%s（补给站无保底）") % [which, str(D.RULES[run.rule2].name)], Vector2(42, y), 520, 15, Color(INK, .8))
 	if not run.has("waiver"):
 		return
 	var sy: float = 162.0   # (the switches: under the stop's own buttons, over the shelf's line)
-	label(self, "选一条取消，Boss 生命值 +30%", Vector2(560, sy + 1), 240, 13, Color(GOLD, .8))
+	label(self, D.t("豁免一条规则，Boss 生命值 +30%"), Vector2(560, sy + 1), 240, 13, Color(GOLD, .8))
 	var x: float = 790.0
 	for rid in run.all_rules():
 		var off: bool = run.waived() == str(rid)
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
-		b.text = ("取消 ✓  " if off else "取消  ") + str(D.RULES[rid].name)
+		b.text = (D.t("已豁免 ✓  ") if off else D.t("豁免  ")) + str(D.RULES[rid].name)
 		b.position = Vector2(x, sy - 4)
 		b.size = Vector2(160, 28)
 		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
@@ -188,9 +188,9 @@ func fire_line(idx: int) -> String:
 		return ""
 	var per: float = float(steps[steps.size() - 1].get("after", 0.0))
 	var raw: float = float(game.sim.shot_interval_raw(idx))
-	var line: String = "每发 %s；每秒 %s 发" % [D.num_text(per), ("%.1f" % (1.0 / maxf(.001, raw))).trim_suffix(".0")]
+	var line: String = D.t("单发伤害 %s；射速 %s 发/秒") % [D.num_text(per), ("%.1f" % (1.0 / maxf(.001, raw))).trim_suffix(".0")]
 	if raw < D.FIRE_FLOOR:
-		line += "；批量 ×%s" % ("%.1f" % (D.FIRE_FLOOR / raw)).trim_suffix(".0")
+		line += D.t("；批量 ×%s") % ("%.1f" % (D.FIRE_FLOOR / raw)).trim_suffix(".0")
 	return line
 
 func build_owned() -> void:
@@ -207,7 +207,7 @@ func build_owned() -> void:
 		var value: int = run.weapon_sell_value(j)
 		var can: bool = run.weapons.size() > 1
 		var jj: int = j
-		var gc = owned_chip({"type": "weapon", "idx": int(w.idx), "level": int(w.level)}, gun_at(j), GUN, ("卖出  ✦ %d" % value) if can else "不能出售最后一门炮", can, func(c): sell_owned(jj, c))
+		var gc = owned_chip({"type": "weapon", "idx": int(w.idx), "level": int(w.level)}, gun_at(j), GUN, (D.t("卖出  ✦ %d") % value) if can else D.t("不能出售最后一门炮"), can, func(c): sell_owned(jj, c))
 		gc.formula_fn = func(): return RunCard.formula_steps(run, int(run.weapons[jj].idx))   # hover: this gun's whole formula, live
 		gc.rate_fn = func(): return fire_line(int(run.weapons[jj].idx))
 		var gcard: Dictionary = gc.card
@@ -222,7 +222,7 @@ func build_owned() -> void:
 	for i in run.modules.size():
 		var value2: int = run.sell_value({"type": "module", "id": run.modules[i]})
 		var ii: int = run.weapons.size() + i
-		var mc = owned_chip({"type": "module", "id": str(run.modules[i])}, mod_at(i), mod_size(), "卖出  ✦ %d" % value2, true, func(c): sell_owned(ii, c))
+		var mc = owned_chip({"type": "module", "id": str(run.modules[i])}, mod_at(i), mod_size(), D.t("卖出  ✦ %d") % value2, true, func(c): sell_owned(ii, c))
 		# A module can be dragged along the strip: the others make room, it lands in the nearest socket.
 		mc.draggable = true
 		mc.set_meta("slot", i)
@@ -300,12 +300,12 @@ func draw_strip(st: Control) -> void:
 		y += 22.0
 	if drag_from >= 0 and drag_to >= 0:
 		# Moving a chip: say where it goes and what that means for the current.
-		var say: String = "移到第 %d 位" % (drag_to + 1) + ("  ·  电流先经过左侧 %d 个芯片" % drag_to if drag_to > 0 else "  ·  电流最先经过此芯片")
+		var say: String = D.t("移到第 %d 位") % (drag_to + 1) + (D.t("  ·  电流先经过左侧 %d 个芯片") % drag_to if drag_to > 0 else D.t("  ·  电流最先经过此芯片"))
 		st.draw_string_outline(font, Vector2(32, 27), say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, .85))
 		st.draw_string(font, Vector2(32, 27), say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GOLD)
 	else:
-		st.draw_string(font, Vector2(32, 27), "模块 %d/%d" % [run.modules.size(), run.module_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .88))
-	st.draw_string(font, Vector2(1400, 27), "炮位 %d/%d" % [run.weapons.size(), run.weapon_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 170, 15, Color(INK, .88))
+		st.draw_string(font, Vector2(32, 27), D.t("模块 %d/%d") % [run.modules.size(), run.module_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .88))
+	st.draw_string(font, Vector2(1400, 27), D.t("炮位 %d/%d") % [run.weapons.size(), run.weapon_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 170, 15, Color(INK, .88))
 	var rects: Array = []
 	for i in run.module_slots():
 		rects.append({"r": Rect2(mod_at(i), mod_size()), "live": i < run.modules.size(), "kind": "module", "to": drag_from >= 0 and i == drag_to})
@@ -315,7 +315,7 @@ func draw_strip(st: Control) -> void:
 		# (a hairline between the planetary sockets and the guns, the group named over it)
 		var dx: float = (body_at(body_sockets() - 1).x + BODY.x + gun_at(0).x) * .5
 		st.draw_line(Vector2(dx, OWNED_Y - 8.0), Vector2(dx, OWNED_Y + MOD.y + 4.0), Color(1, 1, 1, .14), 1.0)
-		st.draw_string(font, Vector2(body_at(0).x, 26), "天体炮 %d/%d" % [run.bodies.size(), run.body_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .88))
+		st.draw_string(font, Vector2(body_at(0).x, 26), D.t("天体炮 %d/%d") % [run.bodies.size(), run.body_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .88))
 	for j in run.weapon_slots():
 		rects.append({"r": Rect2(gun_at(j), GUN), "live": j < run.weapons.size(), "kind": "weapon"})
 	for so in rects:
@@ -342,11 +342,11 @@ func draw_strip(st: Control) -> void:
 			var px: float = r.position.x + 16.0 + k * (r.size.x - 32.0) / 5.0
 			st.draw_rect(Rect2(Vector2(px - 2.5, r.end.y - 1), Vector2(5, 3)), Color(1, 1, 1, .09))
 		if not bool(so.live):
-			st.draw_string(font, Vector2(r.position.x, r.get_center().y + 5.0), {"module": "空槽", "body": "天体炮位"}.get(str(so.kind), "空炮位"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .75))
+			st.draw_string(font, Vector2(r.position.x, r.get_center().y + 5.0), {"module": D.t("空槽"), "body": D.t("天体炮位")}.get(str(so.kind), D.t("空炮位")), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .75))
 	if drop_glow > .01:
 		var a: float = drop_glow
 		st.draw_rect(Rect2(Vector2(0, 0), Vector2(st.size.x, 2)), Color(GOLD, (.5 + .3 * sin(clock * 6.0)) * a))
-		st.draw_string(font, Vector2(0, 26), "松开鼠标购买", HORIZONTAL_ALIGNMENT_CENTER, VW, 16, Color(GOLD, .95 * a))
+		st.draw_string(font, Vector2(0, 26), D.t("松开鼠标购买"), HORIZONTAL_ALIGNMENT_CENTER, VW, 16, Color(GOLD, .95 * a))
 
 func owned_chips() -> Array:
 	return owned_row.get_children().filter(func(o): return o is RunCard) if is_instance_valid(owned_row) else []
@@ -394,9 +394,9 @@ func build_panel() -> void:
 	# The stop's buttons: a row under the counters, top right (they drop in one after another).
 	var bx: float = 1580.0
 	var row: Array = [
-		["出发  →  星图" if not run.round_over() else "出发 → " + str(D.SCALE_NAMES[clampi(run.round_index, 0, D.ROUNDS - 1)]), "Enter", 236.0, func(): game.leave_shop(), true, true],
-		[("刷新   ✦ %d" % run.refresh_price()) if run.refresh_price() > 0 else "刷新   免费", "R", 170.0, func(): refresh(), run.money >= run.refresh_price(), false],
-		[("抢修 · 核心 +%d   ✦ %d" % [int(D.REPAIR_AMOUNT), run.repair_price()]) if not run.repaired else "本站已抢修", "", 232.0, func(): repair(), not run.repaired and run.money >= run.repair_price() and run.hp < run.core_max, false]]
+		[D.t("出发  →  星图") if not run.round_over() else D.t("出发 → ") + str(D.SCALE_NAMES[clampi(run.round_index, 0, D.ROUNDS - 1)]), "Enter", 236.0, func(): game.leave_shop(), true, true],
+		[(D.t("刷新   ✦ %d") % run.refresh_price()) if run.refresh_price() > 0 else D.t("刷新   免费"), "R", 170.0, func(): refresh(), run.money >= run.refresh_price(), false],
+		[(D.t("抢修 · 核心 +%d   ✦ %d") % [int(D.REPAIR_AMOUNT), run.repair_price()]) if not run.repaired else D.t("本站已抢修"), "", 232.0, func(): repair(), not run.repaired and run.money >= run.repair_price() and run.hp < run.core_max, false]]
 	for k in row.size():
 		var spec: Array = row[k]
 		bx -= float(spec[2])
@@ -410,7 +410,7 @@ func build_panel() -> void:
 			tw.tween_property(b, "modulate:a", 1.0, .12)
 			tw.parallel().tween_property(b, "scale", Vector2.ONE, .5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	if run.coupon:
-		label(self, "优惠券：下一件免费", Vector2(1100, 164), 480, 14, GOLD, false, HORIZONTAL_ALIGNMENT_RIGHT)
+		label(self, D.t("优惠券：下一件免费"), Vector2(1100, 164), 480, 14, GOLD, false, HORIZONTAL_ALIGNMENT_RIGHT)
 	# One row on the board: the three offers and the standing order, then (a step apart) the crates.
 	var gap: float = 26.0
 	var sep: float = 50.0
@@ -418,8 +418,8 @@ func build_panel() -> void:
 	var total: float = n_all * BIG.x + (n_all - 2) * gap + sep
 	var x: float = (PANEL.size.x - total) * .5
 	var y0: float = 124.0
-	label(panel, "货架", Vector2(x, 30), 300, 15, Color(INK, .6))
-	hint = label(panel, "点击卡牌选中，拖入下方电路栏购买；点击卡牌右上角的锁，将商品保留至下一站", Vector2(0, 516), PANEL.size.x, 13, Color(INK, .4), false, HORIZONTAL_ALIGNMENT_CENTER)
+	label(panel, D.t("货架"), Vector2(x, 30), 300, 15, Color(INK, .6))
+	hint = label(panel, D.t("点击卡牌选中，拖入下方电路栏购买；点击卡牌右上角的锁，将商品保留至下一站"), Vector2(0, 516), PANEL.size.x, 13, Color(INK, .4), false, HORIZONTAL_ALIGNMENT_CENTER)
 	var order := 0
 	for i in run.shop.size():
 		var s: Dictionary = run.shop[i]
@@ -438,10 +438,10 @@ func build_panel() -> void:
 		c.locked = bool(s.locked)
 		c.lockable = true
 		var slot: int = i
-		c.actions = [{"text": ("购买   ✦ %d" % price) if price > 0 else "免费领取", "ok": c.price_ok, "cb": func(): buy_item(slot, c)}]
+		c.actions = [{"text": (D.t("购买   ✦ %d") % price) if price > 0 else D.t("免费领取"), "ok": c.price_ok, "cb": func(): buy_item(slot, c)}]
 		if run.can_dismantle(slot):
 			# Every gun slot full: this one can be broken up for its sale price instead (once a stop).
-			c.actions.append({"text": "拆解   ✦ %d" % run.sell_value(s.card), "ok": true, "cb": func(): dismantle_item(slot, c)})
+			c.actions.append({"text": D.t("拆解   ✦ %d") % run.sell_value(s.card), "ok": true, "cb": func(): dismantle_item(slot, c)})
 		var wcard: Dictionary = card
 		c.warn_fn = func(): return armor_warn(wcard)
 		c.on_drop = func(gp: Vector2) -> bool:
@@ -461,14 +461,14 @@ func build_panel() -> void:
 	add_socket(at1, not run.order_offer.is_empty() and not bool(run.order_offer.sold))
 	if not run.order_offer.is_empty() and not bool(run.order_offer.sold):
 		var oc = offer_card({"type": "order", "id": str(run.order_offer.id)}, at1, run.order_price(), order)
-		oc.actions = [{"text": "购买   ✦ %d" % run.order_price(), "ok": oc.price_ok, "cb": func(): buy_order(oc)}]
+		oc.actions = [{"text": D.t("购买   ✦ %d") % run.order_price(), "ok": oc.price_ok, "cb": func(): buy_order(oc)}]
 		oc.on_drop = func(gp: Vector2) -> bool:
 			if gp.y > STRIP_Y - 30.0 and oc.price_ok:
 				buy_order(oc)
 				return true
 			return false
 		order += 1
-	label(panel, "补充包 · 本局第一个免费" if not run.free_pack_used else "补充包 · 撕开挑 1 个", Vector2(x, 30), 300, 15, Color(GOLD, .9) if not run.free_pack_used else Color(INK, .6))
+	label(panel, D.t("补充包 · 本局第一个免费") if not run.free_pack_used else D.t("补充包 · 撕开挑 1 个"), Vector2(x, 30), 300, 15, Color(GOLD, .9) if not run.free_pack_used else Color(INK, .6))
 	for i in run.packs.size():
 		var pk: Dictionary = run.packs[i]
 		var at2 := Vector2(x, y0)
@@ -478,7 +478,7 @@ func build_panel() -> void:
 			continue
 		var pc = offer_card({"type": "pack", "id": str(pk.id)}, at2, run.pack_cost(str(pk.id)), order)
 		var pi: int = i
-		pc.actions = [{"text": ("打开   ✦ %d" % pc.price) if pc.price > 0 else "打开", "ok": pc.price_ok, "cb": func(): open_pack(pi, pc)}]
+		pc.actions = [{"text": (D.t("打开   ✦ %d") % pc.price) if pc.price > 0 else D.t("打开"), "ok": pc.price_ok, "cb": func(): open_pack(pi, pc)}]
 		pc.draggable = false
 		pc.locked = bool(pk.get("locked", false))
 		pc.lockable = true
@@ -538,12 +538,12 @@ func build_state_strip() -> void:
 		cap = (D.INTEREST_CAP_BONDS if run.has("bonds") else D.INTEREST_CAP) + (2 if "interest" in run.orders else 0)
 		now = mini(cap, int(run.money / D.INTEREST_STEP))
 		strip.draw_line(Vector2(0, 0), Vector2(strip.size.x, 0), Color(1, 1, 1, .06), 1.0)
-		strip.draw_string(font, Vector2(0, 38), "持有战备点", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .7))
+		strip.draw_string(font, Vector2(0, 38), D.t("持有战备点"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .7))
 		strip.draw_string(font, Vector2(110, 40), "✦ %d" % run.money, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, GOLD)
 		if run.round_index == 0:
-			strip.draw_string(font, Vector2(260, 38), "城市尺度没有利息", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .7))   # (TODO 478)
+			strip.draw_string(font, Vector2(260, 38), D.t("城市尺度不计利息"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .7))   # (TODO 478)
 			return
-		strip.draw_string(font, Vector2(260, 38), "下一站利息", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .7))
+		strip.draw_string(font, Vector2(260, 38), D.t("下一站利息"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .7))
 		for k in cap:
 			var c := Vector2(358.0 + k * 30.0, 32.0)
 			var lit: bool = k < now
@@ -552,7 +552,7 @@ func build_state_strip() -> void:
 			strip.draw_circle(c, 6.5, Color(GOLD, .9) if lit else Color(1, 1, 1, .1))
 			strip.draw_string(font, c + Vector2(-10, 30), str((k + 1) * D.INTEREST_STEP), HORIZONTAL_ALIGNMENT_CENTER, 20, 13, Color(INK, .65 if lit else .3))
 		strip.draw_string(font, Vector2(372.0 + cap * 30.0, 38), "+%d" % now, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD if now > 0 else Color(INK, .35))
-		strip.draw_string(font, Vector2(430.0 + cap * 30.0, 38), "每持有 %d 点可获 1 点利息 · 上限 %d" % [D.INTEREST_STEP, cap], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, .6)))
+		strip.draw_string(font, Vector2(430.0 + cap * 30.0, 38), D.t("每持有 %d 点可获 1 点利息 · 上限 %d") % [D.INTEREST_STEP, cap], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, .6)))
 	buttons.append(strip)
 
 func add_socket(at: Vector2, live: bool = true) -> void:
@@ -615,7 +615,7 @@ func draw_board(pn: Control) -> void:
 					pn.draw_rect(Rect2(Vector2(px2 - 3, r.position.y - 3), Vector2(6, 3)), Color(1, 1, 1, .06))
 			pn.draw_circle(Vector2(r.position.x + 14.0, r.end.y - 12.0), 2.4, Color(1, 1, 1, .1))
 			if first_empty:
-				pn.draw_string(font, r.position + Vector2(0, r.size.y * .5 + 6.0), "已取走", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, Color(1, 1, 1, .14))
+				pn.draw_string(font, r.position + Vector2(0, r.size.y * .5 + 6.0), D.t("已取走"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, Color(1, 1, 1, .14))
 				first_empty = false
 			continue
 		var sb := StyleBoxFlat.new()
@@ -636,7 +636,7 @@ func draw_board(pn: Control) -> void:
 			pn.draw_circle(lp, 2.4, Color(GOLD, .8))
 		else:
 			pn.draw_circle(lp, 2.4, Color(1, 1, 1, .12))
-			pn.draw_string(font, r.position + Vector2(0, r.size.y * .5 + 6.0), "空", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .12))
+			pn.draw_string(font, r.position + Vector2(0, r.size.y * .5 + 6.0), D.t("空"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .12))
 
 func offer_card(card: Dictionary, at: Vector2, price: int, order: int, is_big := true):
 	var c = RunCard.new()
@@ -894,7 +894,7 @@ func bought(c, price: int) -> void:
 
 func deny(c) -> void:
 	if c != null and is_instance_valid(c):
-		c.juice("战备点不足", Color(1, .5, .45), .08)
+		c.juice(D.t("战备点不足"), Color(1, .5, .45), .08)
 	play("ui_deny")
 
 func pulse_cash() -> void:
@@ -909,7 +909,7 @@ func pulse_cash() -> void:
 # --- a pack: tear it open, take one of what it shows (or none) ---
 
 func pack_title(id: String) -> String:
-	return "「%s」· 挑 1 个" % str(D.PACKS.get(id, {}).get("name", "补充包"))
+	return D.t("「%s」· 任选 1 项") % str(D.PACKS.get(id, {}).get("name", D.t("补充包")))
 
 func sync_locks() -> void:
 	# The one lock may have moved: every card on the board shows what the run says.
@@ -1248,14 +1248,14 @@ func build_choices(parent: Control, title: String, choices: Array) -> Dictionary
 		c.home = c.position
 		c.born = 1.0
 		var pick: Dictionary = choices[k]
-		c.actions = [{"text": "领取", "ok": true, "cb": func(): take(pick, c)}]
+		c.actions = [{"text": D.t("领取"), "ok": true, "cb": func(): take(pick, c)}]
 		c.on_click = func(): select(c)
 		out.cards.append(c)
 		out.carriers.append(holder)
-	var refund_line: Label = label(parent, "点一张拿起，再点「拿走」 · 不拿也行，钱不退", Vector2(0, 560), VW, 15, Color(INK, .5), false, HORIZONTAL_ALIGNMENT_CENTER)
+	var refund_line: Label = label(parent, D.t("点击卡片，再点击「拿走」确认。放弃领取也不退款。"), Vector2(0, 560), VW, 15, Color(INK, .5), false, HORIZONTAL_ALIGNMENT_CENTER)
 	refund_line.visible = not run.pack_free   # (TODO 502/503: a pack a pressed fight dropped cost nothing: no line about money)
 	out.fade.append(refund_line)
-	var refuse: String = "都不要 · 钱不退"
+	var refuse: String = D.t("放弃领取 · 不退款")
 	if run.pack_free:
 		refuse = refuse.split(" · ")[0]   # (TODO 505: a free pack's button says no more than that)
 	out.fade.append(action(parent, refuse, "", Vector2(VW * .5 - 110, 676), Vector2(220, 48), func():
@@ -1545,7 +1545,7 @@ func ask_replace(card: Dictionary, done: Callable) -> void:
 	overlay = veil()
 	var weapon: bool = str(card.type) == "weapon"
 	var body: bool = str(card.type) == "body"
-	label(overlay, ("炮位已满，请选择要替换的武器" if weapon else ("天体炮位已满，请选择要替换的天体炮" if body else "模块槽已满，请选择要替换的模块")), Vector2(0, 220), VW, 28, INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	label(overlay, (D.t("炮位已满，请选择要替换的武器") if weapon else (D.t("天体炮位已满，请选择要替换的天体炮") if body else D.t("模块槽已满，请选择要替换的模块"))), Vector2(0, 220), VW, 28, INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var items: Array = []
 	if weapon:
 		for w in run.weapons:
@@ -1567,9 +1567,9 @@ func ask_replace(card: Dictionary, done: Callable) -> void:
 		c.born = 1.0
 		c.held = true
 		var slot: int = k
-		c.actions = [{"text": ("替换 · 拆解获得 ✦ %d" % run.weapon_sell_value(k)) if weapon else "替换", "ok": true, "cb": func(): done.call(slot)}]
+		c.actions = [{"text": (D.t("替换 · 拆解获得 ✦ %d") % run.weapon_sell_value(k)) if weapon else D.t("替换"), "ok": true, "cb": func(): done.call(slot)}]
 		c.on_click = func(): select(c)
-	action(overlay, "取消", "", Vector2(VW * .5 - 90, 640), Vector2(180, 48), func(): close_overlay(), true)
+	action(overlay, D.t("取消"), "", Vector2(VW * .5 - 90, 640), Vector2(180, 48), func(): close_overlay(), true)
 
 # --- small helpers ---
 

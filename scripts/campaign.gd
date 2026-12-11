@@ -250,7 +250,7 @@ static func finish_boss(ctx: RefCounted) -> void:
 		ctx.mode = "victory"
 		ctx.afterglow_gained.emit(ctx.proto.afterglow_for_victory(), "victory")
 		if ctx.playtest():
-			ctx.notice.emit(tally + (TranslationServer.translate("试玩版到此结束 · 完整版共 10 章") if TranslationServer.get_locale().begins_with("zh") and not TranslationServer.get_locale().begins_with("zh_TW") else "End of the Playtest · the full game has 10 chapters"))
+			ctx.notice.emit(tally + TranslationServer.translate("试玩版到此结束 · 完整版共 10 章"))   # (TODO 525: every language from the catalogue)
 		else:
 			ctx.notice.emit(tally + TranslationServer.translate("灾变核心已彻底瓦解 · 天穹防御任务完成"))
 	else:

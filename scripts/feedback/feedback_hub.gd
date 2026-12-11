@@ -1,4 +1,5 @@
 extends Node
+const L = preload("res://scripts/run/run_data.gd")   # (TODO 525: L.t / L.localized)
 # In-game feedback (TODO 491, 2026-12-08; the user chose a a a + the defaults; taken from 零压's demo_feedback.gd).
 # This node is the autoload FeedbackHub: F8 opens the feedback page anywhere (the game pauses under it and goes on
 # when it closes); the Esc menus of the classic game and the expedition open it too. What goes up, to the Worker
@@ -18,7 +19,11 @@ const LOG_LINES := 200
 const MAX_TEXT := 2000
 const MAX_SHOT := 300 * 1024
 const MAX_SAVE := 512 * 1024
-const KINDS := [["bug", "Bug"], ["play", "玩法"], ["balance", "平衡"], ["art", "美术"], ["other", "其他"]]
+# TODO 525: these tables are read in the game's language: each NAME_ZH keeps the Chinese (the key),
+# the table of the same name is its translated copy, rebuilt by relocalize() when the language changes.
+static var KINDS = L.localized(KINDS_ZH)
+
+const KINDS_ZH := [["bug", "Bug"], ["play", "玩法"], ["balance", "数值平衡"], ["art", "美术"], ["other", "其他"]]
 
 static var url_override := ""          # tests: a local `wrangler dev`
 static var outbox := OUTBOX            # tests: a folder of their own
@@ -209,10 +214,10 @@ func where() -> String:
 	# where in the game it was: the chapter and wave, or the scale and the screen of the run
 	var rm = run_main()
 	if rm != null and rm.get("run") != null:
-		return "尺度 %d · %s" % [int(rm.run.round_index), str(rm.get("phase"))]
+		return L.t("尺度 %d · %s") % [int(rm.run.round_index), str(rm.get("phase"))]
 	var m = main_node()
 	if m != null and str(m.sim.mode) != "title":
-		return "第 %d 章 · 第 %d 波 · %s" % [int(m.sim.stage) + 1, int(m.sim.wave), str(m.sim.mode)]
+		return L.t("第 %d 章 · 第 %d 波 · %s") % [int(m.sim.stage) + 1, int(m.sim.wave), str(m.sim.mode)]
 	return ""
 
 static func system() -> Dictionary:
@@ -333,3 +338,7 @@ func flush() -> void:
 	last_flush = {"sent": sent, "left": waiting().size()}
 	if sent > 0 or int(last_flush.left) > 0:
 		print("feedback outbox: %d sent, %d left" % [sent, int(last_flush.left)])
+
+static func relocalize() -> void:
+	# TODO 525: the tables above in the language now set.
+	KINDS = L.localized(KINDS_ZH)

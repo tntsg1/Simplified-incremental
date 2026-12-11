@@ -38,22 +38,22 @@ var rate: float = 1.0
 static func tiles_of(s: Dictionary) -> Array:
 	# The receipt's lines from the record: the base, each chip's step in the strip's order, the scale's power,
 	# the orbital support. "after" is the number once that line is in.
-	var out: Array = [{"name": "基础伤害", "op": "", "after": float(s.base), "dim": false}]
+	var out: Array = [{"name": D.t("基础伤害"), "op": "", "after": float(s.base), "dim": false}]
 	for st in s.get("steps", []):
 		var id: String = str(st.id)
 		var nm: String = str(D.MODULES[id].name) if D.MODULES.has(id) else id
 		if bool(st.get("to_rate", false)):
-			out.append({"name": nm, "op": "→ 射速", "after": float(st.after), "dim": true})
+			out.append({"name": nm, "op": D.t("→ 射速"), "after": float(st.after), "dim": true})
 			continue
 		var op: String = ("+" + D.num_text(float(st.v))) if str(st.op) == "+" else ("×" + mult_text(float(st.v)))
 		out.append({"name": nm, "op": op, "after": float(st.after), "dim": false})
 	var v: float = float(s.value)
 	if float(s.get("power", 1.0)) > 1.0:
 		v *= float(s.power)
-		out.append({"name": "尺度", "op": "×" + mult_text(float(s.power)), "after": v, "dim": false})
+		out.append({"name": D.t("尺度"), "op": "×" + mult_text(float(s.power)), "after": v, "dim": false})
 	if float(s.get("support", 1.0)) != 1.0:
 		v *= float(s.support)
-		out.append({"name": "轨道支援", "op": "×" + mult_text(float(s.support)), "after": v, "dim": false})
+		out.append({"name": D.t("轨道支援"), "op": "×" + mult_text(float(s.support)), "after": v, "dim": false})
 	return out
 
 static func mult_text(v: float) -> String:
@@ -138,7 +138,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, .58))
 	var cy: float = 360.0
 	var who: String = gun_name()
-	draw_string(font, Vector2(0, cy - 150.0), ("Boss 倒下 · " if full else "") + "本场最强一击 · " + who, HORIZONTAL_ALIGNMENT_CENTER, VW, 18, Color(INK, .8))
+	draw_string(font, Vector2(0, cy - 150.0), (D.t("Boss 已击败 · ") if full else "") + D.t("本场最强一击 · ") + who, HORIZONTAL_ALIGNMENT_CENTER, VW, 18, Color(INK, .8))
 	# the running number, pushed up by each line; gold when it lands
 	var big: int = 84 if full else 64
 	var s: float = 1.0 + .22 * pop
@@ -164,10 +164,10 @@ func _draw() -> void:
 		var op_col: Color = (Color(DIM, .9) if bool(t.dim) else GOLD) if on else Color(FAINT, .6)
 		var op: String = str(t.op) if str(t.op) != "" else D.num_text(float(t.after))
 		draw_string(font, Vector2(x, ty + 48.0 - lift), op, HORIZONTAL_ALIGNMENT_CENTER, w, 18, op_col)
-	draw_string(font, Vector2(0, ty + 120.0), "点击或按空格跳过", HORIZONTAL_ALIGNMENT_CENTER, VW, 12, Color(FAINT, .9))
+	draw_string(font, Vector2(0, ty + 120.0), D.t("点击或按空格跳过"), HORIZONTAL_ALIGNMENT_CENTER, VW, 12, Color(FAINT, .9))
 
 func gun_name() -> String:
 	var g: int = int(shot.get("gun", 0))
 	if g >= 100:
-		return "天体炮"
+		return D.t("天体炮")
 	return str(D.WEAPONS[g].name) if D.WEAPONS.has(g) else ""

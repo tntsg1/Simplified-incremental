@@ -21,36 +21,36 @@ main.build_result.8 | 新解锁
 main.build_result.9 | 再来一局   R
 main.build_result.10 | 成长   ✦ %d
 main.build_result.11 | 回到主菜单
-main.build_result.12 | 新舰队解锁：
-main.build_result.13 | 开放%s
-main.build_result.14 | 图鉴点亮 %d 件
-cashout.setup.22 | 打崩 · 
 cashout.setup.23 | 加压 %d 档 · 本场奖励清零
-cashout.setup.24 | 核心 -%d
 cashout.setup.1 | 守住 · 
 cashout.setup.2 | 第 %d 关
 cashout.setup.3 |   ·  敌人撞击核心，基础奖励减半
 cashout.setup.4 | 击落 %d 个敌人
-cashout.setup.16 | 击落奖励 %d 点：%d 点转为单发 +%d，%d 点获得战备点
 cashout.setup.5 | 每击落 %d 个获得 1 点，最多 %d 点
 cashout.setup.20 | 强化敌群
 cashout.setup.21 | 生命值 +25%，数量 +20%
 cashout.setup.6 | 无损
 cashout.setup.7 | 核心未受损
 cashout.setup.8 | 利息
-cashout.setup.15 | 城市尺度没有利息
 cashout.setup.9 | 每持有 %d 点获得 1 点利息
 cashout.setup.10 | 彩金
-cashout.setup.11 | 中了
 cashout.setup.coupon | 下一件免费
 cashout.setup.upgrade | 一门炮等级 +1
 cashout.setup.module | 一个模块
 cashout.setup.12 | 奖励「%s」
 cashout.setup.17 | 滚雪球
-cashout.setup.18 | 成长芯片 +10%
 cashout.setup.19 | %d 块
 cashout.setup.13 | 行情
-cashout.setup.14 | 路过的商队
-cashout.setup.27 | 押注赢了 · 
-cashout.setup.29 |   ·  本尺度稀有包已满，改给 %d 点
 cashout.setup.30 | 本场战备点 ×%s
+cashout.setup.31 | 战斗失败 · 
+cashout.setup.32 | 核心生命 -%d
+cashout.setup.33 | 击落奖励共 %d 点：其中 %d 点转为单发伤害 +%d，剩余 %d 点计入战备点
+cashout.setup.34 | 城市尺度不计利息
+cashout.setup.35 | 中奖
+cashout.setup.36 | 成长芯片的成长值 +10%
+cashout.setup.37 | 过境商队
+cashout.setup.38 | 押注胜利 · 
+cashout.setup.39 |   ·  本尺度稀有包已达上限，改发 %d 点战备点
+main.build_result.15 | 已解锁舰队：
+main.build_result.16 | 已解锁%s
+main.build_result.17 | 图鉴新增点亮 %d 件

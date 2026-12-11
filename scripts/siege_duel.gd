@@ -553,7 +553,7 @@ func end_round(winner: int) -> void:
 	booed = false
 	stamped = false
 	var pick: Array = TAUNTS[rng.randi() % TAUNTS.size()]
-	taunt = str(pick[0 if game.language == "zh" else 1])
+	taunt = words(str(pick[0]), str(pick[1]))
 	if int(players[winner].wins) >= wins_needed():
 		match_winner = winner
 		state = "over"
@@ -4648,7 +4648,7 @@ func draw_pick(ci: CanvasItem) -> void:
 		if hover.begins_with("card%d_" % side):
 			under = CHOICES[int(hover.substr(6))]
 		if under != "":
-			text(ci, Vector2(pcx, 692.0), str(SUPPORTS[under].line[0 if game.language == "zh" else 1]), 14, Color(INK, .6 * lag))
+			text(ci, Vector2(pcx, 692.0), words(str(SUPPORTS[under].line[0]), str(SUPPORTS[under].line[1])), 14, Color(INK, .6 * lag))
 		var keys: String = words("WASD 移动 · 空格 选 / 取消", "WASD move · Space pick") if side == 0 else words("方向键 移动 · 回车 选 / 取消", "Arrows move · Enter pick")
 		if bot:
 			keys = words("电脑已选好", "The computer has picked")
@@ -4686,8 +4686,7 @@ func draw_codex(ci: CanvasItem) -> void:
 	var id: String = CODEX[codex_pick]
 	var spec: Dictionary = SUPPORTS[id]
 	var x0: float = 320.0
-	var zh: bool = game.language == "zh"
-	var notes_of: Array = CODEX_NOTES[id]
+	var notes_of: Array = CODEX_NOTES[id]   # (TODO 525: read through words(), so every language gets its own)
 	text(ci, Vector2(x0, 150.0), "#%02d" % (codex_pick + 1), 18, Color(AMBER, .7), HORIZONTAL_ALIGNMENT_LEFT)
 	text(ci, Vector2(x0, 196.0), name_of(id), 34, INK, HORIZONTAL_ALIGNMENT_LEFT)
 	var tag: String = str(kinds[str(spec.kind)])
@@ -4697,9 +4696,9 @@ func draw_codex(ci: CanvasItem) -> void:
 		tag += words("  ·  用空袭机的出击次数", "  ·  uses an air-wing sortie")
 	text(ci, Vector2(x0, 226.0), tag, 14, Color(INK, .5), HORIZONTAL_ALIGNMENT_LEFT)
 	draw_arrows(ci, Vector2(x0 + 10.0, 256.0), spec.code, AMBER, 18.0)
-	text(ci, Vector2(x0, 302.0), str(spec.line[0 if zh else 1]), 15, Color(INK, .8), HORIZONTAL_ALIGNMENT_LEFT)
-	text(ci, Vector2(x0, 330.0), str(notes_of[0 if zh else 2]), 14, Color(AMBER, .8), HORIZONTAL_ALIGNMENT_LEFT)
-	text(ci, Vector2(x0, 356.0), words("怎么防：", "Answer: ") + str(notes_of[1 if zh else 3]), 14, Color(ICE, .8), HORIZONTAL_ALIGNMENT_LEFT)
+	text(ci, Vector2(x0, 302.0), words(str(spec.line[0]), str(spec.line[1])), 15, Color(INK, .8), HORIZONTAL_ALIGNMENT_LEFT)
+	text(ci, Vector2(x0, 330.0), words(str(notes_of[0]), str(notes_of[2])), 14, Color(AMBER, .8), HORIZONTAL_ALIGNMENT_LEFT)
+	text(ci, Vector2(x0, 356.0), words("怎么防：", "Answer: ") + words(str(notes_of[1]), str(notes_of[3])), 14, Color(ICE, .8), HORIZONTAL_ALIGNMENT_LEFT)
 	for item in menu_items():
 		if str(item[0]) == "replay":
 			draw_button(ci, item)

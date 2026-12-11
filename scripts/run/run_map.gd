@@ -392,17 +392,17 @@ func info_lines(i: int) -> Array:
 			var r: Dictionary = D.RULES[rid]
 			if run.waived() == str(rid):
 				# (TODO 480: the waiver chip lets the colossus off a rule, and it comes in stronger)
-				out.append(["◆ %s（已豁免）· Boss 生命值 +30%%" % r.name, DIM])
+				out.append([D.t("◆ %s（已豁免）· Boss 生命值 +30%%") % r.name, DIM])
 			else:
-				out.append(["◆ %s：%s" % [r.name, D.rule_text(str(rid), scale_now())], BOSS_INK])
-		out.append(["奖励 ✦ %d" % run.blind_cash("boss"), ACCENT])
+				out.append([D.t("◆ %s：%s") % [r.name, D.rule_text(str(rid), scale_now())], BOSS_INK])
+		out.append([D.t("奖励 ✦ %d") % run.blind_cash("boss"), ACCENT])
 		return out
 	var elite: bool = str(nd.kind) == "big"
 	var trait_name: String = str(D.TRAITS[nd.trait].name) + ((" + " + str(D.TRAITS[nd.trait2].name)) if nd.has("trait2") else "")
-	out.append(["%s · %s" % ["精英战" if elite else "普通战", trait_name], ACCENT if elite else INK])
+	out.append(["%s · %s" % [D.t("精英战") if elite else D.t("普通战"), trait_name], ACCENT if elite else INK])
 	if bool(nd.get("elite_plus", false)):
-		out.append(["强化敌群：生命值 +25%，数量 +20%，奖励 +2 战备点", ACCENT])   # (TODO 480: rung 3)
-	var pay: String = "奖励 ✦ %d" % run.blind_cash(str(nd.kind))
+		out.append([D.t("强化敌群：生命值 +25%，数量 +20%，奖励 +2 战备点"), ACCENT])   # (TODO 480: rung 3)
+	var pay: String = D.t("奖励 ✦ %d") % run.blind_cash(str(nd.kind))
 	if str(nd.tag) != "":
 		pay += "  +  %s" % D.TAGS[nd.tag].name
 	out.append([pay, ACCENT])
@@ -439,7 +439,7 @@ func draw_labels(settle: float) -> void:
 		var hot: float = float(hover_t.get("z%d_%d" % [s, zone], 0.0))
 		var col: Color = ACCENT if st in ["open", "here"] else (BOSS_INK if boss else (INK if st == "held" else DIM))
 		var halo := Color(0, 0, 0, .78 * settle)
-		var stepn: String = "终点" if boss else "第 %d 关" % (int(nd.step) + 1)
+		var stepn: String = D.t("终点") if boss else D.t("第 %d 关") % (int(nd.step) + 1)
 		if not full and st == "missed":
 			continue  # the place passed by at a fork: no number (it is off the route now)
 		if bool(nd.get("elite_plus", false)) and st != "missed":
@@ -477,8 +477,8 @@ func draw_labels(settle: float) -> void:
 		if boss and not (st in ["open", "here"] or zone == hover_zone):
 			var rnames: Array = []
 			for rid in run.all_rules():
-				rnames.append(str(D.RULES[rid].name) + ("（已豁免）" if run.waived() == str(rid) else ""))
-			lines = [["◆ " + " + ".join(rnames) + "（悬停看规则）", BOSS_INK]]
+				rnames.append(str(D.RULES[rid].name) + (D.t("（已豁免）") if run.waived() == str(rid) else ""))
+			lines = [["◆ " + " + ".join(rnames) + D.t("（悬停看规则）"), BOSS_INK]]
 		# With a choice under the pointer, the other choice steps back.
 		var dim: float = 1.0
 		var hover_open: bool = hover_zone >= 0 and node_at(hover_zone) in run.choices()
@@ -551,17 +551,17 @@ func draw_header(a0: float) -> void:
 	var k: float = minf(w / D_VW, h / D_VH)
 	var x: float = 44.0 * k + maxf(0.0, (w - D_VW * k) * .5)
 	var y: float = 54.0 * k + maxf(0.0, (h - D_VH * k) * .5)
-	overlay.draw_string(font, Vector2(x, y), "远征 · " + D.SCALE_NAMES[scale_now()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(34 * k), Color(INK, .95 * a0))
+	overlay.draw_string(font, Vector2(x, y), D.t("远征 · ") + D.SCALE_NAMES[scale_now()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(34 * k), Color(INK, .95 * a0))
 	var done: int = 0
 	for nd in run.path:
 		if str(nd.state) == "done":
 			done += 1
-	var sub: String = "第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s" % [scale_now() + 1, D.ROUNDS, done, SPANS[mini(f, SPANS.size() - 1)][0]]
+	var sub: String = D.t("第 %d / %d 个尺度 · 已守住 %d / 7 关 · 视野跨度 %s") % [scale_now() + 1, D.ROUNDS, done, SPANS[mini(f, SPANS.size() - 1)][0]]
 	overlay.draw_string(font, Vector2(x + 2.0, y + 32.0 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), Color(INK, .55 * a0))
 	# The key to the rings, small and quiet.
 	var lx: float = x + 8.0
 	var ly2: float = y + 58.0 * k
-	for item in [[INK, "普通战"], [ACCENT, "精英战"], [BOSS_INK, "终点"]]:
+	for item in [[INK, D.t("普通战")], [ACCENT, D.t("精英战")], [BOSS_INK, D.t("终点")]]:
 		overlay.draw_arc(Vector2(lx, ly2 - 4.0 * k), 5.0 * k, 0, TAU, 20, Color(item[0], .7 * a0), 1.2, true)
 		overlay.draw_string(font, Vector2(lx + 10.0 * k, ly2), str(item[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), Color(INK, .45 * a0))
 		lx += (24.0 + font.get_string_size(str(item[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x / k) * k
@@ -570,11 +570,11 @@ func draw_header(a0: float) -> void:
 	if int(run.chosen) >= 0:
 		parts = []
 	elif f != scale_now():
-		parts = [["向上滚动鼠标滚轮，返回当前尺度", false]]
+		parts = [[D.t("向上滚动鼠标滚轮，返回当前尺度"), false]]
 	elif run.choices().size() > 1:
-		parts = [[("三选一" if run.choices().size() > 2 else "二选一") + "：点击亮起的地点出发  ", false], ["[1]  [2]  [3]" if run.choices().size() > 2 else "[1]  [2]", true], [("   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转" if scale_now() < D.ROUNDS - 1 else "   ·   拖动旋转"), false]]
+		parts = [[(D.t("三选一") if run.choices().size() > 2 else D.t("二选一")) + D.t("：点击亮起的地点出征  "), false], ["[1]  [2]  [3]" if run.choices().size() > 2 else "[1]  [2]", true], [(D.t("   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转") if scale_now() < D.ROUNDS - 1 else D.t("   ·   拖动旋转")), false]]
 	elif not run.choices().is_empty():
-		parts = [["点击亮起的地点出发  ", false], ["[Enter]", true], [("   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转" if scale_now() < D.ROUNDS - 1 else "   ·   拖动旋转"), false]]
+		parts = [[D.t("点击亮起的地点出发  "), false], ["[Enter]", true], [(D.t("   ·   滚动鼠标滚轮查看下一个尺度   ·   拖动旋转") if scale_now() < D.ROUNDS - 1 else D.t("   ·   拖动旋转")), false]]
 	if not parts.is_empty():
 		var fs: int = int(16 * k)
 		var pw: float = 0.0

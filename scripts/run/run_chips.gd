@@ -390,8 +390,8 @@ func _draw() -> void:
 	for q in pops:
 		if run.modules.size() > 0 and str(q.id) == str(run.modules[0]):
 			hush = 0.0  # (the first chip's words rise over the label)
-	draw_string(font, Vector2(32, 27), "模块 %d/%d" % [nm, run.module_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .88 * hush))
-	draw_string(font, Vector2(1400, 27), "炮位 %d/%d" % [run.weapons.size(), run.weapon_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 170, 15, Color(INK, .88))
+	draw_string(font, Vector2(32, 27), D.t("模块 %d/%d") % [nm, run.module_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, .88 * hush))
+	draw_string(font, Vector2(1400, 27), D.t("炮位 %d/%d") % [run.weapons.size(), run.weapon_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 170, 15, Color(INK, .88))
 	# The wires from each gun on the rooftops down to its chip; current runs up while it fires.
 	for so in sockets:
 		if str(so.kind) != "weapon" or not bool(so.live) or space():
@@ -432,13 +432,13 @@ func _draw() -> void:
 			var px: float = r.position.x + 16.0 + k * (r.size.x - 32.0) / 5.0
 			draw_rect(Rect2(Vector2(px - 2.5, r.end.y - 1), Vector2(5, 3)), Color(1, 1, 1, .09))
 		if not bool(so.live):
-			draw_string(font, Vector2(r.position.x, r.get_center().y + 5.0), {"module": "空槽", "body": "天体炮位"}.get(str(so.kind), "空炮位"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .6))
+			draw_string(font, Vector2(r.position.x, r.get_center().y + 5.0), {"module": D.t("空槽"), "body": D.t("天体炮位")}.get(str(so.kind), D.t("空炮位")), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color(1, 1, 1, .6))
 	if divider_x > 0.0:
 		draw_line(Vector2(divider_x, TOP - 6.0), Vector2(divider_x, TOP + 44.0), Color(1, 1, 1, .14), 1.0)
-		draw_string(font, Vector2(divider_x - 200.0, 27), "天体炮 %d/%d" % [run.bodies.size(), run.body_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 190, 15, Color(INK, .88))
+		draw_string(font, Vector2(divider_x - 200.0, 27), D.t("天体炮 %d/%d") % [run.bodies.size(), run.body_slots()], HORIZONTAL_ALIGNMENT_RIGHT, 190, 15, Color(INK, .88))
 		if int(run.round_index) == 0 and not run.bodies.is_empty():
 			# (TODO 480: the celestial fleet's gun in the city)
-			draw_string(font, Vector2(divider_x - 200.0, 9), "轨道支援", HORIZONTAL_ALIGNMENT_RIGHT, 190, 12, Color(GOLD, .7))
+			draw_string(font, Vector2(divider_x - 200.0, 9), D.t("轨道支援"), HORIZONTAL_ALIGNMENT_RIGHT, 190, 12, Color(GOLD, .7))
 	draw_bus()
 
 func draw_bus() -> void:
@@ -539,7 +539,7 @@ func draw_top() -> void:
 			var face := Rect2(c.position + Vector2(0, -c.chip_h()), c.size)
 			if game.sim.short_off.has(id):
 				top.draw_rect(face, Color(0, 0, 0, .68))
-				top.draw_string(font, Vector2(face.position.x, face.get_center().y + 6.0), "断电", HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 16, Color(INK, .7))
+				top.draw_string(font, Vector2(face.position.x, face.get_center().y + 6.0), D.t("断电"), HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 16, Color(INK, .7))
 			elif game.sim.short_warn.has(id):
 				var fl: float = .5 + .5 * sin(clock * 38.0)
 				top.draw_rect(face, Color(0, 0, 0, .5 * fl))

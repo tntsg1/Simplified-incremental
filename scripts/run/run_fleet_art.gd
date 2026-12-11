@@ -125,7 +125,7 @@ static func caption(c: CanvasItem, at: Vector2, text: String, a: float, font: Fo
 
 static func gun_chip(c: CanvasItem, r: Rect2, a: float, font: Font) -> void:
 	# the missile battery as it sits in the strip's gun place
-	chip(c, r, "turrets", true, a, font, "导弹炮")
+	chip(c, r, "turrets", true, a, font, D.t("导弹炮"))
 
 static func empty_place(c: CanvasItem, r: Rect2, text: String, a: float, font: Font) -> void:
 	socket(c, r, a)
@@ -154,8 +154,8 @@ static func draw(c: CanvasItem, id: String, at: Vector2, a: float, t: float, liv
 				if i == 0:
 					gun_chip(c, r, a, font)
 				else:
-					empty_place(c, r, "空炮位", a, font)
-			caption(c, at + Vector2(0, 74), "3 个炮位 · 5 个芯片槽", a, font)
+					empty_place(c, r, D.t("空炮位"), a, font)
+			caption(c, at + Vector2(0, 74), D.t("3 个炮位 · 5 个芯片槽"), a, font)
 		"slim":
 			# one gun place only, but seven chip places, the 孤炮 already in the first
 			hero_glow(c, hero, 66.0, a, live)
@@ -163,13 +163,13 @@ static func draw(c: CanvasItem, id: String, at: Vector2, a: float, t: float, liv
 			var r0 := Rect2(Vector2(at.x - 117, strip_y), Vector2(62, 40))
 			chip(c, r0, "", true, a, font)
 			if font != null:
-				c.draw_string(font, r0.position + Vector2(0, 26), "孤炮", HORIZONTAL_ALIGNMENT_CENTER, r0.size.x, 14, Color(GOLD, a))
+				c.draw_string(font, r0.position + Vector2(0, 26), D.t("孤炮"), HORIZONTAL_ALIGNMENT_CENTER, r0.size.x, 14, Color(GOLD, a))
 			for i in 6:
 				var r := Rect2(Vector2(at.x - 50 + i * 28, strip_y + 4), Vector2(24, 32))
 				socket(c, r, a)
 				var pulse: float = live * maxf(0.0, sin(t * 3.0 - i * .6))
 				c.draw_line(Vector2(r.position.x + 4, r.position.y + 1), Vector2(r.end.x - 4, r.position.y + 1), Color(INK.lerp(GOLD, pulse), (.25 + .5 * pulse) * a), 1.0, true)
-			caption(c, at + Vector2(0, 74), "1 个炮位 · 7 个芯片槽", a, font)
+			caption(c, at + Vector2(0, 74), D.t("1 个炮位 · 7 个芯片槽"), a, font)
 		"market":
 			# the shelf's pack at half price, the refresh free: the pack's crystal, its price struck down, ✦ 0
 			hero_glow(c, hero, 56.0, a, live)
@@ -188,8 +188,8 @@ static func draw(c: CanvasItem, id: String, at: Vector2, a: float, t: float, liv
 			# shelf-style price capsules, the old price struck through on the same line
 			for k in 2:
 				var tc: Vector2 = Vector2(at.x - 59 + k * 118, strip_y + 20)
-				price(c, tc, ("补充包" if k == 0 else "刷新"), ("✦4" if k == 0 else "✦2"), ("✦2" if k == 0 else "免费"), a, font)
-			caption(c, at + Vector2(0, 74), "开局 0 战备点 · 每站免费刷新 2 次", a, font)
+				price(c, tc, (D.t("补充包") if k == 0 else D.t("刷新")), ("✦4" if k == 0 else "✦2"), ("✦2" if k == 0 else D.t("免费")), a, font)
+			caption(c, at + Vector2(0, 74), D.t("开局 0 战备点 · 每站免费刷新 2 次"), a, font)
 		"celestial":
 			# the moon, a planetary gun from the first fight on, on its orbit; it sits in the strip's body place
 			var tilt: float = -.3
@@ -215,8 +215,8 @@ static func draw(c: CanvasItem, id: String, at: Vector2, a: float, t: float, liv
 				if j == 0:
 					c.draw_texture_rect(GLOW, Rect2(mp - Vector2(16, 16), Vector2(32, 32)), false, Color(GOLD, .5 * a))
 			var rb := Rect2(Vector2(at.x - 74, strip_y + 2), Vector2(148, 40))
-			chip(c, rb, "bodies", true, a, font, "月球 · 天体炮 Lv1")
-			caption(c, at + Vector2(0, 74), "开局带一门天体炮，第一场就开火", a, font)
+			chip(c, rb, "bodies", true, a, font, D.t("月球 · 天体炮 Lv1"))
+			caption(c, at + Vector2(0, 74), D.t("开局获得一门天体炮，首场战斗即可使用"), a, font)
 		"snowball":
 			# 废料装甲 already at +20, the same chip growing scale after scale
 			hero_glow(c, hero, 50.0, a, live)
@@ -234,7 +234,7 @@ static func draw(c: CanvasItem, id: String, at: Vector2, a: float, t: float, liv
 				x = r.end.x + 18
 				if i < 2 and font != null:
 					c.draw_string(font, Vector2(r.end.x + 2, strip_y + 30), "›", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(GOLD, .95 * a))
-			caption(c, at + Vector2(0, 74), "开局 +20 · 每个尺度成长 +10%", a, font)
+			caption(c, at + Vector2(0, 74), D.t("开局 +20 · 每个尺度成长 +10%"), a, font)
 
 static func price(c: CanvasItem, at: Vector2, what: String, old: String, now: String, a: float, font: Font) -> void:
 	# a shelf price capsule: what, the old price struck through, the new one in gold, on one line

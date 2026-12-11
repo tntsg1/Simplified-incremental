@@ -28,4 +28,4 @@ rule.phase.counters | 集火协议、校准镜
 rule.tax.name | 吞金
 rule.tax.text | 战斗中每漏过一个敌人，扣除 2 战备点
 rule.tax.counters | 依赖战备点的构筑
-data.rule_text.2 | 单发伤害低于装甲门槛时，伤害 -75%%（%s 的门槛：%s）
+data.rule_text.3 | 单发伤害低于装甲阈值时，伤害降低 75%%（%s 的阈值：%s）

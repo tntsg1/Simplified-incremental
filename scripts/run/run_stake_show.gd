@@ -622,9 +622,9 @@ func _draw() -> void:
 			var swell: float = 1.0 + .1 * clampf((t - T_DARK - .9) / 1.5, 0.0, 1.0)
 			var out_a: float = clampf((end_t - t) / .35, 0.0, 1.0)
 			draw_set_transform(Vector2(VW * .5, 430) * (1.0 - swell), 0.0, Vector2.ONE * swell)
-			draw_string(df, Vector2(0, 466), "远征结束", HORIZONTAL_ALIGNMENT_CENTER, VW, 104, Color(INK, w * out_a))
+			draw_string(df, Vector2(0, 466), D.t("远征结束"), HORIZONTAL_ALIGNMENT_CENTER, VW, 104, Color(INK, w * out_a))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			draw_string(font, Vector2(0, 540), "全押输了 · 战备点、芯片和核心都被收走", HORIZONTAL_ALIGNMENT_CENTER, VW, 26, Color(Color("ff9d92"), w * clampf((end_t - t) / .35, 0.0, 1.0)))
+			draw_string(font, Vector2(0, 540), D.t("全押失败 · 失去战备点、芯片和核心"), HORIZONTAL_ALIGNMENT_CENTER, VW, 26, Color(Color("ff9d92"), w * clampf((end_t - t) / .35, 0.0, 1.0)))
 
 func title_fade() -> float:
 	# 全押 lost: the words step back just before the core bursts (nothing crosses them).
@@ -647,24 +647,24 @@ func draw_titles(a: float) -> void:
 	var col: Color = GOLD
 	match mode:
 		"win":
-			title = "押注赢了 · " + nm
+			title = D.t("押注胜利 · ") + nm
 			var own: int = int(info.get("own", 0))
-			var paid: String = "本场所得 %d → %d（×%s）" % [own, own + int(info.get("bonus", 0)), mult]
+			var paid: String = D.t("本场收益 %d → %d（×%s）") % [own, own + int(info.get("bonus", 0)), mult]
 			if int(info.get("pot", 0)) > 0:
-				sub = "押上的 ✦ %d 拿回 · %s" % [int(info.pot), paid]
+				sub = D.t("返还战备点 ✦ %d · %s") % [int(info.pot), paid]
 			else:
-				sub = "芯片「%s」拿回 · %s" % [chip_name(str(info.get("chip", ""))), paid]
+				sub = D.t("返还芯片「%s」 · %s") % [chip_name(str(info.get("chip", ""))), paid]
 		"loss":
-			title = "押注输了 · " + nm
+			title = D.t("押注失败 · ") + nm
 			col = INK
 			if str(info.get("chip", "")) != "":
-				sub = "芯片「%s」被收走" % chip_name(str(info.chip))
+				sub = D.t("失去芯片「%s」") % chip_name(str(info.chip))
 			else:
-				sub = "押上的 ✦ %d 被收走" % int(info.get("pot", 0))
+				sub = D.t("失去押注的战备点 ✦ %d") % int(info.get("pot", 0))
 		"allin":
-			title = "全押输了"
+			title = D.t("全押失败")
 			col = INK
-			sub = "战备点 ✦ %d、所有芯片、核心 —— 全部被收走" % int(info.get("pot", 0))
+			sub = D.t("失去战备点 ✦ %d、全部芯片和核心") % int(info.get("pot", 0))
 	var pt: float = pop(t - .05, .5)
 	draw_string(df, Vector2(0, 300.0 - 6.0 * pt), title, HORIZONTAL_ALIGNMENT_CENTER, VW, 44, Color(col, a))
 	if sub != "":
@@ -672,7 +672,7 @@ func draw_titles(a: float) -> void:
 		if not motion:
 			sa = 1.0
 		if mode == "loss":
-			draw_string(font, Vector2(0, 390), "时间回溯 · 回到补给站 · 剩余 %d 次回溯" % int(run.rewinds), HORIZONTAL_ALIGNMENT_CENTER, VW, 18, Color(INK, .7 * sa))
+			draw_string(font, Vector2(0, 390), D.t("已回溯至补给站 · 剩余 %d 次回溯") % int(run.rewinds), HORIZONTAL_ALIGNMENT_CENTER, VW, 18, Color(INK, .7 * sa))
 		draw_string(font, Vector2(1, 352), sub, HORIZONTAL_ALIGNMENT_CENTER, VW, 26, Color(0, 0, 0, .6 * sa))
 		draw_string(font, Vector2(0, 350), sub, HORIZONTAL_ALIGNMENT_CENTER, VW, 26, Color(GOLD.lerp(INK, .25) if mode == "win" else Color("ff9d92"), sa))
 
@@ -746,7 +746,7 @@ func draw_pack() -> void:
 		draw_crystal(at, r, spin, a)
 	var nm: String = str(D.PACKS.get(drop, {}).get("name", drop))
 	draw_string(df, Vector2(at.x - 260, at.y + r + 34), nm, HORIZONTAL_ALIGNMENT_CENTER, 520, 26, Color(GOLD, a))
-	draw_string(font, Vector2(at.x - 260, at.y + r + 62), ("最高稀有度 · 三选一 · 到补给站开启" if drop == "legend" else "到补给站开启"), HORIZONTAL_ALIGNMENT_CENTER, 520, 20, Color(INK, .85 * a))
+	draw_string(font, Vector2(at.x - 260, at.y + r + 62), (D.t("最高稀有度芯片 · 三选一 · 在补给站开启") if drop == "legend" else D.t("在补给站开启")), HORIZONTAL_ALIGNMENT_CENTER, 520, 20, Color(INK, .85 * a))
 
 func draw_crystal(at: Vector2, r: float, spin: float, a: float) -> void:
 	# A turning faceted gold crystal: top and bottom points, a turning belt.
@@ -825,7 +825,7 @@ func draw_core(at: Vector2, scale: float = 1.0) -> void:
 				var p1: Vector2 = p0 + Vector2(cos(ang + rng.randf_range(-.6, .6)), sin(ang) * .78) * r * .4 * c
 				draw_line(p0, p1, Color(1, 1, 1, .95), 1.8, true)
 				p0 = p1
-	draw_string(font, Vector2(at.x - 40, at.y + r * .8 + 20), "核心", HORIZONTAL_ALIGNMENT_CENTER, 80, 14 if scale < 1.5 else 18, Color(INK, .85))
+	draw_string(font, Vector2(at.x - 40, at.y + r * .8 + 20), D.t("核心"), HORIZONTAL_ALIGNMENT_CENTER, 80, 14 if scale < 1.5 else 18, Color(INK, .85))
 
 func draw_still() -> void:
 	# Reduced motion: how it ends, held a moment (no flying, no shaking, no shards).
@@ -833,10 +833,10 @@ func draw_still() -> void:
 	draw_titles(1.0)
 	if mode == "win" and str(info.get("drop", "")) != "":
 		var nm: String = str(D.PACKS.get(str(info.drop), {}).get("name", ""))
-		draw_string(df, Vector2(0, 420), nm + " · 到补给站开启", HORIZONTAL_ALIGNMENT_CENTER, VW, 22, GOLD)
+		draw_string(df, Vector2(0, 420), nm + D.t(" · 在补给站开启"), HORIZONTAL_ALIGNMENT_CENTER, VW, 22, GOLD)
 	if mode == "allin":
 		draw_rect(Rect2(Vector2(-40, -40), Vector2(VW + 80, VH + 80)), Color(0, 0, 0, .7))
-		draw_string(df, Vector2(0, 450), "远征结束", HORIZONTAL_ALIGNMENT_CENTER, VW, 52, INK)
+		draw_string(df, Vector2(0, 450), D.t("远征结束"), HORIZONTAL_ALIGNMENT_CENTER, VW, 52, INK)
 
 func fill_oval(c: Vector2, rx: float, ry: float, col: Color) -> void:
 	var pts := PackedVector2Array()

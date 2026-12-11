@@ -2754,7 +2754,7 @@ func draw_star_up(up: Dictionary, form: String, mount: Vector2, at: Vector2, r: 
 			var length: float = 170.0 * e
 			draw_line(from, from + Vector2(side * length, 0.0), Color(1, 1, 1, .8 * gone), 1.2, true)
 			draw_circle(from + Vector2(side * length, 0.0), 2.2, Color(1, 1, 1, gone))
-			var title: String = TranslationServer.translate("觉醒 · ") + (str(wake[0]) if TranslationServer.get_locale().begins_with("zh") else str(wake[1]))
+			var title: String = TranslationServer.translate("觉醒 · ") + (str(wake[1]) if TranslationServer.get_locale() == "en" else TranslationServer.translate(str(wake[0])))   # (TODO 525)
 			var width: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			var tx: float = from.x + (8.0 if side > 0 else -8.0 - width)
 			draw_string(font, Vector2(tx, from.y - 8.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(ACCENT, e * gone))
@@ -3986,7 +3986,7 @@ func draw_weapon_inspector() -> void:
 		ink(TranslationServer.translate("齐射 ") + sim.Catalog.number(sim.shot_damage(index)) + " / " + ("%.2f s" % sim.shot_interval(index)), panel + Vector2(10, 38), GREY, 11)
 		ink(TranslationServer.translate("单次覆盖范围 ") + sim.Catalog.number(sim.coverage(index)) + TranslationServer.translate(" 成员"), panel + Vector2(10, 55), DIM, 11)
 		if panel_height>65:
-			var hint: String = "点击进入武器配置" if TranslationServer.get_locale().begins_with("zh") else "Click to configure this weapon"
+			var hint: String = TranslationServer.translate("点击进入武器配置")   # (TODO 525: every language from the catalogue)
 			ink(hint,panel+Vector2(10,75),ACCENT,11)
 		return
 
@@ -6921,7 +6921,7 @@ func draw_boss_skill() -> void:
 					var w: float = 26.0 * (1.0 - k)
 					draw_line(p, core, Color(WARN, .35 * (1.0 - k)), w * 2.0, true)
 					draw_line(p, core, Color(1, 1, 1, 1.0 - k), w * .5 + 1.0, true)
-					centered("撞击倒计时缩短 %s 秒" % ("4" if kind == "siege_beam_ii" else "2.5"), core + Vector2(0, -110), 14, Color(WARN, 1.0 - k), true)
+					centered(TranslationServer.translate("撞击倒计时缩短 %s 秒") % ("4" if kind == "siege_beam_ii" else "2.5"), core + Vector2(0, -110), 14, Color(WARN, 1.0 - k), true)
 			"corona":
 				if windup:
 					draw_circle(p, r * (1.2 + .5 * k), Color(ACCENT, .1 + .15 * k))

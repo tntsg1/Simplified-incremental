@@ -3249,6 +3249,7 @@ func apply_language(value: String, rebuild: bool = true) -> void:
 	if not language in available_languages():
 		language = "en" if language != "zh" else "zh"
 	TranslationServer.set_locale(language)
+	preload("res://scripts/run/run_data.gd").relocalize()   # (TODO 525: the expedition's tables in this language)
 	if is_instance_valid(language_button):
 		language_button.text = str(LANGUAGE_NAMES.get(language, language)) + "  ▾"
 	if rebuild and store.enabled and not OS.has_feature("web") and not SaveStore.protected(preferences_path):

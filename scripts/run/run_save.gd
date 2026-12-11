@@ -124,14 +124,14 @@ static func parse(text: String) -> Dictionary:
 		return {"ok": false, "why": ""}
 	var outer = JSON.parse_string(text)
 	if not outer is Dictionary or not outer.has("data"):
-		return {"ok": false, "why": "远征存档已损坏，已丢弃"}
+		return {"ok": false, "why": D.t("远征存档已损坏，已丢弃")}
 	if int(outer.get("version", 0)) != VERSION:
-		return {"ok": false, "why": "远征存档版本不兼容，已丢弃"}
+		return {"ok": false, "why": D.t("远征存档版本不兼容，已丢弃")}
 	var body = str_to_var(str(outer.data))
 	if not body is Dictionary or not body.get("run") is Dictionary or not str(body.get("place", "")) in PLACES:
-		return {"ok": false, "why": "远征存档已损坏，已丢弃"}
+		return {"ok": false, "why": D.t("远征存档已损坏，已丢弃")}
 	if not fits(body.run):
-		return {"ok": false, "why": "远征存档已损坏，已丢弃"}
+		return {"ok": false, "why": D.t("远征存档已损坏，已丢弃")}
 	var pick = body.get("pick", [])
 	return {"ok": true, "run": body.run, "place": str(body.place), "pick": pick if pick is Array else []}
 

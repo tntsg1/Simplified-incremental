@@ -300,13 +300,13 @@ func draw_moves() -> void:
 		var at: Vector2 = sim.weapon_origin(int(w))
 		var left: float = clampf((float(sim.suppress_until[w]) - float(sim.elapsed)) / 6.0, 0.0, 1.0)
 		draw_arc(at, 30.0, -PI * .5, -PI * .5 + TAU * left, 32, Color(GOLD, .9), 2.0, true)
-		draw_string(font, at + Vector2(-30, 52), "停火", HORIZONTAL_ALIGNMENT_CENTER, 60, 13, Color(GOLD, .9))
+		draw_string(font, at + Vector2(-30, 52), D.t("停火"), HORIZONTAL_ALIGNMENT_CENTER, 60, 13, Color(GOLD, .9))
 	if float(sim.mirror_until) > float(sim.elapsed) and not boss.is_empty():
-		draw_string(font, Vector2(core.x - 200.0, core.y + 70.0), "此时攻击 Boss，伤害将反弹至核心", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(GOLD, .95))
+		draw_string(font, Vector2(core.x - 200.0, core.y + 70.0), D.t("此时攻击 Boss，伤害将反弹至核心"), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(GOLD, .95))
 	if float(sim.dilate_until) > float(sim.elapsed):
 		for j in 5:
 			draw_arc(core, 70.0 + j * 22.0, 0, TAU, 64, Color(INK, .16), 1.0, true)
-		draw_string(font, Vector2(core.x - 100.0, core.y + 70.0), "主炮射速 −%d%%" % int(round(100.0 * (1.0 - 1.0 / float(sim.dilate_k)))), HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(GOLD, .95))
+		draw_string(font, Vector2(core.x - 100.0, core.y + 70.0), D.t("主炮射速 −%d%%") % int(round(100.0 * (1.0 - 1.0 / float(sim.dilate_k)))), HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(GOLD, .95))
 	var sk: Dictionary = sim.skill
 	if sk.is_empty() or boss.is_empty():
 		return
@@ -356,7 +356,7 @@ func draw_moves() -> void:
 			var r: float = float(boss.radius)
 			for j in 2:
 				draw_arc(bp, r * (1.35 + j * .3), clk() * (1.0 if j == 0 else -1.0), clk() * (1.0 if j == 0 else -1.0) + 4.2, 48, Color(GOLD if j == 0 else INK, a), 1.6, true)
-			draw_string(font, Vector2(core.x - 200.0, core.y + 70.0), "此时攻击 Boss，伤害将反弹至核心", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(GOLD, a))
+			draw_string(font, Vector2(core.x - 200.0, core.y + 70.0), D.t("此时攻击 Boss，伤害将反弹至核心"), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(GOLD, a))
 		"time_dilation":
 			for j in 6:
 				draw_arc(bp, float(boss.radius) * (1.2 + j * .25) * (1.0 + 1.2 * (1.0 - k)), 0, TAU, 64, Color(INK, .18 + .2 * k), 1.0, true)
@@ -364,7 +364,7 @@ func draw_moves() -> void:
 			for j in 4:
 				draw_arc(core, (60.0 + j * 40.0) * (1.0 + 2.0 * (1.0 - k)), 0, TAU, 64, Color(GOLD if j % 2 == 0 else INK, a * .8), 1.2, true)
 			if not sim.last_moves.is_empty():
-				draw_string(font, Vector2(bp.x - 100.0, bp.y - float(boss.radius) - 30.0), "重播：" + str(sim.SKILL_NAMES.get(str(sim.last_moves.back()), "")), HORIZONTAL_ALIGNMENT_CENTER, 200, 14, Color(INK, .8))
+				draw_string(font, Vector2(bp.x - 100.0, bp.y - float(boss.radius) - 30.0), D.t("重播：") + D.t(str(sim.SKILL_NAMES.get(str(sim.last_moves.back()), ""))), HORIZONTAL_ALIGNMENT_CENTER, 200, 14, Color(INK, .8))
 
 func _dashed(from: Vector2, to: Vector2, col: Color) -> void:
 	var n: int = maxi(2, int(from.distance_to(to) / 14.0))
@@ -451,7 +451,7 @@ func draw_battery() -> void:
 				for j in range(n):
 					if j % 2 == 0:
 						draw_line(a0.lerp(a1, float(j) / n), a0.lerp(a1, float(j + 1) / n), Color(INK, .35), 1.2, true)
-			var hint: String = "空炮位"
+			var hint: String = D.t("空炮位")
 			var hw: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			draw_string(font, Vector2(gp.x - hw * .5, gp.y + 22.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, .45))
 	var pts: Array = run.weapons.map(func(w): return sim.weapon_origin(int(w.idx)))
@@ -562,7 +562,7 @@ func draw_turret(index: int, level: int) -> void:
 		draw_set_transform(base_c, 0.0, Vector2(1.0, .3))
 		draw_arc(Vector2.ZERO, 30.0 + 70.0 * (1.0 - pow(1.0 - ring, 3.0)), 0, TAU, 48, Color(GOLD, .85 * (1.0 - ring)), 3.0, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var say: String = ("新装备" if int(up.from) == 0 else "Lv%d → Lv%d" % [int(up.from), int(up.to)])
+		var say: String = (D.t("新装备") if int(up.from) == 0 else "Lv%d → Lv%d" % [int(up.from), int(up.to)])
 		var sw: float = font.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var sy: float = p.y - (150.0 if int(sim.stage) == 0 else R * 3.0) - 20.0 * minf(1.0, ua / .4)
 		draw_texture_rect(GLOW, Rect2(Vector2(p.x - sw * .9, sy - 44.0), Vector2(sw * 1.8, 64.0)), false, Color(0, 0, 0, .9 * a))
